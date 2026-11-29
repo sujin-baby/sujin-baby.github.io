@@ -1,0 +1,1938 @@
+/**
+ * ════════════════════════════════════════════════════════════════
+ *  모리마케팅 (MORI MARKETING) — 리뷰 체험단 운영 웹앱
+ *  Google Apps Script / V8
+ * ════════════════════════════════════════════════════════════════
+ *  설계 원칙 (1초 오픈 아키텍처)
+ *   1. doGet()은 시트를 절대 읽지 않는다. 정적 HTML(Index.html)만 즉시 반환.
+ *   2. 화면은 클라이언트에서 바로 그리고, 데이터는 google.script.run 으로 비동기 로드.
+ *   3. 읽기는 CacheService(스크립트 캐시)로 감싸고, 쓰기가 생기면 즉시 무효화.
+ *   4. SpreadsheetApp.openById(SS_ID) — 바운드/독립 어느 쪽에서도 동작.
+ *
+ *  시트: 모아애드_마스터DB (1EDINYDDVTBRl5C68S1LHut_dbpckKbdSxv0COxik9xI)
+ *        캠페인 / 리뷰어프로필 / 제출내역 / 정산
+ * ════════════════════════════════════════════════════════════════
+ */
+
+// ── 설정 ───────────────────────────────────────────────────────
+var SS_ID = '1EDINYDDVTBRl5C68S1LHut_dbpckKbdSxv0COxik9xI';
+var CAPTURE_ROOT_ID = '1FFL-ImDuX63_75ab1hctlqltNkcJ9uup';
+var TZ = 'Asia/Seoul';
+var CACHE_TTL_SEC = 300;          // 캠페인 목록 캐시 5분
+var SUB_CACHE_TTL_SEC = 60;       // 제출내역 인덱스 캐시 1분(중복확인용 참고값)
+var STORE_BLOCK_DAYS = 14;        // 스중(스토어 중복) 제한 14일
+var LOCK_WAIT_MS = 10000;         // 동시 제출 락 대기 10초
+var DAY_MS = 24 * 60 * 60 * 1000;
+var APP_VERSION = '1.1.0';
+// 화면(정적 GitHub Pages)과 API(이 웹앱) 기본 주소
+//  · 화면: https://morimarketing.github.io/  (구글 로그인 상태와 무관하게 열림)
+//  · API : 이 웹앱 /exec  (fetch POST, credentials: 'omit')
+var WEB_BASE = 'https://morimarketing.github.io/';
+
+var TAB = {
+  CAMPAIGN: '캠페인',
+  PROFILE: '리뷰어프로필',
+  SUBMIT: '제출내역',
+  SETTLE: '정산'
+};
+
+var HEADERS = {
+  '캠페인': ['캠페인ID', '등록일', '상태', '플랫폼', '스토어명', '상품명', '상품키', '모집인원', '현재제출', '시작일', '마감일', '1인페이백예산', '1인리뷰비', '1인대행수수료', '총입금예정(자동)', '세금계산서여부', '입금확인', '구매링크', '가이드/키워드', '캡처폴더ID', '비고'],
+  '리뷰어프로필': ['프로필ID', '이름', '연락처', '뒷자리4', '수령인', '주소', '은행', '계좌번호', '예금주', '닉네임', '플랫폼계정JSON', '최근수정일'],
+  '제출내역': ['제출ID', '제출일시', '캠페인ID', '플랫폼', '스토어명', '상품키', '상품명', '프로필ID', '이름', '연락처', '닉네임', '구매계정', '주문번호', '결제금액(페이백)', '추가리뷰비', '원천세3.3%(자동)', '실지급액(자동)', '주문캡처URL', '리뷰캡처URL', '리뷰상태', '정산상태', '중복체크결과', '비고'],
+  '정산': ['정산ID', '정산기준일', '이름', '연락처', '은행', '계좌번호', '예금주', '건수', '페이백합계', '리뷰비합계', '원천세합계(자동)', '실지급액합계(자동)', '이체상태', '포함제출ID목록']
+};
+
+// 수식이 들어 있는 열 — 절대 쓰지 않는다 (ARRAYFORMULA 확장 방해 금지)
+var FORMULA_COLS = {
+  '캠페인': ['총입금예정(자동)'],
+  '제출내역': ['원천세3.3%(자동)', '실지급액(자동)'],
+  '정산': ['원천세합계(자동)', '실지급액합계(자동)']
+};
+
+var CACHE_KEYS = {
+  CAMPAIGNS: 'moa_camp_v1',
+  SUBS: 'moa_sub_v1',
+  PROFILES: 'moa_prof_v1'
+};
+
+var OPEN_STATUS = ['모집중', '진행중', '오픈', '모집'];
+var CLOSED_STATUS = ['마감', '종료', '보류', '중단'];
+
+// ── 웹앱 진입점 (시트 접근 없음 → 즉시 응답) ──────────────────
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var action = String(p.action || '').toLowerCase();
+  // 헬스체크: ?action=ping → JSON (CORS 확인·배포 확인용)
+  if (action === 'ping' || action === 'health') {
+    return jsonOut_({ ok: true, app: 'moaad', api: 1, version: APP_VERSION, at: nowStr_(), base: WEB_BASE });
+  }
+  var page = String(p.page || '').toLowerCase();
+  var mode = 'reviewer';
+  if (page === 'admin') mode = 'admin';
+  else if (page === 'client') mode = 'client';
+  var t = HtmlService.createTemplateFromFile('Index');
+  t.mode = mode;
+  t.buildVersion = APP_VERSION;
+  // URL 파라미터는 JS 문자열로 들어가므로 영문·숫자·-·_ 만 허용 (주입 차단)
+  var safe = function (v) { return String(v == null ? '' : v).replace(/[^A-Za-z0-9_\-]/g, '').substring(0, 80); };
+  t.clientCid = mode === 'client' ? safe(p.cid) : '';
+  t.clientToken = mode === 'client' ? safe(p.t) : '';
+  var title = mode === 'admin' ? '모리마케팅 관리자'
+    : (mode === 'client' ? '모리마케팅 — 진행 현황' : '모리마케팅 — 리뷰 체험단');
+  return t.evaluate()
+    .setTitle(title)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function include(name) {
+  return HtmlService.createHtmlOutputFromFile(name).getContent();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  JSON API — 정적 화면(GitHub Pages)에서 fetch로 호출
+//  요청: POST  body = {"fn":"getActiveCampaigns","args":[false]}
+//        Content-Type: text/plain (프리플라이트 없이 바로 도달)
+//  응답: {"ok":true,"data":...}  /  {"ok":false,"error":"..."}
+//  ★ 여기 없는 함수는 절대 실행되지 않는다 (initializeMoaAd·setGeminiApiKey 포함)
+// ══════════════════════════════════════════════════════════════
+var API_PUBLIC = {
+  getActiveCampaigns: 1,
+  loginReviewer: 1,
+  getMySubmissions: 1,
+  checkDuplicate: 1,
+  extractOrderInfo: 1,
+  submitReview: 1,
+  attachReview: 1,
+  getClientView: 1
+};
+
+// 관리자 함수는 모두 첫 인자가 PIN이라 서버에서 requireAdmin_ 로 다시 검증된다
+var API_ADMIN = {
+  verifyAdminPin: 1,
+  getAdminData: 1,
+  createCampaign: 1,
+  toggleCampaign: 1,
+  reviewDecision: 1,
+  createSettlement: 1,
+  updateTransferState: 1,
+  revertSettlement: 1
+};
+
+function apiAllowed_(fn) {
+  var k = String(fn == null ? '' : fn);
+  if (!k) return false;
+  return (API_PUBLIC.hasOwnProperty(k) || API_ADMIN.hasOwnProperty(k));
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var req = null;
+  try {
+    var body = (e && e.postData && e.postData.contents) || '';
+    if (!body) {
+      // 폼 전송(fn=...&args=...) 호환
+      var p = (e && e.parameter) || {};
+      if (p.fn) body = JSON.stringify({ fn: p.fn, args: parseJson_(p.args, []) });
+    }
+    if (!body) return jsonOut_({ ok: false, error: '요청 본문이 비어 있습니다.' });
+    try { req = JSON.parse(body); }
+    catch (pe) { return jsonOut_({ ok: false, error: 'JSON 형식이 아닙니다.' }); }
+
+    var fn = String((req && req.fn) || '');
+    if (!apiAllowed_(fn)) return jsonOut_({ ok: false, error: '허용되지 않은 함수입니다: ' + fn });
+
+    var args = (req && req.args);
+    if (!args || Object.prototype.toString.call(args) !== '[object Array]') args = [];
+
+    var holder = (typeof globalThis !== 'undefined') ? globalThis : this;
+    var f = holder[fn];
+    if (typeof f !== 'function') return jsonOut_({ ok: false, error: '함수를 찾을 수 없습니다: ' + fn });
+
+    var result = f.apply(null, args);
+    return jsonOut_({ ok: true, data: (result === undefined ? null : result) });
+  } catch (err) {
+    var msg = String((err && err.message) || err || '알 수 없는 오류');
+    try { Logger.log('[doPost] ' + ((req && req.fn) || '?') + ' 실패: ' + msg); } catch (le) {}
+    return jsonOut_({ ok: false, error: msg });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  공통 유틸 (시트/값)
+// ══════════════════════════════════════════════════════════════
+var _ssCache = null;
+
+function ss_() {
+  if (_ssCache) return _ssCache;
+  _ssCache = SpreadsheetApp.openById(SS_ID);
+  return _ssCache;
+}
+
+function sheet_(name) {
+  var sh = ss_().getSheetByName(name);
+  if (!sh) throw new Error('시트를 찾을 수 없습니다: ' + name);
+  return sh;
+}
+
+function colIndex_(headers) {
+  var m = {};
+  for (var i = 0; i < headers.length; i++) {
+    var h = String(headers[i] == null ? '' : headers[i]).trim();
+    if (h && !(h in m)) m[h] = i;
+  }
+  return m;
+}
+
+function str_(v) {
+  if (v == null) return '';
+  if (v instanceof Date) return formatDate_(v, 'yyyy-MM-dd HH:mm:ss');
+  return String(v).trim();
+}
+
+function num_(v) {
+  if (v == null || v === '') return 0;
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  var s = String(v).replace(/[,\s원₩]/g, '');
+  var n = Number(s);
+  return isFinite(n) ? n : 0;
+}
+
+function digits_(v) {
+  return String(v == null ? '' : v).replace(/[^0-9]/g, '');
+}
+
+function normName_(v) {
+  return String(v == null ? '' : v).replace(/\s+/g, '').toLowerCase();
+}
+
+function normAccount_(v) {
+  return String(v == null ? '' : v).replace(/[\s\-_.]/g, '').toLowerCase();
+}
+
+/** 주문번호 비교용 정규화 — 공백·하이픈·점 제거, 영문은 대문자 (같은 주문을 다르게 적어도 같은 값) */
+function normOrderNo_(v) {
+  return String(v == null ? '' : v).replace(/[\s\-_.]/g, '').toUpperCase();
+}
+
+/** 관리자가 반려·취소한 제출은 '없던 일'로 보고 중복·정원 계산에서 뺀다 */
+function isVoidSubmission_(status) {
+  var s = String(status == null ? '' : status).trim();
+  return s === '반려' || s === '취소';
+}
+
+function parseJson_(text, fallback) {
+  if (!text) return fallback;
+  try {
+    var v = JSON.parse(text);
+    return v == null ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+/** 'yyyy-MM-dd HH:mm:ss' (KST) 또는 Date 를 epoch ms 로 */
+function parseTs_(v) {
+  if (v == null || v === '') return 0;
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === 'number') return v > 1e12 ? v : v * DAY_MS;
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    var y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+    var hh = Number(m[4] || 0), mi = Number(m[5] || 0), ss = Number(m[6] || 0);
+    // KST(+09:00) 기준으로 UTC epoch 계산
+    return Date.UTC(y, mo, d, hh - 9, mi, ss);
+  }
+  var t = Date.parse(s);
+  return isFinite(t) ? t : 0;
+}
+
+function formatDate_(d, fmt) {
+  return Utilities.formatDate(d, TZ, fmt);
+}
+
+function nowStr_() {
+  return formatDate_(new Date(), 'yyyy-MM-dd HH:mm:ss');
+}
+
+function todayStr_() {
+  return formatDate_(new Date(), 'yyyy-MM-dd');
+}
+
+function stamp_() {
+  return formatDate_(new Date(), 'yyyyMMddHHmmss');
+}
+
+function yymmdd_() {
+  return formatDate_(new Date(), 'yyMMdd');
+}
+
+function parseJsonLoose_(text) {
+  if (!text) return null;
+  var s = String(text).replace(/```json/gi, '```').trim();
+  var fence = s.indexOf('```');
+  if (fence >= 0) {
+    var after = s.indexOf('\n', fence);
+    var end = s.indexOf('```', after < 0 ? fence + 3 : after + 1);
+    s = s.substring(after < 0 ? fence + 3 : after + 1, end < 0 ? s.length : end).trim();
+  }
+  var a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < a) return null;
+  try {
+    var v = JSON.parse(s.substring(a, b + 1));
+    return v && typeof v === 'object' ? v : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function stripDataUrl_(v) {
+  var s = String(v == null ? '' : v);
+  var i = s.indexOf('base64,');
+  if (i >= 0) return s.substring(i + 7).replace(/\s/g, '');
+  return s.replace(/\s/g, '');
+}
+
+function err_(code, message, extra) {
+  var o = { ok: false, code: code, message: message };
+  if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k];
+  return o;
+}
+
+function invalidateCaches_() {
+  try {
+    CacheService.getScriptCache().removeAll([CACHE_KEYS.CAMPAIGNS, CACHE_KEYS.SUBS, CACHE_KEYS.PROFILES]);
+  } catch (e) {}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  시트 읽기 (헤더 기준 매핑 → 열 순서가 바뀌어도 안전)
+// ══════════════════════════════════════════════════════════════
+function readTable_(name) {
+  var sh = sheet_(name);
+  var defs = HEADERS[name] || [];
+  var lastRow = sh.getLastRow();
+  var lastCol = sh.getLastColumn();
+  var headers = [];
+
+  if (lastRow >= 1 && lastCol >= 1) {
+    headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+      return String(h == null ? '' : h).trim();
+    });
+  }
+  var filled = headers.filter(function (h) { return !!h; });
+
+  if (filled.length < defs.length) {
+    // 헤더가 비었거나 일부만 있으면 정본 헤더로 복구 (1행만 건드린다)
+    try {
+      sh.getRange(1, 1, 1, defs.length).setValues([defs]);
+      headers = defs.slice();
+      if (lastRow < 1) lastRow = 1;
+    } catch (e) {
+      if (!filled.length) headers = defs.slice();
+    }
+  }
+
+  var rows = [];
+  if (lastRow >= 2 && headers.length) {
+    var values = sh.getRange(2, 1, lastRow - 1, headers.length).getValues();
+    // 수식이 빈 문자열을 뱉는 꼬리 행은 잘라낸다 (ARRAYFORMULA 열 때문에 getLastRow 가 부풀 수 있음)
+    var end = values.length;
+    while (end > 0 && isBlankRow_(values[end - 1])) end--;
+    for (var i = 0; i < end; i++) {
+      rows.push({ __row: i + 2, v: values[i] });
+    }
+  }
+  return { sheet: sh, name: name, headers: headers, col: colIndex_(headers), rows: rows };
+}
+
+function isBlankRow_(row) {
+  for (var i = 0; i < row.length; i++) {
+    if (String(row[i] == null ? '' : row[i]).trim() !== '') return false;
+  }
+  return true;
+}
+
+/** 첫 열(ID) 기준 실제 마지막 데이터 다음 행 — ARRAYFORMULA 빈 결과에 속지 않는다 */
+function nextDataRow_(sh) {
+  var last = sh.getLastRow();
+  if (last < 2) return 2;
+  var colA = sh.getRange(1, 1, last, 1).getValues();
+  for (var i = colA.length - 1; i >= 1; i--) {
+    if (String(colA[i][0] == null ? '' : colA[i][0]).trim() !== '') return i + 2;
+  }
+  return 2;
+}
+
+function objOf_(table, rec) {
+  var o = {};
+  for (var i = 0; i < table.headers.length; i++) {
+    var h = table.headers[i];
+    if (h) o[h] = rec.v[i];
+  }
+  return o;
+}
+
+function appendObj_(sheetName, obj) {
+  var sh = sheet_(sheetName);
+  var defs = HEADERS[sheetName] || [];
+  var lastCol = sh.getLastColumn();
+  var headers = defs;
+  if (lastCol >= 1) {
+    var h = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (x) {
+      return String(x == null ? '' : x).trim();
+    });
+    if (h.filter(function (x) { return !!x; }).length >= defs.length) headers = h;
+  }
+
+  var skip = {};
+  (FORMULA_COLS[sheetName] || []).forEach(function (name) { skip[name] = true; });
+
+  var row = [];
+  for (var i = 0; i < headers.length; i++) {
+    var v = obj[headers[i]];
+    row.push(v === undefined || v === null ? '' : v);
+  }
+
+  var target = nextDataRow_(sh);
+  // 수식 열은 한 칸도 건드리지 않고, 앞뒤 구간만 나눠서 쓴다
+  var start = 0;
+  for (var c = 0; c <= headers.length; c++) {
+    var stop = c === headers.length || skip[headers[c]];
+    if (stop) {
+      if (c > start) sh.getRange(target, start + 1, 1, c - start).setValues([row.slice(start, c)]);
+      start = c + 1;
+    }
+  }
+  return target;
+}
+
+function nextId_(prefix, table, idHeader) {
+  var col = table.col[idHeader];
+  var maxSeq = 0;
+  var head = prefix + yymmdd_() + '-';
+  for (var i = 0; i < table.rows.length; i++) {
+    var id = str_(table.rows[i].v[col]);
+    if (id.indexOf(head) === 0) {
+      var n = parseInt(id.substring(head.length), 10);
+      if (isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+  var seq = String(maxSeq + 1);
+  while (seq.length < 2) seq = '0' + seq;
+  return head + seq;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  도메인 매핑
+// ══════════════════════════════════════════════════════════════
+function isOpenStatus_(s) {
+  var v = String(s == null ? '' : s).trim();
+  if (!v) return true;                       // 상태 미기입은 모집중으로 간주
+  if (CLOSED_STATUS.indexOf(v) >= 0) return false;
+  return true;
+}
+
+function campaignView_(o) {
+  var quota = num_(o['모집인원']);
+  var done = num_(o['현재제출']);
+  var remain = quota > 0 ? Math.max(0, quota - done) : 0;
+  var payback = num_(o['1인페이백예산']);
+  var reviewFee = num_(o['1인리뷰비']);
+  return {
+    id: str_(o['캠페인ID']),
+    createdAt: str_(o['등록일']),
+    status: str_(o['상태']) || '모집중',
+    platform: str_(o['플랫폼']),
+    store: str_(o['스토어명']),
+    product: str_(o['상품명']),
+    productKey: str_(o['상품키']),
+    quota: quota,
+    done: done,
+    remain: remain,
+    startDate: dateOnly_(o['시작일']),
+    endDate: dateOnly_(o['마감일']),
+    payback: payback,
+    reviewFee: reviewFee,
+    agencyFee: num_(o['1인대행수수료']),
+    totalExpected: num_(o['총입금예정(자동)']),
+    taxInvoice: str_(o['세금계산서여부']),
+    deposit: str_(o['입금확인']),
+    payout: payback + reviewFee,
+    link: str_(o['구매링크']),
+    guide: str_(o['가이드/키워드']),
+    captureFolderId: str_(o['캡처폴더ID']),
+    note: str_(o['비고'])
+  };
+}
+
+function dateOnly_(v) {
+  if (v == null || v === '') return '';
+  if (v instanceof Date) return formatDate_(v, 'yyyy-MM-dd');
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (m) return m[1] + '-' + pad2_(m[2]) + '-' + pad2_(m[3]);
+  return s;
+}
+
+function pad2_(v) {
+  var s = String(v);
+  return s.length < 2 ? '0' + s : s;
+}
+
+function profileView_(o) {
+  return {
+    profileId: str_(o['프로필ID']),
+    name: str_(o['이름']),
+    phone: str_(o['연락처']),
+    last4: str_(o['뒷자리4']),
+    receiver: str_(o['수령인']) || str_(o['이름']),
+    address: str_(o['주소']),
+    bank: str_(o['은행']),
+    account: str_(o['계좌번호']),
+    holder: str_(o['예금주']) || str_(o['이름']),
+    nickname: str_(o['닉네임']),
+    accounts: parseJson_(str_(o['플랫폼계정JSON']), {})
+  };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  캠페인 조회 (리뷰어 화면)
+// ══════════════════════════════════════════════════════════════
+function getActiveCampaigns(bypass) {
+  var cache = CacheService.getScriptCache();
+  var hit = null;
+  if (!bypass) {
+    // bypass=true 면 시트를 직접 읽는다 (관리자가 시트를 직접 고쳤을 때 '새로고침'용)
+    try { hit = cache.get(CACHE_KEYS.CAMPAIGNS); } catch (e) {}
+  }
+  if (hit) {
+    var cached = parseJson_(hit, null);
+    if (cached && cached.ok) return cached;
+  }
+
+  var t = readTable_(TAB.CAMPAIGN);
+  var out = [];
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = objOf_(t, t.rows[i]);
+    var id = str_(o['캠페인ID']);
+    if (!id) continue;
+    var v = campaignView_(o);
+    if (!isOpenStatus_(v.status)) continue;
+    if (v.quota > 0 && v.remain <= 0) continue;   // 정원 찬 캠페인은 숨김
+    out.push({
+      id: v.id,
+      platform: v.platform,
+      store: v.store,
+      product: v.product,
+      quota: v.quota,
+      done: v.done,
+      remain: v.remain,
+      startDate: v.startDate,
+      endDate: v.endDate,
+      payback: v.payback,
+      reviewFee: v.reviewFee,
+      payout: v.payout,
+      link: v.link,
+      guide: v.guide,
+      note: v.note
+    });
+  }
+
+  out.sort(function (a, b) {
+    if (a.endDate && b.endDate && a.endDate !== b.endDate) return a.endDate < b.endDate ? -1 : 1;
+    if (a.endDate && !b.endDate) return -1;
+    if (!a.endDate && b.endDate) return 1;
+    return a.product < b.product ? -1 : 1;
+  });
+
+  var payload = { ok: true, at: Date.now(), campaigns: out };
+  try {
+    var json = JSON.stringify(payload);
+    if (json.length < 90000) cache.put(CACHE_KEYS.CAMPAIGNS, json, CACHE_TTL_SEC);
+  } catch (e) {}
+  return payload;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  리뷰어 로그인 & 자동 채움
+// ══════════════════════════════════════════════════════════════
+function getProfiles_() {
+  var cache = CacheService.getScriptCache();
+  var hit = null;
+  try { hit = cache.get(CACHE_KEYS.PROFILES); } catch (e) {}
+  if (hit) {
+    var c = parseJson_(hit, null);
+    if (c && c.rows) return c.rows;
+  }
+  var t = readTable_(TAB.PROFILE);
+  var rows = [];
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = objOf_(t, t.rows[i]);
+    if (!str_(o['프로필ID'])) continue;
+    var rowPhone = digits_(o['연락처']);
+    rows.push({
+      nameKey: normName_(o['이름']),
+      phone: rowPhone,
+      last8: rowPhone.slice(-8),
+      last4: digits_(o['뒷자리4'] || o['연락처']).slice(-4),
+      profile: profileView_(o)
+    });
+  }
+  try {
+    var json = JSON.stringify({ rows: rows });
+    if (json.length < 90000) cache.put(CACHE_KEYS.PROFILES, json, CACHE_TTL_SEC);
+  } catch (e) {}
+  return rows;
+}
+
+/* 휴대폰 번호 → 뒤 8자리 (01012345678 이 들어와도 12345678) */
+function pin8_(v) {
+  var d = digits_(v);
+  return d.length > 8 ? d.slice(-8) : d;
+}
+
+/* 입력한 뒤 8자리가 프로필·제출내역의 연락처와 같은 사람인지.
+   기준은 연락처 뒤 8자리. 연락처가 비어 있는 옛 행은 뒷자리4 로만 호환한다. */
+function pinMatches_(pin8, phone, last4) {
+  var ph = digits_(phone);
+  if (ph.length >= 8) return ph.slice(-8) === pin8;
+  var l4 = digits_(last4).slice(-4);
+  return l4.length === 4 && pin8.slice(-4) === l4;
+}
+
+function loginReviewer(name, pin) {
+  var nm = normName_(name);
+  var d8 = pin8_(pin);
+  if (!nm || d8.length !== 8) {
+    return err_('INVALID', '이름과 휴대폰 번호 뒤 8자리를 확인해 주세요.');
+  }
+  var rows = getProfiles_();
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (r.nameKey === nm && pinMatches_(d8, r.phone, r.last4)) {
+      return { ok: true, found: true, profile: r.profile };
+    }
+  }
+  return {
+    ok: true,
+    found: false,
+    message: '저장된 정보가 없습니다. 처음이시면 배송·정산 정보를 입력해 주세요. 제출하면 자동 저장됩니다.'
+  };
+}
+
+function getMySubmissions(name, pin) {
+  var nm = normName_(name);
+  var d8 = pin8_(pin);
+  if (!nm || d8.length !== 8) return err_('INVALID', '로그인이 필요합니다.');
+  var subs = getSubmissionsIndex_();
+  var out = [];
+  for (var i = 0; i < subs.length; i++) {
+    var s = subs[i];
+    if (normName_(s.name) !== nm) continue;
+    if (!pinMatches_(d8, s.phone, '')) continue;
+    out.push({
+      id: s.id,
+      submittedAt: s.submittedAt,
+      campaignId: s.campaignId,
+      platform: s.platform,
+      store: s.store,
+      product: s.product,
+      orderNo: s.orderNo,
+      amount: s.amount,
+      reviewFee: s.reviewFee,
+      tax: s.tax,
+      payout: s.payout,
+      status: s.status,
+      settle: s.settle,
+      orderUrl: s.orderUrl,
+      reviewUrl: s.reviewUrl,
+      note: s.note
+    });
+  }
+  out.sort(function (a, b) { return parseTs_(b.submittedAt) - parseTs_(a.submittedAt); });
+  return { ok: true, submissions: out.slice(0, 50) };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  제출내역 인덱스 / 중복 검사 (상중 · 스중)
+// ══════════════════════════════════════════════════════════════
+function collectSubmissions_(table) {
+  var out = [];
+  for (var i = 0; i < table.rows.length; i++) {
+    var o = objOf_(table, table.rows[i]);
+    var id = str_(o['제출ID']);
+    if (!id) continue;
+    var ts = o['제출일시'];
+    out.push({
+      row: table.rows[i].__row,
+      id: id,
+      submittedAt: str_(ts),
+      time: parseTs_(ts),
+      campaignId: str_(o['캠페인ID']),
+      platform: str_(o['플랫폼']),
+      store: str_(o['스토어명']),
+      productKey: str_(o['상품키']),
+      product: str_(o['상품명']),
+      name: str_(o['이름']),
+      phone: str_(o['연락처']),
+      nickname: str_(o['닉네임']),
+      account: normAccount_(o['구매계정']),
+      orderNo: str_(o['주문번호']),
+      amount: num_(o['결제금액(페이백)']),
+      reviewFee: num_(o['추가리뷰비']),
+      tax: num_(o['원천세3.3%(자동)']),
+      payout: num_(o['실지급액(자동)']),
+      orderUrl: str_(o['주문캡처URL']),
+      reviewUrl: str_(o['리뷰캡처URL']),
+      status: str_(o['리뷰상태']) || '제출',
+      settle: str_(o['정산상태']),
+      dupResult: str_(o['중복체크결과']),
+      note: str_(o['비고'])
+    });
+  }
+  return out;
+}
+
+function getSubmissionsIndex_() {
+  var cache = CacheService.getScriptCache();
+  var hit = null;
+  try { hit = cache.get(CACHE_KEYS.SUBS); } catch (e) {}
+  if (hit) {
+    var c = parseJson_(hit, null);
+    if (c && c.rows) return c.rows;
+  }
+  var rows = collectSubmissions_(readTable_(TAB.SUBMIT));
+  try {
+    var json = JSON.stringify({ rows: rows });
+    if (json.length < 90000) cache.put(CACHE_KEYS.SUBS, json, SUB_CACHE_TTL_SEC);
+  } catch (e) {}
+  return rows;
+}
+
+/**
+ * 상중(상품 중복): 같은 구매계정 + 같은 상품키 → 무조건 차단
+ * 스중(스토어 중복): 같은 구매계정 + 같은 스토어, 다른 상품, 14일 이내 → 차단(남은 일수 표시)
+ */
+function evaluateDuplicate_(camp, acct, subs) {
+  var now = Date.now();
+  var i, s;
+
+  // ── 상중 ──
+  if (camp.productKey) {
+    for (i = 0; i < subs.length; i++) {
+      s = subs[i];
+      if (isVoidSubmission_(s.status)) continue;   // 반려·취소된 건은 다시 제출할 수 있다
+      if (s.account !== acct) continue;
+      if (!s.productKey || s.productKey !== camp.productKey) continue;
+      return {
+        ok: true,
+        allowed: false,
+        code: 'SANGJUNG',
+        label: '상중',
+        message: '상품 중복 — 같은 계정으로 이 상품을 이미 구매했습니다.',
+        match: {
+          submittedAt: s.submittedAt,
+          campaignId: s.campaignId,
+          store: s.store,
+          product: s.product,
+          orderNo: s.orderNo
+        }
+      };
+    }
+  }
+
+  // ── 스중 ──
+  if (camp.store) {
+    for (i = 0; i < subs.length; i++) {
+      s = subs[i];
+      if (isVoidSubmission_(s.status)) continue;   // 반려·취소된 건은 다시 제출할 수 있다
+      if (s.account !== acct) continue;
+      if (!s.store || s.store !== camp.store) continue;
+      if (camp.productKey && s.productKey === camp.productKey) continue; // 상중에서 이미 처리
+      if (!s.time) continue;
+      var days = (now - s.time) / DAY_MS;
+      if (days < STORE_BLOCK_DAYS) {
+        var elapsed = Math.floor(days);
+        var remain = Math.max(1, Math.ceil(STORE_BLOCK_DAYS - days));
+        return {
+          ok: true,
+          allowed: false,
+          code: 'SEUNGJUNG',
+          label: '스중',
+          message: '스토어 중복 — 같은 계정으로 ' + camp.store + ' 상품을 ' + elapsed + '일 전에 구매했습니다. ' + remain + '일 후에 가능합니다.',
+          remainingDays: remain,
+          match: {
+            submittedAt: s.submittedAt,
+            campaignId: s.campaignId,
+            store: s.store,
+            product: s.product
+          }
+        };
+      }
+    }
+  }
+
+  return { ok: true, allowed: true, code: 'OK', label: '통과', message: '중복 없음 — 제출할 수 있습니다.' };
+}
+
+/**
+ * 주문번호 중복: 같은 캠페인(또는 같은 플랫폼)에서 이미 제출된 주문번호 → 막는다(이중 정산 방지).
+ * 관리자가 반려·취소한 건은 없는 것으로 보고 다시 제출할 수 있게 한다.
+ */
+function findDuplicateOrder_(camp, orderKey, subs) {
+  if (!orderKey) return null;   // 주문번호가 비어 있으면 중복 판정 불가 (형식 오류는 따로 안내)
+  for (var i = 0; i < subs.length; i++) {
+    var s = subs[i];
+    if (!s.orderNo) continue;
+    if (normOrderNo_(s.orderNo) !== orderKey) continue;
+    if (isVoidSubmission_(s.status)) continue;                 // 반려·취소 건은 재제출 허용
+    if (s.campaignId === camp.id) return s;                     // 같은 캠페인
+    if (camp.platform && s.platform === camp.platform) return s; // 같은 플랫폼의 다른 캠페인
+  }
+  return null;
+}
+
+function checkDuplicate(campaignId, buyerAccount) {
+  var acct = normAccount_(buyerAccount);
+  if (!acct) return err_('NO_ACCOUNT', '구매 계정을 입력해 주세요.');
+  var camp = null;
+  var list = getActiveCampaigns();
+  var all = getCampaignsRaw_();
+  for (var i = 0; i < all.length; i++) {
+    if (all[i].id === String(campaignId || '').trim()) { camp = all[i]; break; }
+  }
+  if (!camp) return err_('NO_CAMPAIGN', '캠페인을 찾을 수 없습니다.');
+  return evaluateDuplicate_(camp, acct, getSubmissionsIndex_());
+}
+
+function getCampaignsRaw_() {
+  var t = readTable_(TAB.CAMPAIGN);
+  var out = [];
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = objOf_(t, t.rows[i]);
+    if (!str_(o['캠페인ID'])) continue;
+    out.push(campaignView_(o));
+  }
+  return out;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  주문 캡처 OCR (Gemini Vision)
+// ══════════════════════════════════════════════════════════════
+function ocrPrompt_() {
+  return [
+    '너는 한국 쇼핑 앱 주문내역 스크린샷에서 정보를 뽑는 추출기다.',
+    '이미지에서 주문번호, 결제금액, 플랫폼(쇼핑몰) 이름을 찾아라.',
+    '대상 앱 예: 쿠팡, 네이버쇼핑, 토스쇼핑, 11번가, 테무, 지마켓, 옥션, 에이블리, 브랜디, 무신사, 올리브영, 오늘의집, 컬리.',
+    '규칙:',
+    '1) 주문번호는 숫자/영문 조합 그대로. 없으면 빈 문자열.',
+    '2) amount 는 결제(최종 결제) 금액의 숫자만 (원/콤마 제외). 없으면 0.',
+    '3) platform 은 앱 이름만 (예: "쿠팡"). 모르면 빈 문자열.',
+    '4) 추측하지 말고 이미지에 보이는 값만 쓴다.',
+    'JSON 만 출력: {"orderNo":"...","amount":0,"platform":"..."}'
+  ].join('\n');
+}
+
+function extractOrderInfo(base64Data, mimeType) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('GEMINI_API_KEY');
+  if (!key) {
+    return {
+      ok: false,
+      needKey: true,
+      message: '주문 캡처 자동 인식은 관리자가 GEMINI_API_KEY를 등록하면 켜집니다. 지금은 직접 입력해 주세요.'
+    };
+  }
+  if (!base64Data) return err_('NO_IMAGE', '캡처 이미지가 없습니다.');
+  var data = stripDataUrl_(base64Data);
+  if (!data) return err_('NO_IMAGE', '캡처 이미지를 읽지 못했습니다.');
+  if (data.length > 6000000) return err_('TOO_LARGE', '이미지가 너무 큽니다. 다시 캡처해 주세요.');
+
+  var mime = mimeType || 'image/jpeg';
+  var models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  var override = props.getProperty('GEMINI_MODEL');
+  if (override) models = [override].concat(models);
+
+  var body = {
+    contents: [{
+      parts: [
+        { text: ocrPrompt_() },
+        { inlineData: { mimeType: mime, data: data } }
+      ]
+    }],
+    generationConfig: { temperature: 0, maxOutputTokens: 400, responseMimeType: 'application/json' }
+  };
+  var lastError = '';
+
+  for (var i = 0; i < models.length; i++) {
+    // gemini-2.5 계열은 사고(thinking) 토큰이 출력 한도를 삼켜 빈 응답이 오므로 꺼준다
+    var gen = { temperature: 0, maxOutputTokens: 400, responseMimeType: 'application/json' };
+    if (models[i].indexOf('2.5') >= 0) gen.thinkingConfig = { thinkingBudget: 0 };
+    body.generationConfig = gen;
+    var payload = JSON.stringify(body);
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(key);
+    try {
+      var res = UrlFetchApp.fetch(url, {
+        method: 'post',
+        contentType: 'application/json',
+        payload: payload,
+        muteHttpExceptions: true
+      });
+      var code = res.getResponseCode();
+      var text = res.getContentText();
+      if (code < 200 || code >= 300) {
+        lastError = 'HTTP ' + code + ' ' + String(text).slice(0, 200);
+        continue;
+      }
+      var json = parseJson_(text, null);
+      var parts = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts;
+      var joined = '';
+      if (parts && parts.length) {
+        for (var j = 0; j < parts.length; j++) if (parts[j] && parts[j].text) joined += parts[j].text;
+      }
+      var parsed = parseJsonLoose_(joined);
+      if (!parsed) { lastError = '응답 해석 실패: ' + String(joined).slice(0, 120); continue; }
+      var orderNo = parsed.orderNo == null ? '' : String(parsed.orderNo).trim();
+      var amount = num_(parsed.amount);
+      var platform = parsed.platform == null ? '' : String(parsed.platform).trim();
+      return {
+        ok: true,
+        model: models[i],
+        orderNo: orderNo,
+        amount: amount,
+        platform: platform,
+        message: orderNo || amount ? '주문 캡처에서 값을 읽었습니다.' : '값을 찾지 못했습니다. 직접 입력해 주세요.'
+      };
+    } catch (e) {
+      lastError = String((e && e.message) || e);
+    }
+  }
+  return {
+    ok: false,
+    code: 'OCR_FAILED',
+    message: '캡처를 읽지 못했습니다. 번호를 직접 입력해 주세요.',
+    detail: lastError.slice(0, 300)
+  };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  캡처 저장 (Drive)
+// ══════════════════════════════════════════════════════════════
+function ensureCampaignFolder_(campTable, rec, camp) {
+  var root = DriveApp.getFolderById(CAPTURE_ROOT_ID);
+  if (camp.captureFolderId) {
+    try { return DriveApp.getFolderById(camp.captureFolderId); } catch (e) {}
+  }
+  var folderName = camp.id + '_' + String(camp.product || '').substring(0, 30);
+  var it = root.getFoldersByName(folderName);
+  var folder = it.hasNext() ? it.next() : root.createFolder(folderName);
+  try {
+    var ci = campTable.col['캡처폴더ID'];
+    if (ci !== undefined) {
+      campTable.sheet.getRange(rec.__row, ci + 1).setValue(folder.getId());
+    }
+  } catch (e) {}
+  return folder;
+}
+
+function saveCapture_(folder, cap, baseName) {
+  if (!cap || !cap.base64) return '';
+  try {
+    var bytes = Utilities.base64Decode(stripDataUrl_(cap.base64));
+    var mime = cap.mimeType || 'image/jpeg';
+    var ext = mime.indexOf('png') >= 0 ? '.png' : (mime.indexOf('pdf') >= 0 ? '.pdf' : '.jpg');
+    var blob = Utilities.newBlob(bytes, mime, String(baseName).replace(/[\\/:*?"<>|]/g, '') + ext);
+    var file = folder.createFile(blob);
+    return file.getUrl();
+  } catch (e) {
+    return '';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  제출 (동시성: 스크립트 락 → 정원/중복 재검증)
+// ══════════════════════════════════════════════════════════════
+function upsertProfile_(profTable, data) {
+  var nm = normName_(data.name);
+  var d4 = digits_(data.last4).slice(-4);
+  var target = null;
+  for (var i = 0; i < profTable.rows.length; i++) {
+    var o = objOf_(profTable, profTable.rows[i]);
+    if (!str_(o['프로필ID'])) continue;
+    var o4 = digits_(o['뒷자리4']).length > 4 ? digits_(o['뒷자리4']).slice(-4) : digits_(o['뒷자리4']);
+    if (normName_(o['이름']) === nm && o4 === d4) { target = { rec: profTable.rows[i], o: o }; break; }
+  }
+
+  var accountsJson = '';
+  if (data.accounts && typeof data.accounts === 'object') {
+    try { accountsJson = JSON.stringify(data.accounts); } catch (e) { accountsJson = ''; }
+  } else if (typeof data.accounts === 'string' && data.accounts) {
+    accountsJson = data.accounts;
+  }
+  if (!accountsJson && target) accountsJson = str_(target.o['플랫폼계정JSON']);
+
+  var merged = {
+    '이름': str_(data.name),
+    '연락처': str_(data.phone) || (target ? str_(target.o['연락처']) : ''),
+    '뒷자리4': d4,
+    '수령인': str_(data.receiver) || (target ? str_(target.o['수령인']) : '') || str_(data.name),
+    '주소': str_(data.address) || (target ? str_(target.o['주소']) : ''),
+    '은행': str_(data.bank) || (target ? str_(target.o['은행']) : ''),
+    '계좌번호': str_(data.account) || (target ? str_(target.o['계좌번호']) : ''),
+    '예금주': str_(data.holder) || (target ? str_(target.o['예금주']) : '') || str_(data.name),
+    '닉네임': str_(data.nickname) || (target ? str_(target.o['닉네임']) : ''),
+    '플랫폼계정JSON': accountsJson,
+    '최근수정일': nowStr_()
+  };
+
+  if (target) {
+    var profileId = str_(target.o['프로필ID']);
+    var row = [];
+    for (var c = 0; c < profTable.headers.length; c++) {
+      var h = profTable.headers[c];
+      if (h === '프로필ID') row.push(profileId);
+      else if (merged.hasOwnProperty(h)) row.push(merged[h]);
+      else row.push(target.rec.v[c]);
+    }
+    try {
+      profTable.sheet.getRange(target.rec.__row, 1, 1, profTable.headers.length).setValues([row]);
+    } catch (e) {}
+    return { profileId: profileId, isNew: false, nickname: merged['닉네임'] };
+  }
+
+  var newId = nextId_('P', profTable, '프로필ID');
+  var rec = { '프로필ID': newId };
+  for (var k in merged) if (merged.hasOwnProperty(k)) rec[k] = merged[k];
+  appendObj_(TAB.PROFILE, rec);
+  return { profileId: newId, isNew: true, nickname: merged['닉네임'] };
+}
+
+function setCampaignProgress_(campTable, rec, count, forceStatus) {
+  var ciDone = campTable.col['현재제출'];
+  var ciStatus = campTable.col['상태'];
+  var o = objOf_(campTable, rec);
+  var quota = num_(o['모집인원']);
+  var status = str_(o['상태']) || '모집중';
+  var newStatus = status;
+  if (quota > 0) newStatus = count >= quota ? '마감' : (status === '마감' ? '모집중' : status);
+  if (forceStatus) newStatus = forceStatus;
+  try {
+    if (ciDone !== undefined) campTable.sheet.getRange(rec.__row, ciDone + 1).setValue(count);
+    if (ciStatus !== undefined && newStatus !== status) campTable.sheet.getRange(rec.__row, ciStatus + 1).setValue(newStatus);
+  } catch (e) {}
+  return newStatus;
+}
+
+function submitReview(payload) {
+  var p = payload || {};
+  var prof = p.profile || {};
+  var name = str_(p.name || prof.name || prof.receiver);
+  var phone = str_(p.phone || prof.phone);
+  /* 로그인은 휴대폰 뒤 8자리. 화면이 8자리를 보내면 그 값을, 없으면 연락처에서 뽑는다.
+     시트의 뒷자리4 열은 예전 그대로 4자리로 채워 둔다(호환). */
+  var pin = pin8_(p.pin || p.last4);
+  if (pin.length !== 8) pin = pin8_(phone);
+  var last4 = pin.length === 8 ? pin.slice(-4) : digits_(phone).slice(-4);
+  var acct = normAccount_(p.account);
+  var amount = num_(p.amount);        /* 결제금액(페이백) — 예산 상한 검사에 먼저 쓴다 */
+  var orderKey = normOrderNo_(p.orderNo);
+
+  if (!name) return err_('INVALID', '이름을 입력해 주세요.');
+  if (last4.length !== 4) return err_('INVALID', '연락처를 확인해 주세요.');
+  if (!acct) return err_('NO_ACCOUNT', '구매 계정(아이디)을 입력해 주세요.');
+  if (!p.campaignId) return err_('NO_CAMPAIGN', '캠페인을 선택해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try {
+    lock.waitLock(LOCK_WAIT_MS);
+    locked = true;
+  } catch (e) {
+    return err_('BUSY', '제출이 몰리고 있습니다. 잠시 후 다시 시도해 주세요.');
+  }
+
+  try {
+    // 1) 캠페인 (fresh)
+    var campTable = readTable_(TAB.CAMPAIGN);
+    var found = null;
+    for (var i = 0; i < campTable.rows.length; i++) {
+      var o = objOf_(campTable, campTable.rows[i]);
+      if (str_(o['캠페인ID']) === String(p.campaignId).trim()) { found = { rec: campTable.rows[i], o: o }; break; }
+    }
+    if (!found) return err_('NO_CAMPAIGN', '캠페인을 찾을 수 없습니다.');
+    var camp = campaignView_(found.o);
+
+    // 2) 정원 재검증 (제출내역 기준 재계산 — 반려 제외)
+    var subTable = readTable_(TAB.SUBMIT);
+    var subs = collectSubmissions_(subTable);
+    var active = 0;
+    for (var s = 0; s < subs.length; s++) {
+      if (subs[s].campaignId === camp.id && subs[s].status !== '반려') active++;
+    }
+    var current = Math.max(num_(camp.done), active);
+    if (camp.quota > 0 && current >= camp.quota) {
+      setCampaignProgress_(campTable, found.rec, current, '마감');
+      invalidateCaches_();
+      return err_('FULL', '모집이 마감되었습니다.', { remain: 0 });
+    }
+    // 정원이 남아 있어도 관리자가 직접 닫은 캠페인은 막는다
+    if (!isOpenStatus_(camp.status)) return err_('CLOSED', '마감된 캠페인입니다.');
+
+    // 3) 의뢰서 예산(1인페이백예산) 상한 — 예산보다 큰 결제금액은 시트에 한 줄도 남기지 않고 막는다
+    //    (수진 님 지시 2026-11-29 "내가 의뢰서에 적은 금액보다 높으면 안 되게 해")
+    if (camp.payback > 0 && amount > camp.payback) {
+      return err_('EXCEED_BUDGET',
+        '결제금액 ' + amount.toLocaleString() + '원이 의뢰서 예산 ' + camp.payback.toLocaleString() +
+        '원보다 큽니다. 의뢰서에 적힌 금액까지 결제했는지 확인해 주세요.',
+        { budget: camp.payback, amount: amount, over: amount - camp.payback });
+    }
+
+    // 4) 중복 재검증 (fresh)
+    var dup = evaluateDuplicate_(camp, acct, subs);
+    if (!dup.allowed) {
+      return err_(dup.code, dup.message, { remainingDays: dup.remainingDays || 0, label: dup.label });
+    }
+
+    // 5) 주문번호 중복 — 같은 캠페인이거나 같은 플랫폼에서 이미 쓴 주문번호면 이중 정산이 된다
+    //    관리자가 반려·취소한 건은 다시 제출할 수 있다 (isVoidSubmission_)
+    var dupOrder = findDuplicateOrder_(camp, orderKey, subs);
+    if (dupOrder) {
+      return err_('ORDER_DUP',
+        '주문번호 ' + str_(p.orderNo) + '은(는) 이미 제출된 주문입니다 (' + dupOrder.submittedAt + ' · ' + dupOrder.campaignId +
+        '). 같은 주문으로는 두 번 정산할 수 없습니다.',
+        { submissionId: dupOrder.id, submittedAt: dupOrder.submittedAt, campaignId: dupOrder.campaignId });
+    }
+
+    // 6) 캡처 저장
+    var folder = ensureCampaignFolder_(campTable, found.rec, camp);
+    var stamp = stamp_();
+    var orderUrl = saveCapture_(folder, p.orderCapture, camp.id + '_' + name + '_주문_' + stamp);
+    if (!orderUrl) return err_('UPLOAD_FAILED', '주문 캡처 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    var reviewUrl = '';
+    if (p.reviewCapture) {
+      reviewUrl = saveCapture_(folder, p.reviewCapture, camp.id + '_' + name + '_리뷰_' + stamp);
+    }
+
+    // 7) 프로필 저장/갱신
+    var profTable = readTable_(TAB.PROFILE);
+    var saved = upsertProfile_(profTable, {
+      name: name,
+      phone: phone,
+      last4: last4,
+      receiver: prof.receiver,
+      address: prof.address,
+      bank: prof.bank,
+      account: prof.account,
+      holder: prof.holder,
+      nickname: p.nickname || prof.nickname,
+      accounts: prof.accounts
+    });
+
+    // 8) 제출내역 기록
+    var subId = nextId_('S', subTable, '제출ID');
+    // 추가리뷰비 = 캠페인 기본 리뷰비 + 이번 건 추가 리뷰비 (원천세·실지급은 시트 수식이 계산)
+    var reviewFee = camp.reviewFee + num_(p.extraReviewFee);
+    appendObj_(TAB.SUBMIT, {
+      '제출ID': subId,
+      '제출일시': nowStr_(),
+      '캠페인ID': camp.id,
+      '플랫폼': camp.platform,
+      '스토어명': camp.store,
+      '상품키': camp.productKey,
+      '상품명': camp.product,
+      '프로필ID': saved.profileId,
+      '이름': name,
+      '연락처': str_(phone),
+      '닉네임': saved.nickname,
+      '구매계정': str_(p.account).trim(),
+      '주문번호': str_(p.orderNo),
+      '결제금액(페이백)': amount,
+      '추가리뷰비': reviewFee,
+      '주문캡처URL': orderUrl,
+      '리뷰캡처URL': reviewUrl,
+      '리뷰상태': '제출',
+      '정산상태': '',
+      '중복체크결과': '통과',
+      '비고': str_(p.note)
+    });
+
+    // 9) 정원 반영
+    var newStatus = setCampaignProgress_(campTable, found.rec, current + 1);
+    invalidateCaches_();
+
+    return {
+      ok: true,
+      submissionId: subId,
+      campaignId: camp.id,
+      product: camp.product,
+      orderCaptureUrl: orderUrl,
+      reviewCaptureUrl: reviewUrl,
+      payback: amount,
+      reviewFee: reviewFee,
+      profileId: saved.profileId,
+      profileSaved: true,
+      remain: Math.max(0, camp.quota - (current + 1)),
+      campaignStatus: newStatus,
+      message: '제출 완료! 검수 후 정산됩니다.'
+    };
+  } catch (e) {
+    return err_('ERROR', '제출 중 오류가 발생했습니다: ' + String((e && e.message) || e));
+  } finally {
+    if (locked) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  업체(클라이언트) 전용 보기 — 캠페인 1건만, 개인정보 제외
+// ══════════════════════════════════════════════════════════════
+function clientSalt_() {
+  var props = PropertiesService.getScriptProperties();
+  var s = props.getProperty('CLIENT_TOKEN_SALT');
+  if (!s) {
+    var a = Utilities.getUuid ? Utilities.getUuid() : String(Math.random()).substring(2);
+    var b = Utilities.getUuid ? Utilities.getUuid() : String(Date.now());
+    s = a + b;
+    props.setProperty('CLIENT_TOKEN_SALT', s);
+  }
+  return s;
+}
+
+/** 캠페인ID + 비밀 솔트 → 16자리 토큰 (캠페인마다 다름) */
+function clientTokenFor_(campaignId) {
+  var raw = String(campaignId == null ? '' : campaignId).trim() + '|' + clientSalt_();
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8);
+  var hex = '';
+  for (var i = 0; i < bytes.length; i++) {
+    var v = (bytes[i] < 0 ? bytes[i] + 256 : bytes[i]).toString(16);
+    hex += v.length === 1 ? '0' + v : v;
+  }
+  return hex.substring(0, 16);
+}
+
+/** 이름 가운데 마스킹: 이*진 / 김* / 남**수 */
+function maskName_(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (s.length === 1) return s + '*';
+  if (s.length === 2) return s.charAt(0) + '*';
+  if (s.length === 3) return s.charAt(0) + '*' + s.charAt(2);
+  return s.charAt(0) + new Array(s.length - 1).join('*') + s.charAt(s.length - 1);
+}
+
+/**
+ * 업체 보기 데이터.
+ * 반환 금지: 연락처 · 주소 · 은행 · 계좌번호 · 예금주 · 구매계정
+ */
+function getClientView(cid, token) {
+  var id = String(cid == null ? '' : cid).trim();
+  if (!id) return err_('NO_CID', '캠페인 정보가 없습니다. 링크를 다시 확인해 주세요.');
+  if (String(token == null ? '' : token).trim() !== clientTokenFor_(id)) {
+    return err_('FORBIDDEN', '링크가 올바르지 않습니다. 모리마케팅에 새 링크를 요청해 주세요.');
+  }
+
+  var camp = null;
+  var camps = getCampaignsRaw_();
+  for (var i = 0; i < camps.length; i++) {
+    if (camps[i].id === id) { camp = camps[i]; break; }
+  }
+  if (!camp) return err_('NO_CAMPAIGN', '캠페인을 찾을 수 없습니다.');
+
+  var subs = getSubmissionsIndex_();
+  var rows = [];
+  var counts = { total: 0, pending: 0, approved: 0, rejected: 0 };
+  for (var j = 0; j < subs.length; j++) {
+    var s = subs[j];
+    if (s.campaignId !== id) continue;
+    counts.total++;
+    if (s.status === '승인') counts.approved++;
+    else if (s.status === '반려') counts.rejected++;
+    else counts.pending++;
+    rows.push({
+      submittedAt: s.submittedAt,
+      name: maskName_(s.name),
+      nickname: s.nickname,
+      orderNo: s.orderNo,
+      amount: s.amount,
+      orderUrl: s.orderUrl,
+      reviewUrl: s.reviewUrl,
+      status: s.status
+    });
+  }
+  rows.sort(function (a, b) { return parseTs_(b.submittedAt) - parseTs_(a.submittedAt); });
+
+  var quota = camp.quota;
+  return {
+    ok: true,
+    at: Date.now(),
+    campaign: {
+      id: camp.id,
+      product: camp.product,
+      platform: camp.platform,
+      store: camp.store,
+      status: camp.status,
+      quota: quota,
+      done: camp.done,
+      remain: camp.remain,
+      percent: quota > 0 ? Math.min(100, Math.round((camp.done / quota) * 100)) : 0,
+      startDate: camp.startDate,
+      endDate: camp.endDate
+    },
+    counts: counts,
+    submissions: rows
+  };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  관리자
+// ══════════════════════════════════════════════════════════════
+function requireAdmin_(pin) {
+  var props = PropertiesService.getScriptProperties();
+  var stored = props.getProperty('ADMIN_PIN');
+  if (!stored) {
+    return err_('NO_PIN', '관리자 PIN이 아직 없습니다. Apps Script 편집기에서 initializeMoaAd()를 한 번 실행해 주세요.');
+  }
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('moa_pin_fail') || 0);
+  if (fails >= 8) {
+    return err_('LOCKED', 'PIN 입력 횟수를 초과했습니다. 10분 뒤에 다시 시도해 주세요.');
+  }
+  if (String(pin == null ? '' : pin).trim() !== stored) {
+    try { cache.put('moa_pin_fail', String(fails + 1), 600); } catch (e) {}
+    return err_('WRONG_PIN', 'PIN이 맞지 않습니다. (' + (fails + 1) + '/8)');
+  }
+  try { cache.remove('moa_pin_fail'); } catch (e) {}
+  return { ok: true };
+}
+
+function verifyAdminPin(pin) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+  return { ok: true, at: Date.now() };
+}
+
+function getAdminData(pin) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+
+  var camps = getCampaignsRaw_();
+  var subTable = readTable_(TAB.SUBMIT);
+  var subs = collectSubmissions_(subTable);
+  var sett = collectSettlements_(readTable_(TAB.SETTLE));
+
+  subs.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+  var recent = subs.slice(0, 200);
+
+  var today = todayStr_();
+  var stats = {
+    openCampaigns: 0,
+    totalRemain: 0,
+    pendingReviews: 0,
+    todaySubmissions: 0,
+    approvedAmount: 0,
+    pendingTransferAmount: 0,
+    totalSubmissions: subs.length
+  };
+  for (var i = 0; i < camps.length; i++) {
+    if (isOpenStatus_(camps[i].status) && camps[i].remain > 0) {
+      stats.openCampaigns++;
+      stats.totalRemain += camps[i].remain;
+    }
+  }
+  for (var j = 0; j < subs.length; j++) {
+    var s = subs[j];
+    if (s.status === '제출') stats.pendingReviews++;
+    if (s.submittedAt.indexOf(today) === 0) stats.todaySubmissions++;
+    if (s.status === '승인' && s.settle !== '포함' && s.settle !== '지급완료') stats.approvedAmount += (s.payout || (s.amount + s.reviewFee));
+  }
+  for (var k = 0; k < sett.length; k++) {
+    if (sett[k].transfer === '완료' || sett[k].transfer === '취소') continue;   // 되돌린(취소) 정산은 이체 대기에 안 잡힌다
+    stats.pendingTransferAmount += (sett[k].payoutTotal || (sett[k].paybackTotal + sett[k].reviewTotal));
+  }
+
+  var campMap = {};
+  for (var c = 0; c < camps.length; c++) {
+    campMap[camps[c].id] = camps[c];
+    camps[c].clientToken = clientTokenFor_(camps[c].id);   // [업체링크 복사] 용
+    camps[c].clientLinkPath = '?page=client&cid=' + encodeURIComponent(camps[c].id) + '&t=' + camps[c].clientToken;
+    camps[c].clientLinkUrl = WEB_BASE + camps[c].clientLinkPath;
+  }
+
+  var subViews = [];
+  for (var m = 0; m < recent.length; m++) {
+    var r = recent[m];
+    var cp = campMap[r.campaignId];
+    subViews.push({
+      id: r.id,
+      submittedAt: r.submittedAt,
+      campaignId: r.campaignId,
+      platform: r.platform,
+      store: r.store,
+      product: r.product || (cp ? cp.product : ''),
+      name: r.name,
+      phone: r.phone,
+      nickname: r.nickname,
+      account: r.account,
+      orderNo: r.orderNo,
+      amount: r.amount,
+      budget: cp ? (cp.payback || 0) : 0,
+      exceedBudget: !!(cp && cp.payback > 0 && r.amount > cp.payback),
+      reviewFee: r.reviewFee,
+      tax: r.tax,
+      payout: r.payout,
+      orderUrl: r.orderUrl,
+      reviewUrl: r.reviewUrl,
+      status: r.status,
+      settle: r.settle,
+      note: r.note
+    });
+  }
+
+  return {
+    ok: true,
+    at: Date.now(),
+    stats: stats,
+    campaigns: camps,
+    submissions: subViews,
+    settlements: sett
+  };
+}
+
+function createCampaign(pin, payload) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+  var p = payload || {};
+  var product = str_(p.product);
+  var quota = num_(p.quota);
+  if (!product) return err_('INVALID', '상품명을 입력해 주세요.');
+  if (quota <= 0) return err_('INVALID', '모집인원을 1명 이상 입력해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try { lock.waitLock(LOCK_WAIT_MS); locked = true; } catch (e) { return err_('BUSY', '잠시 후 다시 시도해 주세요.'); }
+
+  try {
+    var t = readTable_(TAB.CAMPAIGN);
+    var id = nextId_('C', t, '캠페인ID');
+    appendObj_(TAB.CAMPAIGN, {
+      '캠페인ID': id,
+      '등록일': todayStr_(),
+      '상태': '모집중',
+      '플랫폼': str_(p.platform),
+      '스토어명': str_(p.store),
+      '상품명': product,
+      '상품키': str_(p.productKey),
+      '모집인원': quota,
+      '현재제출': 0,
+      '시작일': dateOnly_(p.startDate),
+      '마감일': dateOnly_(p.endDate),
+      '1인페이백예산': num_(p.payback),
+      '1인리뷰비': num_(p.reviewFee),
+      '1인대행수수료': num_(p.agencyFee),
+      '세금계산서여부': str_(p.taxInvoice),
+      '입금확인': str_(p.deposit),
+      '구매링크': str_(p.link),
+      '가이드/키워드': str_(p.guide),
+      '캡처폴더ID': '',
+      '비고': str_(p.note)
+    });
+    invalidateCaches_();
+    var v = { id: id, product: product, quota: quota, payback: num_(p.payback), reviewFee: num_(p.reviewFee) };
+    return { ok: true, campaignId: id, campaign: v, message: '캠페인 ' + id + ' 등록 완료' };
+  } catch (e) {
+    return err_('ERROR', '등록 실패: ' + String((e && e.message) || e));
+  } finally {
+    if (locked) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+function toggleCampaign(pin, campaignId, status) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+  var t = readTable_(TAB.CAMPAIGN);
+  var target = null;
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = objOf_(t, t.rows[i]);
+    if (str_(o['캠페인ID']) === String(campaignId || '').trim()) { target = { rec: t.rows[i], o: o }; break; }
+  }
+  if (!target) return err_('NO_CAMPAIGN', '캠페인을 찾을 수 없습니다.');
+  var cur = str_(target.o['상태']) || '모집중';
+  var next = status ? str_(status) : (isOpenStatus_(cur) ? '마감' : '모집중');
+  var ci = t.col['상태'];
+  if (ci === undefined) return err_('ERROR', '상태 열을 찾을 수 없습니다.');
+  try {
+    t.sheet.getRange(target.rec.__row, ci + 1).setValue(next);
+  } catch (e) {
+    return err_('ERROR', '변경 실패: ' + String((e && e.message) || e));
+  }
+  invalidateCaches_();
+  return { ok: true, campaignId: String(campaignId).trim(), status: next };
+}
+
+function reviewDecision(pin, submissionId, decision, note) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+  var dec = str_(decision);
+  if (dec !== '승인' && dec !== '반려' && dec !== '제출') return err_('INVALID', '승인/반려 중 하나여야 합니다.');
+
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try { lock.waitLock(LOCK_WAIT_MS); locked = true; } catch (e) { return err_('BUSY', '잠시 후 다시 시도해 주세요.'); }
+
+  try {
+    var t = readTable_(TAB.SUBMIT);
+    var target = null;
+    for (var i = 0; i < t.rows.length; i++) {
+      var o = objOf_(t, t.rows[i]);
+      if (str_(o['제출ID']) === String(submissionId || '').trim()) { target = { rec: t.rows[i], o: o }; break; }
+    }
+    if (!target) return err_('NOT_FOUND', '제출 내역을 찾을 수 없습니다.');
+
+    // 이미 정산에 들어간 건은 돈이 이미 계산됐으므로 반려로 되돌리지 않는다
+    if (dec === '반려') {
+      var curS = str_(target.o['정산상태']);
+      if (curS === '포함' || curS === '지급완료') {
+        return err_('SETTLED', '이미 정산에 포함된 건입니다. 정산을 먼저 되돌려야 반려할 수 있습니다.');
+      }
+    }
+
+    var campId = str_(target.o['캠페인ID']);
+    var reviewFee = num_(target.o['추가리뷰비']);
+    if (!reviewFee) {
+      var camps = getCampaignsRaw_();
+      for (var c = 0; c < camps.length; c++) if (camps[c].id === campId) { reviewFee = camps[c].reviewFee; break; }
+    }
+
+    var ciStatus = t.col['리뷰상태'];
+    var ciSettle = t.col['정산상태'];
+    var ciNote = t.col['비고'];
+    if (ciStatus === undefined) return err_('ERROR', '리뷰상태 열을 찾을 수 없습니다.');
+
+    try {
+      t.sheet.getRange(target.rec.__row, ciStatus + 1).setValue(dec);
+      if (ciSettle !== undefined) {
+        if (dec === '승인') {
+          var curSettle = str_(target.o['정산상태']);
+          if (curSettle !== '포함' && curSettle !== '지급완료') t.sheet.getRange(target.rec.__row, ciSettle + 1).setValue('대기');
+        }
+      }
+      if (ciNote !== undefined && note) {
+        var prev = str_(target.o['비고']);
+        var merged = prev ? prev + ' / ' + str_(note) : str_(note);
+        t.sheet.getRange(target.rec.__row, ciNote + 1).setValue(merged);
+      }
+    } catch (e) {
+      return err_('ERROR', '처리 실패: ' + String((e && e.message) || e));
+    }
+
+    // 반려 시 정원 재계산 (자리 반환)
+    var campTable = readTable_(TAB.CAMPAIGN);
+    var subs = collectSubmissions_(readTable_(TAB.SUBMIT));
+    var active = 0;
+    for (var s = 0; s < subs.length; s++) if (subs[s].campaignId === campId && subs[s].status !== '반려') active++;
+    for (var r = 0; r < campTable.rows.length; r++) {
+      var co = objOf_(campTable, campTable.rows[r]);
+      if (str_(co['캠페인ID']) === campId) {
+        var quota = num_(co['모집인원']);
+        var curStatus = str_(co['상태']) || '모집중';
+        /* 관리자가 "보류·중단·종료" 로 잡아 둔 캠페인은 반려 뒤에도 그대로 둔다.
+           (예전에는 '모집끼' 로 되살아나 닫아 둔 캠페인에 제출이 다시 들어왔다) */
+        var holdStatus = (curStatus === '보류' || curStatus === '중단' || curStatus === '종료') ? curStatus : '';
+        var nextStatus = holdStatus || (quota > 0 && active >= quota ? '마감' : '');
+        setCampaignProgress_(campTable, campTable.rows[r], active, nextStatus);
+        break;
+      }
+    }
+
+    invalidateCaches_();
+    return { ok: true, submissionId: String(submissionId).trim(), status: dec, reviewFee: reviewFee };
+  } finally {
+    if (locked) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  정산 (승인 건 일괄 집계)
+// ══════════════════════════════════════════════════════════════
+function collectSettlements_(table) {
+  var out = [];
+  for (var i = 0; i < table.rows.length; i++) {
+    var o = objOf_(table, table.rows[i]);
+    var id = str_(o['정산ID']);
+    if (!id) continue;
+    out.push({
+      id: id,
+      baseDate: dateOnly_(o['정산기준일']),
+      name: str_(o['이름']),
+      phone: str_(o['연락처']),
+      bank: str_(o['은행']),
+      account: str_(o['계좌번호']),
+      holder: str_(o['예금주']),
+      count: num_(o['건수']),
+      paybackTotal: num_(o['페이백합계']),
+      reviewTotal: num_(o['리뷰비합계']),
+      taxTotal: num_(o['원천세합계(자동)']),
+      payoutTotal: num_(o['실지급액합계(자동)']),
+      transfer: str_(o['이체상태']) || '대기',
+      submissionIds: str_(o['포함제출ID목록'])
+    });
+  }
+  return out;
+}
+
+function createSettlement(pin, baseDate) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try { lock.waitLock(LOCK_WAIT_MS); locked = true; } catch (e) { return err_('BUSY', '잠시 후 다시 시도해 주세요.'); }
+
+  try {
+    var base = dateOnly_(baseDate) || todayStr_();
+    var subTable = readTable_(TAB.SUBMIT);
+    var subs = collectSubmissions_(subTable);
+    var camps = getCampaignsRaw_();
+    var feeMap = {};
+    for (var c = 0; c < camps.length; c++) feeMap[camps[c].id] = camps[c].reviewFee;
+
+    // 승인됐고 아직 정산에 안 들어간 건만 사람별로 묶는다
+    var groups = {};
+    var order = [];
+    for (var i = 0; i < subs.length; i++) {
+      var s = subs[i];
+      if (s.status !== '승인') continue;
+      if (s.settle === '포함' || s.settle === '지급완료') continue;
+      var payback = num_(s.amount);
+      var reviewFee = num_(s.reviewFee) || num_(feeMap[s.campaignId]) || 0;
+      var key = digits_(s.phone) || (s.name + '|' + s.account);
+      if (!groups[key]) {
+        groups[key] = { name: s.name, phone: s.phone, ids: [], count: 0, payback: 0, review: 0, rows: [] };
+        order.push(key);
+      }
+      groups[key].ids.push(s.id);
+      groups[key].payback += payback;
+      groups[key].review += reviewFee;
+      groups[key].count += 1;
+      groups[key].rows.push({ row: s.row, id: s.id });
+    }
+
+    if (!order.length) {
+      return { ok: true, created: 0, settlements: [], totalPayback: 0, totalReview: 0, message: '정산할 승인 건이 없습니다.' };
+    }
+
+    var profTable = readTable_(TAB.PROFILE);
+    var profByPhone = {};
+    for (var p = 0; p < profTable.rows.length; p++) {
+      var po = objOf_(profTable, profTable.rows[p]);
+      var key2 = digits_(po['연락처']);
+      if (key2) profByPhone[key2] = profileView_(po);
+    }
+
+    var ciSettle = subTable.col['정산상태'];
+    var created = [];
+    var grandPayback = 0;
+    var grandReview = 0;
+    var seq = 0;
+    var head = 'S' + base.replace(/-/g, '').substring(2) + '-';
+    /* 같은 날짜로 이미 만든 정산(취소된 것 포함)이 있으면 그 뒤 번호에서 이어진다 — ID 중복 방지 */
+    var settleTable = readTable_(TAB.SETTLE);
+    for (var e = 0; e < settleTable.rows.length; e++) {
+      var eid = str_(objOf_(settleTable, settleTable.rows[e])['정산ID']);
+      if (eid.indexOf(head) === 0) {
+        var en = parseInt(eid.substring(head.length), 10);
+        if (isFinite(en) && en > seq) seq = en;
+      }
+    }
+
+    for (var o2 = 0; o2 < order.length; o2++) {
+      var gr = groups[order[o2]];
+      var prof = profByPhone[digits_(gr.phone)] || {};
+      seq += 1;
+      var sid = head + (String(seq).length < 3 ? ('00' + seq).slice(-3) : String(seq));   // 3자리 — 100명 넘어도 중복 없음
+      // K(원천세합계)·L(실지급액합계)는 수식이 계산하므로 넘기지 않는다
+      var rec = {
+        '정산ID': sid,
+        '정산기준일': base,
+        '이름': gr.name,
+        '연락처': gr.phone,
+        '은행': prof.bank || '',
+        '계좌번호': prof.account || '',
+        '예금주': prof.holder || gr.name,
+        '건수': gr.count,
+        '페이백합계': gr.payback,
+        '리뷰비합계': gr.review,
+        '이체상태': '대기',
+        '포함제출ID목록': gr.ids.join(',')
+      };
+      appendObj_(TAB.SETTLE, rec);
+      created.push(rec);
+      grandPayback += gr.payback;
+      grandReview += gr.review;
+
+      for (var q = 0; q < gr.rows.length; q++) {
+        try {
+          if (ciSettle !== undefined) subTable.sheet.getRange(gr.rows[q].row, ciSettle + 1).setValue('포함');
+        } catch (e) {}
+      }
+    }
+
+    invalidateCaches_();
+    var expectedTax = 0;   // 전액 지급(원천징수 0원, 리뷰비 그대로 지급)
+    return {
+      ok: true,
+      created: created.length,
+      settlements: created,
+      totalPayback: grandPayback,
+      totalReview: grandReview,
+      expectedTax: expectedTax,
+      expectedPayout: grandPayback + grandReview - expectedTax,
+      baseDate: base,
+      message: created.length + '명 · 페이백 ' + grandPayback.toLocaleString() + '원 + 리뷰비 ' + grandReview.toLocaleString() + '원'
+    };
+  } catch (e) {
+    return err_('ERROR', '정산 생성 실패: ' + String((e && e.message) || e));
+  } finally {
+    if (locked) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+function updateTransferState(pin, settlementId, state) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+  var st = str_(state);
+  if (st !== '대기' && st !== '완료') return err_('INVALID', '대기/완료 중 하나여야 합니다.');
+  var t = readTable_(TAB.SETTLE);
+  var ci = t.col['이체상태'];
+  if (ci === undefined) return err_('ERROR', '이체상태 열을 찾을 수 없습니다.');
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = objOf_(t, t.rows[i]);
+    if (str_(o['정산ID']) === String(settlementId || '').trim()) {
+      if (str_(o['이체상태']) === '취소') return err_('REVERTED', '되돌린 정산은 이체 상태를 바꿀 수 없습니다.');
+      try {
+        t.sheet.getRange(t.rows[i].__row, ci + 1).setValue(st);
+      } catch (e) {
+        return err_('ERROR', '변경 실패: ' + String((e && e.message) || e));
+      }
+      invalidateCaches_();
+      return { ok: true, settlementId: String(settlementId).trim(), transfer: st };
+    }
+  }
+  return err_('NOT_FOUND', '정산 내역을 찾을 수 없습니다.');
+}
+
+/**
+ * 정산 되돌리기 — 잘못 만든 정산을 취소하고, 포함됐던 제출을 다시 정산 대기로 돌린다.
+ *   · 정산 행은 지우지 않고 이체상태를 '취소'로 바꿔 이력을 남긴다(무슨 일이 있었는지 남기기 위함)
+ *   · 포함됐던 제출은 리뷰상태가 '승인'이면 '대기'(다시 정산 대상), 아니면 빈 칸으로 돌린다
+ *   · 이체완료 건도 되돌릴 수 있다 — 다만 실제 송금은 따로 확인해야 한다(화면에서 경고)
+ */
+function revertSettlement(pin, settlementId) {
+  var g = requireAdmin_(pin);
+  if (!g.ok) return g;
+  var targetId = String(settlementId || '').trim();
+  if (!targetId) return err_('INVALID', '되돌릴 정산을 선택해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try { lock.waitLock(LOCK_WAIT_MS); locked = true; } catch (e) { return err_('BUSY', '잠시 후 다시 시도해 주세요.'); }
+
+  try {
+    var settleTable = readTable_(TAB.SETTLE);
+    var found = null;
+    for (var i = 0; i < settleTable.rows.length; i++) {
+      var o = objOf_(settleTable, settleTable.rows[i]);
+      if (str_(o['정산ID']) === targetId) { found = { rec: settleTable.rows[i], o: o }; break; }
+    }
+    if (!found) return err_('NOT_FOUND', '정산 내역을 찾을 수 없습니다.');
+    var prevTransfer = str_(found.o['이체상태']) || '대기';
+    if (prevTransfer === '취소') return err_('ALREADY_REVERTED', '이미 되돌린 정산입니다.');
+
+    var ids = {};
+    String(found.o['포함제출ID목록'] || '').split(',').forEach(function (x) {
+      var v = String(x == null ? '' : x).trim();
+      if (v) ids[v] = 1;
+    });
+
+    // 1) 포함됐던 제출을 다시 정산 대상으로
+    var subTable = readTable_(TAB.SUBMIT);
+    var ciSettle = subTable.col['정산상태'];
+    var released = 0;
+    var missing = [];
+    var seen = {};
+    for (var j = 0; j < subTable.rows.length; j++) {
+      var so = objOf_(subTable, subTable.rows[j]);
+      var sid = str_(so['제출ID']);
+      if (!sid || !ids[sid]) continue;
+      seen[sid] = 1;
+      if (ciSettle === undefined) continue;
+      try {
+        var back = str_(so['리뷰상태']) === '승인' ? '대기' : '';
+        subTable.sheet.getRange(subTable.rows[j].__row, ciSettle + 1).setValue(back);
+        released++;
+      } catch (e) {}
+    }
+    for (var k in ids) if (ids.hasOwnProperty(k) && !seen[k]) missing.push(k);
+
+    // 2) 정산 행은 남기고 이체상태만 '취소'로
+    var ciT = settleTable.col['이체상태'];
+    if (ciT === undefined) return err_('ERROR', '이체상태 열을 찾을 수 없습니다.');
+    try {
+      settleTable.sheet.getRange(found.rec.__row, ciT + 1).setValue('취소');
+    } catch (e) {
+      return err_('ERROR', '되돌리지 못했습니다: ' + String((e && e.message) || e));
+    }
+
+    invalidateCaches_();
+    return {
+      ok: true,
+      settlementId: targetId,
+      previousTransfer: prevTransfer,
+      released: released,
+      missingIds: missing,
+      message: '정산 ' + targetId + '을(를) 되돌렸습니다. ' + released + '건이 다시 정산 대기로 돌아갔습니다.'
+    };
+  } finally {
+    if (locked) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  리뷰 캡처 나중에 올리기 (구매 → 리뷰 작성 후)
+//  같은 계정으로 제출을 다시 하면 상중으로 막히므로, 기존 제출 건에 캡처만 붙인다.
+// ══════════════════════════════════════════════════════════════
+function attachReview(submissionId, name, pin, capture) {
+  var nm = normName_(name);
+  var d8 = pin8_(pin);
+  if (!nm || d8.length !== 8) return err_('INVALID', '로그인이 필요합니다.');
+  if (!capture || !capture.base64) return err_('NO_IMAGE', '리뷰 캡처 이미지가 없습니다.');
+
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try { lock.waitLock(LOCK_WAIT_MS); locked = true; } catch (e) { return err_('BUSY', '잠시 후 다시 시도해 주세요.'); }
+
+  try {
+    var t = readTable_(TAB.SUBMIT);
+    var target = null;
+    for (var i = 0; i < t.rows.length; i++) {
+      var o = objOf_(t, t.rows[i]);
+      if (str_(o['제출ID']) === String(submissionId || '').trim()) { target = { rec: t.rows[i], o: o }; break; }
+    }
+    if (!target) return err_('NOT_FOUND', '제출 내역을 찾을 수 없습니다.');
+
+    var o2 = target.o;
+    if (normName_(o2['이름']) !== nm || !pinMatches_(d8, o2['연락처'], '')) {
+      return err_('FORBIDDEN', '본인 제출 건만 리뷰 캡처를 올릴 수 있습니다.');
+    }
+    if (str_(o2['리뷰상태']) === '반려') {
+      return err_('REJECTED', '반려된 건은 리뷰 캡처를 올릴 수 없습니다. 새로 제출해 주세요.');
+    }
+
+    var campId = str_(o2['캠페인ID']);
+    var folder = null;
+    try {
+      var campTable = readTable_(TAB.CAMPAIGN);
+      for (var c = 0; c < campTable.rows.length; c++) {
+        var co = objOf_(campTable, campTable.rows[c]);
+        if (str_(co['캠페인ID']) === campId) {
+          folder = ensureCampaignFolder_(campTable, campTable.rows[c], campaignView_(co));
+          break;
+        }
+      }
+    } catch (e) {}
+    if (!folder) folder = DriveApp.getFolderById(CAPTURE_ROOT_ID);
+
+    var url = saveCapture_(folder, capture, campId + '_' + str_(o2['이름']) + '_리뷰_나중_' + stamp_());
+    if (!url) return err_('UPLOAD_FAILED', '캡처 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+
+    var ci = t.col['리뷰캡처URL'];
+    if (ci === undefined) return err_('ERROR', '리뷰캡처URL 열을 찾을 수 없습니다.');
+    try {
+      t.sheet.getRange(target.rec.__row, ci + 1).setValue(url);
+    } catch (e) {
+      return err_('ERROR', '저장 실패: ' + String((e && e.message) || e));
+    }
+    invalidateCaches_();
+    return { ok: true, submissionId: String(submissionId).trim(), reviewCaptureUrl: url, message: '리뷰 캡처를 올렸습니다.' };
+  } finally {
+    if (locked) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  최초 1회 초기화 (Apps Script 편집기에서 직접 실행)
+//  · 관리자 PIN이 없으면 새로 만들어 스크립트 속성에 저장
+//  · 4개 시트의 헤더가 비어 있으면 정본 헤더로 복구
+//  · 계좌/연락처/주문번호 열을 텍스트 서식으로 (앞자리 0 보존)
+// ══════════════════════════════════════════════════════════════
+function initializeMoaAd() {
+  var props = PropertiesService.getScriptProperties();
+  clientSalt_();   // 업체 보기 링크용 솔트 (없으면 생성)
+  var pin = props.getProperty('ADMIN_PIN');
+  var made = false;
+  if (!pin) {
+    pin = String(Math.floor(100000 + Math.random() * 900000));
+    props.setProperty('ADMIN_PIN', pin);
+    made = true;
+  }
+
+  var ss = ss_();
+  var repaired = [];
+  // 시각 계산이 KST 기준으로 일관되도록 스프레드시트 표준시간대를 맞춘다
+  try {
+    if (ss.getSpreadsheetTimeZone && ss.getSpreadsheetTimeZone() !== TZ) ss.setSpreadsheetTimeZone(TZ);
+  } catch (e) {}
+  for (var name in HEADERS) {
+    if (!HEADERS.hasOwnProperty(name)) continue;
+    var sh = ss.getSheetByName(name);
+    if (!sh) { sh = ss.insertSheet(name); repaired.push(name + '(생성)'); }
+    var defs = HEADERS[name];
+    var lastCol = sh.getLastColumn();
+    var current = lastCol >= 1 ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) { return String(v == null ? '' : v).trim(); }) : [];
+    if (current.filter(function (v) { return !!v; }).length < defs.length) {
+      sh.getRange(1, 1, 1, defs.length).setValues([defs]);
+      repaired.push(name + '(헤더)');
+    }
+  }
+
+  // 텍스트 서식 (앞자리 0 / 긴 숫자 보존)
+  try {
+    var sub = ss.getSheetByName(TAB.SUBMIT);
+    var subCols = HEADERS[TAB.SUBMIT];
+    ['연락처', '구매계정', '주문번호'].forEach(function (h) {
+      var idx = subCols.indexOf(h);
+      if (idx >= 0) sub.getRange(2, idx + 1, Math.max(sub.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+    });
+    var prof = ss.getSheetByName(TAB.PROFILE);
+    var profCols = HEADERS[TAB.PROFILE];
+    ['연락처', '계좌번호'].forEach(function (h) {
+      var idx = profCols.indexOf(h);
+      if (idx >= 0) prof.getRange(2, idx + 1, Math.max(prof.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+    });
+  } catch (e) {}
+
+  var out = {
+    ok: true,
+    pin: pin,
+    pinCreated: made,
+    repaired: repaired,
+    spreadsheet: 'https://docs.google.com/spreadsheets/d/' + SS_ID + '/edit',
+    captureFolder: 'https://drive.google.com/drive/folders/' + CAPTURE_ROOT_ID
+  };
+  try { Logger.log('모리마케팅 초기화 완료 — 관리자 PIN: ' + pin); } catch (e) {}
+  return out;
+}
+
+/** GEMINI_API_KEY 등록용 (편집기에서 직접 실행) */
+function setGeminiApiKey(key) {
+  if (!key) return { ok: false, message: '키 값을 인자로 넣어 실행하세요.' };
+  PropertiesService.getScriptProperties().setProperty('GEMINI_API_KEY', String(key).trim());
+  return { ok: true, message: 'GEMINI_API_KEY 저장 완료' };
+}
