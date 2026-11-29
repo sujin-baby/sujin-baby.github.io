@@ -5034,7 +5034,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var nm = MN_SUB[MN.f] || '';
       h += '<div class="mn-empty"><b>' + esc(nm ? nm + ' 두문자는 아직 없어요' : '두문자가 아직 없어요') + '</b>' +
         '<p>' + (MN.f === 'pol' || MN.f === 'cri'
-          ? '장정훈·박상민 두문자는 교재·카페 자료에서 확인된 것만 넣고 있어요. ' +
+          ? '두문자는 강사 자료에서 확인된 것만 넣고 있어요. ' +
             '강의 필기 사진을 보내 주시면 제가 확인해서 여기에 넣을게요. 지금 배운 두문자는 <b>＋ 추가</b>로 바로 저장해도 돼요.'
           : '카드의 ＋ 추가로 지금 외우는 두문자를 넣어 두세요.') + '</p></div>';
       return h;
