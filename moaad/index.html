@@ -317,6 +317,17 @@ details .db{padding:0 14px 14px}
 .fsec-h::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--brand);flex:none}
 .fsec .tiny{margin-top:3px}
 .form-foot{margin-top:20px}
+/* 의뢰서 복붙 자동 채우기 */
+.paste-box{background:linear-gradient(180deg,#FFF7F3 0%,#FFFFFF 68%);border:1px solid var(--brand-line);border-radius:15px;padding:11px;margin-top:9px}
+.paste-box textarea{min-height:132px;background:#fff;border-color:var(--line-2)}
+.paste-row{display:flex;gap:8px;margin-top:8px}
+.paste-row .btn{flex:1 1 0;min-width:0}
+.paste-msg{margin-top:8px;font-size:12px;line-height:1.6;color:var(--sub);word-break:keep-all}
+.paste-msg:empty{display:none}
+.paste-msg.ok,.paste-msg.warn{padding:10px 12px;border-radius:12px;border:1px solid transparent}
+.paste-msg.ok{background:var(--ok-bg);color:#0B6240;border-color:rgba(14,124,79,.10)}
+.paste-msg.warn{background:var(--warn-bg);color:#8A4B0A;border-color:rgba(180,83,9,.10)}
+.paste-msg b{color:inherit;font-weight:800}
 
 /* tables */
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:#fff;-webkit-overflow-scrolling:touch}
@@ -479,7 +490,7 @@ var MODE = (PAGE === 'admin') ? 'admin' : (PAGE === 'client' ? 'client' : 'revie
 function qsSafe(name){ return String(QS.get(name) || '').replace(/[^A-Za-z0-9_\-]/g, '').substring(0, 80); }
 var CLIENT_CID = MODE === 'client' ? qsSafe('cid') : '';
 var CLIENT_TOKEN = MODE === 'client' ? qsSafe('t') : '';
-/* 이 페이지가 놓인 폴더 (예: https://moaad-kr.github.io/) */
+/* 이 페이지가 놓인 폴더 (예: https://morimarketing.github.io/) */
 var BASE_DIR = (function(){
   var p = String(location.pathname || '/');
   return location.origin + p.replace(/[^\/]*$/, '');
@@ -1411,13 +1422,446 @@ function acBindAll(root){
   });
 }
 
+/* ══════════════════════════════════════════════════════════════
+   의뢰서 복붙 자동 채우기 (2026-11-29)
+   업체가 카톡·메일로 보낸 의뢰서를 그대로 붙여넣으면
+   플랫폼·스토어·상품명·상품키·인원·금액·일정·링크·가이드를 읽어 폼을 채운다.
+   · 글에 적힌 값만 채우고, 못 찾은 칸은 건드리지 않는다.
+   · 금액·인원은 숫자만, 날짜는 YYYY-MM-DD 로 바꾼다.
+   ══════════════════════════════════════════════════════════════ */
+var NC_PLAT = [
+  ['쿠팡', /쿠팡|coupang|coupa\.ng/i],
+  ['네이버', /네이버|스마트\s*스토어|smartstore|brand\.naver|shopping\.naver|naver\.me|(?:^|[^가-힣])스스(?:[^가-힣]|$)/i],
+  ['토스', /토스|toss\.im|tossshopping/i],
+  ['11번가', /11\s*번가|11st/i],
+  ['G마켓', /지마켓|g마켓|gmarket/i],
+  ['옥션', /옥션|auction/i],
+  ['테무', /테무|temu/i],
+  ['에이블리', /에이블리|ably/i],
+  ['올리브영', /올리브영|oliveyoung/i],
+  ['오늘의집', /오늘의집|ohou\.se|ohouse/i],
+  ['위메프', /위메프|wemakeprice/i],
+  ['카카오톡딜', /카카오\s*톡?딜|톡딜|store\.kakao\.com|kko\.to/i]
+];
+function ncPlatformOf(url, text){
+  var i;
+  if (url) for (i = 0; i < NC_PLAT.length; i++) if (NC_PLAT[i][1].test(url)) return NC_PLAT[i][0];
+  if (text) for (i = 0; i < NC_PLAT.length; i++) if (NC_PLAT[i][1].test(text)) return NC_PLAT[i][0];
+  return '';
+}
+
+var NC_IMG_URL = /\.(?:png|jpe?g|webp|gif|bmp)(?:[?#]|$)/i;
+function ncUrls(text){
+  var out = [], seen = {}, m, u;
+  var re = /https?:\/\/[^\s<>"')\]]+/gi;
+  var s = String(text || '');
+  while ((m = re.exec(s))) {
+    u = m[0].replace(/[.,;]+$/, '');
+    if (NC_IMG_URL.test(u) || /coupangcdn|pstatic\.net|blogfiles|postfiles/i.test(u)) continue;
+    if (seen[u]) continue;
+    seen[u] = 1;
+    out.push(u);
+  }
+  return out;
+}
+/* 상품키: 캠페인끼리 상중 검사를 하므로 옵션ID(itemId)보다 상품ID를 먼저 쓴다 */
+function ncKeyOfUrl(u){
+  var m;
+  u = String(u || '');
+  if (!u) return '';
+  if ((m = u.match(/products\/(\d{5,})/i))) return m[1];
+  if ((m = u.match(/toss\.im\/[^\s]*?\/(\d{6,})/i))) return m[1];
+  if ((m = u.match(/[?&](?:itemId|item_id)=(\d{5,})/i))) return m[1];
+  if ((m = u.match(/\/(?:goods|product|prd)\/(\d{5,})/i))) return m[1];
+  if ((m = u.match(/[?&](?:goodsCode|goods_code|goodsNo|goods_no|productNo|product_no|prdNo|prd_no|itemNo|item_no|goods_id|item_id)=(\d{4,})/i))) return m[1];
+  if ((m = u.match(/(?:^|\/)(\d{8,})(?:[/?#]|$)/))) return m[1];
+  return '';
+}
+
+/* ── 날짜 ─────────────────────────────────────────────── */
+function ncPad2(n){ return n < 10 ? '0' + n : '' + n; }
+function ncIso(d){ return d.getFullYear() + '-' + ncPad2(d.getMonth() + 1) + '-' + ncPad2(d.getDate()); }
+function ncAddDays(d, n){ var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+function ncDoy(iso){ return Math.round(new Date(iso + 'T00:00:00').getTime() / 86400000); }
+/* 연도가 없는 '11.30'은 오늘과 가장 가까운 해로 (12월에 적힌 '1.5'는 내년) */
+function ncPickYear(mo, day, base){
+  var y = base.getFullYear(), best = '', bestDiff = 1e9, k, iso, d, diff;
+  for (k = -1; k <= 1; k++) {
+    iso = (y + k) + '-' + ncPad2(mo) + '-' + ncPad2(day);
+    d = new Date(iso + 'T00:00:00');
+    if (d.getMonth() + 1 !== mo) continue;
+    diff = Math.abs(ncDoy(iso) - ncDoy(ncIso(base)));
+    if (diff < bestDiff) { bestDiff = diff; best = iso; }
+  }
+  return best;
+}
+var NC_D1 = '(\\d{4})\\s*[.\\-\\/년]\\s*(\\d{1,2})\\s*[.\\-\\/월]\\s*(\\d{1,2})';
+var NC_D2 = '(\\d{1,2})\\s*[.\\-\\/월]\\s*(\\d{1,2})';
+function ncOneDate(s, base){
+  s = String(s || '');
+  var m = s.match(new RegExp(NC_D1));
+  if (m) return m[1] + '-' + ncPad2(Number(m[2])) + '-' + ncPad2(Number(m[3]));
+  if (/오늘/.test(s)) return ncIso(base);
+  if (/내일/.test(s)) return ncIso(ncAddDays(base, 1));
+  if (/모레/.test(s)) return ncIso(ncAddDays(base, 2));
+  m = s.match(new RegExp(NC_D2));
+  if (m) return ncPickYear(Number(m[1]), Number(m[2]), base);
+  return '';
+}
+function ncDateTokens(s, base){
+  var re = new RegExp(NC_D1 + '|' + NC_D2, 'g'), out = [], m;
+  while ((m = re.exec(s))) out.push({ iso: ncOneDate(m[0], base), at: m.index, end: re.lastIndex });
+  return out;
+}
+/* '11.30~12.02', '2026-11-30 ~ 2026-12-05', '12월 5일까지' */
+function ncDateRange(s, base){
+  var t = String(s || ''), tks, gap, after, wm;
+  wm = t.match(/(오늘|내일|모레)\s*(?:~|～|-|부터|에서)\s*(오늘|내일|모레)/);
+  if (wm) return { start: ncOneDate(wm[1], base), end: ncOneDate(wm[2], base) };
+  tks = ncDateTokens(t, base);
+  if (tks.length >= 2) {
+    gap = t.slice(tks[0].end, tks[1].at);
+    if (/~|～|-|–|—|부터|에서|까지/.test(gap)) return { start: tks[0].iso, end: tks[1].iso };
+  }
+  if (tks.length === 1) {
+    after = t.slice(tks[0].end);
+    if (/까지|마감/.test(after) || /마감/.test(t.slice(0, tks[0].at))) return { start: '', end: tks[0].iso };
+    return { start: tks[0].iso, end: '' };
+  }
+  return { start: '', end: '' };
+}
+
+/* ── 숫자 ─────────────────────────────────────────────── */
+function ncNum(s){
+  var m = String(s == null ? '' : s).replace(/,/g, '').match(/\d+(?:\.\d+)?/);
+  return m ? m[0] : '';
+}
+function ncCount(s){
+  var t = String(s == null ? '' : s), parts, sum = 0, any = false, m;
+  parts = t.split(/[+＋]/);
+  if (parts.length > 1) {
+    parts.forEach(function(p){
+      var mm = p.replace(/,/g, '').match(/(\d+)\s*(?:건|명|개|분)?/);
+      if (mm) { sum += Number(mm[1]); any = true; }
+    });
+    if (any) return String(sum);
+  }
+  m = t.replace(/,/g, '').match(/(\d+)\s*(?:건|명|개|분|세트)/);
+  if (m) return m[1];
+  m = t.replace(/,/g, '').match(/(\d+)/);
+  return m ? m[1] : '';
+}
+
+/* ── 라벨 → 칸 ─────────────────────────────────────────── */
+/* 순서가 중요하다: 순위·입금자·택배대행 칸은 폼에 없으니 먼저 잡아 건너뛴다 */
+var NC_LABELS = [
+  ['rank', /순위/],
+  ['payer', /^(?:입금\s*하실|입금자)/],
+  ['takdae', /^(?:택배\s*대행)/],
+  ['key', /^(?:상품\s*번호|상품\s*번|상품\s*ID|상품\s*아이디|상품\s*키|아이템\s*ID|옵션\s*ID|item\s*id)/i],
+  ['quota', /^(?:모집\s*인원|모집\s*수량|총\s*구매\s*건수|총\s*결제\S*\s*건수|총\s*건수|총\s*인원|구매\s*건수|인원\s*수)/],
+  ['daily', /^(?:일\s*진행\s*건수|하루\s*(?:구매|진행)?\s*(?:하는)?\s*건수|일\s*건수|하루\s*건수)/],
+  ['payback', /^(?:1\s*인\s*페이백|페이백|결제\s*금액|상품\s*가격|상품가|판매가|구매가|정가|가격)/],
+  ['fee', /^(?:추가\s*리뷰비|1\s*인\s*리뷰비|리뷰비|포인트|원고료|수고비|건당\s*비용)/],
+  ['agency', /^(?:1\s*인\s*대행\s*수수료|대행\s*수수료|수수료)/],
+  ['period', /^(?:진행\s*기간|모집\s*기간|캠페인\s*기간|신청\s*기간|체험\s*기간|기간)/],
+  ['start', /^(?:모집\s*시작\s*일?|시작\s*일|시작)/],
+  ['end', /^(?:마감\s*일시|마감\s*일|모집\s*마감|마감|종료\s*일|종료|기한)/],
+  ['url', /^(?:상품\s*주소|상품\s*링크|구매\s*링크|구매\s*URL|상품\s*URL|URL|링크|주소)/i],
+  ['product', /^(?:상품\s*명|제품\s*명|상품\s*이름|품명)/],
+  ['store', /^(?:스토어\s*명?|판매처|판매자|업체\s*명?|브랜드\s*명?|상호\s*명?|쇼핑몰\s*명?)/],
+  ['keyword', /^(?:검색\s*키워드|검색어|키워드)/],
+  ['option', /^(?:구매\s*옵션|옵션)/],
+  ['photo', /^(?:포토\s*제공|포토|사진\s*제공)/],
+  ['guide', /^(?:리뷰\s*가이드|리뷰\s*내용|리뷰\s*조건|작성\s*가이드|가이드|미션|요청\s*사항|안내\s*사항)/],
+  ['note', /^(?:비고|주의\s*사항|주의|참고\s*사항|참고|유의\s*사항|유의)/],
+  ['tax', /^(?:세금\s*계산서)/],
+  ['deposit', /^(?:입금\s*확인|입금\s*여부|입금\s*일)/]
+];
+var NC_MULTI = { option: 1, photo: 1, guide: 1, note: 1 };
+var NC_SKIP = { rank: 1, payer: 1, takdae: 1 };
+function ncLabelAt(line){
+  var s = String(line).replace(/^\s*(?:\d{1,2}\s*[.)]|\d{1,2}\s*번)\s*/, '').replace(/^[^가-힣A-Za-z0-9#]+/, '').trim(), i, ch, pre, post, ci = -1, k;
+  if (!s) return null;
+  for (i = 0; i < s.length; i++) {
+    ch = s.charAt(i);
+    if (ch !== ':' && ch !== '：') continue;
+    pre = s.slice(0, i); post = s.slice(i + 1);
+    if (/https?$/i.test(pre)) continue;
+    if (/\d\s*$/.test(pre) && /^\s*\d/.test(post)) continue;
+    ci = i; break;
+  }
+  pre = (ci >= 0 ? s.slice(0, ci) : s).trim();
+  if (!pre || pre.length > 40) return null;
+  for (k = 0; k < NC_LABELS.length; k++) if (NC_LABELS[k][1].test(pre)) return { key: NC_LABELS[k][0], ci: ci, s: s };
+  return null;
+}
+
+/* ── 본문 읽기 ─────────────────────────────────────────── */
+function ncParseReq(raw, baseDate){
+  var base = baseDate || new Date();
+  var text = String(raw == null ? '' : raw).replace(/\r/g, '')
+    .replace(/^[ \t]*\[[^\]]{1,30}\][ \t]*\[(?:오전|오후)\s*\d{1,2}:\d{2}\][ \t]*/gm, '');
+  var lines = text.split('\n');
+  var f = {}, cur = '', pending = false, head = '', dateWord = '', i, l0, l, lab, val, ci, hi, plain, dw;
+
+  function push(o, k, v){
+    v = String(v == null ? '' : v).trim();
+    if (!v) { if (o[k] == null) o[k] = ''; return; }
+    o[k] = o[k] ? o[k] + '\n' + v : v;
+  }
+  function flat(v){ return String(v == null ? '' : v).split('\n').map(function(x){ return x.trim(); }).filter(Boolean).join(' / '); }
+
+  /* 라벨이 거의 없이 '1. 값'만 적은 양식이면 번호로 칸을 알아본다 */
+  var labeled = 0, numLines = {}, nm;
+  for (i = 0; i < lines.length; i++) {
+    l0 = lines[i].trim();
+    if (!l0) continue;
+    if (ncLabelAt(l0)) labeled++;
+    nm = l0.match(/^(\d{1,2})\s*(?:[.)]|번)\s*(.*)$/);
+    if (nm) numLines[Number(nm[1])] = (nm[2] || '').trim();
+  }
+  var NC_NUM = { 1: 'keyword', 2: 'rank', 3: 'quota', 4: 'daily', 5: 'url', 6: 'option', 7: 'photo', 8: 'guide', 9: 'payer', 10: 'takdae' };
+  var bare = labeled <= 2 && !!numLines[1] && !!(numLines[5] || numLines[3] || numLines[4]);
+
+  for (i = 0; i < lines.length; i++) {
+    l0 = lines[i].trim();
+    if (!l0) { if (cur && !NC_MULTI[cur]) pending = false; continue; }
+    if (/^[=ㅡ\-—_~*]{3,}$/.test(l0)) { cur = ''; pending = false; continue; }
+    if (/^#/.test(l0)) {
+      if (!head) head = l0;
+      dw = l0.match(/(오늘|내일|모레|[월화수목금토일]요일)/);
+      if (dw && !dateWord) dateWord = dw[1];
+      continue;
+    }
+    if (/^@/.test(l0)) {
+      dw = l0.match(/(오늘|내일|모레|[월화수목금토일]요일)/);
+      if (dw && !dateWord) dateWord = dw[1];
+      continue;
+    }
+    plain = l0.replace(/^\s*(?:\d{1,2}\s*[.)]|\d{1,2}\s*번)\s*/, '').replace(/^[^가-힣A-Za-z0-9#]+/, '').trim();
+    if (/^(?:입금|택배)\s*대행/i.test(plain)) { cur = ''; pending = false; continue; }   /* Y/N 표기는 폼 칸이 아니다 */
+
+    lab = ncLabelAt(l0);
+    if (lab) {
+      if (NC_SKIP[lab.key]) { cur = ''; pending = false; continue; }
+      cur = lab.key;
+      ci = lab.ci;
+      hi = lab.s.search(/https?:\/\//i);
+      if (cur === 'url' && hi > 0 && (ci === -1 || ci > hi)) { push(f, 'url', lab.s.slice(hi).trim()); pending = false; continue; }
+      if (ci < 0) {
+        if (hi > 0) { push(f, cur, lab.s.slice(hi).trim()); pending = false; }
+        else { if (f[cur] == null) f[cur] = []; pending = true; }
+        continue;
+      }
+      val = lab.s.slice(ci + 1).trim();
+      if (!val) { if (f[cur] == null) f[cur] = []; pending = true; continue; }
+      push(f, cur, val.replace(/^[-–—•·*]\s*/, ''));
+      pending = false;
+      continue;
+    }
+    if (bare) {
+      nm = l0.match(/^(\d{1,2})\s*(?:[.)]|번)\s*(.*)$/);
+      if (nm && NC_NUM[Number(nm[1])]) {
+        cur = NC_NUM[Number(nm[1])];
+        if (NC_SKIP[cur]) { cur = ''; continue; }
+        push(f, cur, (nm[2] || '').trim());
+        pending = false;
+        continue;
+      }
+    }
+    if (cur && pending) {
+      if (/^https?:\/\//i.test(l0) && cur !== 'url') { pending = false; continue; }
+      push(f, cur, l0.replace(/^[-–—•·*]\s*/, ''));
+      pending = false;
+      continue;
+    }
+    if (cur && NC_MULTI[cur]) { push(f, cur, l0.replace(/^[-–—•·*]\s*/, '')); continue; }
+  }
+
+  var v = {};
+  var urls = ncUrls(text);
+  v.link = urls[0] || '';
+  if (f.url) {
+    var listed = flat(f.url), pick = '';
+    for (i = 0; i < urls.length; i++) if (listed.indexOf(urls[i]) >= 0) { pick = urls[i]; break; }
+    if (pick) v.link = pick;
+    if (!v.link) { var mu = listed.match(/https?:\/\/\S+/i); if (mu) v.link = mu[0]; }
+  }
+  v.platform = ncPlatformOf(v.link, '') || ncPlatformOf('', text);
+  v.key = ncKeyOfUrl(v.link);
+  if (!v.key && f.key) v.key = ncNum(flat(f.key).replace(/\s*[-–]\s*\d{5,}\s*$/, ''));
+
+  /* 머리 줄: '#입금대행 실배 11500' · '#택11.2 데이디 미니사과 30' */
+  var headRest = '', headPrices = [];
+  if (head) {
+    headPrices = (head.match(/\d{1,3}(?:,\d{3})+|\d{4,}/g) || []).map(function(x){ return x.replace(/,/g, ''); });
+    headRest = head.replace(/^[#\s]+/, '')
+      .replace(/^택\s*(?=\d)/, ' ')
+      .replace(/(?:입금\s*대행|업체\s*입금|입대)/g, ' ')
+      .replace(/(?:실\s*배송|실배|택배\s*대행|택대|빈\s*박스|빈|구확|구매\s*확정|장바구니|톡딜|카카오톡딜)/g, ' ')
+      .replace(/@\S+/g, ' ')
+      .replace(new RegExp(NC_D1 + '|' + NC_D2, 'g'), ' ')
+      .replace(/[월화수목금토일]요일|\d+일차?/g, ' ')
+      .replace(/\d{1,3}(?:,\d{3})+|\d{3,}/g, ' ')
+      .replace(/\d+\s*(?:건|명|개)/g, ' ')
+      .replace(/(?:^|\s)\d{1,4}(?=\s|$)/g, ' ')
+      .replace(/(?:쿠팡|네이버|토스|11\s*번가|지마켓|G마켓|옥션|테무|에이블리|올리브영|오늘의집|위메프)/g, ' ')
+      .replace(/[\[\](){}·,|/]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  v.product = f.product ? flat(f.product) : headRest;
+  v.store = f.store ? flat(f.store) : '';
+  if (!v.store) {
+    var ms = text.match(/\/\/\s*(?:쿠팡|네이버|토스)?\s*([가-힣A-Za-z0-9_]{2,20})\s*$/m);
+    if (ms) v.store = ms[1].trim();
+  }
+
+  v.quota = f.quota ? ncCount(flat(f.quota)) : '';
+  v.daily = f.daily ? ncCount(flat(f.daily)) : '';
+  if (!v.quota) {
+    var mq = text.match(/(?:총|모집)\s*[:：]?\s*(\d{1,4})\s*(?:건|명|개|분)/) || text.match(/(\d{1,4})\s*명\s*(?:모집|진행)/);
+    if (mq) v.quota = mq[1];
+  }
+  if (!v.quota && head) {
+    var mt = head.match(/(?:^|[\s#])(\d{1,3})\s*$/);
+    if (mt) v.quota = mt[1];
+  }
+  if (!v.quota && v.daily) v.quota = v.daily;
+
+  v.payback = f.payback ? ncNum(flat(f.payback)) : (headPrices[0] || '');
+  if (!v.payback && f.option) { var mp = String(f.option).match(/([\d,]{4,})\s*원/); if (mp) v.payback = mp[1].replace(/,/g, ''); }
+  v.fee = f.fee ? ncNum(flat(f.fee)) : '';
+  if (!v.fee) { var mf = text.match(/(?:리뷰비|포인트|원고료)\s*[:：]?\s*([\d,]{3,})\s*원?/); if (mf) v.fee = mf[1].replace(/,/g, ''); }
+  v.agency = f.agency ? ncNum(flat(f.agency)) : '';
+
+  /* 일정 */
+  v.start = f.start ? ncOneDate(flat(f.start), base) : '';
+  v.end = f.end ? ncOneDate(flat(f.end), base) : '';
+  if (f.period) {
+    var rg = ncDateRange(flat(f.period), base);
+    if (!v.start) v.start = rg.start;
+    if (!v.end) v.end = rg.end;
+  }
+  if (!v.start && !v.end) {
+    for (i = 0; i < lines.length; i++) {
+      if (!/[~～]|부터|까지/.test(lines[i])) continue;
+      var rr = ncDateRange(lines[i], base);
+      if (rr.start || rr.end) { v.start = rr.start; v.end = rr.end; break; }
+    }
+  }
+  if (!v.start && dateWord) {
+    if (/오늘/.test(dateWord)) v.start = ncIso(base);
+    else if (/내일/.test(dateWord)) v.start = ncIso(ncAddDays(base, 1));
+  }
+
+  /* 가이드 / 비고 */
+  var opt = f.option ? flat(f.option).replace(/\(?\s*[\d,]{4,}\s*원\s*\)?/g, '').replace(/\s+/g, ' ').trim() : '';
+  var guideLines = [];
+  if (f.keyword) guideLines.push('키워드: ' + flat(f.keyword));
+  if (opt) guideLines.push('옵션: ' + opt);
+  if (f.photo) guideLines.push('포토: ' + flat(f.photo));
+  if (v.daily && v.quota && v.daily !== v.quota) guideLines.push('하루: ' + v.daily + '건');
+  if (f.guide) guideLines.push(String(f.guide).split('\n').map(function(x){ return x.trim(); }).filter(Boolean).join('\n'));
+  v.keyword = f.keyword ? flat(f.keyword) : '';
+  v.guide = guideLines.join('\n');
+
+  var notes = [];
+  if (f.note) notes.push(flat(f.note));
+  if (f.tax) notes.push('세금계산서: ' + flat(f.tax));
+  if (f.deposit) notes.push('입금확인: ' + flat(f.deposit));
+  v.note = notes.join('\n');
+
+  v.tax = f.tax && /발행|발급|가능/i.test(flat(f.tax)) && !/미\s*발행|불가/i.test(flat(f.tax)) ? '발행'
+    : (f.tax && /미\s*발행|불가|미발급/i.test(flat(f.tax)) ? '미발행' : '');
+  v.depositRaw = f.deposit ? flat(f.deposit) : '';
+
+  return { v: v, head: head, urls: urls, fields: f };
+}
+
+/* ── 복붙한 의뢰서로 폼 채우기 ─────────────────────────── */
+function ncFillForm(){
+  var ta = $('ncRaw'), box = $('ncRawMsg');
+  if (!box) return;
+  var raw = ta ? String(ta.value || '') : '';
+  if (!raw.replace(/\s/g, '')) {
+    box.className = 'paste-msg warn';
+    box.innerHTML = '의뢰서를 먼저 붙여넣어 주세요.';
+    if (ta) ta.focus();
+    return;
+  }
+  var res = ncParseReq(raw), v = res.v;
+  var map = [
+    ['ncPlatform', 'platform', '플랫폼'],
+    ['ncStore', 'store', '스토어명'],
+    ['ncProduct', 'product', '상품명'],
+    ['ncKey', 'key', '상품키'],
+    ['ncQuota', 'quota', '모집인원'],
+    ['ncPayback', 'payback', '페이백'],
+    ['ncReviewFee', 'fee', '리뷰비'],
+    ['ncAgencyFee', 'agency', '대행수수료'],
+    ['ncStart', 'start', '시작일'],
+    ['ncEnd', 'end', '마감일'],
+    ['ncLink', 'link', '구매링크'],
+    ['ncGuide', 'guide', '가이드/키워드'],
+    ['ncNote', 'note', '비고']
+  ];
+  var filled = [], missing = [], replaced = 0, i, el, val;
+  for (i = 0; i < map.length; i++) {
+    el = $(map[i][0]);
+    if (!el) continue;
+    val = v[map[i][1]] == null ? '' : String(v[map[i][1]]).trim();
+    if (!val) { missing.push(map[i][2]); continue; }
+    if (String(el.value || '').trim()) replaced++;
+    el.value = val;
+    filled.push(map[i][2]);
+  }
+  if ($('ncTax') && v.tax) $('ncTax').value = v.tax;
+  if ($('ncDeposit') && v.depositRaw) $('ncDeposit').value = v.depositRaw;
+  acChipSync('ncPlatform', v.platform || '');
+  acChipSync('ncStore', v.store || '');
+
+  if (!filled.length) {
+    box.className = 'paste-msg warn';
+    box.innerHTML = '의뢰서에서 읽을 수 있는 항목을 찾지 못했어요. 업체가 보낸 의뢰서 원문인지 확인해 주세요.';
+    return;
+  }
+  var req = [];
+  if (!v.product) req.push('상품명');
+  if (!v.quota) req.push('모집인원');
+  var others = missing.filter(function(x){ return req.indexOf(x) < 0; });
+  var html = '<b>' + filled.length + '개 칸을 채웠어요</b> — ' + esc(filled.join(' · '));
+  if (req.length) html += '<br><b>꼭 넣어야 하는 칸:</b> ' + esc(req.join(' · ')) + ' — 의뢰서에 없어서 비워 뒀어요. 직접 넣어 주세요.';
+  if (others.length) html += '<br>비어 있는 칸: ' + esc(others.join(' · '));
+  if (replaced) html += '<br>입력돼 있던 ' + replaced + '칸은 새 값으로 바꿨어요.';
+  html += '<br>등록 전에 값이 맞는지 한 번만 확인해 주세요.';
+  box.className = 'paste-msg ok';
+  box.innerHTML = html;
+  toast(filled.length + '개 칸을 채웠어요');
+}
+
+function ncClearPaste(){
+  var ta = $('ncRaw'), box = $('ncRawMsg');
+  if (ta) ta.value = '';
+  if (box) { box.className = 'paste-msg'; box.innerHTML = '붙여넣은 글을 지웠어요. 아래 칸에 들어간 값은 그대로 둡니다.'; }
+  if (ta) ta.focus();
+}
+
 function adminCampaigns(d){
   var html = '<div class="ad-card">' +
     '<div class="form-head"><div style="min-width:0"><div class="form-title">새 캠페인</div>' +
     '<div class="tiny">필수는 상품명 · 모집인원입니다. 상품키를 넣으면 상중 검사가 정확해집니다.</div></div>' +
     '<span class="form-tag">NEW</span></div>' +
 
-    '<div class="fsec first"><div class="fsec-h">기본 정보</div>' +
+    '<div class="fsec first"><div class="fsec-h">의뢰서 복붙 자동 채우기</div>' +
+    '<div class="tiny" style="margin-top:6px">업체가 보낸 의뢰서를 <b>그대로</b> 붙여넣고 <b>자동 채우기</b>를 누르면 아래 칸이 채워집니다. 글에 적힌 값만 넣고, 못 찾은 칸은 비워 둡니다.</div>' +
+    '<div class="paste-box"><textarea id="ncRaw" rows="5" placeholder="예) #입금대행 실배 11500&#10;1. 검색 키워드 : 방한모자&#10;3. 총 구매 건수 : 10건&#10;5. 상품주소(URL) : https://..." autocapitalize="off" spellcheck="false"></textarea>' +
+    '<div class="paste-row"><button type="button" class="btn primary" data-act="pasteFill">자동 채우기</button>' +
+    '<button type="button" class="btn" data-act="pasteClear">지우기</button></div>' +
+    '<div id="ncRawMsg" class="paste-msg" aria-live="polite"></div></div></div>' +
+
+    '<div class="fsec"><div class="fsec-h">기본 정보</div>' +
     '<div class="tiny" style="margin-top:6px">자주 쓰는 플랫폼 — 누르면 채워집니다 · 칸을 누르면 전에 쓴 값이 후보로 뜹니다</div>' +
     '<div class="chips" data-chips="ncPlatform">' + acPlatformChips() + '</div>' +
     '<div class="row"><div class="aca"><label for="ncPlatform">플랫폼</label><input id="ncPlatform" data-ac="platform" placeholder="쿠팡" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="ac-list" id="ncPlatformList"></div></div>' +
@@ -1601,6 +2045,8 @@ document.addEventListener('click', function(e){
     return;
   }
   if (act === 'cvRefresh') { loadClient(); return; }
+  if (act === 'pasteFill') { ncFillForm(); return; }
+  if (act === 'pasteClear') { ncClearPaste(); return; }
 
   if (act === 'createCampaign') {
     var payload = {
