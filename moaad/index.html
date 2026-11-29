@@ -839,6 +839,7 @@ function openForm(id){
   var p = state.profile || {};
   state.form = {
     campaignId: c.id,
+    budget: Number(c.payback) || 0,   /* 의뢰서 1인페이백예산 — 결제금액 상한 */
     order: null,
     review: null,
     dup: null,
@@ -862,8 +863,11 @@ function openForm(id){
 
   html += '<div class="row">';
   html += '<div><label for="fOrderNo">주문번호 <span class="opt">(필수)</span></label><input id="fOrderNo" type="text" inputmode="numeric" autocomplete="off" placeholder="숫자만"></div>';
-  html += '<div><label for="fAmount">결제금액</label><input id="fAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>';
+  html += '<div><label for="fAmount">결제금액' +
+    (c.payback > 0 ? ' <span class="opt">(의뢰서 예산 ' + won(c.payback) + '원까지)</span>' : '') +
+    '</label><input id="fAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>';
   html += '</div>';
+  html += '<div id="amountBox"></div>';
 
   html += '<label>리뷰 캡처 <span class="opt">(작성 후 제출 · 나중 제출 가능)</span></label>';
   html += '<div class="pick" id="pickReview"><b>리뷰 스크린샷 선택</b><span class="pick-sub">아직 안 썼으면 비워 두세요</span>' +
@@ -906,6 +910,23 @@ function bindForm(){
   if (of) of.addEventListener('change', function(){ handleCapture(of.files[0], 'order'); });
   var rf = $('fReviewFile');
   if (rf) rf.addEventListener('change', function(){ handleCapture(rf.files[0], 'review'); });
+  var am = $('fAmount');
+  if (am) {
+    am.addEventListener('input', function(){ amountCheck(); });
+    am.addEventListener('blur', function(){ amountCheck(); });
+  }
+}
+
+/** 결제금액이 의뢰서 예산을 넘는지 바로 보여 준다 (넘으면 제출 불가) */
+function amountCheck(){
+  var box = $('amountBox');
+  if (!box) return 0;
+  var budget = state.form ? (Number(state.form.budget) || 0) : 0;
+  var v = Number((($('fAmount') || {}).value || '0').replace(/[^0-9]/g, '')) || 0;
+  if (!budget || !v || v <= budget) { box.innerHTML = ''; return v; }
+  box.innerHTML = '<div class="msg err"><b>예산 초과</b> · 결제금액 ' + won(v) + '원이 의뢰서 예산 ' +
+    won(budget) + '원보다 ' + won(v - budget) + '원 많아요. 이 금액으로는 제출할 수 없습니다.</div>';
+  return v;
 }
 
 function runDup(account){
@@ -965,12 +986,17 @@ function runOcr(img){
     if (res && res.ok) {
       if (res.orderNo && $('fOrderNo') && !$('fOrderNo').value) $('fOrderNo').value = res.orderNo;
       if (res.amount && $('fAmount') && !$('fAmount').value) $('fAmount').value = String(res.amount);
+      var over = state.form && state.form.budget > 0 && res.amount && Number(res.amount) > Number(state.form.budget);
+      amountCheck();
       var got = [];
       if (res.orderNo) got.push('주문번호 ' + res.orderNo);
       if (res.amount) got.push('결제금액 ' + won(res.amount) + '원');
-      $('ocrBox').innerHTML = got.length
-        ? '<div class="msg ok">캡처에서 읽었어요: ' + esc(got.join(' · ')) + ' — 다르면 직접 고쳐 주세요.</div>'
-        : '<div class="msg warn">캡처에서 값을 찾지 못했습니다. 직접 입력해 주세요.</div>';
+      $('ocrBox').innerHTML = over
+        ? '<div class="msg err">캡처에서 읽은 결제금액 <b>' + won(res.amount) + '원</b>이 의뢰서 예산 ' +
+          won(state.form.budget) + '원보다 큽니다. 캡처가 이 상품 주문이 맞는지 확인해 주세요.</div>'
+        : (got.length
+          ? '<div class="msg ok">캡처에서 읽었어요: ' + esc(got.join(' · ')) + ' — 다르면 직접 고쳐 주세요.</div>'
+          : '<div class="msg warn">캡처에서 값을 찾지 못했습니다. 직접 입력해 주세요.</div>');
     } else if (res && res.needKey) {
       $('ocrBox').innerHTML = '<div class="msg info">자동 인식 꺼짐 — 주문번호를 직접 입력해 주세요.</div>';
     } else {
@@ -1003,6 +1029,9 @@ function doSubmit(){
   if (!account) problems.push('구매 계정을 넣어 주세요.');
   if (!f.order) problems.push('주문 캡처 사진을 넣어 주세요.');
   if (!orderNo) problems.push('주문번호를 넣어 주세요.');
+  if (f.budget > 0 && amount > f.budget) {
+    problems.push('결제금액 ' + won(amount) + '원이 의뢰서 예산 ' + won(f.budget) + '원보다 큽니다. 결제금액을 확인해 주세요. (예산보다 큰 금액은 제출할 수 없습니다)');
+  }
   if (!address) problems.push('배송지 주소를 넣어 주세요.');
   if (!accNum) problems.push('정산받을 계좌번호를 넣어 주세요.');
   if (problems.length) {
@@ -1049,6 +1078,9 @@ function doSubmit(){
       $('submitBox').innerHTML = '<div class="msg err">' + esc(msg) + '</div>';
       if (res && (res.code === 'SANGJUNG' || res.code === 'SEUNGJUNG')) {
         state.form.dup = { allowed: false, message: msg, label: res.label };
+      }
+      if (res && res.code === 'EXCEED_BUDGET' && $('amountBox')) {
+        $('amountBox').innerHTML = '<div class="msg err"><b>예산 초과</b> · ' + esc(msg) + '</div>';
       }
       return;
     }
@@ -2022,6 +2054,11 @@ function subCard(s, showActions){
       '<button class="btn sm ok" data-act="approve" data-id="' + esc(s.id) + '">승인</button>' +
       '<button class="btn sm bad" data-act="reject" data-id="' + esc(s.id) + '">반려</button></div>';
   }
+  /* 의뢰서 예산보다 큰 결제금액 — 승인 전에 눈에 띄게 알려 준다 */
+  var over = (s.exceedBudget || (s.budget > 0 && s.amount > s.budget))
+    ? '<div class="msg err" style="margin-top:8px"><b>예산 초과</b> · 결제 ' + won(s.amount) + '원 > 의뢰서 예산 ' +
+      won(s.budget) + '원 — 승인 전에 주문 캡처를 확인해 주세요.</div>'
+    : '';
   return '<div class="ad-card"><div class="h"><div style="min-width:0">' +
     '<div class="tiny">' + esc(s.id) + ' · ' + esc(String(s.submittedAt).substring(0, 16)) + '</div>' +
     '<div style="font-weight:700;font-size:13.5px;margin:2px 0 3px;word-break:keep-all">' + esc(s.product) + '</div>' +
@@ -2030,6 +2067,7 @@ function subCard(s, showActions){
       ' · 실지급 ' + won(s.payout || (s.amount + s.reviewFee)) + '원</div>' +
     '</div>' + chip + '</div>' +
     (links ? '<div class="links" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + links + '</div>' : '') +
+    over +
     actions + '</div>';
 }
 
@@ -2050,15 +2088,22 @@ function adminSettle(d){
   if (!d.settlements.length) return html + '<div class="empty">정산 내역이 없습니다.</div>';
   html += d.settlements.slice().reverse().map(function(s){
     var done = s.transfer === '완료';
+    var canceled = s.transfer === '취소';
+    var chip = canceled ? '<span class="st no">취소됨</span>'
+      : '<span class="st ' + (done ? 'ok' : 'wait') + '">' + (done ? '이체완료' : '이체대기') + '</span>';
+    var btns = canceled ? '<div class="tiny" style="margin-top:8px">되돌린 정산입니다. 금액은 다시 정산 대기로 돌아갔습니다.</div>'
+      : '<div class="row" style="margin-top:8px">' +
+        '<button class="btn sm" data-act="transfer" data-id="' + esc(s.id) + '" data-state="' + (done ? '대기' : '완료') + '">' +
+        (done ? '이체 대기로 되돌리기' : '이체 완료 표시') + '</button>' +
+        '<button class="btn sm bad" data-act="revertSettle" data-id="' + esc(s.id) + '">정산 되돌리기</button></div>';
     return '<div class="ad-card"><div class="h"><div style="min-width:0">' +
       '<div class="tiny">' + esc(s.id) + ' · ' + esc(s.baseDate) + '</div>' +
       '<div style="font-weight:700;font-size:13.5px;margin:2px 0 3px">' + esc(s.name) + ' · ' + won(s.payoutTotal || (s.paybackTotal + s.reviewTotal)) + '원</div>' +
       '<div class="tiny">' + esc(s.bank || '-') + ' ' + esc(s.account || '-') + ' · ' + s.count + '건</div>' +
       '<div class="tiny">페이백 ' + won(s.paybackTotal) + ' + 리뷰비 ' + won(s.reviewTotal) +
         (s.taxTotal ? ' − 원천세 ' + won(s.taxTotal) : '') + '</div>' +
-      '</div><span class="st ' + (done ? 'ok' : 'wait') + '">' + (done ? '이체완료' : '이체대기') + '</span></div>' +
-      '<div style="margin-top:8px"><button class="btn sm" data-act="transfer" data-id="' + esc(s.id) + '" data-state="' + (done ? '대기' : '완료') + '">' +
-      (done ? '이체 대기로 되돌리기' : '이체 완료 표시') + '</button></div></div>';
+      '</div>' + chip + '</div>' +
+      btns + '</div>';
   }).join('');
   return html;
 }
@@ -2216,6 +2261,25 @@ document.addEventListener('click', function(e){
       toast('이체 상태를 바꿨습니다');
       loadAdmin();
     }).catch(function(){ el.disabled = false; toast('실패'); });
+    return;
+  }
+  if (act === 'revertSettle') {
+    var rsid = el.getAttribute('data-id') || '';
+    if (!rsid) { toast('정산을 찾지 못했습니다'); return; }
+    var okGo = true;
+    try {
+      okGo = window.confirm('정산 ' + rsid + '을(를) 되돌릴까요?\n\n· 포함된 제출은 다시 정산 대기로 돌아갑니다.\n· 정산 내역은 \'취소\'로 남습니다.\n· 이미 은행 이체를 마쳤다면 실제 송금은 따로 확인해야 합니다.');
+    } catch (e) { okGo = true; }
+    if (!okGo) return;
+    el.disabled = true;
+    call('revertSettlement', state.adminPin, rsid).then(function(res){
+      if (!res || !res.ok) { el.disabled = false; toast((res && res.message) || '되돌리지 못했습니다'); return; }
+      toast(res.message || '정산을 되돌렸습니다');
+      loadAdmin();
+    }).catch(function(err){
+      el.disabled = false;
+      toast((err && err.message) || '되돌리지 못했습니다');
+    });
     return;
   }
 });
