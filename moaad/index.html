@@ -1215,6 +1215,7 @@ function initAdmin(){
     renderAdminBody();
   });
   var saved = sessionStorage.getItem('moa_pin');
+  extConsumeHash();   /* 크롬 확장이 #ext= 로 보낸 값이 있으면 담아 두고 주소를 깔끔히 */
   if (saved) { $('pinInput').value = saved; adminLogin(saved); }
 }
 
@@ -1259,6 +1260,7 @@ function loadAdmin(){
     state.admin = res;
     renderStats();
     renderAdminBody();
+    extApplyPendingIfReady();   /* 크롬 확장에서 보낸 상품이 있으면 새 캠페인 폼을 채운다 */
   }).catch(function(err){
     $('adBody').innerHTML = '<div class="msg err">' + esc(err.message || '불러오기 실패') + '</div>';
   });
@@ -1850,6 +1852,101 @@ function ncClearPaste(){
   if (ta) ta.focus();
 }
 
+/* 크롬 확장(#ext=…)이 보낸 상품 → 새 캠페인 폼. PIN 전이면 sessionStorage 에 담아 두었다가 인증 뒤 채운다. */
+var EXT_KEY = 'mori_ext', extBusy = false;
+function extB64Decode(s){
+  s = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  var bin; try { bin = atob(s); } catch (e) { return ''; }
+  try { var b = new Uint8Array(bin.length), i; for (i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); if (window.TextDecoder) return new TextDecoder('utf-8').decode(b); } catch (e) {}
+  try { return decodeURIComponent(escape(bin)); } catch (e) { return ''; }
+}
+function extParseHash(h){
+  var m = String(h == null ? (location.hash || '') : h).match(/[#&]ext=([A-Za-z0-9\-_]+)/);
+  if (!m) return null;
+  var o = null; try { o = JSON.parse(extB64Decode(m[1])); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return null;
+  if (o.src && String(o.src) !== 'mori-ext') return null;
+  return o;
+}
+function extCleanHash(){ try { if (/[#&]ext=/.test(location.hash || '')) history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+function extStash(o){ try { sessionStorage.setItem(EXT_KEY, JSON.stringify(o)); } catch (e) {} }
+function extTake(){
+  var s = null; try { s = sessionStorage.getItem(EXT_KEY); } catch (e) { return null; }
+  if (!s) return null;
+  try { sessionStorage.removeItem(EXT_KEY); } catch (e) {}
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+function extWon(n){ n = Number(n) || 0; return n ? n.toLocaleString('ko-KR') + '원' : ''; }
+function extApplyPayload(o){
+  if (!o || typeof o !== 'object') return 0;
+  var map = [['ncPlatform','platform','플랫폼'],['ncStore','store','스토어명'],['ncProduct','product','상품명'],['ncKey','key','상품키'],['ncPayback','price','페이백'],['ncLink','link','구매링크']];
+  var filled = [], i, el, v;
+  for (i = 0; i < map.length; i++) {
+    el = $(map[i][0]); if (!el) continue;
+    v = o[map[i][1]] == null ? '' : String(o[map[i][1]]).replace(/\s+/g, ' ').trim();
+    if (map[i][1] === 'price') v = String(Number(v.replace(/[^0-9]/g, '')) || '');
+    if (!v) continue;
+    el.value = v; filled.push(map[i][2]);
+  }
+  acChipSync('ncPlatform', o.platform || ''); acChipSync('ncStore', o.store || '');
+  var lines = [];
+  if (o.pos && o.pos.label) lines.push('검색 위치: ' + o.pos.label);
+  if (o.opt) lines.push('구매옵션: ' + o.opt);
+  if (o.ship) lines.push('배송비: ' + o.ship);
+  if (o.price) lines.push('상품가격: ' + extWon(o.price));
+  var ta = $('ncGuide');
+  if (ta && lines.length) {
+    var cur = String(ta.value || '').trim();
+    var add = lines.filter(function(x){ return cur.indexOf(x) < 0; });
+    if (add.length) { ta.value = cur ? cur + '\n\n' + add.join('\n') : add.join('\n'); filled.push('가이드/키워드'); }
+  }
+  if (!filled.length) return 0;
+  var box = $('ncRawMsg');
+  if (box) {
+    var html = '<b>크롬 확장에서 ' + filled.length + '개 칸을 가져왔어요</b> — ' + esc(filled.join(' · '));
+    if (o.product) html += '<br>' + esc(o.product);
+    var gap = [];
+    if (!o.product) gap.push('상품명');
+    if (!o.key) gap.push('상품키');
+    if (!o.price) gap.push('페이백');
+    gap.push('모집인원'); gap.push('리뷰비');
+    html += '<br><b>직접 넣어야 하는 칸:</b> ' + esc(gap.join(' · ')) + ' — 확장이 읽지 않는 값이에요.';
+    if (!o.pos || !o.pos.label) html += '<br>검색 위치는 확인하지 못했어요.';
+    html += '<br>등록 전에 값이 맞는지 한 번만 확인해 주세요.';
+    box.className = 'paste-msg ok'; box.innerHTML = html;
+  }
+  if (window.toast) toast(filled.length + '개 칸을 확장에서 가져왔어요');
+  return filled.length;
+}
+function extApplyPendingIfReady(){
+  if (extBusy) return false;
+  if (!state.adminPin || !state.admin || !$('adBody')) return false;   /* PIN 인증 전에는 담아 두기만 */
+  var o = extTake();
+  if (!o) return false;
+  extBusy = true;
+  try {
+    if (state.tab !== 'campaigns') {
+      state.tab = 'campaigns';
+      var t = $('adTabs');
+      if (t) Array.prototype.forEach.call(t.children, function(x){ x.classList.toggle('on', x.getAttribute('data-tab') === 'campaigns'); });
+      renderAdminBody();
+    }
+    if (!$('ncProduct')) renderAdminBody();
+    extApplyPayload(o);
+    var f = $('ncProduct'); if (f) { try { f.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  } catch (e) { extBusy = false; return false; }
+  extBusy = false;
+  return true;
+}
+function extConsumeHash(){
+  var o = extParseHash();
+  if (!o) return false;
+  extStash(o); extCleanHash();
+  extApplyPendingIfReady();
+  return true;
+}
+
 function adminCampaigns(d){
   var html = '<div class="ad-card">' +
     '<div class="form-head"><div style="min-width:0"><div class="form-title">새 캠페인</div>' +
@@ -2127,6 +2224,9 @@ document.addEventListener('click', function(e){
 $('navToggle').addEventListener('click', function(){
   location.href = BASE_DIR + (MODE === 'admin' ? '' : '?page=admin');
 });
+
+/* 크롬 확장이 이미 열린 관리자 탭의 주소를 바꾸면(같은 문서) 여기로 들어온다 */
+window.addEventListener('hashchange', function(){ extConsumeHash(); });
 
 /* ── 시작 ─────────────────────────────────────────────── */
 (function boot(){
