@@ -2118,7 +2118,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     keep.rvKeys = Object.keys(pr).filter(function (k) { return /^(RVDONE_|RVRPT_|RVSENT_|LISTV_|RVLATE)/.test(k); }).sort();
     out.props = keep;
@@ -3917,6 +3917,7 @@ function checkFullInner_() {
     try { grnAi1_(); } catch (e) {}
     try { grnRv1_(); } catch (e) {}
     try { stuckDone1_(); } catch (e) {}
+    try { ddmFee1_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -5507,13 +5508,19 @@ function markMsgInner_(id, st) {
 
 function markSentFromPage(k, id) {
   if (k !== CONFIG.KEY) throw new Error('권한이 없어요.');
-  markMsgSide_(id, '보냄');
+  if (markMsgSide_(id, '보냄') === false) throw new Error('취완을 아직 안 보냈어요. 방에 취완을 보내고 취완부터 체크해 주세요');
   return true;
 }
 // 페이지(진행 도우미·메시지함)에서 보냄: 메시지 탭에서 체크한 것과 같게 (11/16) — 체크 시각(이틀 회색),
 //  리뷰 보고 → 진행목록 업체 전송 날짜, 리뷰비·페이백 요청·취완 → 리뷰 취합 날짜
 function markMsgSide_(id, st) {
   const on = st === '보냄';
+  // 리뷰비·페이백 요청은 그 방 취완을 보낸 뒤에만 보냄 (11/30 사용자 '취완 전에 보냄 못 누르게 해'). 막으면 false
+  if (on) try {
+    const ob0 = outboxSheet_(), ol0 = ob0.getLastRow(), rows0 = ol0 >= 2 ? ob0.getRange(2, 1, ol0 - 1, 6).getValues() : [];
+    const y0 = rows0.filter(function (v) { return String(v[0]) === String(id); })[0];
+    if (y0 && y0[5] !== '보냄' && feeChwanPend_(y0, rows0, readRuns_()).length) return false;
+  } catch (e) {}
   markMsg_(id, on ? '보냄' : '대기');
   try {
     const ob = outboxSheet_(), ol = ob.getLastRow();
@@ -5550,7 +5557,8 @@ function todayItems_(runs) {
   let links = {}; try { links = roomLinksAll_(); } catch (e) {}
   const ctx = { runs: runs || readRuns_(), all: PropertiesService.getScriptProperties().getProperties() };
   const md = function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); };
-  ob.getRange(2, 1, last - 1, 6).getValues().forEach(function (x) {
+  const obAll = ob.getRange(2, 1, last - 1, 6).getValues();
+  obAll.forEach(function (x) {
     if (!x[0] || !msgvPending_(x[5]) || !String(x[4] || '').trim() || x[1] === '포토전달대기') return;
     const due = x[1] instanceof Date ? dayStart_(x[1]) : null;
     if (due !== null && due > t0) { out.later++; return; }   // 앞으로 보낼 것은 그날에
@@ -5566,7 +5574,8 @@ function todayItems_(runs) {
     const fee = kind === '리뷰비 요청' ? msgvFeeCells_(x) : null;
     out.items.push({ id: String(x[0]), g: gi, gname: MSGV_GROUPS[gi].base, kind: kind, room: String(x[3]), msg: fee ? (fee[0] instanceof Date ? Utilities.formatDate(fee[0], CONFIG.TIMEZONE, 'yyyy.MM.dd') : fee[0]) + ' · ' + fee[1] + ' · ' + fee[4] + '건' : String(x[4]).slice(0, 1500),
       copy: copy.slice(0, 3000), over: due !== null && due < t0, day: due !== null ? md(new Date(due)) : '', list: String(lk.list || ''), rvimg: String(lk.img || ''), link: link, todo: kind === '할 일' });
-    if (/^(방 공지|포토 가이드|리뷰)$/.test(kind)) { try { out.items[out.items.length - 1].img = thumbOfRoom_(String(x[3]), ctx.runs, ctx.all); } catch (e) {} }   // 썸네일 (길게 눌러 저장)
+    if (/^(방 공지|포토 가이드|리뷰)$/.test(kind)) { try { out.items[out.items.length - 1].img = thumbOfRoom_(String(x[3]), ctx.runs, ctx.all); } catch (e) {} }
+    if (/^(리뷰비 요청|페이백 요청)$/.test(kind)) { try { const cp = feeChwanPend_(x, obAll, ctx.runs); if (cp.length) out.items[out.items.length - 1].chwanIds = cp; } catch (e) {} }   // 취완 먼저 (11/30)   // 썸네일 (길게 눌러 저장)
   });
   out.items.sort(function (a, b) { return a.g - b.g || (b.over ? 1 : 0) - (a.over ? 1 : 0); });
   out.items = out.items.slice(0, 300);
@@ -6756,8 +6765,9 @@ function msgViewEdit_(e, gi) {
   let prev = null, colors = {};
   if (Date.now() - Number(props.getProperty('MSGV_AT_' + key) || 0) < 20000) { try { prev = JSON.parse(CacheService.getScriptCache().get('MSGV_PREV_' + key) || 'null'); } catch (err) {} }
   try { colors = JSON.parse(props.getProperty('MSGV_COLORS') || '{}') || {}; } catch (err) {}
-  const t0 = dayStart_(today_()), moved = [], gone = [];
+  const t0 = dayStart_(today_()), moved = [], gone = [], chwanFirst = [];
   const sentNote = [];
+  let feeRuns = null;
   for (let i = 0; i < n; i++) {
     const idStr = String(ids[i][0]), row = r0 + i;
     if (!idStr) { const vv = vals[i][0]; if (vv !== '' && vv != null) sh.getRange(row, 2).setValue(''); continue; }
@@ -6767,6 +6777,12 @@ function msgViewEdit_(e, gi) {
     // 한 줄에 메시지 여럿(할일 묶음)이면 번호가 쉼표로 이어져 있음 → 다 같이
     const list = idStr.split(',').filter(function (id) { return at[id] != null; });
     if (!list.length) { sh.getRange(row, 2).setValue(!on); gone.push(row); continue; }
+    // 리뷰비·페이백 보냄은 그 방 취완을 보낸 뒤에만 (11/30 사용자 '취완 전에 보냄 못 누르게 해')
+    if (on && MSGV_GROUPS[gi].fee) {
+      let pend = [];
+      try { if (!feeRuns) feeRuns = readRuns_(); list.forEach(function (id) { const y = orows[at[id]]; if (y[5] !== '보냄') pend = pend.concat(feeChwanPend_(y, orows, feeRuns)); }); } catch (err) {}
+      if (pend.length) { sh.getRange(row, 2).setValue(false); chwanFirst.push(row); continue; }
+    }
     let x = null;
     list.forEach(function (id) {
       const y = orows[at[id]]; if (!x) x = y;
@@ -6786,6 +6802,7 @@ function msgViewEdit_(e, gi) {
     if (MSGV_GROUPS[gi].key === 'list') { try { sh.getRange(row, 6).setBackground(on ? '#f3f3f3' : (String(sh.getRange(row, 6).getValue() || '').trim() ? '#fff0f0' : '#ffffff')).setFontColor(on ? '#9e9e9e' : '#d93025'); } catch (err) {} }
   }
   if (sentNote.length && !moved.length) toast(sentNote.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' · '), 10);
+  if (chwanFirst.length) toast(chwanFirst.join(', ') + '행은 취완을 아직 안 보냈어요 → 방에 취완 보내고 C칸(취완)을 먼저 체크한 뒤 B칸(보냄)을 체크해 주세요', 15);
   if (moved.length) toast('목록이 방금 다시 그려져서 ' + moved.join(', ') + '행 체크는 되돌렸어요. 메시지를 다시 확인하고 체크해 주세요', 12);
   else if (gone.length) toast(gone.join(', ') + '행 메시지는 이미 지워진 거예요 (곧 목록에서 빠져요)', 10);
 }
@@ -7889,7 +7906,7 @@ const TOOLS_HTML = String.raw`
   </div>
 </div>
 <script>
-var K = __K__, INIT = __INIT__, MODE = __MODE__, EXEC = __EXEC__, PV = __PV__, SRV = __SRV__, $ = function (i) { return document.getElementById(i); }, running = false, tick = null, NEXTMD = '', JUST = false;
+var TODO_SENT = {}, K = __K__, INIT = __INIT__, MODE = __MODE__, EXEC = __EXEC__, PV = __PV__, SRV = __SRV__, $ = function (i) { return document.getElementById(i); }, running = false, tick = null, NEXTMD = '', JUST = false;
 try { $('rvlink').href = EXEC + '?p=review&k=' + encodeURIComponent(K); if (MODE !== 'web') $('rvlink').target = '_blank'; } catch (e) {}
 // 상단 4개 탭 (11/19): 탭을 바꾸면 그 카드만 보임. 카드 안 버튼·동작은 그대로
 var TABS = ['stat', 'todo', 'manage', 'review'];
@@ -8055,8 +8072,10 @@ function todoPaint() {
       function fb() { var t = document.createElement('textarea'); t.value = x.copy; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ok(); }
     };
     sb.onclick = function () {
+      // 11/30 사용자: 취완 전에 리뷰비 보냄 못 누르게 — 이 화면에서 그 방 취완을 보냄 체크했으면 됨
+      if (x.chwanIds && x.chwanIds.some(function (id) { return !TODO_SENT[id]; })) { sb.textContent = '취완 먼저 보내고 체크해 주세요'; return; }
       sb.disabled = true; sb.textContent = '체크 중…';
-      var done = function () { sb.textContent = (x.todo ? '완료' : '보냄') + ' 체크됨 ✔'; c.style.opacity = '0.45'; };
+      var done = function () { TODO_SENT[x.id] = 1; sb.textContent = (x.todo ? '완료' : '보냄') + ' 체크됨 ✔'; c.style.opacity = '0.45'; };
       var bad = function () { sb.disabled = false; sb.textContent = '다시 눌러 주세요'; };
       if (MODE === 'web') { var im = new Image(); im.onload = im.onerror = done; im.src = EXEC + '?p=sent&k=' + encodeURIComponent(K) + '&id=' + encodeURIComponent(x.id); }
       else { try { google.script.run.withSuccessHandler(done).withFailureHandler(bad).markSentFromPage(K, x.id); } catch (e) { bad(); } }
@@ -9443,6 +9462,14 @@ function rvSetSent_(sid, on, when) {
 }
 // 리뷰비·페이백 요청 / 취완 글을 보냄 체크 → 그 진행(방) 진행목록 '리뷰 취합'에 그날 날짜 (11/8 사용자: 10.26 마켓담온 귤 리뷰비 요청·취완을 11/5에 했는데 리뷰 취합이 비어 있음)
 //  리뷰비 요청 글 = '날짜<탭>방제<탭>건수<탭>링크', 페이백 = '[전원 리뷰완료] 방제 페이백 요청드립니다!', 취완 = 카톡방(또는 예전 '캠페인 (전체 N개 방)')
+// 리뷰비·페이백 요청 줄의 그 방(들) 안 보낸 취완 번호 (리뷰비 탭 C칸과 같은 규칙). 있으면 리뷰비 보냄을 막음
+//  (11/30 사용자: '취완 전에 보냄 못 누르게 해' — 동대문청년 11.23 리뷰비를 취완 전에 잘못 눌러 리뷰비 시트에 안 들어감)
+function feeChwanPend_(y, rows, runs) {
+  if (!/^(리뷰비 요청|페이백 요청)$/.test(String(y[2]))) return [];
+  const rooms = rvCollRunsOf_(y, runs).map(function (r) { return String(r['카톡방'] || bareTitle_(r['명단 제목'])); });
+  if (!rooms.length) return [];
+  return (rows || []).filter(function (z) { return String(z[2]) === '취완' && msgvPending_(z[5]) && rooms.indexOf(String(z[3]).replace(/\s*\(전체 \d+개 방\)$/, '')) >= 0; }).map(function (z) { return String(z[0]); });
+}
 function rvCollRunsOf_(y, runs) {
   const kind = String(y[2]), msg = String(y[4]), room = String(y[3]), cut = today_().getTime() - 45 * 86400000;
   let t = '';
@@ -10512,6 +10539,27 @@ function stuckDone1_() {
     });
     props.setProperty('STUCKDONE1', ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 다시 읽게 함 ' + hit.length + ': ' + hit.join(', ')).slice(0, 600));
   } catch (e) { props.setProperty('STUCKDONE1', '실패(' + (e && e.message || e) + ')'); }
+}
+// (11/30 한 번, 사용자 '11.23 동대문청년 롱패딩후리스 취완 전에 보냄이 되있을리없어 내가 실수로 눌렀겠지') 그 리뷰비 요청 보냄 → 대기.
+//  리뷰비 시트 날짜 탭 어디에도 동대문청년 줄이 없음(diag feefind 11/30 20:15). 되돌리기 전에 보냄 체크 시각(MSGV_S_, 사흘 지나면 지워짐)이 남아 있으면 적어 둠
+function ddmFee1_() {
+  const props = PropertiesService.getScriptProperties();
+  if (/^✓/.test(String(props.getProperty('DDMFEE1') || ''))) return;
+  try {
+    const out = [];
+    withObWrite_(function () {
+      const ob = outboxSheet_(), last = ob.getLastRow(), v = last >= 2 ? ob.getRange(2, 1, last - 1, 6).getValues() : [];
+      v.forEach(function (x) {
+        if (String(x[2]) !== '리뷰비 요청' || String(x[5]) !== '보냄' || String(String(x[4]).split('\t')[1] || '').trim() !== '#택11.23동대문청년 롱패딩후리스4') return;
+        const id = String(x[0]), at = Number(props.getProperty('MSGV_S_' + id) || 0);
+        obSet_(ob, id, 6, '대기');
+        try { props.deleteProperty('MSGV_S_' + id); } catch (e) {}
+        out.push(id + ' 보냄 체크 ' + (at ? Utilities.formatDate(new Date(at), CONFIG.TIMEZONE, 'MM-dd HH:mm') : '시각 기록 없음(사흘 지나 지워짐)'));
+      });
+    });
+    props.setProperty('DDMFEE1', (out.length ? '✓ ' : '✓ 없음 ') + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 대기로: ' + out.join(', '));
+    if (out.length) note_('✓ 동대문청년 11.23 리뷰비 요청 보냄 → 대기 (사용자: 잘못 누름): ' + out.join(', '));
+  } catch (e) { props.setProperty('DDMFEE1', '실패(' + (e && e.message || e) + ')'); }
 }
 function salad30_() {
   const props = PropertiesService.getScriptProperties(), st = String(props.getProperty('SALAD30') || '');
