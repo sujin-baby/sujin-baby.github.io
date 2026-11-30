@@ -485,7 +485,7 @@ table.tbl td a{font-weight:700}
    서버 템플릿 대신 주소창 파라미터를 직접 읽는다.
    ?page=admin → 관리자 / ?page=client&cid=..&t=.. → 업체 / 그 외 → 리뷰어 */
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbx9EhUzG80DRCK2GyhETpjX_rGnZVwAUJ3XA_h3oI6lpl23-ukkZHuy0pw2UMTZQizB5Q/exec';
-var VER = '1.1.0';
+var VER = '1.2.0';
 var QS = new URLSearchParams(window.location.search || '');
 var PAGE = String(QS.get('page') || '').toLowerCase();
 var MODE = (PAGE === 'admin') ? 'admin' : (PAGE === 'client' ? 'client' : 'reviewer');
@@ -845,7 +845,10 @@ function openForm(id){
     dup: null,
     dupBusy: false,
     ocrBusy: false,
-    lock: false
+    lock: false,
+    /* 같은 제출을 두 번 누를 때 서버가 한 건으로 보도록 붙이는 요청 ID */
+    requestId: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
+    accountBefore: (state.profile && state.profile.account) ? String(state.profile.account) : ''
   };
 
   var html = '';
@@ -880,7 +883,7 @@ function openForm(id){
   html += '<label for="fPhone">연락처</label><input id="fPhone" type="tel" inputmode="numeric" value="' + esc(p.phone || '') + '" placeholder="010-0000-0000">';
   html += '<div class="row"><div><label for="fBank">은행</label><input id="fBank" type="text" value="' + esc(p.bank || '') + '" placeholder="예: 카카오뱅크"></div>';
   html += '<div><label for="fHolder">예금주</label><input id="fHolder" type="text" value="' + esc(p.holder || (state.me ? state.me.name : '')) + '"></div></div>';
-  html += '<label for="fAccNum">계좌번호 <span class="opt">(숫자만)</span></label><input id="fAccNum" type="text" inputmode="numeric" value="' + esc(p.account || '') + '">';
+  html += '<label for="fAccNum">계좌번호 <span class="opt">(숫자만)</span></label><input id="fAccNum" type="text" inputmode="numeric" value="' + esc(p.account || '') + '"><div id="accBox"></div>';
   html += '<label for="fNick">리뷰 닉네임</label><input id="fNick" type="text" value="' + esc(p.nickname || '') + '">';
   html += '</div></details>';
 
@@ -915,6 +918,21 @@ function bindForm(){
     am.addEventListener('input', function(){ amountCheck(); });
     am.addEventListener('blur', function(){ amountCheck(); });
   }
+  var an = $('fAccNum');
+  if (an) {
+    an.addEventListener('input', accCheck);
+    an.addEventListener('blur', accCheck);
+  }
+}
+
+/** 저장된 계좌와 다르게 적으면 정산 전 확인한다는 것을 미리 알린다 */
+function accCheck(){
+  var box = $('accBox');
+  if (!box || !state.form) return;
+  var before = String(state.form.accountBefore || '').replace(/[^0-9]/g, '');
+  var now = ((($('fAccNum') || {}).value) || '').replace(/[^0-9]/g, '');
+  if (!before || !now || now === before) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="msg warn">계좌가 바뀌었어요. 정산 전에 계좌를 한 번 더 확인합니다 — 틀린 계좌로 입금되지 않게 번호를 확인해 주세요.</div>';
 }
 
 /** 결제금액이 의뢰서 예산을 넘는지 바로 보여 준다 (넘으면 제출 불가) */
@@ -1029,6 +1047,8 @@ function doSubmit(){
   if (!account) problems.push('구매 계정을 넣어 주세요.');
   if (!f.order) problems.push('주문 캡처 사진을 넣어 주세요.');
   if (!orderNo) problems.push('주문번호를 넣어 주세요.');
+  else if (!/^[0-9A-Za-z]{4,}$/.test(orderNo.replace(/[\s\-_.]/g, ''))) problems.push('주문번호는 숫자·영문 4자 이상으로 넣어 주세요. (주문내역의 주문번호 그대로)');
+  if (!(amount > 0)) problems.push('결제금액을 1원 이상 넣어 주세요.');
   if (f.budget > 0 && amount > f.budget) {
     problems.push('결제금액 ' + won(amount) + '원이 의뢰서 예산 ' + won(f.budget) + '원보다 큽니다. 결제금액을 확인해 주세요. (예산보다 큰 금액은 제출할 수 없습니다)');
   }
@@ -1047,6 +1067,7 @@ function doSubmit(){
 
   var payload = {
     campaignId: f.campaignId,
+    requestId: f.requestId,
     account: account,
     orderNo: orderNo,
     amount: amount,
@@ -1101,6 +1122,9 @@ function doSubmit(){
       '<div><span>정산</span><b>리뷰 승인 후 지급</b></div>' +
       '</div>';
     if (res.orderCaptureUrl) html += '<a class="btn wide" href="' + esc(res.orderCaptureUrl) + '" target="_blank" rel="noopener">내 캡처 보기 ↗</a>';
+    if (res.profileAccountChanged) {
+      html += '<div class="msg warn">정산 계좌가 <b>' + esc(accNum) + '</b>(으)로 바뀌었습니다. 정산 전에 계좌를 확인하고 이체합니다.</div>';
+    }
     html += '<div style="height:8px"></div><button class="btn primary wide" data-act="close">확인</button>';
     html += '<p class="hint">리뷰는 작성한 뒤 <b>내 제출 내역</b>에서 캡처만 올릴 수 있어요.</p>';
     openSheet('제출 완료', html);
@@ -2025,14 +2049,15 @@ function adminCampaigns(d){
   if (!d.campaigns.length) return html + '<div class="empty">등록된 캠페인이 없습니다.</div>';
   html += d.campaigns.map(function(c){
     var pct = c.quota > 0 ? Math.min(100, Math.round((c.done / c.quota) * 100)) : 0;
-    var open = ['마감','종료','보류','중단'].indexOf(c.status) < 0;
+    var open = ['마감', '마감(자동)', '종료', '보류', '중단'].indexOf(c.status) < 0;
+    var stText = c.status === '마감(자동)' ? '마감 · 자동' : c.status;
     return '<div class="ad-card"><div class="h"><div style="min-width:0">' +
       '<div class="tiny">' + esc(c.id) + ' · ' + esc(c.platform || '-') + ' · ' + esc(c.store || '-') + '</div>' +
       '<div style="font-weight:700;font-size:13.5px;margin:2px 0 3px;word-break:keep-all">' + esc(c.product) + '</div>' +
       '<div class="tiny">' + c.done + '/' + c.quota + '명 · 페이백 ' + won(c.payback) + ' + 리뷰비 ' + won(c.reviewFee) +
         ' · 대행 ' + won(c.agencyFee) + (c.endDate ? ' · ~' + esc(c.endDate) : '') + '</div>' +
       (c.totalExpected ? '<div class="tiny">총입금예정 <b>' + won(c.totalExpected) + '원</b>' + (c.taxInvoice ? ' · 세금계산서 ' + esc(c.taxInvoice) : '') + '</div>' : '') +
-      '</div><span class="st ' + (open ? 'ok' : 'done') + '">' + esc(c.status) + '</span></div>' +
+      '</div><span class="st ' + (open ? 'ok' : 'done') + '">' + esc(stText) + '</span></div>' +
       '<div class="bar" style="margin:9px 0 8px"><i style="width:' + pct + '%"></i></div>' +
       '<div class="row" style="margin-top:8px">' +
         '<button class="btn sm" data-act="toggleCampaign" data-id="' + esc(c.id) + '">' + (open ? '마감으로 전환' : '다시 모집') + '</button>' +
@@ -2059,6 +2084,11 @@ function subCard(s, showActions){
     ? '<div class="msg err" style="margin-top:8px"><b>예산 초과</b> · 결제 ' + won(s.amount) + '원 > 의뢰서 예산 ' +
       won(s.budget) + '원 — 승인 전에 주문 캡처를 확인해 주세요.</div>'
     : '';
+  /* 접수 뒤에 프로필 계좌가 바뀐 건 — 승인·이체 전에 확인 */
+  var accChg = s.accountChanged
+    ? '<div class="msg warn" style="margin-top:8px"><b>계좌 변경됨</b> · 접수 때 ' + esc(s.snapAccount || '-') +
+      ' → 지금 ' + esc(s.accountNow || '-') + (s.profileUpdatedAt ? ' (' + esc(String(s.profileUpdatedAt).substring(0, 16)) + ')' : '') + '</div>'
+    : '';
   return '<div class="ad-card"><div class="h"><div style="min-width:0">' +
     '<div class="tiny">' + esc(s.id) + ' · ' + esc(String(s.submittedAt).substring(0, 16)) + '</div>' +
     '<div style="font-weight:700;font-size:13.5px;margin:2px 0 3px;word-break:keep-all">' + esc(s.product) + '</div>' +
@@ -2067,7 +2097,7 @@ function subCard(s, showActions){
       ' · 실지급 ' + won(s.payout || (s.amount + s.reviewFee)) + '원</div>' +
     '</div>' + chip + '</div>' +
     (links ? '<div class="links" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + links + '</div>' : '') +
-    over +
+    over + accChg +
     actions + '</div>';
 }
 
@@ -2093,9 +2123,20 @@ function adminSettle(d){
       : '<span class="st ' + (done ? 'ok' : 'wait') + '">' + (done ? '이체완료' : '이체대기') + '</span>';
     var btns = canceled ? '<div class="tiny" style="margin-top:8px">되돌린 정산입니다. 금액은 다시 정산 대기로 돌아갔습니다.</div>'
       : '<div class="row" style="margin-top:8px">' +
-        '<button class="btn sm" data-act="transfer" data-id="' + esc(s.id) + '" data-state="' + (done ? '대기' : '완료') + '">' +
-        (done ? '이체 대기로 되돌리기' : '이체 완료 표시') + '</button>' +
-        '<button class="btn sm bad" data-act="revertSettle" data-id="' + esc(s.id) + '">정산 되돌리기</button></div>';
+        '<button class="btn sm" data-act="transfer" data-id="' + esc(s.id) + '" data-state="' + (done ? '대기' : '완료') + '"' +
+        ' data-warn="' + (!done && s.accountChanged ? '1' : '') + '">' +
+        (done ? '이체 완료 취소' : '이체 완료 표시') + '</button>' +
+        '<button class="btn sm bad" data-act="revertSettle" data-id="' + esc(s.id) + '" data-done="' + (done ? '1' : '') + '">정산 되돌리기</button></div>';
+    /* 이체 전에 사람이 확인해야 하는 것들 */
+    var accWarn = (s.accountChanged && !canceled)
+      ? '<div class="msg warn" style="margin-top:8px"><b>계좌 변경됨</b> · 정산 계좌 ' + esc(s.account || '-') +
+        ' → 지금 프로필 ' + esc(s.accountNow || '-') + ' — 이체 전에 리뷰어에게 확인해 주세요.' +
+        (s.profileUpdatedAt ? ' (프로필 수정 ' + esc(String(s.profileUpdatedAt).substring(0, 16)) + ')' : '') + '</div>'
+      : '';
+    var paidWarn = (s.prevPaid && !canceled)
+      ? '<div class="msg warn" style="margin-top:8px">이전에 <b>이체 완료</b>했던 정산입니다. 다시 보내기 전에 실제 송금 여부를 확인해 주세요.</div>'
+      : '';
+    var doneHint = done ? '<div class="tiny" style="margin-top:6px">이체 완료된 정산은 [이체 완료 취소]로 이체 대기로 돌리고 실제 송금을 확인한 뒤에 되돌릴 수 있습니다.</div>' : '';
     return '<div class="ad-card"><div class="h"><div style="min-width:0">' +
       '<div class="tiny">' + esc(s.id) + ' · ' + esc(s.baseDate) + '</div>' +
       '<div style="font-weight:700;font-size:13.5px;margin:2px 0 3px">' + esc(s.name) + ' · ' + won(s.payoutTotal || (s.paybackTotal + s.reviewTotal)) + '원</div>' +
@@ -2103,7 +2144,8 @@ function adminSettle(d){
       '<div class="tiny">페이백 ' + won(s.paybackTotal) + ' + 리뷰비 ' + won(s.reviewTotal) +
         (s.taxTotal ? ' − 원천세 ' + won(s.taxTotal) : '') + '</div>' +
       '</div>' + chip + '</div>' +
-      btns + '</div>';
+      accWarn + paidWarn +
+      btns + doneHint + '</div>';
   }).join('');
   return html;
 }
@@ -2255,10 +2297,26 @@ document.addEventListener('click', function(e){
     return;
   }
   if (act === 'transfer') {
+    var tid = el.getAttribute('data-id') || '';
+    var tstate = el.getAttribute('data-state') || '';
+    var opts = {};
+    var ask = '';
+    if (tstate === '대기') {
+      ask = '이체 완료를 취소할까요?\n\n· 정산은 이체 대기로 돌아갑니다.\n· 실제로 송금하지 않았을 때만 취소해 주세요.';
+      opts.confirmPaid = true;
+    } else if (el.getAttribute('data-warn') === '1') {
+      ask = '리뷰어가 프로필 계좌를 바꿨습니다.\n\n이체할 계좌가 리뷰어가 원하는 계좌인지 확인했으면 [확인]을 눌러 주세요.';
+      opts.confirmAccountChange = true;
+    }
+    if (ask) {
+      var goTr = true;
+      try { goTr = window.confirm(ask); } catch (eTr) { goTr = true; }
+      if (!goTr) return;
+    }
     el.disabled = true;
-    call('updateTransferState', state.adminPin, el.getAttribute('data-id'), el.getAttribute('data-state')).then(function(res){
+    call('updateTransferState', state.adminPin, tid, tstate, opts).then(function(res){
       if (!res || !res.ok) { el.disabled = false; toast((res && res.message) || '실패'); return; }
-      toast('이체 상태를 바꿨습니다');
+      toast(tstate === '완료' ? '이체 완료로 표시했습니다' : '이체 대기로 되돌렸습니다');
       loadAdmin();
     }).catch(function(){ el.disabled = false; toast('실패'); });
     return;
@@ -2266,9 +2324,12 @@ document.addEventListener('click', function(e){
   if (act === 'revertSettle') {
     var rsid = el.getAttribute('data-id') || '';
     if (!rsid) { toast('정산을 찾지 못했습니다'); return; }
+    var wasDone = el.getAttribute('data-done') === '1';
     var okGo = true;
     try {
-      okGo = window.confirm('정산 ' + rsid + '을(를) 되돌릴까요?\n\n· 포함된 제출은 다시 정산 대기로 돌아갑니다.\n· 정산 내역은 \'취소\'로 남습니다.\n· 이미 은행 이체를 마쳤다면 실제 송금은 따로 확인해야 합니다.');
+      okGo = window.confirm(wasDone
+        ? '이체 완료된 정산 ' + rsid + '입니다.\n\n먼저 [이체 완료 취소]로 이체 대기로 돌린 뒤, 실제 송금이 없었는지 확인하고 되돌려야 합니다.\n(이미 송금했다면 되돌리지 마세요 — 같은 돈을 두 번 보내게 됩니다)'
+        : '정산 ' + rsid + '을(를) 되돌릴까요?\n\n· 포함된 제출은 다시 정산 대기로 돌아갑니다.\n· 정산 내역은 \'취소\'로 남습니다.');
     } catch (e) { okGo = true; }
     if (!okGo) return;
     el.disabled = true;
