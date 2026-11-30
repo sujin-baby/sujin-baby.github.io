@@ -70,5 +70,19 @@ ok(!P().get('RVSEEN_S_DONE'), '다 확인된 의뢰는 다시 읽게 함');
 ok(P().get('RVSEEN_S_STUCK') === 'sig', '아직 막힌 의뢰는 그대로');
 ok(P().get('RVSEEN_S_NOTODO') === 'sig', '남은 할 일이 없으면 그대로');
 ok(/^✓/.test(P().get('STUCKDONE1') || ''), '한 번만 ' + P().get('STUCKDONE1'));
+// 6) AI 나누기: 사진이 남았으면 곧 다시 보기 표시 안 함(15분 확인이 매번 AI 나누기를 안 하게, 11/30), 다 나눴으면 표시
+{
+  G("geminiKey_ = function () { return 'k'; }; rvNoPhoto_ = function () { return false; }; rvNoStar_ = function () { return false; }; rvCountDirs_ = function () {}; rvCartOf_ = function () { return 0; }; ensureAiQueueTrigger_ = function () {}; rvSubDir_ = function () { return {}; }; Utilities.sleep = function () {};");
+  G("geminiReadCapture_ = function () { if (globalThis.__AIN-- <= 0) { const e = new Error('quota'); e.quota = 1; throw e; } return { kind: 'review', photo: true, text: true }; };");
+  const lf = n => Array.from({ length: n }, (_, i) => ({ getId: () => 'L' + i + '_' + n, getName: () => 'l' + i + '.jpg', getMimeType: () => 'image/jpeg', getSize: () => 1000 + i, getBlob: () => ({ getBytes: () => [i] }), setDescription: () => {}, moveTo: () => {} }));
+  const fo = files => ({ img: { getName: () => '리뷰이미지', getFiles: () => it(files), getFolders: () => it([]) }, parent: { getFolders: () => it([]) } });
+  P().delete('RVZIPSOON_AI1'); P().delete('GEMINI_WAIT');
+  env.__AIN = 2; env.__fo = fo(lf(5));
+  const left1 = G("rvAiSort_(__fo, 'AI1', PropertiesService.getScriptProperties())");
+  ok(left1 === 3 && !P().get('RVZIPSOON_AI1'), 'AI가 2장만 나누고 3장 남음 → 표시 안 함 ' + left1 + ' ' + P().get('RVZIPSOON_AI1'));
+  P().delete('GEMINI_WAIT'); env.__AIN = 10; env.__fo = fo(lf(3));
+  const left2 = G("rvAiSort_(__fo, 'AI1', PropertiesService.getScriptProperties())");
+  ok(left2 === 0 && P().get('RVZIPSOON_AI1'), '남은 사진을 다 나누면 표시 ' + left2);
+}
 console.log(fails.length ? 'XX 보고 글 곧 다시 보기 시험 실패:\n- ' + fails.join('\n- ') : '✓ 보고 글 곧 다시 보기·업체 전달 못 함 할 일 끝내기 시험 통과');
 process.exit(fails.length ? 1 : 0);

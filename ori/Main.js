@@ -1897,6 +1897,8 @@ function diag_(p) {
       const f = it.next(), fs = SpreadsheetApp.openById(f.getId()), o = { name: f.getName(), tabs: fs.getSheets().map(function (t) { return t.getName(); }).slice(0, 12) };
       const sh0 = (p.feetab && fs.getSheetByName(String(p.feetab))) || fs.getSheets().filter(function (t) { return /리뷰비/.test(t.getName()); })[0] || fs.getSheets()[0];
       o.tab = sh0.getName();
+      // &feefind=글자: 그 탭에서 글자가 들어간 줄 (B~H 보이는 값, 최대 10줄) — 리뷰비가 정말 붙여졌는지 (11/30, 읽기만)
+      if (p.feefind) { const dv0 = sh0.getDataRange().getDisplayValues(); o.found = []; dv0.forEach(function (r, i) { if (o.found.length < 10 && r.join(' ').indexOf(String(p.feefind)) >= 0) o.found.push((i + 1) + ': ' + r.slice(1, 8).join(' | ')); }); }
       const rg = sh0.getRange(3, 2, 9, 8);
       o.head = sh0.getRange(3, 2, 1, 8).getDisplayValues()[0];
       o.vals = rg.getValues().map(function (r) { return r.map(function (v) { return (v instanceof Date ? 'D:' + Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd') : typeof v + ':' + String(v).slice(0, 30)); }).join(' | '); });
@@ -5867,11 +5869,19 @@ function msgViewModel_(rows, sentAt, reqOf, linkOf, chwanOf) {
   const known = {}; let otherAt = 0;
   MSGV_GROUPS.forEach(function (g, i) { g.k.forEach(function (k) { known[k] = i; }); if (g.other) otherAt = i; });
   const buckets = MSGV_GROUPS.map(function () { return []; });
+  // 보낸 리뷰비·페이백 요청이라도 그 방 취완을 아직 안 보냈으면 줄을 남김 → 날짜·진행명·건수와 C칸 취완 체크가 같이 보임
+  //  (11/30 사용자: 동대문청년 11.23은 리뷰비를 보냄 체크한 지 이틀이 지나 줄이 사라지고 '취완 → 방'만 남아 날짜·진행명·리뷰작성건수가 안 보임)
+  const pendChwanRooms = rows.filter(function (y) { return String(y[2]) === '취완' && msgvPending_(y[5]); }).map(function (y) { return String(y[3]).replace(/\s*\(전체 \d+개 방\)$/, '').trim(); }).filter(Boolean);
+  const keepForChwan = function (x) {
+    if (!chwanOf || !pendChwanRooms.length || !/^(리뷰비 요청|페이백 요청)$/.test(String(x[2]))) return false;
+    let c = null; try { c = chwanOf(x); } catch (e) {}
+    return !!(c && !c.sent);
+  };
   rows.forEach(function (x, xi) {
     if (!x[0] || !String(x[4] || '').trim()) return;
     const sent = x[5] === '보냄';
     // 보낸 건: 체크한 날과 다음 날까지 회색으로 남김(잘못 눌렀으면 풀 수 있게, 11/8 사용자: 이틀 뒤에 지우기). 다른 데서 보낸 건 오늘 날짜 것만. 취소 등은 안 보임
-    if (!msgvPending_(x[5]) && !(sent && (x[1] instanceof Date && x[1].getTime() >= t0 || Number(sentAt[String(x[0])] || 0) >= t0 - 86400000))) return;
+    if (!msgvPending_(x[5]) && !(sent && (x[1] instanceof Date && x[1].getTime() >= t0 || Number(sentAt[String(x[0])] || 0) >= t0 - 86400000)) && !(sent && keepForChwan(x))) return;
     // 명단 전달이 있는 방의 [결제금액 확인]은 명단전달 F칸 비고로 옮겨져 할일 탭에서는 중복 제외 (11/11 사용자 요청)
     //  단 그 명단 전달을 아직 안 보냈거나, 이 할 일이 명단 전달보다 먼저 생긴 것(보낼 때 F칸에 보였음)만 뺌. 보낼메시지는 위가 최신이라 줄 번호가 크면 먼저 생긴 것.
     //  명단을 보낸 뒤 새로 생긴 결제금액 확인은 F칸에 보일 데가 없어 할일 탭에 그대로 둠 (11/15: 안 그러면 어디에도 안 보임, 돈 관련)
@@ -6275,6 +6285,8 @@ function msgvWriteTab_(sh, gi, g, fresh, props) {
   }
   if (grp.pair) {
     try { sh.getRange(1, 1, n, 10).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP); } catch (e) {}
+    // F칸 비고는 다시 줄바꿈 (11/29 피클 점검: 바로 위 CLIP이 11/25에 넣은 F칸 WRAP을 덮어써서 라이브 시트가 CLIP이었음)
+    if (grp.key === 'list') try { sh.getRange(1, 6, n, 1).setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP); } catch (e) {}
     try { sh.setRowHeights(1, 1, 28); if (n > 1) sh.setRowHeights(2, n - 1, 40); } catch (e) {}
     // 비고가 길면 그 줄만 비고 글이 다 보이게 높임 (F칸 200px ≈ 한 줄 15자)
     if (grp.key === 'list') for (let i = 1; i < n; i++) {
@@ -11274,8 +11286,9 @@ function rvAiSort_(f, sid, props) {
   if (done) note_('✓ 리뷰 사진 AI 분류 ' + done + '장: ' + Object.keys(moved).map(function (k) { return k.replace(/\s*\(압축 제외\)/, '') + ' ' + moved[k]; }).join(', ') + (left.length - done > 0 ? ' (남은 ' + (left.length - done) + '장은 다음 확인에서)' : ''));
   setQ(left.length - done > 0);
   if (left.length - done > 0) { try { ensureAiQueueTrigger_(); } catch (e) {} }
-  // AI가 사진을 옮겼으면 보고 글도 곧 다시 (받는 곳에서 옮길 때와 같이, 11/27 도레미파: AI 분류 끝난 뒤 한 시간 기다림)
-  if (done) { try { rvCountDirs_(f.img, rvCartOf_(sid)); } catch (e) {} try { props.setProperty('RVZIPSOON_' + sid, String(Date.now())); } catch (e) {} }
+  // AI가 남은 사진을 다 나눴으면 보고 글도 곧 다시 (11/27 도레미파: AI 분류 끝난 뒤 한 시간 기다림).
+  //  아직 남았으면 표시 안 함 (11/30: 나누는 중에도 표시를 켜서 15분 확인 '리뷰 확인'이 매번 AI 나누기까지 해 50~130초 걸림. 나누기는 AI 대기열이 이어서 함)
+  if (done) { try { rvCountDirs_(f.img, rvCartOf_(sid)); } catch (e) {} if (left.length - done <= 0) { try { props.setProperty('RVZIPSOON_' + sid, String(Date.now())); } catch (e) {} } }
   return left.length - done;
 }
 // 리뷰 사진 AI 분류 1분 연쇄 트리거 (남은 사진이 있으면 15분 대기 없이 1분 뒤 바로 실행, 11/6 패치)
