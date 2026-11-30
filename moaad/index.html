@@ -2129,8 +2129,11 @@ function adminSettle(d){
         '<button class="btn sm bad" data-act="revertSettle" data-id="' + esc(s.id) + '" data-done="' + (done ? '1' : '') + '">정산 되돌리기</button></div>';
     /* 이체 전에 사람이 확인해야 하는 것들 */
     var accWarn = (s.accountChanged && !canceled)
-      ? '<div class="msg warn" style="margin-top:8px"><b>계좌 변경됨</b> · 정산 계좌 ' + esc(s.account || '-') +
-        ' → 지금 프로필 ' + esc(s.accountNow || '-') + ' — 이체 전에 리뷰어에게 확인해 주세요.' +
+      ? '<div class="msg warn" style="margin-top:8px"><b>계좌 변경됨</b> · ' +
+        (s.snapAccount && s.snapAccount !== s.account
+          ? '접수 때 계좌 ' + esc(s.snapAccount) + ' → 정산 계좌 ' + esc(s.account || '-')
+          : '정산 계좌 ' + esc(s.account || '-') + ' → 지금 프로필 ' + esc(s.accountNow || '-')) +
+        ' — 이체 전에 리뷰어에게 확인해 주세요.' +
         (s.profileUpdatedAt ? ' (프로필 수정 ' + esc(String(s.profileUpdatedAt).substring(0, 16)) + ')' : '') + '</div>'
       : '';
     var paidWarn = (s.prevPaid && !canceled)
