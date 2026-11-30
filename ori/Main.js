@@ -594,9 +594,11 @@ function allRespTimes_(sheetId, formId, formTimes) {
 function runCount_(runs, r, times) {
   const w = windowOf_(runs, r), ex = respExcl_(r['시트ID']);
   if (!times) { try { times = allRespTimes_(r['시트ID']); } catch (e) { try { times = formTimes_(r['폼ID']); } catch (e2) { times = []; } } }
-  return times.filter(function (t) { return t >= w.from && t < w.to && !ex[String(Math.floor(t / 1000))]; }).length;
+  return times.filter(function (t) { return t >= w.from && t < w.to && !respIsExcl_(ex, t); }).length;
 }
-// 취소된 응답(송장 오류로 취소하고 다른 계정으로 재구매 등): 인원·명단 '진행건수'에서 뺄 응답 시각(초) 목록. 속성 RESPX_<명단 시트ID>
+// 뺄 응답인가: 저장한 시각과 1.5초 안 (폼 응답 시각엔 밀리초가 있고, 명단 칸은 초를 반올림해서 보여 줌)
+function respIsExcl_(ex, t) { for (const k in ex) { if (Math.abs(Number(k) - t) < 1500) return true; } return false; }
+// 취소된 응답(송장 오류로 취소하고 다른 계정으로 재구매 등): 인원·명단 '진행건수'에서 뺄 응답 시각(밀리초) 목록. 속성 RESPX_<명단 시트ID>
 //  폼 응답은 지우지 않고 그대로 둠 (11/30 사용자: 로이시 눈썹제모기 15건인데 취소 1 + 재구매 1로 16 → '초과진행' 아님)
 function respExcl_(sid) {
   const o = {};
@@ -2125,7 +2127,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     keep.rvKeys = Object.keys(pr).filter(function (k) { return /^(RVDONE_|RVRPT_|RVSENT_|LISTV_|RVLATE)/.test(k); }).sort();
     out.props = keep;
@@ -10575,17 +10577,22 @@ function ddmFee1_() {
 //  응답·줄은 지우지 않음. 그 시각 줄이 정확히 하나일 때만
 function roisiCx1_() {
   const props = PropertiesService.getScriptProperties();
-  if (/^✓/.test(String(props.getProperty('ROISICX1') || '')) || (String(props.getProperty('ROISICX1') || '').match(/실패/g) || []).length >= 3) return;
+  const FK = 'ROISICX2';   // 1은 11/30 21:43 '그 시각 줄 0개'(초를 정확히 같게만 찾음)로 실패 → 1.5초 안으로 찾게 고쳐 새로
+  if (/^✓/.test(String(props.getProperty(FK) || '')) || (String(props.getProperty(FK) || '').match(/실패/g) || []).length >= 3) return;
   try {
     const runs = readRuns_(), mine = runs.filter(function (y) { return /로이시\s*눈썹제모기/.test(bareTitle_(y['명단 제목'])) && y['진행일'] instanceof Date && y['진행일'].getMonth() === 10 && y['진행일'].getDate() === 23 && y['시트ID']; });
-    if (!mine.length) { props.setProperty('ROISICX1', '실패(진행 없음)'); return; }
+    if (!mine.length) { props.setProperty(FK, '실패(진행 없음)'); return; }
     const sid = String(mine[0]['시트ID']), ss = SpreadsheetApp.openById(sid), sh = ss.getSheetByName(LIST_TAB);
-    if (!sh || sh.getLastRow() < 3) { props.setProperty('ROISICX1', (String(props.getProperty('ROISICX1') || '') + ' 실패(명단 탭 없음)').trim()); return; }
-    const want = Math.floor(new Date(2026, 10, 23, 4, 42, 10).getTime() / 1000);
-    const col = sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues(), hit = [];
-    col.forEach(function (v, i) { if (v[0] instanceof Date && Math.floor(v[0].getTime() / 1000) === want) hit.push(i + 3); });
-    if (hit.length !== 1) { props.setProperty('ROISICX1', (String(props.getProperty('ROISICX1') || '') + ' 실패(그 시각 줄 ' + hit.length + '개)').trim()); return; }
-    const ex = respExcl_(sid); ex[String(want)] = 1;
+    if (!sh || sh.getLastRow() < 3) { props.setProperty(FK, (String(props.getProperty(FK) || '') + ' 실패(명단 탭 없음)').trim()); return; }
+    const want = new Date(2026, 10, 23, 4, 42, 10).getTime();
+    const col = sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues(), hit = [], at = [];
+    col.forEach(function (v, i) { if (v[0] instanceof Date && Math.abs(v[0].getTime() - want) < 1500) { hit.push(i + 3); at.push(v[0].getTime()); } });
+    if (hit.length !== 1) {
+      // 왜 못 찾았는지 남김: 시트 이름, 가장 가까운 줄 시각 (다음에 바로 고칠 수 있게)
+      let near = '', best = Infinity; col.forEach(function (v, i) { if (v[0] instanceof Date && Math.abs(v[0].getTime() - want) < best) { best = Math.abs(v[0].getTime() - want); near = (i + 3) + '행 ' + Utilities.formatDate(v[0], CONFIG.TIMEZONE, 'MM-dd HH:mm:ss.SSS'); } });
+      props.setProperty(FK, (String(props.getProperty(FK) || '') + ' 실패(그 시각 줄 ' + hit.length + '개 · ' + ss.getName() + ' · 가까운 줄 ' + near + ')').trim().slice(-600)); return;
+    }
+    const ex = respExcl_(sid); ex[String(at[0])] = 1;
     props.setProperty('RESPX_' + sid, Object.keys(ex).join(','));
     sh.getRange(hit[0], 1).setNote('취소된 주문 — 11/27 재구매 줄로 대체. 인원·진행건수·리뷰 확인에서 뺌 (사용자 11/30)');
     try { listSummary_(ss, Number(mine[0]['총건수']) || 0); } catch (e) {}
@@ -10594,9 +10601,9 @@ function roisiCx1_() {
       const n = runCount_(runs, r);
       if (Number(r['인원']) !== n) { setRun_(r.row, '인원', n); out.push(bareTitle_(r['명단 제목']) + ' ' + r['인원'] + '→' + n); }
     });
-    props.setProperty('ROISICX1', '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + hit[0] + '행 뺌 · ' + (out.join(', ') || '인원 그대로'));
+    props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + hit[0] + '행 뺌 · ' + (out.join(', ') || '인원 그대로'));
     note_('✓ 로이시 눈썹제모기 11.23 취소된 응답 1개를 인원에서 뺌: ' + (out.join(', ') || '인원 그대로'));
-  } catch (e) { props.setProperty('ROISICX1', (String(props.getProperty('ROISICX1') || '') + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
+  } catch (e) { props.setProperty(FK, (String(props.getProperty(FK) || '') + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
 }
 function salad30_() {
   const props = PropertiesService.getScriptProperties(), st = String(props.getProperty('SALAD30') || '');
