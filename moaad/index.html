@@ -293,10 +293,12 @@ details .db{padding:0 14px 14px}
 .stat.hot b{color:var(--brand-d)}
 .stat.money b{font-size:13.5px;letter-spacing:-.4px}
 
-/* 세그먼트 컨트롤 */
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:rgba(237,239,242,.94);backdrop-filter:blur(12px);border-radius:15px;padding:4px;margin-bottom:12px;position:sticky;top:60px;z-index:20;box-shadow:inset 0 0 0 1px rgba(15,23,42,.03)}
-.tabs button{padding:9px 4px;border-radius:11px;font-size:12.5px;font-weight:700;color:var(--sub);letter-spacing:-.2px;transition:background .16s,color .16s,box-shadow .16s}
+/* 세그먼트 컨트롤 (캠페인·미제출·검수·정산·견적·전체 6개) */
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:rgba(237,239,242,.94);backdrop-filter:blur(12px);border-radius:15px;padding:4px;margin-bottom:12px;position:sticky;top:60px;z-index:20;box-shadow:inset 0 0 0 1px rgba(15,23,42,.03)}
+.tabs button{padding:9px 2px;border-radius:11px;font-size:11.5px;font-weight:700;color:var(--sub);letter-spacing:-.3px;transition:background .16s,color .16s,box-shadow .16s;white-space:nowrap}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 14px -10px rgba(15,23,42,.3)}
+.tabs button .cnt{display:inline-block;margin-left:2px;font-size:9.5px;font-weight:800;font-style:normal;background:var(--brand-soft);color:var(--brand-d);border-radius:6px;padding:1px 4px;vertical-align:1.5px}
+.tabs button.on .cnt{background:var(--brand);color:#fff}
 
 .ad-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:10px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
 .ad-card .h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -344,10 +346,80 @@ table.tbl td a{font-weight:700}
 .cv-num{font-size:24px;font-weight:800;letter-spacing:-.9px;font-variant-numeric:tabular-nums}
 .cv-num em{font-size:12.5px;font-style:normal;color:var(--sub);font-weight:700;margin-left:3px}
 
+/* ── 1.3.0 관리자 도구 (미제출 · 견적 · 이체 · 정산서) ─────── */
+.arow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.arow .btn{flex:1 1 auto;min-width:calc(50% - 3px)}
+.arow .btn.wide1{flex:1 1 100%}
+.chk-row{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:10px}
+.chk-row label{display:flex;align-items:center;gap:7px;margin:0;font-size:12.5px;font-weight:600;color:var(--ink-2);letter-spacing:-.1px}
+.chk-row input[type=checkbox]{width:18px;height:18px;min-width:18px;max-width:18px;padding:0;margin:0;border-radius:5px;accent-color:var(--brand);flex:none}
+.todo-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.todo-sum>div{background:#FAFAFB;border:1px solid var(--line);border-radius:13px;padding:9px 10px}
+.todo-sum b{display:block;font-size:17px;font-weight:800;letter-spacing:-.6px;line-height:1.2;font-variant-numeric:tabular-nums}
+.todo-sum b.hot{color:var(--brand-d)}
+.todo-sum span{display:block;font-size:10.5px;color:var(--sub);font-weight:700;margin-top:3px}
+.todo-row{border-top:1px solid var(--line);padding:11px 0 2px}
+.todo-row:first-of-type{border-top:0;padding-top:0}
+.todo-row .nm{font-weight:800;font-size:13.5px;letter-spacing:-.2px}
+.todo-row .meta2{font-size:11.5px;color:var(--sub);line-height:1.55;margin-top:3px;word-break:break-all}
+.todo-row .kind{display:inline-block;font-size:10.5px;font-weight:800;border-radius:7px;padding:3px 7px;margin-top:5px}
+.todo-row .kind.miss{background:var(--warn-bg);color:var(--warn)}
+.todo-row .kind.chk{background:var(--info-bg);color:var(--info)}
+.todo-row .kind.odd{background:var(--bad-bg);color:var(--bad)}
+.todo-row .acts{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 9px}
+@media(max-width:359px){.todo-sum{grid-template-columns:repeat(1,minmax(0,1fr))}}
+
+/* 견적 계산기 */
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qgrid>div{min-width:0}
+.qout{margin-top:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#FCFCFD}
+.qout>div{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.qout>div:last-child{border-bottom:0}
+.qout span{color:var(--sub)}
+.qout b{font-weight:800;font-variant-numeric:tabular-nums}
+.qout>div.sum{background:var(--brand-soft)}
+.qout>div.sum b{color:var(--brand-d);font-size:14px}
+.qnote{font-size:11.5px;color:var(--mute);line-height:1.6;margin-top:8px}
+input[type=month]{border:1px solid var(--line-3);border-radius:14px;padding:12px 13px;background:#fff;outline:none;font-size:15px;height:50px}
+
+/* 업체 정산서 (인쇄·PDF) */
+.print-ov{display:none;position:fixed;inset:0;z-index:80;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}
+.print-ov.on{display:block}
+.print-bar{position:sticky;top:0;display:flex;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);z-index:2}
+.print-bar .btn{flex:1}
+.psheet{max-width:760px;margin:16px auto 40px;background:#fff;padding:6px 18px 24px;color:#111}
+.psheet h2{font-size:20px;letter-spacing:-.6px;margin:0 0 4px}
+.psheet .p-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:14px}
+.psheet .p-co{font-size:11px;color:#555;line-height:1.6}
+.psheet .p-title{font-size:13px;font-weight:800;letter-spacing:.06em;color:#555}
+.psheet table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0 16px}
+.psheet th,.psheet td{border:1px solid #DCDDE2;padding:7px 8px;text-align:left;vertical-align:top}
+.psheet th{background:#F6F7F9;font-weight:700;color:#444;font-size:11.5px;white-space:nowrap}
+.psheet td.ta-r,.psheet th.ta-r{text-align:right;font-variant-numeric:tabular-nums}
+.psheet .p-sec{font-size:12.5px;font-weight:800;margin:18px 0 6px;letter-spacing:-.2px}
+.psheet .p-total td{font-weight:800;background:#FAFAFB}
+.psheet .p-foot{font-size:10.5px;color:#666;line-height:1.7;border-top:1px solid #E4E5E9;padding-top:10px;margin-top:6px}
+.psheet .p-dim{font-size:10px;color:#777;line-height:1.5;margin-top:2px}
+.psheet table.fixed{table-layout:fixed}
+.psheet td,.psheet th{overflow-wrap:anywhere}
+.psheet td,.psheet th{word-break:keep-all}
+@media print{
+  html,body{background:#fff!important}
+  body>:not(#printView){display:none!important}
+  #printView.print-ov{display:block!important;position:static;inset:auto;overflow:visible}
+  .no-print{display:none!important}
+  .psheet{max-width:none;margin:0;padding:0;box-shadow:none}
+  .psheet table{font-size:10.5px}
+  @page{margin:12mm}
+}
+
 /* 아주 좁은 화면에서는 날짜 두 칸을 한 줄씩 — 날짜 글자가 잘리지 않게 */
 @media(max-width:359px){
   .row.dates>*{flex:1 1 100%}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs{grid-template-columns:repeat(3,1fr)}
+  .tabs button{font-size:11px}
+  .qgrid{grid-template-columns:1fr}
 }
 @media(max-width:480px){
   /* 아이폰은 16px 미만 입력칸에서 화면을 확대하므로 16px로 고정 */
@@ -455,10 +527,13 @@ table.tbl td a{font-weight:700}
     </section>
     <section id="adMain" class="hidden">
       <div class="stats" id="adStats"></div>
+      <div id="verGap" class="hidden"></div>
       <div class="tabs" id="adTabs">
         <button data-tab="campaigns" class="on">캠페인</button>
+        <button data-tab="todo" id="tabTodo">미제출</button>
         <button data-tab="review">검수</button>
         <button data-tab="settle">정산</button>
+        <button data-tab="quote">견적</button>
         <button data-tab="all">전체</button>
       </div>
       <div id="adBody"></div>
@@ -475,6 +550,7 @@ table.tbl td a{font-weight:700}
     <div class="sheet-body" id="shBody"></div>
   </div>
 </div>
+<div id="printView" class="print-ov"><div id="printBody"></div></div>
 <div id="toast"></div>
 
 <script>
@@ -485,7 +561,7 @@ table.tbl td a{font-weight:700}
    서버 템플릿 대신 주소창 파라미터를 직접 읽는다.
    ?page=admin → 관리자 / ?page=client&cid=..&t=.. → 업체 / 그 외 → 리뷰어 */
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbx9EhUzG80DRCK2GyhETpjX_rGnZVwAUJ3XA_h3oI6lpl23-ukkZHuy0pw2UMTZQizB5Q/exec';
-var VER = '1.2.0';
+var VER = '1.3.0';
 var QS = new URLSearchParams(window.location.search || '');
 var PAGE = String(QS.get('page') || '').toLowerCase();
 var MODE = (PAGE === 'admin') ? 'admin' : (PAGE === 'client' ? 'client' : 'reviewer');
@@ -508,7 +584,14 @@ var state = {
   tab: 'campaigns',
   form: null,
   filter: 'all',
-  busy: false
+  busy: false,
+  /* 1.3.0 */
+  todo: null,          /* getReminders 결과(미제출 전원) — loadAdmin 때 비운다 */
+  todoFilter: 'all',   /* all | open */
+  todoBusy: false,
+  quote: null,         /* 견적 계산기 입력값 유지 */
+  stData: null,        /* 지금 열린 업체 정산서 */
+  pendingNotice: ''    /* 등록 직후 자동으로 열 모집공지 */
 };
 
 /* ── 유틸 ─────────────────────────────────────────────── */
@@ -1314,8 +1397,15 @@ function loadAdmin(){
       return;
     }
     state.admin = res;
+    state.todo = null;          /* 미제출 목록은 새로 불러온다(제출·검수 뒤에 바뀔 수 있음) */
     renderStats();
     renderAdminBody();
+    checkServerVersion();       /* 서버(Apps Script)가 옛 판이면 화면 위에 안내 */
+    if (state.pendingNotice) {
+      var pn = findAdminCampaign(state.pendingNotice);
+      state.pendingNotice = '';
+      if (pn) openNoticeSheet(pn, '캠페인 ' + pn.id + ' 등록 완료 — 모집공지가 만들어졌어요. 그대로 복사해 방공지에 붙여넣으세요.');
+    }
     extApplyPendingIfReady();   /* 크롬 확장에서 보낸 상품이 있으면 새 캠페인 폼을 채운다 */
   }).catch(function(err){
     $('adBody').innerHTML = '<div class="msg err">' + esc(err.message || '불러오기 실패') + '</div>';
@@ -1335,6 +1425,15 @@ function renderStats(){
   $('adStats').innerHTML = items.map(function(it){
     return '<div class="stat ' + it[3] + '"><span>' + it[0] + '</span><b>' + it[1] + '<em>' + it[2] + '</em></b></div>';
   }).join('');
+  paintTodoBadge();
+}
+
+/* 미제출 탭 이름 옆에 건수 배지 (없으면 숫자를 지운다) */
+function paintTodoBadge(){
+  var b = $('tabTodo');
+  if (!b) return;
+  var n = Number((state.admin && state.admin.stats && state.admin.stats.unsubmitted) || 0);
+  b.innerHTML = '미제출' + (n > 0 ? '<span class="cnt">' + n + '</span>' : '');
 }
 
 function renderAdminBody(){
@@ -1342,6 +1441,18 @@ function renderAdminBody(){
   if (!d) return;
   var box = $('adBody');
   if (state.tab === 'campaigns') box.innerHTML = adminCampaigns(d);
+  else if (state.tab === 'todo') {
+    box.innerHTML = adminTodo(d);
+    acBindAll(box);
+    if (!state.todo && !state.todoBusy) loadTodo(false);   /* 처음 열 때만 시트에서 불러온다 */
+    return;
+  }
+  else if (state.tab === 'quote') {
+    box.innerHTML = adminQuote(d);
+    quoteRestore();
+    quoteUpdate();
+    return;
+  }
   else if (state.tab === 'review') box.innerHTML = adminReview(d);
   else if (state.tab === 'settle') box.innerHTML = adminSettle(d);
   else box.innerHTML = adminAll(d);
@@ -2044,6 +2155,7 @@ function adminCampaigns(d){
     '</div>' +
 
     '<div class="form-foot"><button class="btn primary wide" data-act="createCampaign">캠페인 등록</button>' +
+    '<p class="hint">등록이 끝나면 <b>카톡 모집공지</b>가 자동으로 만들어집니다 — 바로 복사해서 방공지에 붙여넣으세요.</p>' +
     '<div id="ncMsg"></div></div></div>';
 
   if (!d.campaigns.length) return html + '<div class="empty">등록된 캠페인이 없습니다.</div>';
@@ -2059,9 +2171,12 @@ function adminCampaigns(d){
       (c.totalExpected ? '<div class="tiny">총입금예정 <b>' + won(c.totalExpected) + '원</b>' + (c.taxInvoice ? ' · 세금계산서 ' + esc(c.taxInvoice) : '') + '</div>' : '') +
       '</div><span class="st ' + (open ? 'ok' : 'done') + '">' + esc(stText) + '</span></div>' +
       '<div class="bar" style="margin:9px 0 8px"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="row" style="margin-top:8px">' +
+      '<div class="arow">' +
         '<button class="btn sm" data-act="toggleCampaign" data-id="' + esc(c.id) + '">' + (open ? '마감으로 전환' : '다시 모집') + '</button>' +
         '<button class="btn sm" data-act="copyClient" data-url="' + esc(c.clientLinkUrl || c.clientLinkPath || '') + '">업체링크 복사</button>' +
+        '<button class="btn sm" data-act="copyNotice" data-id="' + esc(c.id) + '">모집공지 복사</button>' +
+        '<button class="btn sm" data-act="noticeView" data-id="' + esc(c.id) + '">공지 보기·수정</button>' +
+        '<button class="btn sm wide1" data-act="statement" data-id="' + esc(c.id) + '">업체 정산서 보기</button>' +
       '</div></div>';
   }).join('');
   return html;
@@ -2109,7 +2224,25 @@ function adminReview(d){
 }
 
 function adminSettle(d){
-  var html = '<div class="ad-card"><div style="font-weight:800;margin-bottom:2px">정산 만들기</div>' +
+  var waitList = d.settlements.filter(function(s){ return s.transfer === '대기'; });
+  var waitTotal = 0;
+  waitList.forEach(function(s){ waitTotal += Number(s.payoutTotal || (s.paybackTotal + s.reviewTotal)) || 0; });
+  var html = '<div class="ad-card">' +
+    '<div class="form-head"><div style="min-width:0"><div class="form-title">이체 엑셀 · 세무 장부</div>' +
+    '<div class="tiny">이체 대기 <b>' + waitList.length + '건 · ' + won(waitTotal) + '원</b> — 계좌·금액을 손으로 치지 않고 은행 대량이체 파일로 받습니다.</div></div>' +
+    '<span class="form-tag">CSV</span></div>' +
+    '<div class="chk-row">' +
+      '<label><input type="checkbox" id="csHeader" checked>머리글 줄 포함</label>' +
+      '<label><input type="checkbox" id="csHyphen">계좌번호 하이픈 유지</label>' +
+    '</div>' +
+    '<div class="arow"><button class="btn sm primary wide1" data-act="transferCsv" data-ids="">이체 대기 전체 — 이체용 엑셀(CSV) 받기</button></div>' +
+    '<div class="fsec"><div class="fsec-h">세무사용 월말 장부</div>' +
+    '<div class="tiny" style="margin-top:6px">캠페인별 물건값(예수금)·리뷰비·대행수수료(매출)와 이체 완료 여부를 나눠 담은 CSV입니다. 월 귀속은 캠페인=제출일시, 정산=정산기준일.</div>' +
+    '<div class="row dates" style="align-items:flex-end;margin-top:8px"><div><label for="txMonth">월</label><input id="txMonth" type="month" value="' + todayISO().substring(0, 7) + '"></div>' +
+    '<div class="cell46"><button class="btn wide" data-act="taxBook">장부(CSV) 받기</button></div></div></div>' +
+    '<div class="qnote">· 은행 양식에 머리글이 없으면 [머리글 줄 포함]을 풀어 주세요.<br>· 계좌가 바뀐 건은 파일을 받기 전에 확인창이 뜨고, 은행·계좌·예금주가 비었거나 금액이 0원인 건은 파일에서 빠집니다.</div>' +
+    '<div id="toolMsg"></div></div>' +
+    '<div class="ad-card"><div style="font-weight:800;margin-bottom:2px">정산 만들기</div>' +
     '<div class="tiny" style="margin-bottom:8px">승인됐고 아직 정산에 안 들어간 건을 사람별로 묶습니다.</div>' +
     '<div class="row dates" style="align-items:flex-end"><div><label>정산 기준일</label><input id="stDate" type="date" value="' + todayISO() + '"></div>' +
     '<div class="cell46"><button class="btn primary wide" data-act="createSettlement">정산 생성</button></div></div>' +
@@ -2122,11 +2255,12 @@ function adminSettle(d){
     var chip = canceled ? '<span class="st no">취소됨</span>'
       : '<span class="st ' + (done ? 'ok' : 'wait') + '">' + (done ? '이체완료' : '이체대기') + '</span>';
     var btns = canceled ? '<div class="tiny" style="margin-top:8px">되돌린 정산입니다. 금액은 다시 정산 대기로 돌아갔습니다.</div>'
-      : '<div class="row" style="margin-top:8px">' +
+      : '<div class="arow">' +
         '<button class="btn sm" data-act="transfer" data-id="' + esc(s.id) + '" data-state="' + (done ? '대기' : '완료') + '"' +
         ' data-warn="' + (!done && s.accountChanged ? '1' : '') + '">' +
         (done ? '이체 완료 취소' : '이체 완료 표시') + '</button>' +
-        '<button class="btn sm bad" data-act="revertSettle" data-id="' + esc(s.id) + '" data-done="' + (done ? '1' : '') + '">정산 되돌리기</button></div>';
+        '<button class="btn sm" data-act="transferCsv" data-ids="' + esc(s.id) + '">이체용 엑셀</button>' +
+        '<button class="btn sm bad wide1" data-act="revertSettle" data-id="' + esc(s.id) + '" data-done="' + (done ? '1' : '') + '">정산 되돌리기</button></div>';
     /* 이체 전에 사람이 확인해야 하는 것들 */
     var accWarn = (s.accountChanged && !canceled)
       ? '<div class="msg warn" style="margin-top:8px"><b>계좌 변경됨</b> · ' +
@@ -2167,6 +2301,466 @@ function adminAll(d){
   }).join('');
   return '<div class="seg">' + seg + '</div>' +
     (list.length ? list.map(function(s){ return subCard(s, s.status === '제출'); }).join('') : '<div class="empty">해당 건이 없습니다.</div>');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   1.3.0 — 관리자 자동화 도구
+   ① 카톡 모집공지 1초 복사  ② 은행 대량이체 CSV  ③ 미제출 전원 목록
+   ④ 견적 계산기          ⑤ 업체 정산서 · 세무 장부
+
+   · 공지·독촉·견적 글은 화면에서 바로 만들어 0ms로 복사한다.
+     (서버를 다녀온 뒤에는 아이폰이 클립보드 권한을 놓치는 경우가 있다)
+   · 목록·CSV·정산서는 서버가 시트 전체를 읽어 만든다(미제출 200건 컷 없음).
+   ══════════════════════════════════════════════════════════════ */
+var REVIEW_HOME = 'https://morimarketing.github.io/';
+
+/* 업체에 보내는 견적·정산서의 회사 실명은 서버(getAdminData.company)에서 받는다.
+   리뷰어가 여는 공개 화면(이 파일)에는 실명을 적지 않는다. */
+function companyName(){
+  var d = state.admin;
+  return (d && d.company) ? String(d.company) : '';
+}
+
+/* ── ① 카톡 모집공지 ──────────────────────────────────── */
+function noticeBuild(c){
+  c = c || {};
+  var L = [];
+  var name = String(c.product || '').trim() || '(상품명 미정)';
+  L.push('🍀 모리마케팅 체험단 모집 🍀');
+  L.push('');
+  L.push('📦 상품 : ' + name);
+  var seller = [];
+  if (String(c.platform || '').trim()) seller.push(String(c.platform).trim());
+  if (String(c.store || '').trim() && String(c.store).trim() !== String(c.platform || '').trim()) seller.push('스토어 ' + String(c.store).trim());
+  L.push('🛒 판매처 : ' + (seller.length ? seller.join(' · ') : '-'));
+  if (Number(c.quota) > 0) L.push('👥 모집인원 : ' + c.quota + '명 (선착순 마감)');
+  var pay = [];
+  if (Number(c.payback) > 0) pay.push('페이백 ' + won(c.payback) + '원');
+  if (Number(c.reviewFee) > 0) pay.push('리뷰비 ' + won(c.reviewFee) + '원');
+  if (pay.length) L.push('💰 지급 : ' + pay.join(' + '));
+  var period = [String(c.startDate || '').trim(), String(c.endDate || '').trim()].filter(function(x){ return x; }).join(' ~ ');
+  if (period) L.push('📅 기간 : ' + period);
+  if (String(c.link || '').trim()) L.push('🔗 상품 링크 : ' + String(c.link).trim());
+
+  var guide = String(c.guide || '').trim();
+  if (guide) {
+    L.push('');
+    L.push('📝 리뷰 조건');
+    guide.split(/\n+/).forEach(function(line){
+      var t = String(line || '').trim();
+      if (t) L.push('· ' + t);
+    });
+  }
+  L.push('');
+  L.push('⛔ 상중 금지 — 같은 계정으로 같은 상품 재참여 불가');
+  L.push('⛔ 스중 제한 — 같은 스토어 다른 상품은 2주 뒤 참여 가능');
+  L.push('');
+  L.push('👉 신청 · 제출 : ' + REVIEW_HOME);
+  L.push('(주문하신 뒤 주문내역 캡처와 리뷰 캡처를 올려 주세요)');
+  return L.join('\n');
+}
+
+function findAdminCampaign(id){
+  var list = (state.admin && state.admin.campaigns) || [];
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+
+function openNoticeSheet(c, note){
+  if (!c) { toast('캠페인을 찾지 못했습니다'); return; }
+  var body = '';
+  if (note) body += '<div class="msg ok">' + esc(note) + '</div>';
+  body += '<p class="hint" style="margin:8px 0">아래 글을 그대로 복사해 카톡 방공지에 붙여넣으세요. 문구는 여기서 고쳐도 됩니다.</p>' +
+    '<textarea id="noticeTa" style="min-height:300px;font-size:13.5px;line-height:1.68">' + esc(noticeBuild(c)) + '</textarea>' +
+    '<div class="arow"><button class="btn primary" data-act="copyNoticeTa">공지 복사</button>' +
+    '<button class="btn" data-act="noticeReset" data-id="' + esc(c.id) + '">원본 문구로</button></div>' +
+    '<p class="qnote">리뷰어에게 보이는 주소는 ' + esc(REVIEW_HOME) + ' 하나뿐입니다.</p>';
+  openSheet('모집공지 · ' + (c.product || ''), body);
+}
+
+/* ── ③ 미제출자 전원 ──────────────────────────────────── */
+function findTodoRow(cid, sid){
+  var gs = (state.todo && state.todo.groups) || [];
+  for (var i = 0; i < gs.length; i++) {
+    if (gs[i].campaignId !== cid) continue;
+    var all = (gs[i].missing || []).concat(gs[i].pending || []);
+    for (var j = 0; j < all.length; j++) if (all[j].id === sid) return { g: gs[i], r: all[j] };
+  }
+  return null;
+}
+
+function reminderText(row, g){
+  var p = (g && g.product) ? g.product : '체험단';
+  var d = row.days > 0 ? ' (D+' + row.days + ')' : '';
+  if (row.anomaly) {
+    return row.name + '님, [' + p + '] 리뷰 캡처가 확인되지 않았습니다' + d + '.\n' +
+      '승인은 됐는데 리뷰 캡처가 비어 있어요. 리뷰를 올려 주시면 정산에 반영하겠습니다.\n' + REVIEW_HOME;
+  }
+  var s = row.name + '님, [' + p + '] 리뷰 캡처가 아직 등록되지 않았어요' + d + '.';
+  s += '\n리뷰 작성 후 아래 링크의 [내 제출 내역]에서 [리뷰 캡처 올리기]를 눌러 주세요.';
+  s += '\n' + REVIEW_HOME;
+  if (g && g.endDate) s += '\n마감일은 ' + g.endDate + '입니다.';
+  return s;
+}
+
+function bulkReminderText(g){
+  var rows = (g && g.missing) || [];
+  var L = [];
+  L.push('[' + ((g && g.product) || '체험단') + '] 리뷰 미제출 안내');
+  L.push('');
+  L.push('아래 ' + rows.length + '명은 아직 리뷰 캡처가 등록되지 않았어요.');
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    L.push('· ' + r.name + '님' + (r.days > 0 ? ' (D+' + r.days + ')' : '') + (r.anomaly ? ' — 리뷰 캡처 확인 필요' : ''));
+  }
+  L.push('');
+  L.push('리뷰 작성 후 ' + REVIEW_HOME + ' 의 [내 제출 내역 → 리뷰 캡처 올리기]로 올려 주세요!');
+  if (g && g.endDate) L.push('마감일 : ' + g.endDate);
+  return L.join('\n');
+}
+
+function loadTodo(force){
+  if (state.todoBusy) return;
+  state.todoBusy = true;
+  call('getReminders', state.adminPin, !!force).then(function(res){
+    state.todoBusy = false;
+    if (!res || !res.ok) {
+      state.todo = null;
+      var box = $('adBody');
+      if (state.tab === 'todo' && box) box.innerHTML = '<div class="msg err" style="white-space:pre-line">' + esc(apiMsg(res)) + '</div>';
+      return;
+    }
+    state.todo = res;
+    if (state.tab === 'todo') renderAdminBody();
+  }).catch(function(err){
+    state.todoBusy = false;
+    var box = $('adBody');
+    if (state.tab === 'todo' && box) box.innerHTML = '<div class="msg err" style="white-space:pre-line">' + esc(apiMsg(err)) + '</div>';
+  });
+}
+
+function todoRow(r, g){
+  var kind = r.anomaly
+    ? '<span class="kind odd">승인됨 · 리뷰 캡처 없음(확인 필요)</span>'
+    : (r.kind === 'pending'
+      ? '<span class="kind chk">리뷰 캡처 제출 · 검수 대기</span>'
+      : '<span class="kind miss">주문만 제출 · 리뷰 미제출</span>');
+  var dchip = '<span class="st ' + (r.days >= 7 ? 'no' : 'wait') + '">D+' + (r.days || 0) + '</span>';
+  return '<div class="todo-row">' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+      '<div style="min-width:0"><span class="nm">' + esc(r.name || '(이름 없음)') + '</span>' +
+        '<div class="meta2">' + esc(r.phone || '-') + ' · 계정 ' + esc(r.account || '-') +
+        (r.orderNo ? '<br>주문 ' + esc(r.orderNo) : '') +
+        '<br>제출 ' + esc(String(r.submittedAt || '').substring(0, 16)) + '</div>' + kind + '</div>' + dchip +
+    '</div>' +
+    '<div class="acts"><button class="btn sm" data-act="copyRemind" data-cid="' + esc(g.campaignId) + '" data-sid="' + esc(r.id) + '">독촉 멘트 복사</button></div>' +
+  '</div>';
+}
+
+function todoGroup(g){
+  var rows = g.missing || [];
+  var pending = g.pending || [];
+  var html = '<div class="ad-card"><div class="h"><div style="min-width:0">' +
+    '<div class="tiny">' + esc(g.campaignId || '-') + ' · ' + esc(g.platform || '-') + (g.store ? ' · ' + esc(g.store) : '') + '</div>' +
+    '<div style="font-weight:800;font-size:13.5px;margin:2px 0 3px;word-break:keep-all">' + esc(g.product || '(상품명 없음)') + '</div>' +
+    '<div class="tiny">' + esc(g.status || '-') + ' · ' + (g.quota ? g.done + '/' + g.quota + '명' : '인원 미기재') +
+      (g.endDate ? ' · 마감 ' + esc(g.endDate) : '') + '</div>' +
+    '</div><span class="st ' + (rows.length ? 'no' : 'ok') + '">' + (rows.length ? '미제출 ' + rows.length + '명' : '미제출 없음') + '</span></div>';
+  if (!rows.length) {
+    html += '<p class="tiny" style="margin-top:8px">이 캠페인은 리뷰 미제출자가 없습니다.</p>';
+  } else {
+    html += '<div style="margin-top:8px">' + rows.map(function(r){ return todoRow(r, g); }).join('') + '</div>' +
+      '<div class="arow"><button class="btn sm primary wide1" data-act="copyBulk" data-cid="' + esc(g.campaignId) + '">미제출자 ' + rows.length + '명 전체 멘트 복사</button></div>';
+  }
+  if (pending.length) {
+    html += '<details style="margin-top:12px"><summary>검수 대기 ' + pending.length + '명 (리뷰는 냈고 검수 전)</summary>' +
+      '<div class="db">' + pending.map(function(r){ return todoRow(r, g); }).join('') + '</div></details>';
+  }
+  return html + '</div>';
+}
+
+function adminTodo(){
+  var t = state.todo;
+  if (!t) {
+    return '<div class="ad-card"><div class="ocr"><span class="spin"></span>시트에서 미제출자를 전부 불러오는 중…</div>' +
+      '<p class="qnote">캠페인을 넘겨도 잘리지 않게 <b>전원</b>을 한 번에 읽습니다.</p></div>';
+  }
+  var all = t.groups || [];
+  var openOnly = state.todoFilter === 'open';
+  var list = all.filter(function(g){ return !openOnly || g.open; });
+  var tot = t.total || {};
+  var html = '<div class="ad-card">' +
+    '<div class="form-head"><div style="min-width:0"><div class="form-title">미제출자 전원</div>' +
+    '<div class="tiny">주문은 접수됐지만 <b>리뷰 캡처가 아직 없는</b> 사람입니다. 캠페인별로 <b>한 명도 빼지 않고</b> 그대로 보여 줍니다.</div></div>' +
+    '<span class="form-tag">LIVE</span></div>' +
+    '<div class="todo-sum">' +
+      '<div><b class="hot">' + (tot.missing || 0) + '</b><span>미제출 · 사람 ' + (tot.people || 0) + '명</span></div>' +
+      '<div><b>' + (tot.pending || 0) + '</b><span>검수 대기 (리뷰는 냄)</span></div>' +
+      '<div><b>' + (tot.campaigns || 0) + '</b><span>해당 캠페인</span></div>' +
+    '</div>' +
+    '<div class="seg" style="margin-top:12px;padding-bottom:0">' +
+      '<button class="' + (openOnly ? '' : 'on') + '" data-act="todoFilter" data-f="all">전체 캠페인</button>' +
+      '<button class="' + (openOnly ? 'on' : '') + '" data-act="todoFilter" data-f="open">지금 모집중만</button>' +
+    '</div>' +
+    '<div class="arow" style="margin-top:8px"><button class="btn sm" data-act="todoReload">새로고침 (시트 바로 읽기)</button></div>' +
+    '<div id="toolMsg"></div>' +
+    (t.note ? '<p class="qnote">' + esc(t.note) + '</p>' : '') +
+    '</div>';
+  if (!list.length) {
+    return html + '<div class="empty"><b>미제출자가 없습니다</b>' +
+      (openOnly ? '지금 모집중인 캠페인은 전원 리뷰를 냈어요.' : '모든 캠페인의 리뷰가 제출됐어요.') + '</div>';
+  }
+  html += list.map(todoGroup).join('');
+  return html;
+}
+
+/* ── ④ 견적 계산기 ────────────────────────────────────── */
+function isoOf(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function qInt(id){ var el = $(id); return Math.max(0, Math.round(Number(String((el && el.value) || '').replace(/[^0-9.]/g, '')) || 0)); }
+
+function adminQuote(){
+  return '<div class="ad-card">' +
+    '<div class="form-head"><div style="min-width:0"><div class="form-title">1초 견적 계산기</div>' +
+    '<div class="tiny">상품가와 건수만 넣으면 입금 예정 금액과 일정이 바로 나옵니다. [답장 복사]로 업체에 그대로 보내세요.</div></div>' +
+    '<span class="form-tag">견적</span></div>' +
+    '<div class="fsec first"><div class="fsec-h">금액</div>' +
+    '<div class="qgrid" style="margin-top:8px">' +
+      '<div><label for="qPrice">상품가(원)</label><input id="qPrice" type="number" inputmode="numeric" placeholder="12900"></div>' +
+      '<div><label for="qCount">건수(명)</label><input id="qCount" type="number" inputmode="numeric" placeholder="10"></div>' +
+      '<div><label for="qFee">1인 리뷰비(원)</label><input id="qFee" type="number" inputmode="numeric" placeholder="3000"></div>' +
+      '<div><label for="qAgency">1인 대행수수료(원)</label><input id="qAgency" type="number" inputmode="numeric" placeholder="1000"></div>' +
+    '</div>' +
+    '<label for="qTax">세금계산서</label><select id="qTax"><option value="미발행">미발행 (부가세 별도)</option><option value="발행">발행 (대행수수료에 부가세 10%)</option></select>' +
+    '</div>' +
+    '<div class="fsec"><div class="fsec-h">일정</div>' +
+    '<div class="row dates" style="margin-top:8px"><div><label for="qStart">희망 시작일</label><input id="qStart" type="date"></div>' +
+    '<div><label for="qDaily">하루 진행 건수</label><input id="qDaily" type="number" inputmode="numeric" placeholder="5"></div></div>' +
+    '</div>' +
+    '<div class="qout" id="qOut"></div>' +
+    '<div class="qnote" id="qNote"></div>' +
+    '<div class="arow" style="margin-top:12px"><button class="btn sm primary wide1" data-act="copyQuote">업체 견적 답장 복사</button></div>' +
+    '<label style="margin-top:14px">답장 미리보기</label>' +
+    '<div class="guide" id="qPreview" style="max-height:none"></div>' +
+    '<p class="qnote">물건값(예수금)은 리뷰어에게 대납할 상품 결제 금액입니다. 업체에는 회사 실명, 리뷰어 화면에는 가명(모리마케팅)이 나갑니다.</p>' +
+    '</div>';
+}
+
+function quoteRestore(){
+  var q = state.quote || {};
+  var map = { qPrice: 'price', qCount: 'count', qFee: 'fee', qAgency: 'agency', qTax: 'tax', qStart: 'start', qDaily: 'daily' };
+  for (var id in map) {
+    if (!map.hasOwnProperty(id)) continue;
+    var el = $(id);
+    if (!el) continue;
+    var v = q[map[id]];
+    if (v === undefined || v === null) continue;
+    el.value = String(v);
+  }
+  var st = $('qStart');
+  if (st && !st.value) st.value = todayISO();
+}
+
+function quoteSave(){
+  var g = function(id){ var el = $(id); return el ? String(el.value || '') : ''; };
+  state.quote = { price: g('qPrice'), count: g('qCount'), fee: g('qFee'), agency: g('qAgency'), tax: g('qTax'), start: g('qStart'), daily: g('qDaily') };
+}
+
+function quoteCalc(){
+  var price = qInt('qPrice'), cnt = qInt('qCount'), fee = qInt('qFee'), agency = qInt('qAgency');
+  var taxOn = (($('qTax') || {}).value || '') === '발행';
+  var start = (($('qStart') || {}).value || '');
+  var daily = qInt('qDaily');
+  var goods = price * cnt;
+  var review = fee * cnt;
+  var agencyTotal = agency * cnt;
+  var vat = taxOn ? Math.round(agencyTotal * 0.1) : 0;
+  var total = goods + review + agencyTotal + vat;
+  var days = (cnt > 0 && daily > 0) ? Math.ceil(cnt / daily) : 0;
+  var end = '';
+  if (start && days) {
+    var d = new Date(start + 'T00:00:00');
+    if (!isNaN(d.getTime())) { d.setDate(d.getDate() + days - 1); end = isoOf(d); }
+  }
+  return { price: price, cnt: cnt, fee: fee, agency: agency, goods: goods, review: review, agencyTotal: agencyTotal, vat: vat, total: total, taxOn: taxOn, start: start, end: end, days: days, daily: daily };
+}
+
+function quoteText(q){
+  var L = [];
+  var cn = companyName();
+  L.push(cn ? ('안녕하세요, ' + cn + '입니다.') : '안녕하세요. 문의 주신 상품 견적과 일정 안내드립니다.');
+  if (cn) L.push('문의 주신 상품 견적과 일정 안내드립니다.');
+  L.push('');
+  L.push('· 상품가 : ' + won(q.price) + '원');
+  L.push('· 진행 수량 : ' + q.cnt + '건');
+  L.push('· 리뷰비 : ' + won(q.fee) + '원/건');
+  L.push('· 대행수수료 : ' + won(q.agency) + '원/건');
+  L.push('');
+  L.push('[입금 예정 금액]');
+  L.push('· 물건값(예수금) : ' + won(q.goods) + '원');
+  L.push('· 리뷰비 합계 : ' + won(q.review) + '원');
+  L.push('· 대행수수료 : ' + won(q.agencyTotal) + '원');
+  if (q.taxOn) L.push('· 부가세(10%) : ' + won(q.vat) + '원');
+  L.push('· 합계 : ' + won(q.total) + '원' + (q.taxOn ? '' : ' (부가세 별도)'));
+  L.push('· 세금계산서 : ' + (q.taxOn ? '발행' : '미발행'));
+  if (q.start && q.days) {
+    L.push('');
+    L.push('[진행 일정]');
+    L.push('· ' + q.start + ' ~ ' + q.end + ' (' + q.days + '일' + (q.daily ? ', 하루 ' + q.daily + '건' : '') + ')');
+  }
+  L.push('');
+  L.push('계약서 확인 후 진행하겠습니다. 감사합니다.');
+  return L.join('\n');
+}
+
+function quoteUpdate(){
+  var out = $('qOut');
+  if (!out) return;
+  var q = quoteCalc();
+  out.innerHTML =
+    '<div><span>물건값(예수금) · 상품가 × 건수</span><b>' + won(q.goods) + '원</b></div>' +
+    '<div><span>리뷰비 · ' + won(q.fee) + '원 × ' + q.cnt + '건</span><b>' + won(q.review) + '원</b></div>' +
+    '<div><span>대행수수료 · ' + won(q.agency) + '원 × ' + q.cnt + '건</span><b>' + won(q.agencyTotal) + '원</b></div>' +
+    (q.taxOn ? '<div><span>부가세 10% (대행수수료에)</span><b>' + won(q.vat) + '원</b></div>' : '') +
+    '<div class="sum"><span>총 입금예정액' + (q.taxOn ? '' : ' (부가세 별도)') + '</span><b>' + won(q.total) + '원</b></div>';
+  var note = $('qNote');
+  if (note) {
+    note.innerHTML = (q.start && q.days)
+      ? '예상 일정 <b>' + esc(q.start) + ' ~ ' + esc(q.end) + '</b> (' + q.days + '일' + (q.daily ? ', 하루 ' + q.daily + '건' : '') + ')'
+      : '희망 시작일과 하루 건수를 넣으면 종료일이 계산됩니다.';
+  }
+  var pv = $('qPreview');
+  if (pv) pv.textContent = quoteText(q);
+}
+
+/* ── ②⑤ 파일 받기 · 업체 정산서 ────────────────────────── */
+function downloadText(name, text, mime){
+  try {
+    var blob = new Blob([String(text == null ? '' : text)], { type: mime || 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name || 'download.csv';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){
+      try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {}
+    }, 1500);
+    return true;
+  } catch (e) {
+    toast('파일을 만들지 못했습니다 — 브라우저에서 다시 시도해 주세요');
+    return false;
+  }
+}
+
+function apiMsg(x){
+  var m = '';
+  if (x) {
+    if (typeof x === 'string') m = x;
+    else m = x.message || x.error || (x instanceof Error ? x.message : '');
+  }
+  m = String(m || '요청을 처리하지 못했습니다.');
+  if (/허용되지 않은 함수|함수를 찾을 수 없습니다|SERVER_ERROR/.test(m)) {
+    m += '\n\n서버(Apps Script)가 v' + VER + ' 인지 확인해 주세요 — 드라이브의 v' + VER + '_서버배포용 폴더 파일을 편집기에 붙여넣고 [배포 → 새 버전]으로 배포하면 켜집니다.';
+  }
+  return m;
+}
+
+function openStatement(cid){
+  if (!cid) return;
+  toast('정산서를 만드는 중…');
+  call('getCampaignStatement', state.adminPin, cid).then(function(res){
+    if (!res || !res.ok) { toast(apiMsg(res).split('\n')[0]); return; }
+    state.stData = res;
+    $('printBody').innerHTML = statementHtml(res);
+    $('printView').classList.add('on');
+    document.body.style.overflow = 'hidden';
+  }).catch(function(err){ toast(apiMsg(err).split('\n')[0]); });
+}
+
+function closeStatement(){
+  $('printView').classList.remove('on');
+  $('printBody').innerHTML = '';
+  state.stData = null;
+  document.body.style.overflow = '';
+}
+
+function statementHtml(d){
+  var c = d.campaign || {};
+  var s = d.summary || {};
+  var rows = (d.rows || []).map(function(r){
+    var detail = [];
+    if (r.amount || r.reviewFee) detail.push('물건 ' + won(r.amount) + ' · 리뷰 ' + won(r.reviewFee));
+    if (r.orderNo) detail.push('주문 ' + r.orderNo);
+    return '<tr><td><b>' + esc(r.name || '-') + '</b>' +
+      (detail.length ? '<div class="p-dim">' + esc(detail.join(' · ')) + '</div>' : '') + '</td>' +
+      '<td>' + esc(r.bank || '-') + (r.account ? '<div class="p-dim">' + esc(r.account) + '</div>' : '') + '</td>' +
+      '<td class="ta-r"><b>' + won(r.payout) + '</b></td>' +
+      '<td>' + esc(r.status || '-') + (r.settle ? '<div class="p-dim">' + esc(r.settle) + '</div>' : '') + '</td></tr>';
+  }).join('');
+  var period = [c.startDate, c.endDate].filter(function(x){ return !!x; }).join(' ~ ');
+  return '<div class="print-bar no-print">' +
+      '<button class="btn primary" data-act="printSt">인쇄 / PDF 저장</button>' +
+      '<button class="btn" data-act="closeSt">닫기</button>' +
+    '</div>' +
+    '<div class="psheet">' +
+      '<div class="p-top"><div><h2>' + esc(d.company || '') + '</h2>' +
+        '<div class="p-co">리뷰 체험단 대행 · 정산서<br>발행일 ' + esc(d.issuedAt || todayISO()) + '</div></div>' +
+        '<div style="text-align:right"><div class="p-title">리뷰 체험단 진행 정산서</div>' +
+        '<div class="p-co">캠페인 ' + esc(c.id || '-') + '</div></div></div>' +
+
+      '<table><tbody>' +
+        '<tr><th style="width:22%">상품명</th><td colspan="3">' + esc(c.product || '-') + '</td></tr>' +
+        '<tr><th>플랫폼 · 스토어</th><td>' + esc((c.platform || '-') + (c.store ? ' · ' + c.store : '')) + '</td>' +
+          '<th style="width:18%">진행 기간</th><td>' + esc(period || '-') + '</td></tr>' +
+        '<tr><th>모집인원</th><td>' + (c.quota || 0) + '명</td><th>제출 건수</th><td>' + (s.count || 0) + '건 (승인 ' + (s.approved || 0) + '건)</td></tr>' +
+        '<tr><th>세금계산서</th><td>' + (s.vatOn ? '발행 (부가세 포함)' : '미발행 (부가세 별도)') + '</td>' +
+          '<th>상태</th><td>' + esc(c.status || '-') + '</td></tr>' +
+      '</tbody></table>' +
+
+      '<div class="p-sec">금액</div>' +
+      '<table class="fixed"><thead><tr><th style="width:46%">항목</th><th class="ta-r" style="width:20%">단가</th><th class="ta-r" style="width:14%">건수</th><th class="ta-r" style="width:20%">금액</th></tr></thead><tbody>' +
+        '<tr><td>물건값(예수금) — 리뷰어 대납</td><td class="ta-r">' + won(c.unitPayback) + '</td><td class="ta-r">' + (s.count || 0) + '</td><td class="ta-r">' + won(s.goods) + '</td></tr>' +
+        '<tr><td>리뷰비</td><td class="ta-r">' + won(c.unitReviewFee) + '</td><td class="ta-r">' + (s.count || 0) + '</td><td class="ta-r">' + won(s.reviewFee) + '</td></tr>' +
+        '<tr><td>대행수수료 (매출)</td><td class="ta-r">' + won(c.unitAgencyFee) + '</td><td class="ta-r">' + (s.count || 0) + '</td><td class="ta-r">' + won(s.agencyFee) + '</td></tr>' +
+        (s.vatOn ? '<tr><td>부가세 (대행수수료의 10%)</td><td class="ta-r">-</td><td class="ta-r">1</td><td class="ta-r">' + won(s.vat) + '</td></tr>' : '') +
+        '<tr class="p-total"><td colspan="3">합계' + (s.vatOn ? '' : ' (부가세 별도)') + '</td><td class="ta-r">' + won(s.grandTotal || s.total) + '</td></tr>' +
+      '</tbody></table>' +
+
+      '<div class="p-sec">리뷰어별 지급 내역 (' + (s.count || 0) + '명)</div>' +
+      '<table class="fixed"><thead><tr><th style="width:42%">리뷰어</th><th style="width:30%">정산 계좌</th><th class="ta-r" style="width:16%">지급액</th><th style="width:12%">상태</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="4">제출 내역이 없습니다.</td></tr>') +
+      '</tbody></table>' +
+
+      '<div class="p-foot">' +
+        '· 물건값(예수금)은 리뷰어에게 대납한 상품 결제 금액으로, 부가세 과세표준에서 제외됩니다. 대행수수료가 ' + esc(d.company || '회사') + '의 매출입니다.<br>' +
+        '· 리뷰어 개인정보 보호를 위해 이름 · 계좌번호 · 주문번호는 가려서 표기했습니다.<br>' +
+        '· 반려 · 취소된 건(' + (s.rejected || 0) + '건)은 정산에서 제외했습니다.<br>' +
+        '· 문의는 카톡으로 연락 주세요.' +
+      '</div>' +
+    '</div>';
+}
+
+/* 서버(Apps Script)가 옛 판이면 화면 위에 안내 — 새 기능이 "허용되지 않은 함수"로 막히는 것을 미리 알린다 */
+var srvPinged = false;
+function checkServerVersion(){
+  if (srvPinged) return;
+  var url = '';
+  try { if (typeof GAS_URL === 'string' && GAS_URL) url = GAS_URL; } catch (e) {}
+  if (!url || typeof fetch !== 'function') return;
+  srvPinged = true;
+  fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=ping', { method: 'GET', cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      var v = j && j.version ? String(j.version) : '';
+      var box = $('verGap');
+      if (!box || !v || v === VER) return;
+      box.className = 'msg warn';
+      box.innerHTML = '<b>서버(Apps Script)가 v' + esc(v) + '입니다</b> — 화면은 v' + esc(VER) + '입니다. ' +
+        '미제출 목록 · 이체 엑셀 · 세무 장부 · 업체 정산서는 드라이브의 <b>v' + esc(VER) + '_서버배포용</b> 파일을 편집기에 붙여넣고 ' +
+        '<b>[배포 → 새 버전]</b>으로 배포하면 켜집니다.';
+    })
+    .catch(function(){});
 }
 
 /* ── 액션 처리 (이벤트 위임) ──────────────────────────── */
@@ -2226,6 +2820,104 @@ document.addEventListener('click', function(e){
     return;
   }
   if (act === 'filter') { state.filter = el.getAttribute('data-f'); renderAdminBody(); return; }
+  if (act === 'todoFilter') { state.todoFilter = el.getAttribute('data-f') || 'all'; renderAdminBody(); return; }
+  if (act === 'todoReload') { el.disabled = true; state.todo = null; state.todoBusy = false; loadTodo(true); return; }
+  if (act === 'copyNotice') {
+    var cnCamp = findAdminCampaign(el.getAttribute('data-id'));
+    if (!cnCamp) { toast('캠페인을 찾지 못했습니다'); return; }
+    copyText(noticeBuild(cnCamp), '모집공지를 복사했어요 — 카톡 방공지에 붙여넣으세요');
+    return;
+  }
+  if (act === 'noticeView') { openNoticeSheet(findAdminCampaign(el.getAttribute('data-id'))); return; }
+  if (act === 'copyNoticeTa') {
+    var ta = $('noticeTa');
+    if (!ta || !String(ta.value || '').trim()) { toast('복사할 공지 글이 없습니다'); return; }
+    copyText(ta.value, '모집공지를 복사했어요 — 카톡 방공지에 붙여넣으세요');
+    return;
+  }
+  if (act === 'noticeReset') {
+    var rc = findAdminCampaign(el.getAttribute('data-id'));
+    if (rc && $('noticeTa')) $('noticeTa').value = noticeBuild(rc);
+    return;
+  }
+  if (act === 'copyRemind') {
+    var hit = findTodoRow(el.getAttribute('data-cid') || '', el.getAttribute('data-sid') || '');
+    if (!hit) { toast('목록을 다시 불러와 주세요'); return; }
+    copyText(reminderText(hit.r, hit.g), '독촉 멘트를 복사했어요 — 카톡에 붙여넣으세요');
+    return;
+  }
+  if (act === 'copyBulk') {
+    var cid2 = el.getAttribute('data-cid') || '';
+    var grp = null;
+    var gs = (state.todo && state.todo.groups) || [];
+    for (var gi = 0; gi < gs.length; gi++) if (gs[gi].campaignId === cid2) { grp = gs[gi]; break; }
+    if (!grp || !grp.missing || !grp.missing.length) { toast('미제출자가 없습니다'); return; }
+    copyText(bulkReminderText(grp), '미제출자 ' + grp.missing.length + '명 멘트를 복사했어요');
+    return;
+  }
+  if (act === 'copyQuote') {
+    quoteSave();
+    copyText(quoteText(quoteCalc()), '견적 답장을 복사했어요 — 크몽·카톡에 붙여넣으세요');
+    return;
+  }
+  if (act === 'transferCsv') {
+    var idsAttr = el.getAttribute('data-ids') || '';
+    var csvLbl = el.textContent;
+    var hdrEl = $('csHeader');
+    var hypEl = $('csHyphen');
+    el.disabled = true; el.textContent = '파일 만드는 중…';
+    call('getTransferCsv', state.adminPin, {
+      ids: idsAttr ? idsAttr.split(',') : [],
+      includeHeader: hdrEl ? !!hdrEl.checked : true,
+      hyphen: hypEl ? !!hypEl.checked : false
+    }).then(function(res){
+      el.disabled = false; el.textContent = csvLbl;
+      if (!res || !res.ok) { toast(apiMsg(res).split('\n')[0]); return; }
+      if (!res.count) {
+        var why = (res.skipped && res.skipped.length) ? res.skipped[0].reason : '이체 대기 건이 없습니다';
+        toast('내려받을 건이 없습니다 — ' + why);
+        return;
+      }
+      if (res.warnings && res.warnings.length) {
+        var lines = res.warnings.map(function(w){ return '· ' + w.name + ' (' + (w.reasons || []).join(', ') + ')'; }).join('\n');
+        var okGo = true;
+        try {
+          okGo = window.confirm(res.warnings.length + '건은 계좌가 바뀌었습니다.\n\n' + lines +
+            '\n\n이체 전에 리뷰어에게 확인했나요? 그대로 파일을 받으려면 [확인]을 눌러 주세요.');
+        } catch (e) { okGo = true; }
+        if (!okGo) return;
+      }
+      downloadText(res.fileName, res.csv);
+      toast(res.count + '건 · ' + won(res.total) + '원 이체 파일을 받았습니다');
+    }).catch(function(err){
+      el.disabled = false; el.textContent = csvLbl;
+      toast(apiMsg(err).split('\n')[0]);
+    });
+    return;
+  }
+  if (act === 'taxBook') {
+    var mEl = $('txMonth');
+    var month = mEl ? String(mEl.value || '') : '';
+    if (!/^\d{4}-\d{2}$/.test(month)) { toast('월을 골라 주세요'); return; }
+    var taxLbl = el.textContent;
+    el.disabled = true; el.textContent = '만드는 중…';
+    call('getTaxBookCsv', state.adminPin, month).then(function(res){
+      el.disabled = false; el.textContent = taxLbl;
+      if (!res || !res.ok) { toast(apiMsg(res).split('\n')[0]); return; }
+      downloadText(res.fileName, res.csv);
+      toast(res.month + ' 장부 — 캠페인 ' + res.campaigns + '건 · 정산 ' + res.settlements + '건');
+    }).catch(function(err){
+      el.disabled = false; el.textContent = taxLbl;
+      toast(apiMsg(err).split('\n')[0]);
+    });
+    return;
+  }
+  if (act === 'statement') { openStatement(el.getAttribute('data-id')); return; }
+  if (act === 'printSt') {
+    try { window.print(); } catch (eSt) { toast('인쇄 창을 열지 못했습니다'); }
+    return;
+  }
+  if (act === 'closeSt') { closeStatement(); return; }
   if (act === 'copyClient') {
     var url = el.getAttribute('data-url') || '';
     if (!url) { toast('링크를 만들지 못했습니다'); return; }
@@ -2260,6 +2952,7 @@ document.addEventListener('click', function(e){
       el.disabled = false; el.textContent = '캠페인 등록';
       if (!res || !res.ok) { $('ncMsg').innerHTML = '<div class="msg err">' + esc((res && res.message) || '실패') + '</div>'; return; }
       toast(res.message || '등록 완료');
+      state.pendingNotice = (res && res.campaignId) || '';
       loadAdmin();
     }).catch(function(err){
       el.disabled = false; el.textContent = '캠페인 등록';
@@ -2355,6 +3048,20 @@ $('navToggle').addEventListener('click', function(){
 
 /* 크롬 확장이 이미 열린 관리자 탭의 주소를 바꾸면(같은 문서) 여기로 들어온다 */
 window.addEventListener('hashchange', function(){ extConsumeHash(); });
+
+/* 견적 계산기는 입력하는 즉시 다시 계산 (입력칸을 다시 그리지 않아 포커스가 유지된다) */
+document.addEventListener('input', function(e){
+  var id = e.target && e.target.id;
+  if (!id || id.charAt(0) !== 'q') return;
+  if (id === 'qPrice' || id === 'qCount' || id === 'qFee' || id === 'qAgency' || id === 'qTax' || id === 'qStart' || id === 'qDaily') {
+    quoteUpdate();
+    quoteSave();
+  }
+});
+document.addEventListener('change', function(e){
+  var id = e.target && e.target.id;
+  if (id === 'qTax' || id === 'qStart') { quoteUpdate(); quoteSave(); }
+});
 
 /* ── 시작 ─────────────────────────────────────────────── */
 (function boot(){
