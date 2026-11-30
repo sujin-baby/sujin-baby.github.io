@@ -1898,7 +1898,7 @@ function diag_(p) {
       const sh0 = (p.feetab && fs.getSheetByName(String(p.feetab))) || fs.getSheets().filter(function (t) { return /리뷰비/.test(t.getName()); })[0] || fs.getSheets()[0];
       o.tab = sh0.getName();
       // &feefind=글자: 그 탭에서 글자가 들어간 줄 (B~H 보이는 값, 최대 10줄) — 리뷰비가 정말 붙여졌는지 (11/30, 읽기만)
-      if (p.feefind) { const dv0 = sh0.getDataRange().getDisplayValues(); o.found = []; dv0.forEach(function (r, i) { if (o.found.length < 10 && r.join(' ').indexOf(String(p.feefind)) >= 0) o.found.push((i + 1) + ': ' + r.slice(1, 8).join(' | ')); }); }
+      if (p.feefind) { o.found = []; fs.getSheets().forEach(function (t) { if (o.found.length >= 15) return; const dv0 = t.getDataRange().getDisplayValues(); dv0.forEach(function (r, i) { if (o.found.length < 15 && r.join(' ').indexOf(String(p.feefind)) >= 0) o.found.push(t.getName() + ' ' + (i + 1) + ': ' + r.slice(1, 9).join(' | ')); }); }); }   // 날짜별 탭 전부
       const rg = sh0.getRange(3, 2, 9, 8);
       o.head = sh0.getRange(3, 2, 1, 8).getDisplayValues()[0];
       o.vals = rg.getValues().map(function (r) { return r.map(function (v) { return (v instanceof Date ? 'D:' + Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd') : typeof v + ':' + String(v).slice(0, 30)); }).join(' | '); });
