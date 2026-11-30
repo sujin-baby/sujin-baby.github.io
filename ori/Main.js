@@ -2127,7 +2127,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     keep.rvKeys = Object.keys(pr).filter(function (k) { return /^(RVDONE_|RVRPT_|RVSENT_|LISTV_|RVLATE)/.test(k); }).sort();
     out.props = keep;
@@ -3929,6 +3929,7 @@ function checkFullInner_() {
     try { stuckDone1_(); } catch (e) {}
     try { ddmFee1_(); } catch (e) {}
     try { roisiCx1_(); } catch (e) {}
+    try { nail122_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10604,6 +10605,46 @@ function roisiCx1_() {
     props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + hit[0] + '행 뺌 · ' + (out.join(', ') || '인원 그대로'));
     note_('✓ 로이시 눈썹제모기 11.23 취소된 응답 1개를 인원에서 뺌: ' + (out.join(', ') || '인원 그대로'));
   } catch (e) { props.setProperty(FK, (String(props.getProperty(FK) || '') + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
+}
+// (12/1 한 번, 사용자 "실 로이시마켓 손톱깎이 12월 2일부터 2명씩이잖아 … 왜 12.2도 1명으로 되어 있어") 의뢰서 '4. 하루 진행 건수 : 1.2.2'(총 5)
+//  = 12.1 1명 · 12.2 2명 · 12.3 2명. 생성기가 하루 1명 × 5일(12.1·12.2·12.3·12.4·12.7)로 만듦 (요청ID 50qw5ltd).
+//  12.2 진행(이미 만들어짐)은 목표인원만 2 — 방제·명단 시트 이름은 그대로(11/16 규칙). 12.3 일정(아직 안 만듦)은 2명·제목 숫자 2, 12.4·12.7 일정은 취소.
+//  12.1 목표 1·총건수 5이고 12.2 응답이 2명 이하일 때만
+function nail122_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'NAIL122', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const fail = function (m) { props.setProperty(FK, (st + ' 실패(' + m + ')').trim().slice(-400)); };
+  try {
+    const runs = readRuns_(), r1 = runs.filter(function (y) { return String(y['요청ID']) === '50qw5ltd'; })[0], r2 = runs.filter(function (y) { return String(y['요청ID']) === '50qw5ltd-2'; })[0];
+    if (!r1 || !r2) return fail('진행 없음');
+    if (Number(r2['총건수']) !== 5 || Number(r1['목표인원']) !== 1) return fail('총건수 ' + r2['총건수'] + ' · 12.1 목표 ' + r1['목표인원']);
+    if (Number(r2['인원']) > 2) return fail('12.2 응답 ' + r2['인원'] + '명');
+    const out = [];
+    const one = function (t, c) { const m = String(t).match(/\(\s*\d+\s*명\)/g); return m && m.length === 1 ? String(t).replace(/\(\s*\d+\s*명\)/, '(' + c + '명)') : String(t); };
+    if (Number(r2['목표인원']) !== 2) {
+      setRun_(r2.row, '목표인원', 2);
+      try { if (r2['폼ID']) { const f = FormApp.openById(r2['폼ID']), d0 = f.getDescription(), d1 = one(d0, 2); if (d1 !== d0) { f.setDescription(d1); formDescForget_(r2['폼ID']); } } } catch (e) {}
+      out.push('12.2 목표 1→2(방제 그대로)');
+    } else out.push('12.2 이미 2');
+    const cnt = function (t, c) { return String(t).replace(/\d+(\s*(\([^)]*\))?\s*)$/, c + '$1'); };
+    const ps = planSheet_(), pl = ps.getLastRow(), prow = pl >= 2 ? ps.getRange(2, 1, pl - 1, PLAN_HEAD.length).getValues() : [];
+    prow.forEach(function (x, i) {
+      const id = String(x[0]), row = i + 2;
+      if (x[8] !== '대기') { if (/^50qw5ltd-[345]$/.test(id)) out.push(id + ' ' + x[8] + '(그대로)'); return; }
+      if (id === '50qw5ltd-3') {
+        let cc = []; try { cc = JSON.parse(x[7]); } catch (e) {}
+        cc = (cc || []).map(function (g) { g = (g || []).slice(); g[0] = 2; if (g[1] && g[1].length === 1) g[1] = [2]; return g; });
+        const tc = titleCount_(r2, 2);
+        ps.getRange(row, 5, 1, 4).setValues([[cnt(x[4], tc), cnt(x[5], tc), 2, JSON.stringify(cc)]]);
+        out.push('(일정) ' + bareTitle_(x[5]) + ' → ' + bareTitle_(cnt(x[5], tc)));
+      } else if (id === '50qw5ltd-4' || id === '50qw5ltd-5') {
+        ps.getRange(row, 9).setValue('취소 (하루 인원 바꿈)');
+        out.push('(일정) ' + bareTitle_(x[5]) + ' 취소');
+      }
+    });
+    props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ')).slice(0, 800));
+    note_('✓ 실 로이시마켓 손톱깎이 하루 인원 1·2·2로: ' + out.join(', '));
+  } catch (e) { fail(String(e && e.message || e)); }
 }
 function salad30_() {
   const props = PropertiesService.getScriptProperties(), st = String(props.getProperty('SALAD30') || '');
