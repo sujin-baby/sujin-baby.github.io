@@ -2127,7 +2127,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'RQCP_LAST', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -4838,7 +4838,9 @@ const BG_TASKS = [
   { k: 'phototab', every: 15, max: 250, label: '📷포토전달 탭', run: function () { photoTabBuild_(readRuns_()); } },
   { k: 'slow', every: 30, max: 200, self: 1, need: 40, label: '정리(취완·리뷰 독촉·리뷰 보고·폼수정 탭 등)', last: function (p) { return Number(p.getProperty('SLOW_AT') || 0); }, run: function () { slowTasks_(readRuns_(), {}); } },
   { k: 'pay', every: 10, max: 150, self: 1, need: 90, label: '월급시트 이어서', due: function (p) { return !!p.getProperty('PAY_PENDING') && !!CONFIG.PAY_SHEET_ID; }, run: function () { const p = PropertiesService.getScriptProperties(); try { updatePay_(true); p.deleteProperty('PAY_PENDING'); } catch (e) { if (e && e.payLate) note_('✓ 월급시트 나눠서 하는 중 (' + e.payLate + ', 다음에 이어서. 오류 아님)'); else throw e; } } },
-  { k: 'props', every: 120, max: 250, label: '속성 정리', run: function () { propsCleanup_(); } }
+  { k: 'props', every: 120, max: 250, label: '속성 정리', run: function () { propsCleanup_(); } },
+  // 의뢰서 원문 → 의뢰 폴더: 시간이 모자라 남은 게 있을 때만(RQCP_MORE) 10분마다 이어서 (12/1 예전 진행 84개 채우기가 30분 정리 뒤쪽에선 9개씩만 됐음)
+  { k: 'rqcp', every: 10, max: 200, label: '의뢰서 원문 → 의뢰 폴더', due: function (p) { return !!p.getProperty('RQCP_MORE'); }, run: function () { reqRawToFolders_(readRuns_()); } }
 ];
 // 5분 실행(미뤄도 되는 일) 중에 15분 확인이 잠금을 기다리면 단계 사이에서 멈춤 (멈춘 일은 끝난 걸로 안 적음)
 function bgYield_() {
@@ -5647,7 +5649,7 @@ function runNonceOf_(mine) {
  *  진행이 아직 없거나(생성기는 [새 진행 만들기] 때 원문을 먼저 보냄) 폴더 링크가 없으면 표시 없이 다음 정리 때 다시 봄
  *  같은 폴더에 다른 요청ID 원문이 또 오면(같은 의뢰를 다시 붙여넣음): 내용이 같으면 표시만, 다르면 '의뢰서 원문 2.txt'
  *  폴더를 못 열면 RQCP_ = e1, e2, e3 (세 번 실패하면 그만)
- *  30분 정리(slowTasks_)에서 한 번에 최대 60초 → 예전 진행(11/8부터 원문 저장)도 몇 번의 정리에 걸쳐 다 들어감 */
+ *  30분 정리(slowTasks_)에서 한 번에 최대 60초. 시간이 모자라 남으면 RQCP_MORE → 5분 실행(BG_TASKS 'rqcp')이 10분마다 이어서, 다 넣으면 지움 */
 const RQ_COPY_BASE = '의뢰서 원문';
 function reqRawToFolders_(runs, maxMs) {
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), t0 = Date.now();
@@ -5657,7 +5659,7 @@ function reqRawToFolders_(runs, maxMs) {
     const m = String(all['RQCP_' + k.slice(4)] || '');
     return !m || /^e[12]$/.test(m);
   }).map(function (k) { return k.slice(4); });
-  if (!want.length) return out;
+  if (!want.length) { if (all.RQCP_MORE) props.deleteProperty('RQCP_MORE'); return out; }
   const fo = {};
   (runs || readRuns_()).forEach(function (r) {
     const id = String(r['요청ID'] || '');
@@ -5694,6 +5696,7 @@ function reqRawToFolders_(runs, maxMs) {
       out.err.push(n + ': ' + (e && e.message || e));
     }
   }
+  try { if (out.left) props.setProperty('RQCP_MORE', '1'); else props.deleteProperty('RQCP_MORE'); } catch (e) {}   // 남은 게 있으면 5분 실행이 10분마다 이어서
   try { props.setProperty('RQCP_LAST', Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 넣음 ' + out.put + ' · 이미 있음 ' + out.same + ' · 진행 없음 ' + out.wait + ' · 원문 없음 ' + out.noText + ' · 다음에 ' + out.left + (out.err.length ? ' · 실패 ' + out.err.slice(0, 3).join(' / ').slice(0, 300) : '')); } catch (e) {}
   if (out.put) note_('✓ 의뢰서 원문 ' + out.put + '개를 의뢰 폴더에 넣음' + (out.left ? ' (남은 ' + out.left + '개는 다음 정리 때)' : ''));
   return out;

@@ -75,11 +75,16 @@ const inFolder = (files, id) => Object.values(files).filter(x => x.parent === id
     mk({ '진행일': new Date(2026, 11, 1), '명단 제목': '#택12.1 시간 2 (뽀짝오리)', '시트ID': 'S2', '요청ID': 'iiii9999', '폴더 링크': link(FA) })]);
   const oT = G('reqRawToFolders_(readRuns_(), -1)');
   ok(oT.left === 2 && oT.put === 0 && inFolder(files, FA).length === 0 && opens() === 0, '시간 넘으면 드라이브 안 열고 다음에 ' + JSON.stringify(oT));
+  ok(env.__props.get('RQCP_MORE') === '1', '남은 게 있으면 RQCP_MORE (5분 실행이 이어서)');
+  ok(G("BG_TASKS.filter(function (t) { return t.k === 'rqcp'; }).length") === 1 && G("BG_TASKS.filter(function (t) { return t.k === 'rqcp'; })[0].due(PropertiesService.getScriptProperties())") === true, '5분 실행 rqcp는 RQCP_MORE 있을 때만');
   G('reqRawToFolders_(readRuns_())');
   ok(env.__props.get('RQCP_hhhh8888') === 'e1' && env.__props.get('RQCP_iiii9999') === '1', '못 연 폴더 e1, 다른 건 넣음');
+  ok(env.__props.get('RQCP_MORE') == null, '다 넣으면 RQCP_MORE 지움');
   G('reqRawToFolders_(readRuns_())'); G('reqRawToFolders_(readRuns_())');
   ok(env.__props.get('RQCP_hhhh8888') === 'e3', '세 번 실패 → e3 ' + env.__props.get('RQCP_hhhh8888'));
+  env.__props.set('RQCP_MORE', '1');
   const before = opens(); G('reqRawToFolders_(readRuns_())');
+  ok(env.__props.get('RQCP_MORE') == null && G("BG_TASKS.filter(function (t) { return t.k === 'rqcp'; })[0].due(PropertiesService.getScriptProperties())") === false, '넣을 게 없으면 RQCP_MORE 지워 5분 실행 안 함');
   ok(opens() === before, 'e3 뒤로는 안 엶');
   // 15분 확인이 잠금을 기다리면 멈춤(던짐)
   raw('jjjj0000', '비켜 주기');
