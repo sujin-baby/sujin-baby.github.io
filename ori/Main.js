@@ -2127,7 +2127,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     keep.rvKeys = Object.keys(pr).filter(function (k) { return /^(RVDONE_|RVRPT_|RVSENT_|LISTV_|RVLATE)/.test(k); }).sort();
     out.props = keep;
@@ -3931,6 +3931,7 @@ function checkFullInner_() {
     try { roisiCx1_(); } catch (e) {}
     try { nail122_(); } catch (e) {}
     try { nail122b_(); } catch (e) {}
+    try { rvStarFix2_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10666,6 +10667,42 @@ function nail122b_() {
     props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + old + ' → ' + bareTitle_(r9['명단 제목']) + ' · 목표 ' + r9['목표인원']);
   } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
 }
+// (12/1 한 번, 사용자 "포토 1개 왜 포토에 있어? 이거 별점이잖아") 업체에 아직 안 보낸 의뢰 중 의뢰서에 포토가 없는 것(rvNoPhoto_, 실배송 제외)의
+//  리뷰이미지 '포토' 폴더에서 AI가 '별점·글 없음·사진 있음'으로 본 사진 → '별점' 폴더로 (상품 썸네일을 첨부 사진으로 잘못 봄). 손으로 넣은 사진(AI 설명 없음)은 그대로
+function rvStarFix2_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'RVSTARFIX2', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  try {
+    const runs = readRuns_(), by = {}, moved = [], cut = today_().getTime() - 45 * 86400000;
+    runs.forEach(function (r) { const sid = String(r['시트ID'] || ''); if (sid && r['진행일'] instanceof Date && r['진행일'].getTime() >= cut) (by[sid] = by[sid] || []).push(r); });
+    Object.keys(by).forEach(function (sid) {
+      const imgId = props.getProperty('RVIMG_' + sid);
+      if (!imgId || rvSentAny_(by[sid]) || !rvNoPhoto_(sid, props, runs)) return;
+      let img = null; try { img = DriveApp.getFolderById(imgId); } catch (e) { return; }
+      const it = img.getFolders(), photoDirs = [];
+      while (it.hasNext()) { const f = it.next(); if (rvTypeOf_(f.getName()) === '포토') photoDirs.push(f); }
+      let n = 0, star = null;
+      photoDirs.forEach(function (pd) {
+        const fi = pd.getFiles();
+        while (fi.hasNext()) {
+          const x = fi.next(), d = String(x.getDescription() || '');
+          if (!/^AI /.test(d) || !/"kind":"review"/.test(d) || !/"photo":true/.test(d) || !/"text":false/.test(d)) continue;
+          if (!star) star = rvSubDir_(img, '별점');
+          x.moveTo(star);
+          try { x.setDescription(d + ' · 12/1: 의뢰서에 포토 없음 → 별점'); } catch (e) {}
+          n++;
+        }
+      });
+      if (n) {
+        try { rvCountDirs_(img, rvCartOf_(sid)); } catch (e) {}
+        try { props.setProperty('RVZIPSOON_' + sid, String(Date.now())); } catch (e) {}
+        moved.push(campOf_(by[sid][0]['명단 제목']) + ' ' + n + '장');
+      }
+    });
+    props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 포토 → 별점: ' + (moved.join(', ') || '없음')).slice(0, 800));
+    if (moved.length) note_('✓ 포토 없는 의뢰의 별점 캡처를 포토 → 별점으로: ' + moved.join(', '));
+  } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
+}
 function salad30_() {
   const props = PropertiesService.getScriptProperties(), st = String(props.getProperty('SALAD30') || '');
   if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
@@ -11208,7 +11245,8 @@ function mungFix1_() {
 //  실배송 의뢰는 빼기: 물건을 실제로 받아 사진을 찍어 올리는 일이 많아서 AI 판단 그대로 (11/16: 하루비 백팩 6장을 텍스트로 옮겼다가 되돌림)
 function rvNoPhoto_(sid, props, runs) {
   let rv = {}; try { rv = JSON.parse((props || PropertiesService.getScriptProperties()).getProperty('RV_' + sid) || '{}') || {}; } catch (e) {}
-  if (!(rv.kind === 'text' && !/포토|사진|촬영|이미지/.test(String(rv.mix || '') + ' ' + String(rv.guide || '')))) return false;
+  // 텍스트만이거나, 섞임(mix)이라도 의뢰서에 포토가 없으면 (12/1 사용자: 남성용 기모 타이즈 '별점 65, 텍스트리뷰 35'인데 별점 캡처가 포토로 감 — 예전엔 kind 'text'만 봤음)
+  if (!((rv.kind === 'text' || rv.kind === 'mix') && !/포토|사진|촬영|이미지/.test(String(rv.mix || '') + ' ' + String(rv.guide || '')))) return false;
   let mine = []; try { mine = (runs || readRuns_()).filter(function (r) { return String(r['시트ID']) === String(sid); }); } catch (e) {}
   return !mine.some(function (r) { return r['실배송'] === 'Y' || /(^|[\s#\d.])실(\/빈)?(\s|$)/.test(bareTitle_(r['명단 제목'])); });
 }
@@ -11427,7 +11465,9 @@ function rvAiSort_(f, sid, props) {
     }
     // 의뢰서에 포토리뷰가 없는 의뢰에서 AI가 포토라고 하면 한 번 더 물어봄 (상품 썸네일을 첨부 사진으로 잘못 보는 일, 11/16 더호 차량용 거치대).
     //  무조건 텍스트로 보내지 않음: 의뢰서에 없어도 참여자가 사진을 붙이는 일이 있음 (11/16 과일쏙 못난이사과외 포토리뷰가 텍스트로 감)
-    if (noPhoto && o.kind === 'review' && o.photo) { try { if (geminiPhotoAgain_(x.getBlob()) === false) o.photo = false; } catch (e) {} }
+    // 포토 없는 의뢰서에서 글 없이 별점만인데 '사진 있음'이면 상품 썸네일을 첨부 사진으로 본 것 → 별점 (12/1 사용자 '이거 별점이잖아')
+    if (noPhoto && o.kind === 'review' && o.photo && !o.text) { o.photo = false; o.nophoto = 1; }
+    else if (noPhoto && o.kind === 'review' && o.photo) { try { if (geminiPhotoAgain_(x.getBlob()) === false) o.photo = false; } catch (e) {} }
     // 의뢰서에 별점리뷰가 없는데 AI가 글 없음(별점)이라고 하면 글이 있는지 한 번 더 (11/22 청솔농장). 무조건 텍스트로 안 보냄: 정말 별점만 남긴 사람은 별점에 남아야 확인됨
     if (o.kind === 'review' && !o.photo && !o.text && noStar) { o.recheck = 1; try { if (geminiTextAgain_(x.getBlob()) === true) o.text = true; } catch (e) {} }
     const d = rvAiDir_(o);
