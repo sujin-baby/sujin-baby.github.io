@@ -2127,7 +2127,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     keep.rvKeys = Object.keys(pr).filter(function (k) { return /^(RVDONE_|RVRPT_|RVSENT_|LISTV_|RVLATE)/.test(k); }).sort();
     out.props = keep;
@@ -3930,6 +3930,7 @@ function checkFullInner_() {
     try { ddmFee1_(); } catch (e) {}
     try { roisiCx1_(); } catch (e) {}
     try { nail122_(); } catch (e) {}
+    try { nail122b_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10646,6 +10647,25 @@ function nail122_() {
     note_('✓ 실 로이시마켓 손톱깎이 하루 인원 1·2·2로: ' + out.join(', '));
   } catch (e) { fail(String(e && e.message || e)); }
 }
+// (12/1 한 번 더, 사용자 "내일거 로이시마켓 손톱깎이도 아직 1로 되어 있는데?") nail122_가 08:17에 12.2 목표를 2로 했는데 방제가 '…손톱깎이1'이라
+//  진행목록 정리(normalizeRuns_: 방제 끝 숫자 = 목표인원)가 1로 되돌림 → 제르넬 안마기(10→5)처럼 방제 끝 숫자도 2로(renameRun_, 명단 시트 파일 이름은 그대로)
+function nail122b_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'NAIL122B', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  try {
+    const r2 = readRuns_().filter(function (y) { return String(y['요청ID']) === '50qw5ltd-2'; })[0];
+    if (!r2) { props.setProperty(FK, (st + ' 실패(진행 없음)').trim()); return; }
+    if (Number(r2['인원']) > 2) { props.setProperty(FK, (st + ' 실패(12.2 응답 ' + r2['인원'] + '명)').trim()); return; }
+    const old = bareTitle_(r2['명단 제목']), want = old.replace(/\d+\s*$/, '2');
+    let done = old === want;
+    if (!done) { globalThis.__NO_FILE_RENAME = true; try { done = renameRun_(r2, want, '사용자 12/1: 하루 1·2·2'); } finally { globalThis.__NO_FILE_RENAME = false; } }
+    const r = readRuns_().filter(function (y) { return String(y['요청ID']) === '50qw5ltd-2'; })[0];
+    if (r && Number(r['목표인원']) !== 2 && /2\s*$/.test(bareTitle_(r['명단 제목']))) setRun_(r.row, '목표인원', 2);
+    const r9 = readRuns_().filter(function (y) { return String(y['요청ID']) === '50qw5ltd-2'; })[0];
+    if (!done || Number(r9['목표인원']) !== 2) { props.setProperty(FK, (st + ' 실패(방제 ' + bareTitle_(r9['명단 제목']) + ' 목표 ' + r9['목표인원'] + ')').trim().slice(-400)); return; }
+    props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + old + ' → ' + bareTitle_(r9['명단 제목']) + ' · 목표 ' + r9['목표인원']);
+  } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
+}
 function salad30_() {
   const props = PropertiesService.getScriptProperties(), st = String(props.getProperty('SALAD30') || '');
   if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
@@ -14355,7 +14375,9 @@ function buildDashboard_(force) {
     // 전화번호는 010-0000-0000 (택배시트에 하이픈 없이 붙으면 오류, 10/23). 숫자로 들어와 앞 0이 빠진 것도
     const phoneCol = function (k) { return 'MAP(' + c(k) + ',LAMBDA(v,LET(dg,REGEXREPLACE(TO_TEXT(v),"[^0-9]",""),dgt,IF(AND(LEN(dg)=10,LEFT(dg,1)="1"),"0"&dg,dg),IF(AND(LEN(dgt)=11,LEFT(dgt,2)="01"),LEFT(dgt,3)&"-"&MID(dgt,4,4)&"-"&RIGHT(dgt,4),IF(AND(LEN(dgt)=10,LEFT(dgt,2)="01"),LEFT(dgt,3)&"-"&MID(dgt,4,3)&"-"&RIGHT(dgt,4),v)))))'; };
     const parts = x.layout.map(function (t) { return t[1] === 'K' ? kcol : t[0] === '전화번호' && t[1] ? phoneCol(t[1]) : t[1] ? c(t[1]) : blank; });
-    const imp = 'IMPORTRANGE(' + q(x.url) + ',' + q(x.ref + 'A' + x.start + ':' + colLetter_(x.cols)) + ')';   // 시트 전체를 가져와 그날 것만 거름
+    // 범위 끝 행 = 3000 + 그날 인원: 인원이 바뀐 뒤 다시 그리면 주소가 달라져 구글이 예전에 가져온 값(캐시)을 안 씀
+    //  (12/1 사용자 '이거 왜 안 떠': 11:00에 다시 그렸는데 08:24~09:14 산 사람이 안 보이고 07:54 줄만 보임)
+    const imp = 'IMPORTRANGE(' + q(x.url) + ',' + q(x.ref + 'A' + x.start + ':' + colLetter_(x.cols) + (3000 + (Number(x.count) || 0))) + ')';   // 시트 전체를 가져와 그날 것만 거름
     sh.getRange(top + 1, 1, 1, x.layout.length).setValues([x.layout.map(function (t) { return t[0]; })]);
     const dt = function (t) { return isFinite(t) && t > 0 ? 'DATE(' + Utilities.formatDate(new Date(t), CONFIG.TIMEZONE, 'yyyy,M,d') + ')' : (t > 0 ? '99999' : '0'); };
     const inWin = '(INDEX(d,0,1)<>"")*(INDEX(d,0,1)>=' + dt(x.from) + ')*(INDEX(d,0,1)<' + dt(x.to) + ')';
@@ -15003,7 +15025,7 @@ function dashListStale_(runs) {
     // 다시 불러오기: IMPORTRANGE 범위 끝을 바꿔(같은 칸들) 구글이 새로 가져오게
     try {
       const fc = sh.getRange(b.top + 2, 1), f = fc.getFormula();
-      const nf = f.replace(/(IMPORTRANGE\("[^"]*","[^"]*![A-Z]+\d+:[A-Z]+)(\d*)("\))/, function (m, a1, d, z) { return a1 + (d ? '' : '20000') + z; });
+      const nf = f.replace(/(IMPORTRANGE\("[^"]*","[^"]*![A-Z]+\d+:[A-Z]+)(\d*)("\))/, function (m, a1, d, z) { return a1 + (d ? String(Number(d) + 1) : '20000') + z; });   // 끝 숫자를 늘 새 값으로 (12/1)
       if (nf !== f) fc.setFormula(nf);
     } catch (e) {}
     wc.setValue('⚠ 명단 시트는 ' + want + '명인데 여기 ' + shown + '명 → 새로 불러오는 중 (택배시트는 명단 시트 보고 옮기기)').setFontColor('#d93025').setFontWeight('bold');

@@ -19,9 +19,11 @@ ok(out.length === 1 && /7\/10/.test(out[0]), '덜 보임 찾음 ' + JSON.stringi
 ok(/A3:N20000"/.test(F[(top + 2) + ',1']), '다시 불러오기(범위 바꿈) ' + F[(top + 2) + ',1']);
 ok(/명단 시트는 10명인데 여기 7명/.test(D.rows[top - 1][13]), '제목 줄 경고 ' + D.rows[top - 1][13]);
 G('dashListStale_()');
-ok(/A3:N"/.test(F[(top + 2) + ',1']), '다음에 또 바꿈(되돌림) ' + F[(top + 2) + ',1']);
+ok(/A3:N20001"/.test(F[(top + 2) + ',1']), '다음에 또 바꿈(늘 새 숫자, 12/1: 지우면 예전 캐시 주소로 돌아감) ' + F[(top + 2) + ',1']);
 for (let i = 7; i < 10; i++) D.rows[top + 1 + i][0] = new Date(2026, 10, 16, 7, i);
 out = G('dashListStale_()');
 ok(out.length === 0 && !D.rows[top - 1][13], '다 보이면 경고 지움 ' + JSON.stringify(D.rows[top - 1][13]));
+// 한눈에 덩어리 IMPORTRANGE 범위 끝 = 3000 + 그날 인원 (12/1: 다시 그려도 예전 캐시 값이 보이던 것)
+{ const src = require('fs').readFileSync(process.argv[2], 'utf8'); ok(/colLetter_\(x\.cols\) \+ \(3000 \+ \(Number\(x\.count\) \|\| 0\)\)/.test(src), '범위 끝에 그날 인원'); }
 console.log(fails.length ? 'XX 한눈에 명단 칸 늦게 불러옴 시험 실패:\n- ' + fails.join('\n- ') : '✓ 한눈에 명단 칸 덜 불러오면 다시 불러옴·경고 시험 통과');
 process.exit(fails.length ? 1 : 0);

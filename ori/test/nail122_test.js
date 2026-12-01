@@ -30,5 +30,20 @@ env2.__ss.sheets['진행목록'] = new H.Sheet('진행목록', [LH.slice(),
   mk({ '진행일': new Date(2026, 11, 1), '명단 제목': '#12.01 실 가짜마켓 손톱깎이1 (뽀짝오리)', '시트ID': 'N1', '요청ID': '50qw5ltd', '목표인원': 1, '인원': 1, '총건수': 5 })]);
 G2('nail122_()');
 ok(/실패\(12\.2 응답 3명\)/.test(env2.__props.get('NAIL122') || ''), '응답 많으면 안 바꿈 ' + env2.__props.get('NAIL122'));
+// 2) 방제 끝 숫자 = 목표인원이라 방제도 2로 (12/1 nail122b_: 이름이 1이면 진행목록 정리가 목표를 1로 되돌렸음)
+{
+  const env3 = H.makeEnv({ main: process.argv[2], props: { OUTBOX_SORTED: '1', OUTBOX_FMT2: '1' } }); const G3 = k => vm.runInContext(k, env3);
+  env3.__ss.sheets['진행목록'] = new H.Sheet('진행목록', [LH.slice(),
+    mk({ '진행일': new Date(2026, 11, 2), '명단 제목': '#12.2 실 가짜마켓 손톱깎이1 (뽀짝오리)', '카톡방': '#12.2 실 가짜마켓 손톱깎이1', '시트ID': 'N1', '요청ID': '50qw5ltd-2', '목표인원': 1, '인원': 0, '총건수': 5 })]);
+  G3("renameRunFiles_ = function () { return []; }; updatePay_ = function () {}; payRename_ = function () {};");
+  let e3 = ''; try { G3('nail122b_()'); } catch (x) { e3 = String(x.stack || x); }
+  ok(!e3, '오류 ' + e3);
+  const r = G3("readRuns_()[0]");
+  ok(G3('bareTitle_')(r['명단 제목']) === '#12.2 실 가짜마켓 손톱깎이2' && Number(r['목표인원']) === 2, '방제 2·목표 2 ' + r['명단 제목'] + ' / ' + r['목표인원']);
+  ok(/^✓ .*손톱깎이1 → .*손톱깎이2 · 목표 2/.test(env3.__props.get('NAIL122B') || ''), '기록 ' + env3.__props.get('NAIL122B'));
+  // 진행목록 정리를 돌려도 2 그대로
+  try { G3('normalizeRuns_()'); } catch (x) {}
+  ok(Number(G3("readRuns_()[0]")['목표인원']) === 2, '정리 뒤에도 목표 2');
+}
 console.log(fails.length ? 'XX 손톱깎이 1·2·2 시험 실패:\n- ' + fails.join('\n- ') : '✓ 손톱깎이 하루 인원 1·2·2 시험 통과');
 process.exit(fails.length ? 1 : 0);
