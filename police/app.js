@@ -3655,6 +3655,30 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* 원문 카드의 (a)~(d)를 지금 화면의 보기 알파벳으로 맞춘다 */
     var omap = origLetterMap(q, it);
+    /* 해설 속 ①~④ 선지 카드도 위 보기 순서(it.order)와 똑같이 A·B·C·D로 맞춘다 */
+    var ordMap = null;
+    if (it && it.order && it.order.length === 4) {
+      var opSlots = [], opItems = {};
+      blocks.forEach(function (bk, idx) {
+        if (!bk.k && bk.t) {
+          var om1 = String(bk.t).match(/^([①-④])(?=[\s(\[])/);
+          if (om1) {
+            var oi0 = '①②③④'.indexOf(om1[1]);
+            opSlots.push(idx);
+            opItems[oi0] = bk;
+          }
+        }
+      });
+      if (opSlots.length === 4 && opItems[0] && opItems[1] && opItems[2] && opItems[3]) {
+        ordMap = {};
+        it.order.forEach(function (origIdx, pos) {
+          var slotIdx = opSlots[pos];
+          blocks[slotIdx] = opItems[origIdx];
+          ordMap[slotIdx] = 'ABCD'.charAt(pos);
+        });
+      }
+    }
+    var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : '①②③④'.charAt(Number(q.a) || 0);
     blocks.forEach(function (bk, i) {
       if (bk.k) {
         var cls = bk.k === '해석' ? 'tr' : (bk.k === '풀이' ? 'sol' : (bk.k === '원문' ? 'orig' : 'wrong'));
@@ -3670,7 +3694,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return;
       }
       var s = bk.t;
-      var op = optLineHtml(s, T, '①②③④'.charAt(Number(q.a) || 0), wrong ? oxStmt(q) : null);
+      var op = optLineHtml(s, T, rightDisplayKey, wrong ? oxStmt(q) : null, ordMap ? ordMap[i] : '');
       if (op) { h += op; return; }
       var tg = s.match(/^\[(정답|핵심|해설|포인트|주의|비교)\]\s*([\s\S]*)$/);
       if (tg && tg[2].trim()) { h += '<p class="fb-key"><span class="fb-tag">' + esc(tg[1]) + '</span>' + T(tg[2].trim()) + '</p>'; return; }
@@ -3701,16 +3725,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* <div class="fb-op"> 선지 한 줄 카드 */
-  function optLineHtml(s, T, rightKey, oxArr) {
+  function optLineHtml(s, T, rightKey, oxArr, dispKey) {
     /* 기호 뒤에 공백·괄호가 와야 선지 카드로 본다. '㉠은 …'처럼 조사가 바로 붙은 문장은 일반 문단으로 */
     var mm = String(s).match(/^(?:([①-④])|([㉠-㉣])|([ㄱㄴㄷㄹ가나다라])\s*(\.))(?=[\s(\[])\s*(?:\(([OX])\))?\s*([\s\S]*)$/);
     if (!mm) return '';
-    var k = mm[1] || mm[2] || (mm[3] + '.');
+    var origK = mm[1] || mm[2] || (mm[3] + '.');
+    var k = dispKey || origK;
     var ox = mm[5] || '';
     var rest = (mm[6] || '').trim();
     if (!rest) return '';
     /* ①②③④ 지문 판정이 있으면 해설 속 작은 O/X 대신 ⭕/🔺 로 (틀린 문제에서만 넘어온다) */
-    var oi = oxArr && /^[①-④]$/.test(k) ? '①②③④'.indexOf(k) : -1;
+    var oi = oxArr && /^[①-④]$/.test(origK) ? '①②③④'.indexOf(origK) : -1;
     var jv = oi >= 0 ? oxArr[oi] : '';
     return '<div class="fb-op' + (rightKey && k === rightKey ? ' right' : '') + '">' +
       '<span class="fb-opk">' + esc(k) + '</span>' +
@@ -3730,16 +3755,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     [/무죄/g, 'guilt'],
 
     /* 2. 빨간색 밑줄 (핵심 주어·연구조사방법·함정 결론·오답 단서) */
-    /* 따옴표 오답 단서 + 결론 (예: '우려가 없다'가 틀렸어요) */
-    [/['"‘“][^'"’”]{1,30}['"’”](?:가|이|는|은)?\s*(?:틀렸(?:어요|습니다|다)|맞(?:아요|습니다|다)|옳(?:아요|습니다|다))/g, 'trap'],
-    [/(?:틀렸(?:어요|습니다|다)|잘못(?:됐어요|되었습니다|된\s*설명|된\s*것)|옳지\s*않(?:아요|습니다|다)|맞지\s*않(?:아요|습니다|다))/g, 'trap'],
+    /* 따옴표 오답 단서 + 결론 및 모든 따옴표 강조 핵심어 */
+    [/['"‘“][^'"’”\n]{1,35}['"’”](?:가|이|는|은|이라는|라는)?\s*(?:틀렸(?:어요|습니다|다)|맞(?:아요|습니다|다)|옳(?:아요|습니다|다)|뜻이에요|비유예요)?/g, 'trap'],
+    [/(?:틀렸(?:어요|습니다|다)|잘못(?:됐어요|되었습니다|된\s*설명|된\s*것)|옳지\s*않(?:아요|습니다|다)|맞지\s*않(?:아요|습니다|다)|아니에요|반대예요)/g, 'trap'],
     [/(?:옳(?:아요|습니다|은\s*설명)|맞(?:아요|습니다|는\s*설명)|적절(?:해요|합니다|한\s*설명))/g, 'trap'],
 
-    /* 수진 님 예시: 과소·과대 보고 / 암수범죄 / 조사방법 */
+    /* 수진 님 예시: 과소·과대 보고 / 암수범죄 / 조사방법 / 범죄학 성격 */
     [/과소[·\s]?과대\s*보고(?:가\s*생(?:겨요|깁니다|긴다|겨)|의\s*우려|가\s*발생(?:해요|합니다|한다)?)?/g, 'trap'],
     [/과대[·\s]?과소\s*보고(?:가\s*생(?:겨요|깁니다|긴다|겨)|의\s*우려|가\s*발생(?:해요|합니다|한다)?)?/g, 'trap'],
     [/(?:과소보고|과대보고|암수범죄|암수현상|숨은\s*범죄)/g, 'trap'],
-    [/(?:피해자조사|자기보고식\s*조사|공식(?:범죄)?\s*통계|표본조사(?:방법)?|추행조사(?:방법)?|참여관찰|설문조사|(?:준)?실험적\s*연구)(?:도|는|가|를|의)?/g, 'trap'],
+    [/(?:피해자조사|자기보고식\s*조사|공식(?:범죄)?\s*통계|표본조사(?:방법)?|추행조사(?:방법)?|참여관찰|설문조사|(?:준)?실험적\s*연구|코호트\s*연구|동년배\s*조사)(?:도|는|가|를|의)?/g, 'trap'],
+    [/(?:종합과학성|독립과학성|규범학적\s*성격|고유성|존재과학|당위과학|경험과학|기초과학|응용과학)(?:과|와|은|는|이|가|의)?/g, 'trap'],
 
     /* 넓은/좁은 개념, 포함/제외 */
     [/(?:더\s*)?(?:넓은|좁은)\s*개념(?:이에요|입니다|이다)?/g, 'trap'],
@@ -3778,6 +3804,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return seg.replace(p[0], function (m) { return '<mark class="hl-' + p[1] + '">' + m + '</mark>'; });
       }).join('');
     });
+    /* 단어 목록에 없는 문장도 핵심 주어(첫 어절)와 핵심 결론(끝 어절)에 자동 빨간 밑줄 */
+    if (!/<mark\b/.test(t) && t.length >= 6) {
+      var words = t.trim().split(/\s+/);
+      if (words.length >= 3) {
+        for (var wi = 0; wi < Math.min(2, words.length - 2); wi++) {
+          if (/[은는이가도]$/.test(words[wi]) && words[wi].length >= 2) {
+            words[wi] = '<mark class="hl-trap">' + words[wi] + '</mark>';
+            break;
+          }
+        }
+        var lastIdx = words.length - 1;
+        var prev = words[lastIdx - 1];
+        if (prev && !/<mark\b/.test(prev) && words[lastIdx].length <= 6 && (prev.length + words[lastIdx].length) <= 16) {
+          words[lastIdx - 1] = '<mark class="hl-trap">' + prev + ' ' + words[lastIdx];
+          words[lastIdx] = '</mark>';
+        } else {
+          words[lastIdx] = '<mark class="hl-trap">' + words[lastIdx] + '</mark>';
+        }
+        t = words.join(' ');
+      }
+    }
     return t;
   }
 
