@@ -3466,6 +3466,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 지텔프 보강 해설: '해석:'·'풀이:'·'오답:'·'원문:' 라벨 줄과 그 아래 '· ' 목록은 통째로 한 덩어리 */
     var SEC_LINE = /^(해석|풀이|오답|원문)\s*[:：]\s*([\s\S]*)$/;
     var sents = [];
+    raw = raw.replace(/\s+([②③④㉡㉢㉣])/g, '\n$1');
     raw.split(/\n+/).forEach(function (line) {
       line = line.trim();
       if (!line) return;
