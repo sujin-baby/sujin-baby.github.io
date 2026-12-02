@@ -1229,11 +1229,9 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
   .fb-tip-t{font-size:12px;line-height:1.6} }
 .fb-head{font-size:15.5px;margin-bottom:9px}
 @media(max-width:390px){ .feedback{max-height:58vh;padding:12px 15px calc(12px + var(--safe-b))} }
-.feedback.collapsed{max-height:none;padding-top:10px;padding-bottom:calc(10px + var(--safe-b))}
-.feedback.collapsed .fb-text{display:none}
-.feedback.collapsed .fb-head{margin-bottom:6px}
-.fb-toggle{margin-left:auto;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--ink);font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.fb-toggle:active{transform:scale(.97)}
+.fb-drag{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:22px;margin:-10px -16px 4px;cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.fb-drag span{width:42px;height:4px;border-radius:999px;background:rgba(148,163,184,.48)}
+.fb-drag:active span{background:rgba(255,255,255,.8);width:52px}
   .fb-text{font-size:14px;line-height:1.66} .fb-key{font-size:14.5px} }
 
 /* --- 체력: 일상 연습을 그림 + 쉬운 설명 카드로 --- */

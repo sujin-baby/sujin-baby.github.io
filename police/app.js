@@ -3271,20 +3271,54 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     checkPromotion();
   }
 
+  var _fbDragInit = false;
+  function initFbDrag() {
+    if (_fbDragInit) return;
+    var bar = $('#fbDrag'), el = $('#qFb');
+    if (!bar || !el) return;
+    _fbDragInit = true;
+    var sy = 0, sh = 0, active = false;
+    function start(y) {
+      sy = y; sh = el.getBoundingClientRect().height; active = true;
+      el.style.transition = 'none';
+    }
+    function move(y) {
+      if (!active) return;
+      var minH = 92, maxH = Math.round(window.innerHeight * 0.84);
+      var nh = Math.max(minH, Math.min(maxH, sh + (sy - y)));
+      el.style.height = nh + 'px';
+      el.style.maxHeight = 'none';
+    }
+    function end() {
+      if (!active) return;
+      active = false;
+      el.style.transition = '';
+    }
+    bar.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches[0]) start(e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', function (e) {
+      if (!active || !e.touches || !e.touches[0]) return;
+      e.preventDefault();
+      move(e.touches[0].clientY);
+    }, { passive: false });
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
+    bar.addEventListener('mousedown', function (e) { e.preventDefault(); start(e.clientY); });
+    window.addEventListener('mousemove', function (e) { if (active) move(e.clientY); });
+    window.addEventListener('mouseup', end);
+  }
+
   function fb(ok, q, gain, bonus) {
+    initFbDrag();
     var el = $('#qFb');
-    el.classList.remove('hidden', 'ok', 'no', 'collapsed');
+    el.style.height = '';
+    el.style.maxHeight = '';
+    el.classList.remove('hidden', 'ok', 'no');
     el.classList.add(ok ? 'ok' : 'no');
     el.querySelector('.fb-head').innerHTML = '<img class="fb-mascot" src="assets/' + (ok ? 'mascot-win.png' : 'mascot-happy.png') + '?v=' + MV + '" alt="">' +
       '<span>' + (ok ? '정답이에요!' + (bonus ? ' 콤보 보너스 🎉' : ' 🎉') : '아쉬워요 😢') + '</span>' +
-      '<span class="fb-xp">+' + gain + ' P</span>' +
-      '<button type="button" class="fb-toggle" id="fbToggle" aria-expanded="true">문제 크게 ▾</button>';
-    var tg = $('#fbToggle');
-    if (tg) tg.onclick = function () {
-      var col = el.classList.toggle('collapsed');
-      tg.textContent = col ? '해설 보기 ▴' : '문제 크게 ▾';
-      tg.setAttribute('aria-expanded', col ? 'false' : 'true');
-    };
+      '<span class="fb-xp">+' + gain + ' P</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok);
     var b = $('#fbNext');
     b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
