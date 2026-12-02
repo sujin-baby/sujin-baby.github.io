@@ -1377,7 +1377,7 @@ mark.hl-must,.hl-must{background:rgba(248,113,113,.22);color:#ffc2c2;border-bott
 mark.hl-num,.hl-num{background:rgba(255,194,75,.16);color:#ffd68a;border-bottom:2px solid rgba(255,194,75,.7);border-radius:3px;padding:0 2px;font-weight:900}
 mark.hl-soft,.hl-soft{background:rgba(255,194,75,.10);color:#ffd68a;border-bottom:1px dashed rgba(255,194,75,.6);border-radius:3px;padding:0 2px;font-weight:900}
 mark.hl-guilt,.hl-guilt{background:rgba(110,139,255,.18);color:#b9c8ff;border-bottom:2px solid rgba(110,139,255,.7);border-radius:3px;padding:0 2px;font-weight:900}
-.fb-legend .hl-trap,.fb-legend .hl-num{border-bottom-width:1px}
+.fb-legend .hl-trap,.fb-legend .hl-guilt,.fb-legend .hl-num{padding:1px 5px;border-radius:5px;border-bottom-width:1px}
 .law-row .gp-cond,.law-row .gp-ans,.gp-cond,.gp-ans,.ffb-p,.ph-lead,.lib-sub{word-break:keep-all;overflow-wrap:anywhere}
 .gp-group{scroll-margin-top:110px}
 

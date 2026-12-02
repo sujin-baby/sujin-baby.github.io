@@ -2685,11 +2685,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     if (why.length > 96) why = why.slice(0, 95) + '…';
+    var whyHtml = it.q.s !== 'gtelp' ? hlText(why) : esc(why);
     var fbEl = $('#oxFb');
     if (fbEl) {
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + (right ? '정답 ⭕' : '정답 ❌') + '</b>' +
-        '<span>' + esc(why) + '</span>' +
+        '<span>' + whyHtml + '</span>' +
         (it.srcAns ? '<i>네가 고른 선지가 원문 정답 선지</i>' : '');
     }
     touchStreak(); save();
@@ -3471,7 +3472,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tip = isConQ(q) ? conTipHtml() : '', tipDone = false;
     var h = '';
     if (chip) h += '<div class="fb-gp">📘 ' + esc(chip) + '</div>';
-    if (isPol) h += '<div class="fb-legend">빨간 <span class="hl-trap">함정 표현</span> · 노란 <span class="hl-num">숫자·기간</span> 먼저 확인</div>';
+    if (isPol) h += '<div class="fb-legend">빨간 <span class="hl-trap">죄 됨·함정</span> · 파란 <span class="hl-guilt">죄 안 됨</span> · 노란 <span class="hl-num">숫자·기간</span></div>';
     var ansTxt = q.o && q.o[q.a] ? String(q.o[q.a]) : '';
     var hasAns = !!ansTxt;
     var norm = function (x) { return String(x).replace(/[\s.,·"'“”‘’(){}\[\]]/g, ''); };
@@ -3593,14 +3594,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span class="fb-ot">' + T(rest) + '</span></div>';
   }
 
-  /* 경찰 과목 해설의 함정·숫자 자동 하이라이트 */
+  /* 경찰 과목 해설의 죄 성립(빨강)·불성립(파랑)·함정·숫자 자동 하이라이트 */
   var TRAP_PATTERNS = [
+    /* 죄가 안 되는 것(파랑)을 먼저 매칭해 부정형이 긍정형에 먹히지 않게 함 */
+    [/(?:성립하지\s*(?:않(?:는다|습니다|음|고|아)|아니한다)|성립할\s*수\s*없(?:다|습니다)|불성립)/g, 'guilt'],
+    [/(?:죄가\s*(?:되지\s*(?:않(?:는다|습니다)|아니한다)|안\s*된다|성립하지\s*않(?:는다|습니다)))/g, 'guilt'],
+    [/(?:죄책을\s*지지\s*않(?:는다|습니다))/g, 'guilt'],
+    [/(?:처벌되지\s*않(?:는다|습니다)|처벌할\s*수\s*없(?:다|습니다)|벌하지\s*(?:않는다|아니한다))/g, 'guilt'],
+    [/(?:불가벌적\s*사후행위|불가벌)/g, 'guilt'],
+    [/(?:위법성(?:이|\s*자체가)?\s*조각된다|책임이\s*조각된다|고의가\s*조각된다)/g, 'guilt'],
+    [/무죄/g, 'guilt'],
+    /* 죄가 되는 것(빨강) */
+    [/(?:죄가\s*(?:성립한다|된다|인정된다)|죄책을\s*(?:진다|면할\s*수\s*없다))/g, 'trap'],
+    [/(?:[가-힣]+죄(?:가|의\s*(?:간접정범|교사범|방조범|공동정범|미수범)?이?)?\s*성립(?:한다|합니다|된다|할\s*수\s*있다))/g, 'trap'],
+    [/(?:성립(?:한다|합니다|된다|할\s*수\s*있다))/g, 'trap'],
+    [/(?:처벌(?:된다|한다|받는다)|가벌적)/g, 'trap'],
+    [/(?:위법성이\s*조각되지\s*않(?:는다|습니다)|위법성을\s*조각하지\s*못(?:한다|합니다)|고의를\s*조각하지\s*않(?:는다|습니다))/g, 'trap'],
+    [/유죄/g, 'trap'],
+    /* 함정·숫자 */
     [/(?:할 수 있(?:다|습니다)|할 수 없(?:다|습니다))/g, 'trap'],
     [/(?:하여야 한다|해야 한다|하여야 합니다)/g, 'must'],
     [/(?:임의적|필요적)/g, 'trap'],
     [/(?:추정|간주)(?:된다|되지 않는다|한다|하지 않는다)?/g, 'trap'],
     [/(?:직접정범|간접정범)/g, 'trap'],
-    [/(?:유죄|무죄)/g, 'guilt'],
     [/(?:공소시효|형의 시효|제척기간)/g, 'must'],
     [/(?:원칙적으로|예외적으로|원칙|예외)/g, 'soft'],
     [/제\s?\d+조(?:의\s?\d+)?/g, 'num'],
@@ -3609,7 +3625,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function hlText(s) {
     var t = esc(String(s || ''));
     TRAP_PATTERNS.forEach(function (p) {
-      t = t.replace(p[0], function (m) { return '<mark class="hl-' + p[1] + '">' + m + '</mark>'; });
+      t = t.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>)/g).map(function (seg, idx) {
+        if (idx % 2 === 1) return seg;
+        return seg.replace(p[0], function (m) { return '<mark class="hl-' + p[1] + '">' + m + '</mark>'; });
+      }).join('');
     });
     return t;
   }
