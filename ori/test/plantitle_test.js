@@ -24,7 +24,8 @@ ok(pr[4] === '#11.17 앨비나프레시 황금향 10' && pr[5] === '#11.17 앨�
 {
   const LH = G('LIST_HEADER'), mk = o => LH.map(h => o[h] !== undefined ? o[h] : '');
   const t0 = new Date(); t0.setHours(0, 0, 0, 0); const day = n => new Date(t0.getTime() + n * 86400000);
-  const dm = d => (d.getMonth() + 1) + '.' + d.getDate();
+  // (12/2) 서버가 만드는 방제 날짜는 11/5 규칙(1·2·3일만 01·02·03)대로
+  const dm = d => (d.getMonth() + 1) + '.' + (d.getDate() <= 3 ? '0' + d.getDate() : d.getDate());
   const d0 = dm(day(0)), d1 = dm(day(1)), dPast = dm(day(-12));
   env.__ss.sheets['진행목록'] = new H.Sheet('진행목록', [LH.slice(),
     mk({ '진행일': day(-12), '명단 제목': '#택' + dPast + ' (업체명) 귤외 6 (뽀짝오리)', '시트ID': 'S9', '인원': 6, '진행 상태': '진행중' }),

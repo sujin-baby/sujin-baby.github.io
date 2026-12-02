@@ -206,6 +206,14 @@ function chainsOf_(runs) {
 
 // 같은 진행인지 (방제 끝 숫자만 다를 때): 날짜(10.15)와 캠페인 이름이 같으면 같은 진행
 function dateTok_(t) { const m = String(t || '').match(/(\d{1,2})\.(\d{1,2})/); return m ? Number(m[1]) + '.' + Number(m[2]) : ''; }
+// 방제·명단 제목·글에 쓰는 날짜 (11/5 사용자 확정 규칙: 1·2·3일만 01·02·03, 4일부터 0 없이 → 12.01 12.02 12.03 12.4 … 12.31). 생성기 shortDate와 같은 규칙
+//  (12/2 사용자: "왜 12.01, 12.1 이런식으로 다 왔다갔다해" — 서버가 만드는 2일차·추가 모집·날짜 옮긴 방제는 0을 빼 12.1, 명단 전달 끝 날짜는 4~9일에도 0을 붙여 12.04로 나왔음)
+//  같은 날인지 비교는 늘 dateTok_(앞 0 뗀 값)로 → 12.01과 12.1은 같은 날로 봄
+function titleMd_(mo, d) { d = Number(d); return Number(mo) + '.' + (d >= 1 && d <= 3 ? '0' + d : String(d)); }
+function titleMdOf_(dt) { return titleMd_(dt.getMonth() + 1, dt.getDate()); }
+// 글 속 날짜의 앞 0을 뗀 모양 (12.01 → 12.1): 날짜가 들어간 글로 예전 글을 찾을 때 12/2 전(0 없음)·뒤(01~03) 글을 같게 봄
+function mdNorm_(t) { return String(t == null ? '' : t).replace(/(\d{1,2})\.0([1-9])(?!\d)/g, '$1.$2'); }
+function titleMdTok_(tok) { const p = String(tok || '').split('.'); return p.length === 2 && p[0] && p[1] ? titleMd_(p[0], p[1]) : String(tok || ''); }
 function sameRunTitle_(a, b) { return !!dateTok_(a) && dateTok_(a) === dateTok_(b) && campKey_(a) === campKey_(b); }
 // 이 명단 전달 글이 이 진행 것인지: 방제가 같은 진행(날짜·캠페인)이고, 글 속 명단 시트 링크가 있으면 그 시트가 이 진행 시트일 때만
 //  (11/18: 같은 날 '레깅스 30'(옛 의뢰)과 '레깅스 50'(새 의뢰)이 방제 숫자만 달라 한 명단 전달 글을 서로 번갈아 고쳐 씀 → 50 명단 자리에 30 명단 링크가 뜸)
@@ -531,7 +539,7 @@ function workdayOnOrAfter_(d) {
   return x;
 }
 // 방제·명단 제목의 날짜(10.17)를 바꿈
-function retitleDate_(t, d) { return fitRoom20_(String(t || '').replace(/\d{1,2}\.\d{1,2}/, (d.getMonth() + 1) + '.' + d.getDate())); }
+function retitleDate_(t, d) { return fitRoom20_(String(t || '').replace(/\d{1,2}\.\d{1,2}/, titleMdOf_(d))); }
 // 카톡 방제는 20자까지 (11/10 사용자: 21자부터 안 됨). 날짜가 한 자리 늘어(11.9 → 11.10) 넘을 때: 끝 건수 앞 띄어쓰기 → 끝 낱말을 뒤에서부터 줄임('외'는 남김)
 //  끝의 ' (뽀짝오리)'는 그대로. 생성기 fitRoom20과 같은 규칙
 function fitRoom20_(t) {
@@ -4391,7 +4399,7 @@ function listMsgText_(r) {
     const sib = siblings_(runs, me).filter(function (x) { return !isExpect_(me) || expSameBatch_(x, me); }), total = Number(me['총건수']) || sib.reduce(function (a, x) { return a + (Number(x['목표인원']) || 0); }, 0);
     const got = sib.reduce(function (a, x) { return a + (Number(x['인원']) || 0); }, 0);
     if (total && sib.length && sib[sib.length - 1].row === me.row && got >= total) {
-      const md = function (x) { return (x['진행일'].getMonth() + 1) + '.' + String(x['진행일'].getDate()).padStart(2, '0'); };
+      const md = function (x) { return titleMdOf_(x['진행일']); };
       tail = sib.length === 1 ? '마지막' : md(sib[0]) + '~ ' + md(me) + '  ' + (isExpect_(me) ? expTotal_(me) + '건 작성완료' : total + '건 구매완료');
       let pc = []; try { pc = priceChangeLines_(me, sib, runs); } catch (e) {}
       if (pc.length) tail += '\n' + (sib.length === 1 ? '\n' : '') + pc.join('\n');
@@ -4425,7 +4433,7 @@ const PLATFORM_RE = /쿠팡|토스|네이버|올리브영|11번가|지마켓|G�
 function priceChangeLines_(me, sib, runs) {
   if (isExpect_(me) || cartN_(me) > 1 || !me['시트ID']) return [];
   const num = function (x) { return Number(String(x == null ? '' : x).replace(/[^0-9]/g, '')) || 0; };
-  const md = function (d) { return (d.getMonth() + 1) + '.' + String(d.getDate()).padStart(2, '0'); };
+  const md = function (d) { return titleMdOf_(d); };
   const rows = [];
   const ss = SpreadsheetApp.openById(String(me['시트ID']));
   ss.getSheets().filter(function (t) { return !!t.getFormUrl(); }).forEach(function (t) {
@@ -7263,7 +7271,7 @@ function reviewPage_(p) {
       .sort(function (a, b) { return b.runs[b.runs.length - 1]['진행일'] - a.runs[a.runs.length - 1]['진행일']; });
     body += '<p class="h">어느 의뢰예요?</p>' + (recent.length ? recent.map(function (c) {
       const f = c.runs[0], l = c.runs[c.runs.length - 1];
-      const md = function (d) { return (d.getMonth() + 1) + '.' + d.getDate(); };
+      const md = function (d) { return titleMdOf_(d); };
       return '<a class="pick" href="' + url({ s: String(f['시트ID']) }) + '" target="_top">' + esc(campOf_(f['명단 제목'])) + '<span class="s"> ' + md(f['진행일']) + (c.runs.length > 1 ? '~' + md(l['진행일']) : '') + ' · ' + c.runs.length + '일 · ' +
         c.runs.reduce(function (a, r) { return a + (Number(r['인원']) || 0); }, 0) + '명</span></a>';
     }).join('') : '<p class="s">최근 3주 진행이 없어요.</p>');
@@ -7450,7 +7458,7 @@ function toolRunPart_(d, out, r, list, lap) {
   out.empty = !(Number(r['인원']) > 0);
   // ④ 추가 모집이 만들어질 날짜 = 이 진행 다음 날 (지난 진행이면 내일)
   const nb = nextWorkday_(r['진행일'] instanceof Date && r['진행일'] >= today_() ? r['진행일'] : today_());
-  out.nextMd = (nb.getMonth() + 1) + '.' + nb.getDate();
+  out.nextMd = titleMdOf_(nb);
   // 같은 의뢰의 다른 날 (배정을 잘못된 날에 넣었을 때 옮기기 버튼)
   out.alts = list.filter(function (x) { return x !== r && campKey_(x['캠페인'] || x['명단 제목']) === campKey_(r['캠페인'] || r['명단 제목']); })
     .map(function (x) { return { title: String(x['명단 제목']), label: bareTitle_(x['명단 제목']) }; });
@@ -9301,7 +9309,7 @@ function rvReportMsg_(link, mine, name, cnt) {
     const ap = a.split('.').map(Number), bp = b.split('.').map(Number);
     return (ap[0] * 100 + ap[1]) - (bp[0] * 100 + bp[1]);
   });
-  const dateStr = uniqD.length > 1 ? (uniqD[0] + '~' + uniqD[uniqD.length - 1]) : (uniqD[0] || '');
+  const dateStr = uniqD.length > 1 ? (titleMdTok_(uniqD[0]) + '~' + titleMdTok_(uniqD[uniqD.length - 1])) : titleMdTok_(uniqD[0] || '');
 
   const first = (mine && mine[0]) || {};
   let tag = '';
@@ -9358,12 +9366,13 @@ function rvStuckTodoDone_(mine) {
   const head = '[업체 전달 못 함] ' + rvStuckText_(mine, {}).split(' — ')[0] + ' — ';
   const ob = outboxSheet_(), ol = ob.getLastRow();
   if (ol < 2) return 0;
-  const ids = ob.getRange(2, 1, ol - 1, 6).getValues().filter(function (v) { return v[2] === '할 일' && v[5] === '대기' && String(v[4]).indexOf(head) === 0; }).map(function (v) { return String(v[0]); });
+  const hn = mdNorm_(head);   // 12/2 전에 넣은 할 일은 날짜에 0이 없음(12.1) → 같게 봄
+  const ids = ob.getRange(2, 1, ol - 1, 6).getValues().filter(function (v) { return v[2] === '할 일' && v[5] === '대기' && mdNorm_(v[4]).indexOf(hn) === 0; }).map(function (v) { return String(v[0]); });
   ids.forEach(function (id) { markMsgSide_(id, '보냄'); });
   return ids.length;
 }
 function rvStuckText_(mine, o) {
-  const f = function (r) { return (r['진행일'].getMonth() + 1) + '.' + r['진행일'].getDate(); };
+  const f = function (r) { return titleMdOf_(r['진행일']); };
   const ds = (mine || []).filter(function (r) { return r['진행일'] instanceof Date; });
   const ppl = ds.filter(function (r) { return (Number(r['인원']) || 0) > 0; }), sp = ppl.length ? ppl : ds;
   const span = !sp.length ? '' : f(sp[0]) === f(sp[sp.length - 1]) ? f(sp[0]) : f(sp[0]) + '~' + f(sp[sp.length - 1]);
@@ -9378,7 +9387,7 @@ function rvStuckText_(mine, o) {
 // 한눈에 '리뷰 취합할 것' 한 줄 (11/19 사용자: 이름이 다 나와 가독성이 심각) — 이름·자세한 건 칸 메모와 📝할일에
 //  '⚠ 오늘과일 황금향외 (11.3~11.9) 전달 못 함 · 확인 안 됨 20명 · 사진 20장 모자람'
 function rvStuckShort_(mine, o) {
-  const f = function (r) { return (r['진행일'].getMonth() + 1) + '.' + r['진행일'].getDate(); };
+  const f = function (r) { return titleMdOf_(r['진행일']); };
   const ds = (mine || []).filter(function (r) { return r['진행일'] instanceof Date; });
   const ppl = ds.filter(function (r) { return (Number(r['인원']) || 0) > 0; }), sp = ppl.length ? ppl : ds;
   const span = !sp.length ? '' : f(sp[0]) === f(sp[sp.length - 1]) ? f(sp[0]) : f(sp[0]) + '~' + f(sp[sp.length - 1]);
@@ -9729,7 +9738,8 @@ function rvZip_(f, name, props, sid, mine) {
   let done = false;
   if (ol >= 2) ob.getRange(2, 1, ol - 1, 6).getValues().forEach(function (v) {
     // 같은 의뢰 보고 글 = 첫 줄(리뷰이미지 폴더 링크)이 같거나 제목 줄이 같은 것 (날짜 범위가 바뀌어도 새 글을 또 만들지 않게, 11/8)
-    if (done || v[2] !== '리뷰 보고' || !((tl && String(v[4]).indexOf(tl) >= 0) || String(v[4]).split('\n')[0].trim() === String(link).trim())) return;
+    // 날짜 줄은 앞 0을 떼고 비교 (12/2 날짜 표기 통일 전에 넣은 보고 글 '12.1~'도 같은 글로 봄 → 보고 글이 또 생기지 않게)
+    if (done || v[2] !== '리뷰 보고' || !((tl && mdNorm_(v[4]).indexOf(mdNorm_(tl)) >= 0) || String(v[4]).split('\n')[0].trim() === String(link).trim())) return;
     if (missN) { if (v[5] !== '보냄') { try { withObWrite_(function () { const o2 = outboxSheet_(), l2 = o2.getLastRow(), ids = l2 >= 2 ? o2.getRange(2, 1, l2 - 1, 1).getValues() : []; for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === String(v[0])) o2.deleteRow(i + 2); }); note_('⛔ 사진이 모자라 안 보낸 리뷰 보고 글 지움: ' + base); } catch (e) {} } return; }
     if (v[5] !== '보냄' && String(v[4]) !== msg) obSet_(ob, v[0], 5, msg);
     done = true;
@@ -12115,7 +12125,7 @@ function addMore_(sh, n) {
 function addMoreRun_(r, n, opt) {
   opt = opt || {};
   const base = nextWorkday_(r['진행일'] instanceof Date && r['진행일'] >= today_() ? r['진행일'] : today_());   // 주말·공휴일 건너뜀
-  const md = (base.getMonth() + 1) + '.' + base.getDate();
+  const md = titleMdOf_(base);
   const iso = Utilities.formatDate(base, CONFIG.TIMEZONE, 'yyyy-MM-dd');
   const reqId = (opt.next ? 'next-' : 'add-') + r['시트ID'] + '-' + iso;
   if (findRunByRequest_(reqId)) return md + (opt.next ? ' 진행은 이미 만들었어요.' : ' 추가 모집은 이미 만들었어요.');
@@ -12135,7 +12145,7 @@ function addMoreRun_(r, n, opt) {
   }
   const nick = (String(r['명단 제목']).match(/\s*\([^)]*\)\s*$/) || [''])[0];
   const roomOld = String(r['카톡방'] || String(r['명단 제목']).replace(/\s*\([^)]*\)\s*$/, ''));
-  const room = roomOld.replace(/\d{1,2}\.\d{1,2}/, md).replace(/\d+\s*$/, String(titleCount_(r, n)));
+  const room = fitRoom20_(roomOld.replace(/\d{1,2}\.\d{1,2}/, md).replace(/\d+\s*$/, String(titleCount_(r, n))));   // 1~3일은 01~03이라 한 자 늘 수 있음 → 20자 맞춤
   const form = FormApp.openById(r['폼ID']);
   // 모자란 옵션별 인원 = 배정에서 안 산 계정 + 취소한 사람 (배정이 없으면 옵션 인원은 비워 둠)
   let short = opt.next ? {} : shortByOption_(readRuns_(), r);
@@ -12912,7 +12922,7 @@ function planDayTitle_(base, iso, dayT) {
   base = bareTitle_(String(base || '')); dayT = bareTitle_(String(dayT || ''));
   const m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})/);
   if (!m || !/\d{1,2}\.\d{1,2}/.test(base)) return dayT || base;
-  let t = base.replace(/\d{1,2}\.\d{1,2}/, Number(m[1]) + '.' + Number(m[2]));
+  let t = base.replace(/\d{1,2}\.\d{1,2}/, titleMd_(m[1], m[2]));
   const n = (dayT.match(/(\d+)\s*$/) || [])[1];
   if (n && /\d+\s*$/.test(t)) t = t.replace(/\d+\s*$/, n);
   return t;
@@ -14059,7 +14069,7 @@ function rvItems_(allRuns, props) {
       return;
     }
     if (!all['RVRPT_' + sid] || (sentAt && dayStart_(sentAt) < t0)) return;
-    const f = function (r) { return (r['진행일'].getMonth() + 1) + '.' + r['진행일'].getDate(); };
+    const f = function (r) { return titleMdOf_(r['진행일']); };
     // 날짜 범위는 사람이 있는 진행만 (11/5 피클 인계: 취소·종료된 0명 줄 '#11.02 밀크텐정 2' 때문에 10.30~11.2로 보였음)
     const ppl = mine.filter(function (r) { return (Number(r['인원']) || 0) > 0; }), sp = ppl.length ? ppl : mine;   // 0명으로 끝난 추가 모집 날짜는 빼기 (11/8 실링팬)
     const span = f(sp[0]) === f(sp[sp.length - 1]) ? f(sp[0]) : f(sp[0]) + '~' + f(sp[sp.length - 1]);
@@ -14779,7 +14789,7 @@ function expDays_() {
   });
   return out;
 }
-function expTitle_(d, n, set) { return (d.getMonth() + 1) + '.' + String(d.getDate()).padStart(2, '0') + ' 백발백중 도서 기대평 ' + (n * EXP_SETS[set].length); }
+function expTitle_(d, n, set) { return titleMdOf_(d) + ' 백발백중 도서 기대평 ' + (n * EXP_SETS[set].length); }
 // 기대평 한 사람 건수 = 그 진행 가격(리뷰비) / 1,000 (1주차 14, 2주차 13)
 function expPer_(r) { return Math.round((Number((String(r && r['가격'] || '').replace(/,(?=\d{3})/g, '').match(/\d+/) || [])[0]) || EXP_PER * 1000) / 1000); }
 // 기대평 하루 계획 (사용자 요청 10/26): 매일 27개 링크가 다 나가게 하루 3계정을 A묶음(14개)·B묶음(13개)으로 나눔.
