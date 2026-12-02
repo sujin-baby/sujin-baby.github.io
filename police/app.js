@@ -4934,7 +4934,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!groups) {
       return '<div class="empty">' + esc(s ? s.name : '이 과목') + '은(는) 조문 암기표를 아직 만들지 않았어요.<br>조문·숫자 암기표는 형사법·경찰학·범죄학 세 과목에 있어요.</div>';
     }
-    var h = '<div class="gp-note">조건은 <b class="gp-cond">파랑</b>, 시험에 그대로 나오는 정답·숫자는 <b class="gp-ans">노랑</b>. ' +
+    var h = '<div class="gp-note">이 표는 <b>과목 전체 핵심 요약표</b>예요(체크한 진도와 무관하게 전체가 보여요). 조건은 <b class="gp-cond">파랑</b>, 시험에 그대로 나오는 정답·숫자는 <b class="gp-ans">노랑</b>이에요. ' +
       '근거 조문을 함께 적었어요. 법령 숫자는 <b>2026. 11. 현행 원문 확인분</b>, 판례·이론은 표준 교재 기준이에요.</div>';
     h += '<div class="gp-jump">';
     groups.forEach(function (grp, gi) {
@@ -5176,7 +5176,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnadd-pol-228", "s": "pol", "k": "삼십 일 플러스 삼십 일", "t": "경찰 손실보상 결정 기간", "m": "청구서 받은 날부터 30일 이내 결정(+30일) / 결정일부터 30일 이내 지급", "d": "손실보상은 결정도 30일, 지급도 30일이에요. 60일로 바꿔 내는 함정이 자주 나와요.", "src": "경찰관 직무집행법 시행령 §24 · 직접 만든 두문자", "hit": ["손실보상"]}
   ];
   var MN_SUB = { crim: '형사법 · 신광은', pol: '경찰학 · 장정훈', cri: '범죄학 · 박상민' };
-  var MN = { f: 'all', edit: '', form: false };
+  var MN = { f: 'all', edit: '', form: false, scope: 'progress' };
   function escA(s) { return esc(s).replace(/"/g, '&quot;'); }
   function mnState() {
     if (!S.mn || typeof S.mn !== 'object') S.mn = { done: {}, edit: {}, add: [], del: {} };
@@ -5205,14 +5205,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out;
   }
+  function mnMatchesQ(it, q) {
+    if (!q || it.s !== q.s) return false;
+    var txt = String(q.q || '') + ' ' + String(q.e || '') + ' ' + String(q.hint || '');
+    for (var i = 0; i < (it.hit || []).length; i++) if (txt.indexOf(it.hit[i]) >= 0) return true;
+    return !!(it.k && txt.indexOf(String(it.k).replace(/\s/g, '')) >= 0);
+  }
   function mnFor(q) {
     if (!q || String(q.s) === 'gtelp') return [];
-    var txt = String(q.q || '') + ' ' + String(q.e || '') + ' ' + String(q.hint || '');
-    return mnList().filter(function (it) {
-      if (it.s !== q.s) return false;
-      for (var i = 0; i < (it.hit || []).length; i++) if (txt.indexOf(it.hit[i]) >= 0) return true;
-      return it.k && txt.indexOf(String(it.k).replace(/\s/g, '')) >= 0;
-    }).slice(0, 2);
+    return mnList().filter(function (it) { return mnMatchesQ(it, q); }).slice(0, 2);
+  }
+  function mnProgressItems(all) {
+    if (S.subj === 'gtelp') return [];
+    var sp = subjectPool(S.subj);
+    var pool = sp.pool || [];
+    return all.filter(function (it) {
+      if (it.s !== S.subj) return false;
+      if (it.custom) return true;
+      for (var i = 0; i < pool.length; i++) {
+        if (mnMatchesQ(it, pool[i])) return true;
+      }
+      return false;
+    });
   }
   function mnCardHtml(it, done) {
     if (MN.edit === it.id) {
@@ -5258,31 +5272,40 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mnHtml() {
     var st = mnState(), all = mnList();
-    var cnt = { all: all.length, crim: 0, pol: 0, cri: 0 };
-    all.forEach(function (i) { cnt[i.s] = (cnt[i.s] || 0) + 1; });
-    var h = '<div class="mn-note">선생님마다 두문자가 달라서 <b>자료로 확인된 것만</b> 넣었어요. ' +
-      '강의에서 다른 버전을 보면 카드의 ✏️로 바로 고치고, 새로 배운 건 <b>＋ 추가</b>로 넣으면 이 폰에 저장돼요.</div>';
+    var progItems = mnProgressItems(all);
+    var subjName = (SUBJ[S.subj] && SUBJ[S.subj].name) || '';
+    var isProg = MN.scope === 'progress';
+    var h = '<div class="mn-note">지금은 <b>' + (isProg ? esc(subjName) + ' 체크한 진도</b>에 나오는 두문자만' : '<b>전체 두문자</b>를') + ' 보여주고 있어요. ' +
+      '강의에서 다른 버전을 보면 카드의 ✏️로 고치고, 새 두문자는 <b>＋ 추가</b>로 저장할 수 있어요.</div>';
     h += '<div class="mn-chips">' +
-      [['all', '전체', cnt.all], ['crim', '형사법', cnt.crim], ['pol', '경찰학', cnt.pol], ['cri', '범죄학', cnt.cri]]
-        .map(function (c) {
-          return '<button class="mn-chip' + (MN.f === c[0] ? ' on' : '') + '" data-mnf="' + c[0] + '">' +
-            c[1] + '<i>' + c[2] + '</i></button>';
-        }).join('') +
+      '<button class="mn-chip' + (isProg ? ' on' : '') + '" data-mnscope="progress">📌 체크한 진도만<i>' + progItems.length + '</i></button>' +
+      '<button class="mn-chip' + (!isProg ? ' on' : '') + '" data-mnscope="all">🌐 전체 두문자<i>' + all.length + '</i></button>' +
       '<button class="mn-chip add" data-mnopen="1">＋ 추가</button></div>';
+    if (!isProg) {
+      var cnt = { all: all.length, crim: 0, pol: 0, cri: 0 };
+      all.forEach(function (i) { cnt[i.s] = (cnt[i.s] || 0) + 1; });
+      h += '<div class="mn-chips">' +
+        [['all', '전체', cnt.all], ['crim', '형사법', cnt.crim], ['pol', '경찰학', cnt.pol], ['cri', '범죄학', cnt.cri]]
+          .map(function (c) {
+            return '<button class="mn-chip' + (MN.f === c[0] ? ' on' : '') + '" data-mnf="' + c[0] + '">' +
+              c[1] + '<i>' + c[2] + '</i></button>';
+          }).join('') + '</div>';
+    }
     if (MN.form) h += mnAddFormHtml();
-    var items = all.filter(function (it) { return MN.f === 'all' || it.s === MN.f; });
+    var items = isProg ? progItems.slice() : all.filter(function (it) { return MN.f === 'all' || it.s === MN.f; });
     items.sort(function (a, b) {
       var da = st.done[a.id] ? 1 : 0, db = st.done[b.id] ? 1 : 0;
       if (da !== db) return da - db;
       return (b.at || 0) - (a.at || 0);
     });
     if (!items.length) {
-      var nm = MN_SUB[MN.f] || '';
-      h += '<div class="mn-empty"><b>' + esc(nm ? nm + ' 두문자는 아직 없어요' : '두문자가 아직 없어요') + '</b>' +
-        '<p>' + (MN.f === 'pol' || MN.f === 'cri'
-          ? '두문자는 강사 자료에서 확인된 것만 넣고 있어요. ' +
-            '강의 필기 사진을 보내 주시면 제가 확인해서 여기에 넣을게요. 지금 배운 두문자는 <b>＋ 추가</b>로 바로 저장해도 돼요.'
-          : '카드의 ＋ 추가로 지금 외우는 두문자를 넣어 두세요.') + '</p></div>';
+      var nm = isProg ? subjName : (MN_SUB[MN.f] || '');
+      h += '<div class="mn-empty"><b>' + esc(isProg ? (subjName + ' 체크한 진도에 매칭된 두문자가 아직 없어요') : (nm ? nm + ' 두문자는 아직 없어요' : '두문자가 아직 없어요')) + '</b>' +
+        '<p>' + (isProg
+          ? '위에서 <b>🌐 전체 두문자</b>를 누르면 다른 단원 두문자도 볼 수 있고, <b>＋ 추가</b>로 직접 저장할 수도 있어요.'
+          : (MN.f === 'pol' || MN.f === 'cri'
+            ? '두문자는 강사 자료에서 확인된 것만 넣고 있어요. 강의 필기 사진을 보내 주시면 제가 확인해서 여기에 넣을게요. 지금 배운 두문자는 <b>＋ 추가</b>로 바로 저장해도 돼요.'
+            : '카드의 ＋ 추가로 지금 외우는 두문자를 넣어 두세요.')) + '</p></div>';
       return h;
     }
     h += items.map(function (it) { return mnCardHtml(it, !!st.done[it.id]); }).join('');
@@ -5308,6 +5331,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function bindMn(root) {
     var w = root || document;
+    $$('.mn-chip[data-mnscope]', w).forEach(function (b) {
+      b.onclick = function () { MN.scope = b.getAttribute('data-mnscope'); MN.edit = ''; MN.form = false; renderMn(); sfx('tap'); };
+    });
     $$('.mn-chip[data-mnf]', w).forEach(function (b) {
       b.onclick = function () { MN.f = b.getAttribute('data-mnf'); MN.edit = ''; MN.form = false; renderMn(); sfx('tap'); };
     });
