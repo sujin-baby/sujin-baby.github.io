@@ -3804,27 +3804,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return seg.replace(p[0], function (m) { return '<mark class="hl-' + p[1] + '">' + m + '</mark>'; });
       }).join('');
     });
-    /* 단어 목록에 없는 문장도 핵심 주어(첫 어절)와 핵심 결론(끝 어절)에 자동 빨간 밑줄 */
-    if (!/<mark\b/.test(t) && t.length >= 6) {
-      var words = t.trim().split(/\s+/);
-      if (words.length >= 3) {
-        for (var wi = 0; wi < Math.min(2, words.length - 2); wi++) {
-          if (/[은는이가도]$/.test(words[wi]) && words[wi].length >= 2) {
-            words[wi] = '<mark class="hl-trap">' + words[wi] + '</mark>';
-            break;
-          }
-        }
-        var lastIdx = words.length - 1;
-        var prev = words[lastIdx - 1];
-        if (prev && !/<mark\b/.test(prev) && words[lastIdx].length <= 6 && (prev.length + words[lastIdx].length) <= 16) {
-          words[lastIdx - 1] = '<mark class="hl-trap">' + prev + ' ' + words[lastIdx];
-          words[lastIdx] = '</mark>';
-        } else {
-          words[lastIdx] = '<mark class="hl-trap">' + words[lastIdx] + '</mark>';
-        }
-        t = words.join(' ');
-      }
-    }
     return t;
   }
 
