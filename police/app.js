@@ -3558,9 +3558,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   function expHtml(q, it, wrong) {
     var raw = String(q.e || '').replace(/\r/g, '').trim();
+    /* 💡 정답은 N번. — 위에 '정답 A'가 이미 뜨므로 아래 해설에서는 지운다 (수진 님: 정답이 A인데 밑에 정답은 4번. 이 뜸) */
+    raw = raw.replace(/(?:^|\n)[ \t]*[💡\s]*(?:정답은|정답)\s*[1-4]\s*번\s*[.)．]?[ \t]*/g, '\n').replace(/^\n+/, '');
     if (!raw) return '<span class="fb-empty">해설이 아직 없어요.</span>';
     var chip = '';
-    var m = raw.match(/^\[([^\]]{2,90})\]\s*/);
+    var m = raw.match(/^\[(?!\[)([^\]]{2,90})\]\s*/);
     if (m) { chip = m[1].replace(/^최신 교재\s*/, ''); raw = raw.slice(m[0].length); }
     if (q.gp) {
       var c = COURSE[q.c];
@@ -3590,11 +3592,36 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
     });
     var isPol = q.s !== 'gtelp';
-    var T = function (s) { return isPol ? hlText(s) : esc(s); };
+    /* 해설 본문에 원문 보기 번호(①~④)가 붙어 있으면 지금 화면의 A·B·C·D로 바꾼다
+       (보기를 섞어 내서 '④타당도'가 화면에서는 A인데 ④로 보이던 문제 — 수진 님 지적) */
+    var revMap = null;
+    if (it && it.order && it.order.length === 4) {
+      var rm = {}, rdiff = false;
+      it.order.forEach(function (o, p) {
+        o = Number(o);
+        if (!(o >= 0 && o < 4)) return;
+        rm[o] = 'ABCD'.charAt(p);
+        if (o !== p) rdiff = true;
+      });
+      if (rdiff) revMap = rm;
+    }
+    function revChoiceTxt(s) {
+      if (!revMap) return s;
+      var PART = { '이': '가', '은': '는', '을': '를', '과': '와' };
+      return String(s).replace(/([①-④])(이|은|을|과|는|가|를|와|도|의|에|에서|에게|으로)?/g, function (m0, ch, pa, off, whole) {
+        var L = revMap['①②③④'.indexOf(ch)];
+        if (!L) return m0;
+        if (pa) return L + (PART[pa] || pa);
+        var end = off + m0.length;
+        var nx = whole.charAt(end);
+        return L + (/[가-힣A-Za-z]/.test(nx) ? ' ' : '');
+      });
+    }
+    var T = function (s) { var x = isPol ? revChoiceTxt(s) : s; return isPol ? hlText(x) : esc(x); };
     var tip = isConQ(q) ? conTipHtml() : '', tipDone = false;
     var h = '';
     if (chip) h += '<div class="fb-gp">📘 ' + esc(chip) + '</div>';
-    if (isPol) h += '<div class="fb-legend">빨간 <span class="hl-trap">죄 됨·함정</span> · 파란 <span class="hl-guilt">죄 안 됨</span> · 노란 <span class="hl-num">숫자·기간</span></div>';
+    if (isPol) h += '<div class="fb-legend">빨간 <span class="hl-trap">핵심 구문</span> · 파란 <span class="hl-guilt">죄 안 됨</span> · 노란 <span class="hl-num">숫자·기간</span></div>';
     var ansTxt = q.o && q.o[q.a] ? String(q.o[q.a]) : '';
     var hasAns = !!ansTxt;
     var norm = function (x) { return String(x).replace(/[\s.,·"'“”‘’(){}\[\]]/g, ''); };
@@ -3743,7 +3770,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span class="fb-ot">' + T(rest) + '</span></div>';
   }
 
-  /* 경찰 과목 해설의 죄 성립(빨강)·불성립(파랑)·핵심 개념/결론·함정·숫자 자동 하이라이트 (수진 님: 중요한 부분 빨간색 밑줄) */
+  /* 경찰 과목 해설 하이라이트 (수진 님: 중요한 부분만 빨간 밑줄)
+     · 빨간 밑줄 = data.js 해설에 직접 넣어 둔 [[핵심구문]] (문맥상 진짜 핵심만 골라 표시)
+     · 파란색 = 죄 안 됨(무죄·성립하지 않음·위법성 조각), 노란색 = 숫자·조문
+     · 단어를 기계적으로 훑어 첫/끝 어절에 밑줄을 치던 규칙은 엉뚱한 곳에 찍혀서 걷어 냈다 */
   var TRAP_PATTERNS = [
     /* 1. 파란색 (죄 안 됨 / 무죄 / 조각됨) - 부정형을 먼저 매칭해 긍정형에 먹히지 않게 함 */
     [/(?:성립하지\s*(?:않(?:는다|습니다|음|고|아)|아니한다)|성립할\s*수\s*없(?:다|습니다)|불성립)/g, 'guilt'],
@@ -3754,50 +3784,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     [/(?:위법성(?:이|\s*자체가)?\s*조각된다|책임이\s*조각된다|고의가\s*조각된다)/g, 'guilt'],
     [/무죄/g, 'guilt'],
 
-    /* 2. 빨간색 밑줄 (핵심 주어·연구조사방법·함정 결론·오답 단서) */
-    /* 따옴표 오답 단서 + 결론 및 모든 따옴표 강조 핵심어 */
-    [/['"‘“][^'"’”\n]{1,35}['"’”](?:가|이|는|은|이라는|라는)?\s*(?:틀렸(?:어요|습니다|다)|맞(?:아요|습니다|다)|옳(?:아요|습니다|다)|뜻이에요|비유예요)?/g, 'trap'],
-    [/(?:틀렸(?:어요|습니다|다)|잘못(?:됐어요|되었습니다|된\s*설명|된\s*것)|옳지\s*않(?:아요|습니다|다)|맞지\s*않(?:아요|습니다|다)|아니에요|반대예요)/g, 'trap'],
-    [/(?:옳(?:아요|습니다|은\s*설명)|맞(?:아요|습니다|는\s*설명)|적절(?:해요|합니다|한\s*설명))/g, 'trap'],
-
-    /* 수진 님 예시: 과소·과대 보고 / 암수범죄 / 조사방법 / 범죄학 성격 */
-    [/과소[·\s]?과대\s*보고(?:가\s*생(?:겨요|깁니다|긴다|겨)|의\s*우려|가\s*발생(?:해요|합니다|한다)?)?/g, 'trap'],
-    [/과대[·\s]?과소\s*보고(?:가\s*생(?:겨요|깁니다|긴다|겨)|의\s*우려|가\s*발생(?:해요|합니다|한다)?)?/g, 'trap'],
-    [/(?:과소보고|과대보고|암수범죄|암수현상|숨은\s*범죄)/g, 'trap'],
-    [/(?:피해자조사|자기보고식\s*조사|공식(?:범죄)?\s*통계|표본조사(?:방법)?|추행조사(?:방법)?|참여관찰|설문조사|(?:준)?실험적\s*연구|코호트\s*연구|동년배\s*조사)(?:도|는|가|를|의)?/g, 'trap'],
-    [/(?:종합과학성|독립과학성|규범학적\s*성격|고유성|존재과학|당위과학|경험과학|기초과학|응용과학)(?:과|와|은|는|이|가|의)?/g, 'trap'],
-
-    /* 넓은/좁은 개념, 포함/제외 */
-    [/(?:더\s*)?(?:넓은|좁은)\s*개념(?:이에요|입니다|이다)?/g, 'trap'],
-    [/(?:포함(?:돼요|됩니다|된다|해요|합니다|하지\s*않(?:아요|습니다|는다)|되지\s*않(?:아요|습니다|는다)))/g, 'trap'],
-
-    /* 범죄학 핵심 학파/개념/학자 */
-    [/(?:형식적\s*의미의\s*범죄|실질적\s*의미의\s*범죄|일탈행위|형사정책적\s*의미)(?:도|는|가|를|의)?/g, 'trap'],
-    [/(?:고전주의|실증주의)(?:학파)?/g, 'trap'],
-    [/(?:사회구조이론|사회과정이론|사회통제이론|문화갈등이론|차별접촉이론|아노미이론|긴장이론|낙인이론|자기통제이론|일상활동이론|합리적\s*선택이론|중화이론|생태학적\s*이론|문화전파이론|하위문화이론|사회유대이론|사회결속이론|봉쇄이론|견제이론)/g, 'trap'],
-    [/(?:베카리아|벤담|롬브로소|페리|가로팔로|뒤르켐|뒤르껭|머튼|서덜랜드|버제스|파크|쇼와\s*맥케이|셀린|코헨|클로워드와\s*오린|허쉬|나이|레클리스|사이크스와\s*마차|타르드|렘머트|베커|샘슨과\s*라우브|모피트|클라크|펠슨|코니쉬|제프리|뉴먼|멘델존|헨티히|볼프강|쉐이퍼)(?:는|은|의|도|가)?/g, 'trap'],
-
-    /* 죄가 되는 것(빨강) */
-    [/(?:죄가\s*(?:성립한다|된다|인정된다)|죄책을\s*(?:진다|면할\s*수\s*없다))/g, 'trap'],
-    [/(?:[가-힣]+죄(?:가|의\s*(?:간접정범|교사범|방조범|공동정범|미수범)?이?)?\s*성립(?:한다|합니다|된다|할\s*수\s*있다))/g, 'trap'],
-    [/(?:성립(?:한다|합니다|된다|할\s*수\s*있다))/g, 'trap'],
-    [/(?:처벌(?:된다|한다|받는다)|가벌적)/g, 'trap'],
-    [/(?:위법성이\s*조각되지\s*않(?:는다|습니다)|위법성을\s*조각하지\s*못(?:한다|합니다)|고의를\s*조각하지\s*않(?:는다|습니다))/g, 'trap'],
-    [/유죄/g, 'trap'],
-
-    /* 함정·숫자 */
-    [/(?:할\s*수\s*있(?:다|습니다|어요)|할\s*수\s*없(?:다|습니다|어요))/g, 'trap'],
-    [/(?:하여야\s*한다|해야\s*한다|하여야\s*합니다|해야\s*해요)/g, 'must'],
-    [/(?:임의적|필요적)/g, 'trap'],
-    [/(?:추정|간주)(?:된다|되지\s*않는다|한다|하지\s*않는다)?/g, 'trap'],
-    [/(?:직접정범|간접정범|공동정범|교사범|방조범)/g, 'trap'],
-    [/(?:공소시효|형의\s*시효|제척기간)/g, 'must'],
-    [/(?:원칙적으로|예외적으로|원칙|예외)/g, 'soft'],
+    /* 2. 노란색 (숫자·조문·기간) */
     [/제\s?\d+조(?:의\s?\d+)?/g, 'num'],
     [/\d+(?:년|개월|일|시간|분|초|%|퍼센트|회|명|개|cm|kg)/g, 'num']
   ];
   function hlText(s) {
     var t = esc(String(s || ''));
+    /* 해설에 직접 넣은 [[핵심구문]] → 빨간 밑줄 (그 안은 다시 감싸지 않는다) */
+    t = t.replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner) {
+      return '<mark class="hl-trap">' + inner + '</mark>';
+    });
     TRAP_PATTERNS.forEach(function (p) {
       t = t.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
