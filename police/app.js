@@ -3602,14 +3602,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        (보기를 섞어 내서 '④타당도'가 화면에서는 A인데 ④로 보이던 문제 — 수진 님 지적) */
     var revMap = null;
     if (it && it.order && it.order.length === 4) {
-      var rm = {}, rdiff = false;
+      var rm = {};
       it.order.forEach(function (o, p) {
         o = Number(o);
         if (!(o >= 0 && o < 4)) return;
         rm[o] = 'ABCD'.charAt(p);
-        if (o !== p) rdiff = true;
       });
-      if (rdiff) revMap = rm;
+      if (Object.keys(rm).length === 4) revMap = rm;
     }
     function revChoiceTxt(s) {
       if (!revMap) return s;
