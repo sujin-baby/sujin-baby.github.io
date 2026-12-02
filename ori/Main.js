@@ -8050,27 +8050,46 @@ function slim(t) {
   if (i > 0) L = L.slice(i);
   return L.filter(function (l) { return !/coupa\.ng|링크타고|상번이/.test(l); }).join('\n').slice(0, 3000);
 }
+// 이 화면 안에서 서버 부르기 (구글 스크립트가 화면을 만들어 줬으면 있음). 없으면 null
+function srvRun_() {
+  try { return (typeof google !== 'undefined' && google && google.script && google.script.run) ? google.script.run : null; } catch (e) { return null; }
+}
+// 웹(휴대폰)에서 페이지를 다시 여는 길 — 서버 부르기를 못 쓸 때만.
+//  12/3 사용자(아이폰 사파리): 예전엔 웹이면 늘 이 길(target='_top' 폼 제출)이라 '팝업 윈도우를 열려고 합니다' 경고가 뜨고,
+//  허용하면 30~40초 걸리거나 검은 화면이 됐음 → 화면 안에서 google.script.run으로 바로 받게 바꾸고 이 길은 비상용으로만 남김
+function goWebLoad_(d) {
+  var f = document.createElement('form'); f.method = 'get'; f.action = EXEC; f.target = '_top';
+  var add = function (k, v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); };
+  add('p', 'tools'); add('k', K); add('a', d.act); add('t', d.title || ''); add('nc', String(Date.now())); add('pv', PV);
+  try { localStorage.setItem('oriTap', String(Date.now())); } catch (e) {}   // 누른 시각 → 다음 화면에서 '누르고 다 뜰 때까지' 시간 (11/28)
+  if (d.text) add('x', d.text); if (d.n) add('n', d.n); if (d.times) add('ts', d.times.join(',')); if (d.to) add('to', d.to);
+  document.body.appendChild(f); f.submit();
+}
 function go(d, label) {
   if (running) return say('아직 처리 중이에요. 잠깐만 기다려 주세요.');
   if (d.title === undefined) d.title = $('run').value;
-  if (MODE === 'web') {
-    busy(true, label || '불러오는 중…');
-    var f = document.createElement('form'); f.method = 'get'; f.action = EXEC; f.target = '_top';
-    var add = function (k, v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); };
-    add('p', 'tools'); add('k', K); add('a', d.act); add('t', d.title || ''); add('nc', String(Date.now())); add('pv', PV);
-    try { localStorage.setItem('oriTap', String(Date.now())); } catch (e) {}   // 누른 시각 → 다음 화면에서 '누르고 다 뜰 때까지' 시간 (11/28)
-    if (d.text) add('x', d.text); if (d.n) add('n', d.n); if (d.times) add('ts', d.times.join(',')); if (d.to) add('to', d.to);
-    document.body.appendChild(f); f.submit(); return;
-  }
-  busy(true, label || (d.act === 'info' ? '' : '처리 중이에요…'));
+  var srv = srvRun_();
+  if (MODE === 'web' && !srv) { busy(true, label || '불러오는 중…'); goWebLoad_(d); return; }   // 구글 스크립트 밖에서만 페이지 다시 열기
+  if (!srv) return say('서버에 연결하지 못했어요. 창을 닫고 다시 열어 주세요.');
+  var lab = label || (d.act === 'info' ? (MODE === 'web' ? '중복·인원 불러오는 중…' : '') : '처리 중이에요…');
+  busy(true, lab);
   d.k = K; d.pv = PV;
+  d.full = false;   // 웹도 화면 안에서 바로 받으므로 현황·할 일을 다시 받지 않음 (info는 화면에 이미 있고, 바꾸는 동작은 서버가 알아서 실어 보냄)
   if (d.act !== 'info') JUST = false;
-  google.script.run.withSuccessHandler(function (o) {
+  srv.withSuccessHandler(function (o) {
     if (o && o.saved) JUST = true;
     busy(false); show(o || {});
-    if (!(o && o.msg) && label && /불러오는 중…$/.test(label)) say(label.replace(/\n\n중복·인원 불러오는 중…$/, ''));
+    if (!(o && o.msg)) {
+      if (label && /불러오는 중…$/.test(label)) say(label.replace(/\n\n중복·인원 불러오는 중…$/, ''));
+      else if (!label && MODE === 'web' && d.act === 'info') say('');
+    }
     if (o && o.saved) go({ act: 'info', title: o.title }, (o.msg || '저장했어요.') + '\n\n중복·인원 불러오는 중…');
-  }).withFailureHandler(function (e) { busy(false); var em = (e && e.message) || (typeof e === 'string' ? e : ''); say(em ? '오류: ' + em + '\n(한 번 더 눌러 보고, 또 나오면 이 글을 캡처해서 보내 주세요)' : '응답이 늦어서 화면이 끊겼어요. 저장은 됐을 수 있어요. 한 번 더 눌러 확인해 주세요.'); }).createRun(d);
+  }).withFailureHandler(function (e) {
+    busy(false);
+    var em = (e && e.message) || (typeof e === 'string' ? e : '');
+    // 응답만 끊겼을 수 있어 여기서 다시 보내지 않음 (같은 일이 두 번 실행되는 것 방지) — 화면에 이미 넣은 글도 지우지 않음
+    say(em ? '오류: ' + em + '\n(한 번 더 눌러 보고, 또 나오면 이 글을 캡처해서 보내 주세요)' : '응답이 늦어서 화면이 끊겼어요. 저장은 됐을 수 있어요. 한 번 더 눌러 확인해 주세요.');
+  }).createRun(d);
 }
 function roomBits(x, K, EXEC, c, before, linkEl) {
   // 썸네일 (방 공지): 길게 눌러 저장 → 카톡에 사진으로
