@@ -1607,14 +1607,16 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .fb-jrows{display:flex;flex-direction:column;gap:1px}
 .fb-jrow{display:flex;gap:7px;align-items:flex-start;padding:4px 0;font-size:12.6px;line-height:1.5;border-top:1px solid rgba(255,255,255,.055)}
 .fb-jrow:first-child{border-top:0}
-.fb-jrow b{flex:0 0 auto;font-weight:900;white-space:nowrap;font-size:12px;letter-spacing:-.2px}
+.fb-jrow b{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-weight:900;white-space:nowrap;font-size:14px;letter-spacing:-.2px}
+.fb-jkey{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.12);color:#eef3ff;font-size:13px;font-weight:900;line-height:1}
+.fb-jrow.ans .fb-jkey{background:var(--gold);color:#101828}
 .fb-jrow.o b{color:#8ee8c4}
 .fb-jrow.x b{color:#f7c3c3}
 .fb-jrow span{color:var(--ink2);min-width:0;overflow-wrap:anywhere}
 .fb-jrow.ans{background:rgba(255,194,75,.07);border-radius:8px;padding:4px 6px;margin:0 -6px}
 .fb-jrow.ans b{color:var(--gold)}
 .fb-jrow.ans span{color:#e8eefc}
-.fb-jmark{font-size:14px;line-height:1;flex:0 0 auto;display:inline-block}
+.fb-jmark{font-size:16px;line-height:1;flex:0 0 auto;display:inline-block}
 .fb-jmark.big{font-size:16px;margin-top:1px}
 .fb-jchips{display:flex;flex-wrap:wrap;gap:6px}
 .fb-jchip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:9px;background:rgba(255,255,255,.06);font-size:13px;font-weight:800}

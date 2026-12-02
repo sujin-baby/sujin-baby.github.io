@@ -3515,9 +3515,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var i = 0; i < o.length; i++) if (OX_SENT.test(String(o[i]))) n++;
     return n >= 3 ? q.ox : null;
   }
-  function judgeHtml(q, wrong) {
+  function judgeHtml(q, wrong, it) {
     if (!wrong || !q || String(q.s) === 'gtelp') return '';
-    var h = '', keys = ['①', '②', '③', '④'];
+    var h = '', keys = ['A', 'B', 'C', 'D'];
     if (q.oxs) {
       var lab = q.oxs === 'O' ? 'O · 옳은 지문' : 'X · 옳지 않은 지문';
       h += '<div class="fb-judge">' + judgeHead('이 문제는 지문 하나를 판단하는 문제예요') +
@@ -3527,13 +3527,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     if (q.ox && q.ox.length) {
       var ai = Number(q.a) || 0, rows = '', oo = oxStmt(q);
+      var ord = (it && it.order && it.order.length === 4) ? it.order : [0, 1, 2, 3];
       /* 선지가 이름·연결 같은 ‘고르기’ 문항이면 지문 판정을 붙이지 않는다 */
-      for (var i = 0; oo && i < 4; i++) {
-        var v = oo[i];
+      for (var pos = 0; oo && pos < ord.length; pos++) {
+        var origIdx = ord[pos];
+        var v = oo[origIdx];
         if (!v) continue;
-        rows += '<div class="fb-jrow ' + (v === 'O' ? 'o' : 'x') + (i === ai ? ' ans' : '') + '">' +
-          '<b>' + judgeMark(v) + ' ' + keys[i] + (i === ai ? ' 정답' : '') + '</b>' +
-          '<span>' + esc(judgeStr(q.o && q.o[i], 88)) + '</span></div>';
+        var isAns = (origIdx === ai);
+        rows += '<div class="fb-jrow ' + (v === 'O' ? 'o' : 'x') + (isAns ? ' ans' : '') + '">' +
+          '<b>' + judgeMark(v) + '<span class="fb-jkey">' + (keys[pos] || (pos + 1)) + '</span>' + (isAns ? ' 정답' : '') + '</b>' +
+          '<span>' + esc(judgeStr(q.o && q.o[origIdx], 88)) + '</span></div>';
       }
       if (rows) {
         h += '<div class="fb-judge">' + judgeHead('선지마다 이 지문이 옳은지 옳지 않은지') +
@@ -3599,7 +3602,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ai = Number(q.a) || 0;
     if (it && it.order && it.order.indexOf) { var kk = it.order.indexOf(q.a); if (kk >= 0) ai = kk; }
     var letter = 'ABCD'.charAt(ai);
-    var jh = judgeHtml(q, wrong);
+    var jh = judgeHtml(q, wrong, it);
     if (hasAns && !jh) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
     else if (hasAns) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
     /* 틀렸을 때만: 선지별 ⭕/🔺 판정을 해설 맨 위에 (수진 님 "틀렸을 때 옳은 거 동그라미 옳지 않은 거 세모") */
