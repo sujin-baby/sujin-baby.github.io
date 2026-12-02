@@ -28,6 +28,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   });
   var QBY = {};   // course -> unit -> [q]
   D.questions.forEach(function (q) {
+    /* 해설 속 [[핵심구문]] 마커는 해설 패널(expHtml)에서만 쓴다.
+       검색 결과·카드 뒷면·오답노트처럼 날것으로 보이는 곳에는 대괄호가 새지 않게 q.e는 지운 글자로 둔다. */
+    if (q.e && q.e.indexOf('[[') >= 0) {
+      q.eh = q.e;
+      q.e = q.e.replace(/\[\[|\]\]/g, '');
+    }
     (QBY[q.c] = QBY[q.c] || {});
     (QBY[q.c][q.u] = QBY[q.c][q.u] || []).push(q);
   });
@@ -3557,7 +3563,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   function expHtml(q, it, wrong) {
-    var raw = String(q.e || '').replace(/\r/g, '').trim();
+    var raw = String(q.eh || q.e || '').replace(/\r/g, '').trim();
     /* 💡 정답은 N번. — 위에 '정답 A'가 이미 뜨므로 아래 해설에서는 지운다 (수진 님: 정답이 A인데 밑에 정답은 4번. 이 뜸) */
     raw = raw.replace(/(?:^|\n)[ \t]*[💡\s]*(?:정답은|정답)\s*[1-4]\s*번\s*[.)．]?[ \t]*/g, '\n').replace(/^\n+/, '');
     if (!raw) return '<span class="fb-empty">해설이 아직 없어요.</span>';
