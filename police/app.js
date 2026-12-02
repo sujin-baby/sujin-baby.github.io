@@ -3600,7 +3600,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var isPol = q.s !== 'gtelp';
     /* 해설 본문에 원문 보기 번호(①~④)가 붙어 있으면 지금 화면의 A·B·C·D로 바꾼다
        (보기를 섞어 내서 '④타당도'가 화면에서는 A인데 ④로 보이던 문제 — 수진 님 지적) */
-    var revMap = null;
+    var revMap = { 0: 'A', 1: 'B', 2: 'C', 3: 'D' };
     if (it && it.order && it.order.length === 4) {
       var rm = {};
       it.order.forEach(function (o, p) {
@@ -3710,7 +3710,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         });
       }
     }
-    var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : '①②③④'.charAt(Number(q.a) || 0);
+    var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : (revMap[Number(q.a) || 0] || '①②③④'.charAt(Number(q.a) || 0));
     blocks.forEach(function (bk, i) {
       if (bk.k) {
         var cls = bk.k === '해석' ? 'tr' : (bk.k === '풀이' ? 'sol' : (bk.k === '원문' ? 'orig' : 'wrong'));
@@ -3726,7 +3726,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return;
       }
       var s = bk.t;
-      var op = optLineHtml(s, T, rightDisplayKey, wrong ? oxStmt(q) : null, ordMap ? ordMap[i] : '');
+      /* ①~④ 해설 카드도 지금 화면의 A·B·C·D 배지를 단다 (네 줄이 다 없어도) */
+      var fbKey = '';
+      if (!ordMap) { var omk = s.match(/^([①-④])/); if (omk) fbKey = revMap['①②③④'.indexOf(omk[1])] || ''; }
+      var op = optLineHtml(s, T, rightDisplayKey, wrong ? oxStmt(q) : null, ordMap ? ordMap[i] : fbKey);
       if (op) { h += op; return; }
       var tg = s.match(/^\[(정답|핵심|해설|포인트|주의|비교)\]\s*([\s\S]*)$/);
       if (tg && tg[2].trim()) { h += '<p class="fb-key"><span class="fb-tag">' + esc(tg[1]) + '</span>' + T(tg[2].trim()) + '</p>'; return; }
