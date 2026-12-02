@@ -415,6 +415,16 @@ function renameRun_(r, title, why) {
       const v = pr.getProperty(k[0]); if (v != null && k[0] !== k[1]) { pr.setProperty(k[1], v); pr.deleteProperty(k[0]); }
     });
   } catch (e) {}
+  // 리뷰비·페이백 요청(RVDAYREQ_)·방 취완(RVROOMDONE_)·리뷰 가이드(RVMSG2_)·명단 전달 안 넣음(NOLISTMSG_) '이미 함' 표시도 새 방제로 (12/2: 열쇠가 방제 글자라
+  //  요청·취완을 넣은 뒤 방제를 바꾸면 같은 리뷰비 요청·취완이 한 번 더 들어갈 수 있었음). 옛 열쇠는 남김(같은 카톡방을 쓰는 다른 진행이 있을 수 있음, 60일 정리가 지움)
+  try {
+    const pk = PropertiesService.getScriptProperties(), ns2 = function (t) { return String(t).replace(/\s+/g, ''); };
+    [['RVDAYREQ_', oldTitle, title + nick], ['RVMSG2_', oldTitle, title + nick], ['RVMSG_', oldTitle, title + nick], ['RVROOMDONE_', oldRoom, title], ['NOLISTMSG_', bareTitle_(oldTitle), title]].forEach(function (k) {
+      const a = k[0] + ns2(k[1]), b = k[0] + ns2(k[2]);
+      if (a === b) return;
+      const v = pk.getProperty(a); if (v != null && pk.getProperty(b) == null) pk.setProperty(b, v);
+    });
+  } catch (e) {}
   // 한눈에 O열 메모도 새 방제로 (11/16: 방제를 바꾸면 메모가 옛 방제 이름에 남아 한눈에서 지워졌음)
   try {
     const pm = PropertiesService.getScriptProperties(), mo = JSON.parse(pm.getProperty('DASH_MEMOS') || '{}'), ok = bareTitle_(oldTitle);
@@ -2135,7 +2145,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3942,6 +3952,7 @@ function checkFullInner_() {
     try { nail122_(); } catch (e) {}
     try { nail122b_(); } catch (e) {}
     try { rvStarFix2_(); } catch (e) {}
+    try { dateFmtRen1_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10777,6 +10788,98 @@ function rvStarFix2_() {
     });
     props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 포토 → 별점: ' + (moved.join(', ') || '없음')).slice(0, 800));
     if (moved.length) note_('✓ 포토 없는 의뢰의 별점 캡처를 포토 → 별점으로: ' + moved.join(', '));
+  } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
+}
+// (12/2 한 번, 사용자 "다 바꿔놔 통일성이없잖아") 12/2 전에 서버가 만든 방제 중 날짜가 11/5 규칙(1·2·3일만 01·02·03)과 다른 것
+//  (12/1~12/3 진행 17개, '#12.1 …')을 규칙대로. 끝난 진행(11.3 두 개, 규칙 정하기 전)은 안 건드림
+//  ① renameRun_: 진행목록 명단 제목·카톡방, 배정 탭, 월급시트 줄 이름, 안 보낸 메시지 방, 한눈에 메모, '이미 함' 표시(리뷰비 요청·취완 등)
+//  ② 그 방의 보낸 메시지 방 이름도 (같은 글을 다시 넣지 않게 막는 비교가 방 이름 그대로라)
+//  ③ 메시지 글 속 옛 방제 (리뷰비·페이백 요청은 글 속 방제로 진행을 찾음 → '취완 먼저' 막기·리뷰 취합 날짜)
+//  ④ 일정 탭 그 진행 줄 ⑤ 폼수정 B1 ⑥ 카톡방 이름은 사람이 바꿔야 해서 할 일 하나
+//  명단 시트·폼·폴더 이름은 날짜가 없어서 그대로(__NO_FILE_RENAME). 한 번에 다 못 하면(45초·폼 제출 등이 잠금을 기다림) 다음 확인에 이어서, 바꾼 것은 DATEFMT_REN1_MAP에
+function dateFmtTargets_(runs) {
+  const a = new Date(2026, 11, 1).getTime(), b = new Date(2026, 11, 3).getTime();
+  return runs.map(function (r) {
+    if (r['진행 상태'] === '종료' || !(r['진행일'] instanceof Date)) return null;
+    const d = dayStart_(r['진행일']);
+    if (d < a || d > b) return null;
+    const old = bareTitle_(r['명단 제목']), m = old.match(/\d{1,2}\.\d{1,2}/), want = titleMdOf_(r['진행일']);
+    if (!m || m[0] === want || dateTok_(m[0]) !== dateTok_(want)) return null;   // 이미 규칙대로이거나, 방제 날짜가 진행일과 다르면 안 건드림
+    return { r: r, old: old, nb: old.replace(/\d{1,2}\.\d{1,2}/, want), room: String(r['카톡방'] || old), full: String(r['명단 제목']) };
+  }).filter(Boolean);
+}
+function dateFmtRen1_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'DATEFMT_REN1', MK = 'DATEFMT_REN1_MAP', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const t0 = Date.now(), now = function () { return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm'); };
+  try {
+    let map = []; try { map = JSON.parse(props.getProperty(MK) || '[]') || []; } catch (e) { map = []; }
+    const list = dateFmtTargets_(readRuns_()), bad = [];
+    // 폼 제출·새 진행 만들기·15분 확인이 잠금을 기다리면 새로 바꾸기는 멈추고 다음 확인에 (yieldIfWanted_처럼, 던지지 않고 — 던지면 '실패'로 셈)
+    const wanted = function () { try { yieldIfWanted_(); return false; } catch (e) { return !!(e && e.yieldLock); } };
+    let left = 0;
+    list.forEach(function (t) {
+      if (left || Date.now() - t0 > 45000 || late_(240) || wanted()) { left++; return; }
+      if (fitRoom20_(t.nb) !== t.nb) { bad.push(t.old + '(20자 넘음)'); return; }
+      const tak0 = t.r['택대'];
+      let ok = false;
+      globalThis.__NO_FILE_RENAME = true;
+      try { ok = renameRun_(t.r, t.nb, '사용자 12/2: 날짜 표기 통일'); } finally { globalThis.__NO_FILE_RENAME = false; }
+      if (!ok) { bad.push(t.old); return; }
+      if (String(t.r['택대'] || '') !== String(tak0 || '')) { setRun_(t.r.row, '택대', tak0); t.r['택대'] = tak0; }   // 방제 앞 '택'은 그대로라 바뀔 일 없지만 혹시
+      map.push({ old: t.old, nb: t.nb, room: t.room, full: t.full, nf: String(t.r['명단 제목']), rid: String(t.r['요청ID'] || ''), day: dayStart_(t.r['진행일']) });
+      props.setProperty(MK, JSON.stringify(map));
+    });
+    // ②③ 보낼메시지: 옛 방 이름(보낸 줄 — 안 보낸 줄은 renameRun_이 이미), 글 속 옛 방제
+    let nRoom = 0, nBody = 0, nPlan = 0, b1 = false;
+    if (map.length) {
+      const roomMap = {}, esc = function (s) { return String(s).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); };
+      map.forEach(function (x) { roomMap[x.room] = x.nb; });
+      const res = map.map(function (x) { return [new RegExp(esc(x.old) + '(?!\\d)', 'g'), x.nb]; });
+      const ob = outboxSheet_(), ol = ob.getLastRow();
+      if (ol >= 2) ob.getRange(2, 1, ol - 1, 6).getValues().forEach(function (v) {
+        if (!v[0]) return;
+        const nr = roomMap[String(v[3])];
+        if (nr && nr !== String(v[3]) && obSet_(ob, v[0], 4, nr)) nRoom++;
+        let s = String(v[4]);
+        res.forEach(function (x) { s = s.replace(x[0], x[1]); });
+        if (s !== String(v[4]) && obSet_(ob, v[0], 5, s)) nBody++;
+      });
+      // ④ 일정 탭 그 진행 줄 (같은 요청ID·같은 날짜): 방·방제의 날짜만
+      try {
+        const byId = {}; map.forEach(function (x) { if (x.rid) byId[x.rid] = x; });
+        const ps = planSheet_(), pl = ps.getLastRow();
+        if (pl >= 2) ps.getRange(2, 1, pl - 1, 6).getValues().forEach(function (x, i) {
+          const m = byId[String(x[0])];
+          if (!m || !(x[3] instanceof Date) || dayStart_(x[3]) !== m.day) return;
+          const want = titleMdOf_(x[3]), f = function (s) { s = String(s || ''); const k = s.match(/\d{1,2}\.\d{1,2}/); return k && k[0] !== want && dateTok_(k[0]) === dateTok_(want) ? s.replace(/\d{1,2}\.\d{1,2}/, want) : s; };
+          const a = f(x[4]), b = f(x[5]);
+          if (a !== String(x[4]) || b !== String(x[5])) { ps.getRange(i + 2, 5, 1, 2).setValues([[a, b]]); nPlan++; }
+        });
+      } catch (e) { bad.push('일정 탭: ' + e); }
+      // ⑤ 폼수정 B1에 옛 방제가 골라져 있으면 새 방제로 (안 하면 '지난 진행이라 오늘 진행으로 바꿨어요'가 엉뚱하게 뜸)
+      try {
+        const es = adminSs_().getSheetByName(EDIT_TAB);
+        if (es) {
+          const raw = String(es.getRange('B1').getValue()), m = map.filter(function (x) { return x.full === raw.trim(); })[0];
+          if (m) {
+            es.getRange('B1').setValue(m.nf); b1 = true;
+            const em = String(props.getProperty('EDIT_MARKS') || '');
+            if (em.indexOf(raw + '|') === 0) props.setProperty('EDIT_MARKS', m.nf + em.slice(raw.length));
+          }
+        }
+      } catch (e) { bad.push('폼수정 B1: ' + e); }
+    }
+    const sum = map.length + '개 바꿈 · 보낸 메시지 방 ' + nRoom + ' · 글 ' + nBody + ' · 일정 ' + nPlan + (b1 ? ' · 폼수정 B1' : '') + (bad.length ? ' · 못 바꿈: ' + bad.join(', ') : '');
+    if (left) { props.setProperty(FK, (st.replace(/\s*\(이어서[^)]*\)/g, '') + ' (이어서: ' + left + '개 남음, ' + sum + ')').trim().slice(-600)); return; }
+    // ⑥ 카톡방 이름은 사람이 바꿔야 함 → 할 일 하나 ('[방제 바뀜]'으로 시작하면 오늘 할 일로 뜸)
+    if (map.length) {
+      const ls = map.slice().sort(function (a, b) { return a.day - b.day; }).map(function (x) { return x.old + ' → ' + x.nb; });
+      queueMsg_('내 할 일', ['[방제 바뀜] 날짜 표기만 규칙대로(1·2·3일은 01·02·03) ' + map.length + '개 — 진행목록·한눈에·보낼메시지·월급시트는 다 바꿨어요',
+        '카톡방 이름도 같게 하려면 아래처럼 바꾸기 (안 바꿔도 [이 방 열기] 링크는 그대로 열려요)', ''].concat(ls).join('\n'), '할 일');
+    }
+    props.setProperty(FK, ('✓ ' + now() + ' ' + sum).slice(0, 800));
+    note_('✓ 방제 날짜 표기 통일: ' + sum);
   } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
 }
 function salad30_() {
