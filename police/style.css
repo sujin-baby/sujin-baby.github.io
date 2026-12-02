@@ -1821,20 +1821,33 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .mn-chip.on{background:var(--c-soft);border-color:rgba(110,139,255,.5);color:#dce4ff}
 .mn-chip.on i{color:var(--c-dark)}
 .mn-chip.add{color:var(--gold);border-color:rgba(255,194,75,.35);background:rgba(255,194,75,.08)}
-.mn-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin:0 0 10px;box-shadow:var(--shadow)}
+.mn-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 15px;margin:0 0 12px;box-shadow:var(--shadow)}
 .mn-card.done{opacity:.55}
-.mn-top{display:flex;align-items:center;gap:6px;margin:0 0 7px;flex-wrap:wrap}
+.mn-top{display:flex;align-items:center;gap:6px;margin:0 0 9px;flex-wrap:wrap}
 .mn-sub{font-size:10.5px;font-weight:900;color:var(--c-dark);background:var(--c-soft);border-radius:6px;padding:2px 7px;letter-spacing:-.2px}
+.mn-topic{font-size:13px;font-weight:900;color:var(--gold);letter-spacing:-.3px;margin-left:2px}
 .mn-ok{font-size:10.5px;font-weight:900;color:#8ee8c4;background:rgba(52,211,153,.12);border-radius:6px;padding:2px 7px}
-.mn-tools{margin-left:auto;display:flex;gap:3px}
-.mn-tools button{width:29px;height:29px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;line-height:1}
-.mn-k{font-size:19px;font-weight:900;letter-spacing:-.5px;color:#fff;line-height:1.35;word-break:keep-all}
-.mn-m{font-size:13px;font-weight:700;color:#c9d4ee;margin:4px 0 0;line-height:1.55}
-.mn-t{font-size:11.5px;font-weight:900;color:var(--gold);margin:5px 0 0;letter-spacing:-.2px}
-.mn-d{font-size:12.5px;color:var(--ink2);line-height:1.68;margin:7px 0 0}
-.mn-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;padding:9px 0 0;border-top:1px solid var(--line)}
-.mn-foot span{font-size:10.5px;color:var(--ink3);line-height:1.45;min-width:0}
-.mn-done{flex:0 0 auto;padding:5px 10px;border-radius:9px;font-size:11px;font-weight:900;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--ink2)}
+.mn-tools{margin-left:auto;display:flex;gap:4px}
+.mn-tools button{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12px;line-height:1}
+
+/* 두문자 뱃지 */
+.mn-k-row{margin:2px 0 9px}
+.mn-k-badge{display:inline-block;font-size:19px;font-weight:900;letter-spacing:.5px;color:#fff;background:rgba(110,139,255,.16);border:1px solid rgba(110,139,255,.4);border-radius:10px;padding:5px 12px;line-height:1.35;word-break:keep-all}
+
+/* 풀이 상자 */
+.mn-m-box{background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;margin:0 0 9px}
+.mn-m-line{font-size:13px;font-weight:700;color:#e2e8f5;line-height:1.6}
+.mn-m-line:not(:last-child){margin-bottom:5px;padding-bottom:5px;border-bottom:1px dashed rgba(255,255,255,.08)}
+
+/* 암기 팁 상자 */
+.mn-d-box{display:flex;align-items:flex-start;gap:7px;background:rgba(255,194,75,.06);border-left:3px solid var(--gold);border-radius:4px 9px 9px 4px;padding:8px 10px;margin:0 0 9px}
+.mn-d-icon{font-size:13px;line-height:1.5;flex:0 0 auto}
+.mn-d{font-size:12px;color:#d0d7e6;line-height:1.65;margin:0}
+
+/* 푸터 */
+.mn-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 0;border-top:1px solid var(--line)}
+.mn-foot span{font-size:10px;color:var(--ink3);line-height:1.4;min-width:0}
+.mn-done{flex:0 0 auto;padding:5px 12px;border-radius:8px;font-size:11.5px;font-weight:900;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--ink2)}
 .mn-done.on{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.45);color:#8ee8c4}
 .mn-card.editing{background:var(--card2);border-color:rgba(110,139,255,.45)}
 .mn-formrow{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
@@ -2023,3 +2036,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .ic-n{flex-basis:78px;font-size:11px;font-weight:700;color:var(--ink2)}
 .ic-row.hot{box-shadow:inset 0 0 0 1px rgba(255,194,75,.22)}
 .ic-fire{font-size:8px;font-weight:900;color:var(--gold);background:rgba(255,194,75,.12);border:1px solid rgba(255,194,75,.3);border-radius:5px;padding:1px 4px;letter-spacing:-.2px}
+
+/* 메인 화면 조잡한 위젯 숨김 (오늘 루틴, 대시보드 바, 이번 주 불꽃, 오늘의 목표/포인트, 오늘의 챌린지) */
+#routine, #dash, #shieldBar { display: none !important; }
+

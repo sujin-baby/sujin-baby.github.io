@@ -1998,7 +1998,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       note = gp ? '1번 노드를 눌러 “이 G-POINT 들었어요 ✓”를 누르면 그 포인트 문제가 바로 열려요.'
                 : '1번 노드를 눌러 “이 강의 들었어요 ✓”를 누르면 그 강의 문제가 바로 열려요.';
     } else if (tL.length) {
-      btn.textContent = '오늘 체크한 ' + tL.length + uw(c) + ' 문제 풀기';
+      btn.textContent = '오늘 체크한 ' + fmtNums(tL, c) + ' 문제 풀기';
       btn.onclick = function () { startSession('today'); };
       note = '오늘 체크한 ' + fmtNums(tL, c) + '에서 문제가 나옵니다.';
     } else {
@@ -5226,13 +5226,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return '<article class="mn-card' + (done ? ' done' : '') + '">' +
       '<div class="mn-top"><span class="mn-sub">' + esc(MN_SUB[it.s] || '') + '</span>' +
+      (it.t ? '<span class="mn-topic">' + esc(it.t) + '</span>' : '') +
       (done ? '<span class="mn-ok">✓ 외웠어요</span>' : '') +
       '<span class="mn-tools"><button data-mnedit="' + escA(it.id) + '" aria-label="수정">✏️</button>' +
       '<button data-mndel="' + escA(it.id) + '" aria-label="삭제">🗑</button></span></div>' +
-      '<div class="mn-k">' + esc(it.k) + '</div>' +
-      (it.m ? '<div class="mn-m">' + esc(it.m) + '</div>' : '') +
-      (it.t ? '<div class="mn-t">' + esc(it.t) + '</div>' : '') +
-      (it.d ? '<p class="mn-d">' + esc(it.d) + '</p>' : '') +
+      '<div class="mn-k-row"><span class="mn-k-badge">' + esc(it.k) + '</span></div>' +
+      (it.m ? (function () {
+        var lines = String(it.m).split(/\s*\/\s*/);
+        if (lines.length > 1) {
+          return '<div class="mn-m-box">' + lines.map(function (l) { return '<div class="mn-m-line">' + esc(l) + '</div>'; }).join('') + '</div>';
+        }
+        return '<div class="mn-m-box"><div class="mn-m-line">' + esc(it.m) + '</div></div>';
+      })() : '') +
+      (it.d ? '<div class="mn-d-box"><span class="mn-d-icon">💡</span><div class="mn-d">' + esc(it.d) + '</div></div>' : '') +
       '<div class="mn-foot"><span>' + esc(it.src) + '</span>' +
       '<button class="mn-done' + (done ? ' on' : '') + '" data-mndone="' + escA(it.id) + '">' +
       (done ? '✓ 외웠음' : '외웠음') + '</button></div></article>';
