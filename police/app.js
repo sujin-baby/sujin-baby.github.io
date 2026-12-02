@@ -3273,11 +3273,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   function fb(ok, q, gain, bonus) {
     var el = $('#qFb');
-    el.classList.remove('hidden', 'ok', 'no');
+    el.classList.remove('hidden', 'ok', 'no', 'collapsed');
     el.classList.add(ok ? 'ok' : 'no');
     el.querySelector('.fb-head').innerHTML = '<img class="fb-mascot" src="assets/' + (ok ? 'mascot-win.png' : 'mascot-happy.png') + '?v=' + MV + '" alt="">' +
       '<span>' + (ok ? '정답이에요!' + (bonus ? ' 콤보 보너스 🎉' : ' 🎉') : '아쉬워요 😢') + '</span>' +
-      '<span class="fb-xp">+' + gain + ' P</span>';
+      '<span class="fb-xp">+' + gain + ' P</span>' +
+      '<button type="button" class="fb-toggle" id="fbToggle" aria-expanded="true">문제 크게 ▾</button>';
+    var tg = $('#fbToggle');
+    if (tg) tg.onclick = function () {
+      var col = el.classList.toggle('collapsed');
+      tg.textContent = col ? '해설 보기 ▴' : '문제 크게 ▾';
+      tg.setAttribute('aria-expanded', col ? 'false' : 'true');
+    };
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok);
     var b = $('#fbNext');
     b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
@@ -3480,9 +3487,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ai = Number(q.a) || 0;
     if (it && it.order && it.order.indexOf) { var kk = it.order.indexOf(q.a); if (kk >= 0) ai = kk; }
     var letter = 'ABCD'.charAt(ai);
-    if (hasAns) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
+    var jh = judgeHtml(q, wrong);
+    if (hasAns && !jh) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
+    else if (hasAns) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
     /* 틀렸을 때만: 선지별 ⭕/🔺 판정을 해설 맨 위에 (수진 님 "틀렸을 때 옳은 거 동그라미 옳지 않은 거 세모") */
-    h += judgeHtml(q, wrong);
+    h += jh;
     /* 이 문제 주제의 두문자가 암기장에 있으면 해설과 같이 보여 준다 */
     var mns = mnFor(q);
     if (mns.length) {
