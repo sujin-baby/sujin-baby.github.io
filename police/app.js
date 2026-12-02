@@ -3088,8 +3088,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   function syncQNav() {
-    var p = $('#qPrev');
-    if (p) p.disabled = !(QS && QS.i > 0 && !QS.finished && !QS.speed);
+    var p = $('#qPrev'), n = $('#qNext');
+    if (MINI && !MINI.over) {
+      if (p) p.disabled = MINI.i <= 0;
+      if (n) n.disabled = MINI.i + 1 >= MINI.items.length;
+    } else {
+      if (p) p.disabled = !(QS && QS.i > 0 && !QS.finished && !QS.speed);
+      if (n) n.disabled = !(QS && QS.i + 1 < QS.items.length && !QS.finished && !QS.speed);
+    }
     var f = $('#fbPrev');
     if (f) f.style.display = (QS && QS.i > 0 && !QS.speed) ? '' : 'none';
   }
@@ -3100,6 +3106,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     clearTimeout(QS._t);
     $('#qFb').classList.add('hidden');
     QS.i--;
+    renderQ();
+    sfx('tap');
+  }
+
+  function goNext() {
+    if (MINI && !MINI.over) { miniGo(1); return; }
+    if (!QS || QS.finished || QS.speed || QS.i + 1 >= QS.items.length) return;
+    clearTimeout(QS._t);
+    $('#qFb').classList.add('hidden');
+    QS.i++;
     renderQ();
     sfx('tap');
   }
@@ -3560,6 +3576,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 지텔프 보강 해설: '해석:'·'풀이:'·'오답:'·'원문:' 라벨 줄과 그 아래 '· ' 목록은 통째로 한 덩어리 */
     var SEC_LINE = /^(해석|풀이|오답|원문)\s*[:：]\s*([\s\S]*)$/;
     var sents = [];
+    raw = raw.replace(/^정답\s*[OX0-9①-④][.)]?\s*(?:\n+|$)/i, '');
     raw = raw.replace(/\s+([②③④㉡㉢㉣])/g, '\n$1');
     raw.split(/\n+/).forEach(function (line) {
       line = line.trim();
@@ -3611,7 +3628,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* "정답 O." 같은 중복 문장을 빼고 남은 첫 문장을 핵심 박스로 */
     var body = sents.filter(function (s) {
-      return !(hasAns && /^정답\s*[OX0-9①-④][.)]?$/.test(s.trim()));
+      return !(hasAns && (/^정답\s*[OX0-9①-④]?[.)]?$/.test(s.trim()) || /^[①-④]$/.test(s.trim())));
     });
     /* '해석:'·'풀이:'·'오답:' 라벨 묶음 → 작은 제목이 붙은 카드 하나로 (지텔프 보강 해설) */
     var blocks = [];
@@ -4199,6 +4216,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var _fbMarkBtn = $('#fbMark'); if (_fbMarkBtn) _fbMarkBtn.onclick = toggleFbMark;
   var _fbPrev = $('#fbPrev'); if (_fbPrev) _fbPrev.onclick = goPrev;
   var _qPrev = $('#qPrev'); if (_qPrev) _qPrev.onclick = goPrev;
+  var _qNext = $('#qNext'); if (_qNext) _qNext.onclick = goNext;
   $('#stWrongGo').onclick = function () { startSession('wrong'); };
   $('#sheet').addEventListener('click', closeSheetIfBg);
   $('#reset').onclick = function () {
@@ -5074,7 +5092,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mn-cri-114", "s": "cri", "k": "객타단경", "t": "범죄예측의 4요소", "m": "객관성 · 타당성 · 단순성 · 경제성", "d": "객관성=누가 해도 같은 결과, 타당성=목적에 맞게, 단순성=이해하기 쉽게, 경제성=비용·시간이 과하지 않게. 설명을 서로 바꿔 놓는 문제가 많다.", "hit": ["범죄예측의 네 가지", "범죄예측"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-115", "s": "cri", "k": "절모 · 상잡", "t": "암수범죄 — 절대적 / 상대적", "m": "절대적=기관이 모름(미인지) · 상대적=알았는데 못 잡음(미검거·미확정)", "d": "절대는 '아예 모른다', 상대는 '알고도 못 잡는다'. 신고 안 된 범죄를 상대적이라고 하면 바로 오답.", "hit": ["암수범죄"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-116", "s": "cri", "k": "확엄신", "t": "고전주의 형벌 3요소 (억제)", "m": "확실성 · 엄격성 · 신속성", "d": "베카리아는 이 셋이 갖춰져야 범죄가 억제된다고 봤다. 이후 억제이론 연구(깁스·포스트·파셀)도 확실성이 높을수록 범죄가 줄어든다는 결과를 냈다. '효과가 전혀 없다'는 지문은 오답.", "hit": ["고전주의", "억제이론", "베카리아"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
-    {"id": "mn-cri-117", "s": "cri", "k": "이이아운", "t": "뒤르켐의 자살 4유형", "m": "이기적 · 이타적 · 아노미적 · 운명적", "d": "이기적=사회에서 격리·지지 상실, 아노미적=규범 붕괴로 욕망 폭주, 이타적=과도한 통합(집단을 위해), 운명적=지나친 규제. 이기적과 아노미적을 바꿔 놓는 게 단골 함정.", "hit": ["뒤르켐", "뒤르껭", "아노미적 자살"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
+    {"id": "mn-cri-117", "s": "cri", "k": "이이아운", "t": "뒤르켐의 자살 4유형", "m": "이기적 · 이타적 · 아노미적 · 운명적", "d": "이기적=사회에서 격리·지지 상실, 아노미적=규범 붕괴로 욕망 폭주, 이타적=과도한 통합(집단을 위해), 운명적=지나친 규제. 이기적과 아노미적을 바꿔 놓는 게 단골 함정.", "hit": ["자살 4유형", "자살론", "아노미적 자살", "이기적 자살", "이타적 자살", "운명적 자살"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-118", "s": "cri", "k": "벌이 · 착법 · 계보", "t": "콜버그 도덕발달 3수준 6단계", "m": "전관습(벌회피·이익) · 관습(착한아이·법과질서) · 후관습(사회계약·보편원칙)", "d": "일반인은 3·4단계(착법)에 머물고 범죄자는 1·2단계에 머무는 경향. 보편적 윤리원칙은 5·6단계라 4단계 설명으로 나오면 오답.", "hit": ["콜버그", "도덕발달"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-119", "s": "cri", "k": "빈기우강", "t": "차별접촉의 4요소", "m": "빈도 · 기간 · 우선성 · 강도", "d": "차별접촉이 얼마나 영향을 주는지는 이 넷으로 결정된다. 학습의 주요 부분은 친밀한 사적 집단이고 미디어는 비중이 작다.", "hit": ["차별접촉", "차별접촉이론"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-120", "s": "cri", "k": "동혁의도반", "t": "머튼 긴장이론 — 적응방식 5유형", "m": "동조 · 혁신 · 의례 · 도피 · 반역", "d": "동조(+/+), 혁신(+/-), 의례(-/+), 도피(-/-), 반역(±/±). 혁신형은 수단만 거부, 반역형은 목표와 수단을 모두 새로 바꾸려는 것.", "hit": ["머튼", "적응방식"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
