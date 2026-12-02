@@ -37,6 +37,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var GTELP = '2026-11-29';              // 지텔프 Level 2 (수진 님 응시일)
   var ENDLESS = 999;                     // [끝까지] — 체크한 진도 안에서만, 개수 상한만 없앤다(99 상한 없음)
 
+  /* ---------- 커리큘럼 3트랙 (기본+심화 / 네친구 / 기출이론) ---------- */
+  var CURRI_TRACKS = [
+    { id: 'basic', n: '📖 기본+심화', short: '기본+심화' },
+    { id: 'ne4', n: '📑 네친구 (요약)', short: '네친구' },
+    { id: 'gichul', n: '🎯 기출이론', short: '기출이론' }
+  ];
+  var TRACK_MAP = {
+    cri: { basic: 'cri', ne4: 'c3747', gichul: 'c4035' },
+    crim: { basic: 'c4634', ne4: 'c4390', gichul: 'c4566' },
+    pol: { basic: 'c4036', ne4: 'c4367', gichul: 'c4579' }
+  };
+
   var RANKS = [
     { n: '순경', xp: 0, e: '👮' },
     { n: '경장', xp: 300, e: '🎖️' },
@@ -1654,6 +1666,39 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!h) return;
     document.documentElement.style.setProperty('--topH', Math.round(h.offsetHeight) + 'px');
   }
+  function renderCurriTabs() {
+    var el = $('#curriTabs');
+    if (!el) return;
+    if (S.subj === 'gtelp' || !TRACK_MAP[S.subj]) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    var curC = S.course[S.subj] || (TRACK_MAP[S.subj] ? TRACK_MAP[S.subj].basic : '');
+    var activeTrack = 'basic';
+    if (TRACK_MAP[S.subj]) {
+      Object.keys(TRACK_MAP[S.subj]).forEach(function (t) {
+        if (TRACK_MAP[S.subj][t] === curC) activeTrack = t;
+      });
+    }
+    el.innerHTML = CURRI_TRACKS.map(function (tr) {
+      var on = tr.id === activeTrack ? ' on' : '';
+      return '<button class="ctab' + on + '" data-track="' + tr.id + '">' + tr.n + '</button>';
+    }).join('');
+    $$('#curriTabs [data-track]').forEach(function (b) {
+      b.onclick = function () {
+        var tid = b.getAttribute('data-track');
+        var cid = TRACK_MAP[S.subj] && TRACK_MAP[S.subj][tid];
+        if (!cid) return;
+        S.course[S.subj] = cid;
+        var p = $('#path'); if (p) p._scrolled = false;
+        save();
+        sfx('tap');
+        renderAll();
+      };
+    });
+  }
+
   function renderSubtabs() {
     var el = $('#subtabs'); el.innerHTML = '';
     D.subjects.forEach(function (s) {
@@ -1910,7 +1955,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- stage ---------- */
-  function curCourse() { return COURSE[S.course[S.subj]]; }
+  function curCourse() {
+    var cid = S.course[S.subj];
+    if ((!cid || !COURSE[cid]) && TRACK_MAP[S.subj]) {
+      cid = TRACK_MAP[S.subj].basic;
+      S.course[S.subj] = cid;
+    }
+    return COURSE[cid] || (SUBJ[S.subj] ? SUBJ[S.subj].courses[0] : null);
+  }
 
   function latestLectures(cid) {
     var m = ckMap(cid), best = '', nums = [];
@@ -2036,9 +2088,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         el.className = 'unit-banner';
         el.style.top = it.y + 'px';
         el.style.setProperty('--ubc', SUBJ[S.subj].color);
+        var uLecs = (c.lec || []).slice(u.a - 1, u.b).filter(function (l) { return l.d; });
+        var dateSpan = '';
+        if (uLecs.length) {
+          var dStart = uLecs[0].d.slice(3).replace('.', '/');
+          var dEnd = uLecs[uLecs.length - 1].d.slice(3).replace('.', '/');
+          dateSpan = ' (' + (dStart === dEnd ? dStart : dStart + '~' + dEnd) + ')';
+        }
         el.innerHTML = '<span class="ub-n">UNIT ' + (it.ui + 1) + '</span>' +
           '<span class="ub-t">' + esc(u.n) + '</span>' +
-          '<span class="ub-p">' + (gp ? 'G-POINT ' + u.a + (u.b !== u.a ? '~' + u.b : '') : u.a + '~' + u.b + '강') +
+          '<span class="ub-p">' + (gp ? 'G-POINT ' + u.a + (u.b !== u.a ? '~' + u.b : '') : u.a + '~' + u.b + '강' + dateSpan) +
           ' · ' + cnt[0] + '/' + cnt[1] + '</span>';
         path.appendChild(el);
         prevPt = null;            // 유닛 경계에서는 연결 점선을 긋지 않는다
@@ -2072,8 +2131,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var toLeft = x > mid;
         var sp = document.createElement('span');
         sp.className = 'nlabel' + (toLeft ? ' left' : '');
-        sp.textContent = lab;
-        sp.style.maxWidth = Math.max(48, (toLeft ? x : W - x) - R - 14) + 'px';
+        var dTag = L.d ? '<b class="ndate">' + esc(L.d.slice(3).replace('.', '/')) + '</b> ' : '';
+        sp.innerHTML = dTag + esc(lab);
+        sp.style.maxWidth = Math.max(52, (toLeft ? x : W - x) - R - 14) + 'px';
         w.appendChild(sp);
       }
       path.appendChild(w);
@@ -3990,7 +4050,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- render all ---------- */
   function renderAll() {
-    applyTheme(); renderHud(); renderSubtabs(); renderDday(); renderQuest(); renderMascot();
+    applyTheme(); renderHud(); renderSubtabs(); renderCurriTabs(); renderDday(); renderQuest(); renderMascot();
     renderChallenges(); renderPass(); renderDash(); renderWeek(); renderStage(); renderReview(); renderStats();
     renderTodayPlan(); renderShield(); rebuildMemo(); renderRoutine(); focusDraw();
     renderInsight(); renderGtDash(); syncBookBadges();
