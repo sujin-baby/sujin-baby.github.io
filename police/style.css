@@ -1380,14 +1380,15 @@ mark.hl-soft{background:rgba(255,194,75,.10);color:#ffd68a;border-bottom:1px das
 mark.hl-guilt{background:rgba(110,139,255,.18);color:#b9c8ff;border-bottom:2px solid rgba(110,139,255,.7)}
 .fb-legend .hl-trap,.fb-legend .hl-num{padding:1px 5px;border-radius:5px}
 
-/* --- 보정: 함정 배지(범례 span 포함)·한글 줄바꿈 --- */
-mark.hl-trap,.hl-trap{background:rgba(248,113,113,.18);color:#ffb9b9;border-bottom:2px solid rgba(248,113,113,.75);
-  border-radius:3px;padding:0 2px;font-weight:900}
-mark.hl-must,.hl-must{background:rgba(248,113,113,.22);color:#ffc2c2;border-bottom:2px solid #f87171;border-radius:3px;padding:0 2px;font-weight:900}
+/* --- 보정: 함정 배지(범례 span 포함)·한글 줄바꿈 (수진 님: 중요한 부분 선명한 빨간색 밑줄) --- */
+mark.hl-trap,.hl-trap{background:rgba(255,77,77,.14);color:#ffebeb;
+  text-decoration:underline;text-decoration-color:#ff4d4d;text-decoration-thickness:2.5px;text-underline-offset:3.5px;
+  border-bottom:none;border-radius:3px;padding:0 2px;font-weight:900;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.hl-must,.hl-must{background:rgba(248,113,113,.22);color:#ffc2c2;text-decoration:underline;text-decoration-color:#f87171;text-decoration-thickness:2px;text-underline-offset:3px;border-bottom:none;border-radius:3px;padding:0 2px;font-weight:900}
 mark.hl-num,.hl-num{background:rgba(255,194,75,.16);color:#ffd68a;border-bottom:2px solid rgba(255,194,75,.7);border-radius:3px;padding:0 2px;font-weight:900}
 mark.hl-soft,.hl-soft{background:rgba(255,194,75,.10);color:#ffd68a;border-bottom:1px dashed rgba(255,194,75,.6);border-radius:3px;padding:0 2px;font-weight:900}
 mark.hl-guilt,.hl-guilt{background:rgba(110,139,255,.18);color:#b9c8ff;border-bottom:2px solid rgba(110,139,255,.7);border-radius:3px;padding:0 2px;font-weight:900}
-.fb-legend .hl-trap,.fb-legend .hl-guilt,.fb-legend .hl-num{padding:1px 5px;border-radius:5px;border-bottom-width:1px}
+.fb-legend .hl-trap,.fb-legend .hl-guilt,.fb-legend .hl-num{padding:1px 5px;border-radius:5px;border-bottom-width:1px;text-decoration:none}
 .law-row .gp-cond,.law-row .gp-ans,.gp-cond,.gp-ans,.ffb-p,.ph-lead,.lib-sub{word-break:keep-all;overflow-wrap:anywhere}
 .gp-group{scroll-margin-top:110px}
 
