@@ -2644,6 +2644,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!/(다|음|함|됨)[.)]?$/.test(t)) return false;
     return true;
   }
+  function oxLineFor(q, idx) {
+    var circs = ['①', '②', '③', '④'];
+    var mk = circs[idx];
+    if (!mk || !q || !q.e) return '';
+    var txt = String(q.e).replace(/\r/g, '');
+    var re = new RegExp('(?:^|\\n)\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([^\\n]+)');
+    var m = txt.match(re);
+    if (m && m[1]) return m[1].trim();
+    return '';
+  }
   function oxItems(sid) {
     var out = [];
     D.questions.forEach(function (q) {
@@ -2664,10 +2674,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!okAll) return;
       q.o.forEach(function (c, i) {
         var isAns = i === Number(q.a);
+        var optExp = oxLineFor(q, i);
+        if (!optExp) return;
         out.push({
           st: String(c).replace(/\s+/g, ' ').trim(),
           ans: neg ? (isAns ? 'X' : 'O') : (isAns ? 'O' : 'X'),
-          q: q, srcAns: isAns
+          q: q, srcAns: isAns, optExp: optExp
         });
       });
     });
@@ -2703,22 +2715,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
       '<button class="ox-choice x" data-ox="X"><b>X</b><i>틀린 문장</i></button></div>' +
+      '<button class="btn ghost ox-idk" id="oxIdk">🤷 잘 모르겠어요</button>' +
       '<div class="ox-fb" id="oxFb"></div>';
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.onclick = function () { answerOx(b.getAttribute('data-ox'), b); };
     });
+    var idkBtn = $('#oxIdk');
+    if (idkBtn) idkBtn.onclick = function () { answerOx('IDK', null); };
+  }
+  function syncOxMark(q) {
+    var b = $('#oxMark');
+    if (!b || !q) return;
+    var on = !!S.wrong[q.i];
+    b.classList.toggle('on', on);
+    b.textContent = on ? '✅ 오답노트 담김' : '🔖 오답노트 담기';
   }
   function answerOx(val, btn) {
     if (!OX || OX.locked) return;
     OX.locked = true;
     var it = OX.items[OX.i];
     if (!it) return;
-    var right = val === it.ans;
+    var isIdk = val === 'IDK';
+    var right = !isIdk && val === it.ans;
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.disabled = true;
       if (b.getAttribute('data-ox') === it.ans) b.classList.add('right');
     });
-    if (!right) btn.classList.add('wrong');
+    var idkBtn = $('#oxIdk');
+    if (idkBtn) idkBtn.disabled = true;
+    if (!right && btn) btn.classList.add('wrong');
     OX.done++;
     routineAdd('o');            /* 오늘 루틴 3단계: 1줄 OX */
     var q = it.q;
@@ -2740,15 +2765,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     OX.xp += gain; S.xp += gain; day.xp = (day.xp || 0) + gain;
     var why = '';
-    var cleanE = String(q.e || '')
-      .replace(/^\[[^\]]*\]\s*\n?/, '')
-      .replace(/^(?:💡\s*)?정답(?:은)?\s*[OX0-9①-④]+[.)번]*\s*\n?/i, '')
-      .trim();
-    if ((q.o || []).length === 2 && cleanE) {
-      why = cleanE;
+    if (it.optExp) {
+      why = it.optExp;
     } else {
-      why = expLine(q, '풀이') || cleanE || '';
-      if (why.length > 260) why = why.slice(0, 259) + '…';
+      var cleanE = String(q.e || '')
+        .replace(/^\[[^\]]*\]\s*\n?/, '')
+        .replace(/^(?:💡\s*)?정답(?:은)?\s*[OX0-9①-④]+[.)번]*\s*\n?/i, '')
+        .trim();
+      why = cleanE;
     }
     if (!why) {
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
@@ -2764,12 +2788,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var fbEl = $('#oxFb');
     if (fbEl) {
       var isLast = (OX.i + 1) >= OX.items.length;
+      var head = isIdk ? ('🤷 잘 모르겠어요 · 정답 ' + it.ans) : (right ? ('정답 ' + it.ans + ' ⭕') : ('오답 · 정답 ' + it.ans));
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
-      fbEl.innerHTML = '<b>' + (right ? '정답 ⭕' : '정답 ❌') + '</b>' +
+      fbEl.innerHTML = '<b>' + head + '</b>' +
         '<span>' + whyHtml + '</span>' +
         mnHtml +
         (it.srcAns ? '<i>네가 고른 선지가 원문 정답 선지</i>' : '') +
-        '<button class="btn primary ox-next" id="oxNext">' + (isLast ? '결과 보기 →' : '다음 문제 →') + '</button>';
+        '<div class="ox-fb-actions">' +
+        '<button class="fb-mark" id="oxMark" type="button"></button>' +
+        '<button class="btn primary ox-next" id="oxNext">' + (isLast ? '결과 보기 →' : '다음 문제 →') + '</button>' +
+        '</div>';
+      syncOxMark(q);
+      var mkBtn = $('#oxMark');
+      if (mkBtn) mkBtn.onclick = function () {
+        if (S.wrong[q.i]) {
+          delete S.wrong[q.i];
+          toast('오답노트에서 뺐어요');
+        } else {
+          S.wrong[q.i] = { c: 0, d: todayStr(), mark: true };
+          toast('오답노트에 담았어요 · 헷갈린 문제는 맞혀도 다시 볼 수 있어요');
+        }
+        save(); syncOxMark(q); renderStats(); renderReview(); renderDash(); sfx('tap');
+      };
       var nxt = $('#oxNext');
       if (nxt) nxt.onclick = function () {
         if (!OX || OX.over) return;
