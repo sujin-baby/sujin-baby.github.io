@@ -2740,16 +2740,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     OX.xp += gain; S.xp += gain; day.xp = (day.xp || 0) + gain;
     var why = '';
-    if ((q.o || []).length === 2 && q.e) {
-      why = String(q.e).replace(/^\[[^\]]*\]\s*\n?/, '').trim();
+    var cleanE = String(q.e || '')
+      .replace(/^\[[^\]]*\]\s*\n?/, '')
+      .replace(/^(?:💡\s*)?정답(?:은)?\s*[OX0-9①-④]+[.)번]*\s*\n?/i, '')
+      .trim();
+    if ((q.o || []).length === 2 && cleanE) {
+      why = cleanE;
     } else {
-      why = expLine(q, '풀이') || String(q.e || '').replace(/^\[[^\]]*\]\s*/, '').replace(/([.!?])\s+/g, '$1\n').split('\n')[0] || '';
-      if (why.length > 220) why = why.slice(0, 219) + '…';
+      why = expLine(q, '풀이') || cleanE || '';
+      if (why.length > 260) why = why.slice(0, 259) + '…';
     }
-    if (!why || /^정답\s*[OX0-9①-④][.)]?$/.test(why.trim())) {
+    if (!why) {
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
+    var mns = mnFor(q);
+    var mnHtml = mns.length ? ('<div class="ox-mn">' + mns.map(function (m) {
+      return '<div class="ox-mn-item"><b>🔤 ' + esc(m.k) + '</b> <span>' + esc(m.t) + '</span>' +
+        (m.m ? '<div>' + esc(m.m) + '</div>' : '') + '</div>';
+    }).join('') + '</div>') : '';
     var bar = $('#oxBar');
     if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
     var fbEl = $('#oxFb');
@@ -2758,6 +2767,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + (right ? '정답 ⭕' : '정답 ❌') + '</b>' +
         '<span>' + whyHtml + '</span>' +
+        mnHtml +
         (it.srcAns ? '<i>네가 고른 선지가 원문 정답 선지</i>' : '') +
         '<button class="btn primary ox-next" id="oxNext">' + (isLast ? '결과 보기 →' : '다음 문제 →') + '</button>';
       var nxt = $('#oxNext');

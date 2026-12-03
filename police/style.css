@@ -1319,6 +1319,12 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 .ox-fb b{display:block;font-size:13px;font-weight:900;margin-bottom:3px}
 .ox-fb.ok b{color:#8ee8c4} .ox-fb.no b{color:#ffb3b3}
 .ox-fb i{display:block;margin-top:4px;font-style:normal;font-size:10px;font-weight:800;color:var(--gold)}
+.ox-mn{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(110,139,255,.1);border:1px solid rgba(110,139,255,.28)}
+.ox-mn-item{font-size:11.5px;line-height:1.5;color:var(--ink)}
+.ox-mn-item+.ox-mn-item{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(110,139,255,.25)}
+.ox-mn-item b{display:inline;color:#93c5fd;font-size:12px;margin-right:4px}
+.ox-mn-item span{color:var(--ink2);font-weight:700}
+.ox-mn-item div{margin-top:2px;color:var(--ink2);font-size:11px}
 .ox-next{width:100%;margin-top:12px;padding:12px;font-size:14px;font-weight:900}
 .ox-result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;margin:auto 0;padding:24px 6px}
 .oxr-emoji{font-size:54px;line-height:1.1}
