@@ -2795,7 +2795,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
-    var mns = mnFor(q);
+    var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + String(why || '')) : '';
+    var mns = mnFor(q, oxScopeTxt);
     var mnHtml = mns.length ? ('<div class="ox-mn">' + mns.map(function (m) {
       return '<div class="ox-mn-item"><b>🔤 ' + esc(m.k) + '</b> <span>' + esc(m.t) + '</span>' +
         (m.m ? '<div>' + esc(m.m) + '</div>' : '') + '</div>';
@@ -5349,19 +5350,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out;
   }
-  function mnMatchesQ(it, q) {
+  function mnMatchesQ(it, q, scopeTxt) {
     if (!q || it.s !== q.s) return false;
     /* 수진 님 피드백: 오답 선지 설명에 스친 단어 때문에 엉뚱한 두문자가 붙지 않게
-       문제 지문(q.q), 정답 선지, 힌트, 그리고 해설 핵심 첫머리(첫 2줄)에서만 매칭한다 */
-    var ansTxt = (q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '';
-    var eCore = String(q.e || '').split(/\n+/).slice(0, 2).join(' ');
-    var txt = String(q.q || '') + ' ' + ansTxt + ' ' + String(q.hint || '') + ' ' + eCore;
+       문제 지문(q.q), 정답 선지, 힌트, 그리고 해설 핵심 첫머리(첫 2줄)에서만 매칭한다.
+       1줄 OX 회독(4지선다 파생)은 현재 선지(scopeTxt) 안에서만 매칭한다. */
+    var txt = scopeTxt
+      ? String(scopeTxt)
+      : (String(q.q || '') + ' ' + ((q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '') + ' ' + String(q.hint || '') + ' ' + String(q.e || '').split(/\n+/).slice(0, 2).join(' '));
     for (var i = 0; i < (it.hit || []).length; i++) if (txt.indexOf(it.hit[i]) >= 0) return true;
     return !!(it.k && txt.indexOf(String(it.k).replace(/\s/g, '')) >= 0);
   }
-  function mnFor(q) {
+  function mnFor(q, scopeTxt) {
     if (!q || String(q.s) === 'gtelp') return [];
-    return mnList().filter(function (it) { return mnMatchesQ(it, q); }).slice(0, 2);
+    return mnList().filter(function (it) { return mnMatchesQ(it, q, scopeTxt); }).slice(0, 2);
   }
   function mnProgressItems(all) {
     if (S.subj === 'gtelp') return [];
