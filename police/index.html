@@ -319,13 +319,13 @@
   <input type="file" id="stFile" accept="application/json,.json" style="display:none">
   <p class="tiny">기기를 바꾸거나 기록을 지우기 전에 백업 파일을 저장해 두세요. 복원하면 이 기기의 기록이 백업 파일 기록으로 바뀝니다.</p>
   <div class="stat-grid">
-    <div class="stat"><b id="stStreak">0</b><span>연속 학습일</span></div>
-    <div class="stat"><b id="stXp">0</b><span>P</span></div>
-    <div class="stat"><b id="stAcc">-</b><span>정답률</span></div>
-    <div class="stat"><b id="stAns">0</b><span>푼 문제</span></div>
+    <div class="stat" style="display:none"><b id="stStreak">0</b><span>연속 학습일</span></div>
+    <div class="stat" style="display:none"><b id="stXp">0</b><span>P</span></div>
+    <div class="stat wide"><b id="stAcc">-</b><span>정답률</span></div>
+    <div class="stat" style="display:none"><b id="stAns">0</b><span>푼 문제</span></div>
     <div class="stat wide"><b id="stToday">0</b><span>오늘 체크한 강의·G-POINT</span></div>
   </div>
-  <section class="week-card">
+  <section class="week-card" style="display:none">
     <div class="week-head"><b>🔥 이번 주 불꽃</b><span id="weekNoteStats">-</span></div>
     <div class="week-row" id="weekRowStats"></div>
     <div class="week-streak" id="weekStreakStats">-</div>
