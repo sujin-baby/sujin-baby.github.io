@@ -206,12 +206,12 @@ function chainsOf_(runs) {
 
 // 같은 진행인지 (방제 끝 숫자만 다를 때): 날짜(10.15)와 캠페인 이름이 같으면 같은 진행
 function dateTok_(t) { const m = String(t || '').match(/(\d{1,2})\.(\d{1,2})/); return m ? Number(m[1]) + '.' + Number(m[2]) : ''; }
-// 방제·명단 제목·글에 쓰는 날짜 (11/5 사용자 확정 규칙: 1·2·3일만 01·02·03, 4일부터 0 없이 → 12.01 12.02 12.03 12.4 … 12.31). 생성기 shortDate와 같은 규칙
-//  (12/2 사용자: "왜 12.01, 12.1 이런식으로 다 왔다갔다해" — 서버가 만드는 2일차·추가 모집·날짜 옮긴 방제는 0을 빼 12.1, 명단 전달 끝 날짜는 4~9일에도 0을 붙여 12.04로 나왔음)
-//  같은 날인지 비교는 늘 dateTok_(앞 0 뗀 값)로 → 12.01과 12.1은 같은 날로 봄
-function titleMd_(mo, d) { d = Number(d); return Number(mo) + '.' + (d >= 1 && d <= 3 ? '0' + d : String(d)); }
+// 방제·명단 제목·글에 쓰는 날짜: 앞 0 없이 (12/3 사용자 "그냥 01 02 03 말고 1 2 3으로 다 바꿔줘" → 12.1 12.2 12.3 12.4 … 12.31, 1.2). 생성기 shortDate와 같은 규칙
+//  (11/5엔 '1·2·3일만 01·02·03'이었고 12/2에 그걸로 통일했다가 12/3에 바뀜. 12/2 사용자: "왜 12.01, 12.1 이런식으로 다 왔다갔다해")
+//  같은 날인지 비교는 늘 dateTok_(앞 0 뗀 값)로 → 예전 12.01과 12.1은 같은 날로 봄
+function titleMd_(mo, d) { return Number(mo) + '.' + Number(d); }
 function titleMdOf_(dt) { return titleMd_(dt.getMonth() + 1, dt.getDate()); }
-// 글 속 날짜의 앞 0을 뗀 모양 (12.01 → 12.1): 날짜가 들어간 글로 예전 글을 찾을 때 12/2 전(0 없음)·뒤(01~03) 글을 같게 봄
+// 글 속 날짜의 앞 0을 뗀 모양 (12.01 → 12.1): 날짜가 들어간 글로 예전 글을 찾을 때 0 붙은 예전 글(생성기 1일차·12/2~12/3 서버 글)과 지금 글을 같게 봄
 function mdNorm_(t) { return String(t == null ? '' : t).replace(/(\d{1,2})\.0([1-9])(?!\d)/g, '$1.$2'); }
 function titleMdTok_(tok) { const p = String(tok || '').split('.'); return p.length === 2 && p[0] && p[1] ? titleMd_(p[0], p[1]) : String(tok || ''); }
 function sameRunTitle_(a, b) { return !!dateTok_(a) && dateTok_(a) === dateTok_(b) && campKey_(a) === campKey_(b); }
@@ -2145,7 +2145,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3952,7 +3952,8 @@ function checkFullInner_() {
     try { nail122_(); } catch (e) {}
     try { nail122b_(); } catch (e) {}
     try { rvStarFix2_(); } catch (e) {}
-    // dateFmtRen1_(12.1→12.01)은 12/3 09시 사용자가 '1·2·3으로'로 바꿔 멈춤 (4개 바꾼 뒤)
+    // dateFmtRen1_(12.1→12.01)은 12/3 09시 사용자가 '1·2·3으로'로 바꿔 멈춤 (4개 바꾼 뒤) → dateFmtRen2_가 0 없이로
+    try { dateFmtRen2_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10790,13 +10791,14 @@ function rvStarFix2_() {
     if (moved.length) note_('✓ 포토 없는 의뢰의 별점 캡처를 포토 → 별점으로: ' + moved.join(', '));
   } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ')').trim().slice(-400)); }
 }
-// (12/2 한 번, 사용자 "다 바꿔놔 통일성이없잖아") 12/2 전에 서버가 만든 방제 중 날짜가 11/5 규칙(1·2·3일만 01·02·03)과 다른 것
-//  (12/1~12/3 진행 17개, '#12.1 …')을 규칙대로. 끝난 진행(11.3 두 개, 규칙 정하기 전)은 안 건드림
+// (12/3 한 번) 진행 중 방제의 날짜를 지금 규칙(앞 0 없이, titleMd_)대로. 12/2 사용자 "다 바꿔놔 통일성이없잖아"로 12.1→12.01을 하던 dateFmtRen1_
+//  (DATEFMT_REN1: 4개 바꾼 뒤 12/3 09시 멈춤)을, 사용자 "그냥 01 02 03 말고 1 2 3으로 다 바꿔줘"로 반대로: 그 4개(#12.03 …)는 되돌리고
+//  생성기가 만든 1일차(#12.01 …·#택12.03 …)도 0 없이. 진행일 12/1~12/3·끝나지 않은 것만 (끝난 11월 진행은 기록이라 그대로)
 //  ① renameRun_: 진행목록 명단 제목·카톡방, 배정 탭, 월급시트 줄 이름, 안 보낸 메시지 방, 한눈에 메모, '이미 함' 표시(리뷰비 요청·취완 등)
 //  ② 그 방의 보낸 메시지 방 이름도 (같은 글을 다시 넣지 않게 막는 비교가 방 이름 그대로라)
 //  ③ 메시지 글 속 옛 방제 (리뷰비·페이백 요청은 글 속 방제로 진행을 찾음 → '취완 먼저' 막기·리뷰 취합 날짜)
 //  ④ 일정 탭 그 진행 줄 ⑤ 폼수정 B1 ⑥ 카톡방 이름은 사람이 바꿔야 해서 할 일 하나
-//  명단 시트·폼·폴더 이름은 날짜가 없어서 그대로(__NO_FILE_RENAME). 한 번에 다 못 하면(45초·폼 제출 등이 잠금을 기다림) 다음 확인에 이어서, 바꾼 것은 DATEFMT_REN1_MAP에
+//  명단 시트·폼·폴더 이름은 날짜가 없어서 그대로(__NO_FILE_RENAME). 한 번에 다 못 하면(45초·폼 제출 등이 잠금을 기다림) 다음 확인에 이어서, 바꾼 것은 DATEFMT_REN2_MAP에
 function dateFmtTargets_(runs) {
   const a = new Date(2026, 11, 1).getTime(), b = new Date(2026, 11, 3).getTime();
   return runs.map(function (r) {
@@ -10808,8 +10810,8 @@ function dateFmtTargets_(runs) {
     return { r: r, old: old, nb: old.replace(/\d{1,2}\.\d{1,2}/, want), room: String(r['카톡방'] || old), full: String(r['명단 제목']) };
   }).filter(Boolean);
 }
-function dateFmtRen1_() {
-  const props = PropertiesService.getScriptProperties(), FK = 'DATEFMT_REN1', MK = 'DATEFMT_REN1_MAP', st = String(props.getProperty(FK) || '');
+function dateFmtRen2_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'DATEFMT_REN2', MK = 'DATEFMT_REN2_MAP', st = String(props.getProperty(FK) || '');
   if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
   const t0 = Date.now(), now = function () { return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm'); };
   try {
@@ -10824,7 +10826,7 @@ function dateFmtRen1_() {
       const tak0 = t.r['택대'];
       let ok = false;
       globalThis.__NO_FILE_RENAME = true;
-      try { ok = renameRun_(t.r, t.nb, '사용자 12/2: 날짜 표기 통일'); } finally { globalThis.__NO_FILE_RENAME = false; }
+      try { ok = renameRun_(t.r, t.nb, '사용자 12/3: 날짜 앞 0 없이'); } finally { globalThis.__NO_FILE_RENAME = false; }
       if (!ok) { bad.push(t.old); return; }
       if (String(t.r['택대'] || '') !== String(tak0 || '')) { setRun_(t.r.row, '택대', tak0); t.r['택대'] = tak0; }   // 방제 앞 '택'은 그대로라 바뀔 일 없지만 혹시
       map.push({ old: t.old, nb: t.nb, room: t.room, full: t.full, nf: String(t.r['명단 제목']), rid: String(t.r['요청ID'] || ''), day: dayStart_(t.r['진행일']) });
@@ -10872,10 +10874,13 @@ function dateFmtRen1_() {
     }
     const sum = map.length + '개 바꿈 · 보낸 메시지 방 ' + nRoom + ' · 글 ' + nBody + ' · 일정 ' + nPlan + (b1 ? ' · 폼수정 B1' : '') + (bad.length ? ' · 못 바꿈: ' + bad.join(', ') : '');
     if (left) { props.setProperty(FK, (st.replace(/\s*\(이어서[^)]*\)/g, '') + ' (이어서: ' + left + '개 남음, ' + sum + ')').trim().slice(-600)); return; }
-    // ⑥ 카톡방 이름은 사람이 바꿔야 함 → 할 일 하나 ('[방제 바뀜]'으로 시작하면 오늘 할 일로 뜸)
-    if (map.length) {
-      const ls = map.slice().sort(function (a, b) { return a.day - b.day; }).map(function (x) { return x.old + ' → ' + x.nb; });
-      queueMsg_('내 할 일', ['[방제 바뀜] 날짜 표기만 규칙대로(1·2·3일은 01·02·03) ' + map.length + '개 — 진행목록·한눈에·보낼메시지·월급시트는 다 바꿨어요',
+    // ⑥ 카톡방 이름은 사람이 바꿔야 함 → 할 일 하나 ('[방제 바뀜]'으로 시작하면 오늘 할 일로 뜸).
+    //  dateFmtRen1_이 12.03으로 바꿨다가 되돌린 것은 카톡방 이름이 원래 그대로라(그때 할 일을 안 넣음) 뺌
+    let was = []; try { was = (JSON.parse(props.getProperty('DATEFMT_REN1_MAP') || '[]') || []).map(function (x) { return x.old; }); } catch (e) {}
+    const ask = map.filter(function (x) { return was.indexOf(x.nb) < 0; });
+    if (ask.length) {
+      const ls = ask.slice().sort(function (a, b) { return a.day - b.day; }).map(function (x) { return x.old + ' → ' + x.nb; });
+      queueMsg_('내 할 일', ['[방제 바뀜] 날짜 앞 0 빼기(12.01 → 12.1) ' + ask.length + '개 — 진행목록·한눈에·보낼메시지·월급시트는 다 바꿨어요',
         '카톡방 이름도 같게 하려면 아래처럼 바꾸기 (안 바꿔도 [이 방 열기] 링크는 그대로 열려요)', ''].concat(ls).join('\n'), '할 일');
     }
     props.setProperty(FK, ('✓ ' + now() + ' ' + sum).slice(0, 800));
