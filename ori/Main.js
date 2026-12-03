@@ -366,7 +366,7 @@ function changeDaily_(anchor, from, n) {
 
 // 스크립트가 방제를 바꿨을 때(인원 줄임, 날짜 옮김) 보낼메시지 '할 일': 카톡방 이름 바꾸기 + (명단을 이미 보냈으면) 오리명단방 명단 메시지 고치기. 그날 할 일
 function renameTodo_(r, oldBare, newBare, fresh) {
-  if (!oldBare || oldBare === newBare) return;
+  if (!oldBare || oldBare === newBare || globalThis.__NO_RENAME_TODO) return;   // 한 번 고치기가 직접 정확한 할 일을 넣을 때 (12/4 svbWk2_)
   const lines = ['[방제 바뀜] ' + oldBare + ' → ' + newBare, '1. 카톡방 이름을 ' + newBare + ' 로 바꾸기'];
   // 진행일이 지났거나 오늘이면 명단을 이미 보냈을 수 있어서 고칠 글도 같이 (명단 전달을 방금 새로 넣었으면 고칠 글이 없음)
   if (fresh) lines.push('2. 오리명단방 명단 글(모자란 건수 포함)은 📋명단전달 탭에 넣어 뒀어요');
@@ -2145,7 +2145,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3960,6 +3960,7 @@ function checkFullInner_() {
     // dateFmtRen1_(12.1→12.01)은 12/3 09시 사용자가 '1·2·3으로'로 바꿔 멈춤 (4개 바꾼 뒤) → dateFmtRen2_가 0 없이로
     try { dateFmtRen2_(); } catch (e) {}
     try { dashRedo1_(); } catch (e) {}
+    try { svbWk2_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10593,6 +10594,62 @@ function svbWk1_() {
     props.deleteProperty('DASH_SIG');
     props.setProperty('SVBWK1', ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ')).slice(0, 1000));
   } catch (e) { props.setProperty('SVBWK1', (st + ' 실패(' + (e && e.message || e) + ') ' + out.join(', ')).slice(-400)); }
+}
+// (12/4 한 번, 사용자 "전기면도기가 왜 3개나 있을까 의뢰서 원문 확인해서 다시 해") n7llc331 '실 실버반석 전기면도기' 총 17:
+//  의뢰서 원문 = 12.1~7일 매일 하루 2개, 6일(일)만 오후 3시부터 골드박스 페이지로 5건 (2×5 + 5 + 2 = 17). 생성기 건수(5·6·7일차 2·5·2)는 맞았는데
+//  일정 탭 주말 건너뛰기로 5일차(12.5 토)·6일차(12.6 일)가 12.7(월)로 밀려 12.7에 셋 → 5일차 12.5, 6일차 12.6(moveRunDate_), 7일차는 12.7 그대로.
+//  6일차는 그날 구매 시간 '12/6(일) 오후 3시부터 골드박스 페이지로 구매'(진행목록 구매시간·안 보낸 방 공지 첫 줄. 폼 설명엔 원래 구매 시간 줄이 없음)
+//  5일차와 7일차 방제가 같아(#12.7 … 2) 방 공지가 하나뿐 → 5일차를 옮기면 그 공지가 5일차로 가서 7일차 방 공지를 원래 글로 다시 넣음
+//  (월급시트 줄도 하나뿐이라 5일차 줄이 되고 7일차 줄은 15분 확인 월급시트 단계가 새로 만듦). 명단 시트 이름은 그대로(__NO_FILE_RENAME).
+//  자동 '[방제 바뀜]' 할 일(#12.7 … 2 방 이름을 12.5로 바꾸라는 글은 7일차 방에 틀림) 대신 정확한 할 일 하나. 응답이 있거나 그날이 이미 됐으면 안 옮김
+const SVB_GOLD = '★★★12/6(일) 오후 3시부터 골드박스 페이지로 구매★★★';
+function svbWk2_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'SVBWK2', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const fail = function (why) { props.setProperty(FK, (st + ' 실패(' + why + ')').slice(-400)); };
+  const out = [];
+  try {
+    const runs = readRuns_(), byId = function (id) { return runs.filter(function (y) { return String(y['요청ID']) === id; })[0]; };
+    const k5 = byId('n7llc331-5'), k6 = byId('n7llc331-6'), k7 = byId('n7llc331-7');
+    if (!k5 || !k6 || !k7) return fail('진행 없음');
+    if ([k5, k6, k7].some(function (x) { return x['진행 상태'] === '종료' || !(x['진행일'] instanceof Date) || String(x['시트ID']) !== String(k7['시트ID']) || !/실버반석\s*전기면도기/.test(String(x['명단 제목'])); })) return fail('진행이 예상과 다름');
+    if (Number(k5['목표인원']) !== 2 || Number(k6['목표인원']) !== 5 || Number(k7['목표인원']) !== 2) return fail('목표인원이 2·5·2가 아님');
+    const D = function (m, d) { return new Date(2026, m - 1, d).getTime(); }, d5 = new Date(D(12, 5)), d6 = new Date(D(12, 6));
+    if (dayStart_(k7['진행일']) !== D(12, 7)) return fail('7일차가 12.7이 아님');
+    const need5 = dayStart_(k5['진행일']) === D(12, 7), need6 = dayStart_(k6['진행일']) === D(12, 7);
+    if ((!need5 && dayStart_(k5['진행일']) !== D(12, 5)) || (!need6 && dayStart_(k6['진행일']) !== D(12, 6))) return fail('5·6일차 날짜가 예상과 다름');
+    if ((need5 && Number(k5['인원']) > 0) || (need6 && Number(k6['인원']) > 0)) return fail('이미 응답 있음');
+    if ((need5 && Date.now() >= D(12, 5)) || (need6 && Date.now() >= D(12, 6))) return fail('그날이 이미 됨');
+    // 7일차 방 공지 원래 글 (5일차를 옮기면 같은 방제 공지가 5일차로 감)
+    const room7 = String(k7['카톡방'] || bareTitle_(k7['명단 제목']));
+    const body7 = (outboxRows_().filter(function (v) { return v[2] === '방 공지' && String(v[3]) === room7 && v[5] !== '보냄' && String(v[4]).indexOf(String(k7['폼 링크'])) >= 0; })[0] || [])[4] || '';
+    globalThis.__NO_FILE_RENAME = true; globalThis.__NO_RENAME_TODO = true;
+    try {
+      if (need6) out.push('6일차 ' + moveRunDate_(k6, d6));
+      if (need5) out.push('5일차 ' + moveRunDate_(k5, d5));
+    } finally { globalThis.__NO_FILE_RENAME = false; globalThis.__NO_RENAME_TODO = false; }
+    // 7일차 방 공지가 없으면 원래 글로 다시
+    const ob = outboxSheet_();
+    if (body7 && !outboxRows_().some(function (v) { return v[2] === '방 공지' && String(v[3]) === room7; })) { queueMsg_(room7, body7, '방 공지'); out.push('7일차 방 공지 다시 넣음'); }
+    // 6일차 그날 구매 시간 (골드박스 오후 3시)
+    const r6 = readRuns_().filter(function (y) { return String(y['요청ID']) === 'n7llc331-6'; })[0], room6 = String(r6['카톡방'] || bareTitle_(r6['명단 제목']));
+    if (String(r6['구매시간']) !== SVB_GOLD) { setRun_(r6.row, '구매시간', SVB_GOLD); out.push('6일차 구매시간 골드박스 오후 3시'); }
+    outboxRows_().forEach(function (v) {
+      if (v[2] !== '방 공지' || String(v[3]) !== room6 || v[5] === '보냄') return;
+      const L = String(v[4]).split('\n'), i = L.findIndex(function (l) { return l.trim(); });
+      if (i < 0 || L[i].trim() === SVB_GOLD) return;
+      if (isSlotLine_(L[i])) L[i] = SVB_GOLD; else L.splice(i, 0, SVB_GOLD, '');
+      obSet_(ob, v[0], 5, L.join('\n')); out.push('6일차 방 공지 첫 줄');
+    });
+    const t5 = bareTitle_(retitleDate_(k5['명단 제목'], d5)), t6 = bareTitle_(retitleDate_(k6['명단 제목'], d6));
+    if (need5 || need6) queueMsg_('내 할 일', ['[실버반석 전기면도기 의뢰서대로 날짜 고침] 의뢰서: 12.1~12.7 매일 하루 2개, 6일(일)만 오후 3시부터 골드박스 페이지로 5건 (총 17)',
+      '주말 건너뛰기로 12.5·12.6 진행이 12.7로 밀려 있던 것을 되돌렸어요',
+      '· ' + t5 + ' — 12/5(토) 2명', '· ' + t6 + ' — 12/6(일) 5명, 오후 3시부터 골드박스 페이지로 구매 (🐥방공지 첫 줄 바꿔 둠. 링크·검색 안내는 보내기 전에 골드박스용인지 확인)',
+      '· ' + room7 + ' — 12/7(월) 2명 그대로',
+      '카톡방을 #12.7 이름으로 미리 만들었으면: 전기면도기5 방 → ' + t6 + ', 전기면도기2 방은 12/7용으로 두고 ' + t5 + ' 방을 새로'].join('\n'), '할 일');
+    props.deleteProperty('DASH_SIG');
+    props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ')).slice(0, 1200));
+  } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ') ' + out.join(', ')).slice(-400)); }
 }
 // (11/27 한 번, 사용자) '업)택 지니네농수산 돌게외' AI가 못 읽음 폴더 사진 → 리뷰이미지 텍스트 폴더로, 폴더 개수·리뷰 보고 글 다시
 function jiniTxt1_() {
