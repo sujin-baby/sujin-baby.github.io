@@ -2145,7 +2145,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3954,6 +3954,7 @@ function checkFullInner_() {
     try { rvStarFix2_(); } catch (e) {}
     // dateFmtRen1_(12.1→12.01)은 12/3 09시 사용자가 '1·2·3으로'로 바꿔 멈춤 (4개 바꾼 뒤) → dateFmtRen2_가 0 없이로
     try { dateFmtRen2_(); } catch (e) {}
+    try { dashRedo1_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -8691,7 +8692,7 @@ function onAdminEditInner_(e) {
     let m = {}; try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty('DASH_TAKCUT') || '{}'); } catch (err) {}
     const t = m[String(e.range.getRow())];
     if (t && String(sh.getRange(e.range.getRow(), TAK_CUT_COL - 1).getValue()) === TAK_CUT_LABEL) {
-      const r = readRuns_().filter(function (x) { return bareTitle_(x['명단 제목']) === t; }).pop();
+      const r = dashRunOf_(readRuns_(), t);
       if (!r) return;
       const raw = e.range.getValue(), props = PropertiesService.getScriptProperties();
       let msg;
@@ -8711,7 +8712,7 @@ function onAdminEditInner_(e) {
   if (sh.getName() === DASH_TAB && e.range.getColumn() === 13 && e.range.getRow() >= 2) {
     // 한눈에 탭 '택배 옮김' 체크 → 진행목록에 저장
     const t = String(sh.getRange(e.range.getRow(), 2).getValue());
-    const r = readRuns_().filter(function (x) { return String(x['명단 제목']).replace(/\s*\([^)]*\)\s*$/, '') === t; }).pop();
+    const r = dashRunOf_(readRuns_(), t);
     if (r) setRun_(r.row, '택배 옮김', String(e.value).toUpperCase() === 'TRUE');
     return;
   }
@@ -10809,6 +10810,14 @@ function dateFmtTargets_(runs) {
     if (!m || m[0] === want || dateTok_(m[0]) !== dateTok_(want)) return null;   // 이미 규칙대로이거나, 방제 날짜가 진행일과 다르면 안 건드림
     return { r: r, old: old, nb: old.replace(/\d{1,2}\.\d{1,2}/, want), room: String(r['카톡방'] || old), full: String(r['명단 제목']) };
   }).filter(Boolean);
+}
+// (12/3 한 번) 방제 날짜를 12.03→12.3으로 되돌린 뒤 한눈에가 옛 방제(#택12.03 …)·옛 명단 칸 그대로 (사용자: '#택12.03 김상사 케이블타이' 4명만 보임)
+//  한눈에 서명에 방제를 넣어 이제 다시 그려지는데, '새 진행' 다시 그리기가 이미 해 본 방제(DASH_NEW_TRIED)라 맨 끝 한눈에 단계까지 기다림 → 지워서 바로 다시 그리게
+function dashRedo1_() {
+  const pp = PropertiesService.getScriptProperties();
+  if (pp.getProperty('DASHREDO1')) return;
+  pp.deleteProperty('DASH_NEW_TRIED');
+  pp.setProperty('DASHREDO1', Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm'));
 }
 function dateFmtRen2_() {
   const props = PropertiesService.getScriptProperties(), FK = 'DATEFMT_REN2', MK = 'DATEFMT_REN2_MAP', st = String(props.getProperty(FK) || '');
@@ -14320,7 +14329,8 @@ function buildDashboard_(force) {
   });
   const rvItems = rvItems_(allRuns, props);
   const sigA = JSON.stringify(rvItems) + '|' + DASH_VER + '|' + show.join(',') + '|' + runs.map(dashStatus_).join(','), errsRaw = String(props.getProperty('RUN_ERRORS'));
-  const sigB = order.map(function (id) { return id + ':' + sheets[id].n; }).join(',') + '|' + runs.map(function (r) { return r['시트ID'] + ':' + r['목표인원'] + ':' + r['진행 상태'] + ':' + r['진행일'] + ':' + r['택배 옮김']; }).join('|');
+  // 방제도 넣음: 방제만 바뀌면 다시 안 그려져 한눈에가 옛 방제·옛 명단 칸 그대로였음 (12/3 사용자: 날짜 표기를 12.03→12.3으로 바꾼 뒤 '#택12.03 김상사 케이블타이' 4명만 보임)
+  const sigB = order.map(function (id) { return id + ':' + sheets[id].n; }).join(',') + '|' + runs.map(function (r) { return r['시트ID'] + ':' + r['목표인원'] + ':' + r['진행 상태'] + ':' + r['진행일'] + ':' + r['택배 옮김'] + ':' + bareTitle_(r['명단 제목']); }).join('|');
   const sig = sigA + '|' + errsRaw + '|' + sigB, sigX = sigA + '|#|' + sigB, sigH = cfHash_(sig), sigXH = cfHash_(sigX);   // 저장은 해시만 (11/27 저장 공간)
   // '확인 필요' 칸(N)만 바뀌었으면 통째로 다시 그리지 않고 그 칸만 고침 (11/25 사용자 '다 고쳐': 다시 그리기 한 번에 150~250초인데 확인 필요 글만 바뀐 때가 많음)
   //  DASH_SIG를 지워 '바로 다시 그리게' 한 곳(새 진행·택배 옮김 등)은 여기 안 탐. 위 표 방제 칸(B)이 진행 순서와 같을 때만
@@ -15229,6 +15239,15 @@ function assignCleanDaily_() {
 // 한눈에 아래 명단 칸이 명단 시트보다 적게 보이면(IMPORTRANGE를 구글이 늦게 새로 고침) 다시 불러오고 제목 줄에 경고 (11/16 사용자:
 //  #택11.16 온드프레시 콜라비 10이 명단 시트는 10명인데 한눈에 7명 → 택배시트에 잘못 옮길 뻔함). 15분마다. 맞으면 경고 지움
 const DASH_STALE_COL = 14;
+// 한눈에 칸에 적힌 방제 → 진행: 똑같은 방제 먼저, 없으면 방제만 바뀐 같은 진행(같은 날·캠페인, 끝나지 않은 것이 딱 하나일 때)
+//  (12/3: 방제를 바꾼 뒤 한눈에를 다시 그리기 전에 '택배 옮김' 체크·택배시트 마감 시각을 고치면 진행을 못 찾아 저장이 안 됐음)
+function dashRunOf_(runs, t) {
+  t = bareTitle_(t);
+  const ex = runs.filter(function (x) { return bareTitle_(x['명단 제목']) === t; });
+  if (ex.length) return ex[ex.length - 1];
+  const sm = runs.filter(function (x) { return x['진행 상태'] !== '종료' && sameRunTitle_(x['명단 제목'], t); });
+  return sm.length === 1 ? sm[0] : null;
+}
 function dashListStale_(runs) {
   const props = PropertiesService.getScriptProperties();
   let blocks = []; try { blocks = JSON.parse(props.getProperty('DASH_LISTS') || '[]') || []; } catch (e) {}
@@ -15241,7 +15260,14 @@ function dashListStale_(runs) {
   const colA = sh.getRange(1, 1, lr, 1).getValues(), colW = sh.getRange(1, DASH_STALE_COL, lr, 1).getValues();
   blocks.forEach(function (b) {
     const r = byRow[b.row];
-    if (!r || bareTitle_(r['명단 제목']) !== b.t) return;   // 진행목록 줄이 바뀌었으면 다음에 한눈에를 다시 그릴 때
+    if (!r) return;
+    // 진행목록 줄이 바뀌었으면 다음에 한눈에를 다시 그릴 때. 단 방제만 바뀐 같은 진행(같은 날·캠페인 + 이 칸이 그 명단 시트를 가져옴)은 그대로 확인
+    //  (12/3 사용자: 방제 날짜 표기를 바꾼 뒤 '#택12.03 김상사 케이블타이' 칸이 5명 중 4명인데 여기서 건너뛰어 다시 불러오지 않음)
+    if (bareTitle_(r['명단 제목']) !== b.t) {
+      if (!sameRunTitle_(r['명단 제목'], b.t) || !r['시트ID']) return;
+      let f0 = ''; try { f0 = String(sh.getRange(b.top + 2, 1).getFormula()); } catch (e) {}
+      if (f0.indexOf('/d/' + r['시트ID'] + '"') < 0 && f0.indexOf('/d/' + r['시트ID'] + '/') < 0) return;
+    }
     const want = Number(r['인원']) || 0, look = Math.max(b.n, want) + 2;
     const shown = colA.slice(b.top + 1, b.top + 1 + look).filter(function (v) { return v[0] instanceof Date; }).length;
     const wc = sh.getRange(b.top, DASH_STALE_COL), had = String((colW[b.top - 1] || [''])[0] || '');
