@@ -252,6 +252,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return a;
   }
   function qs(pool, n) { return shuffle(pool.slice()).slice(0, n); }
+  /* ---------- 보기 순서: 개수형·조합형은 섞지 않는다 ----------
+     수진 님 12/03: "1개·2개·3개"처럼 개수로만 된 보기, "㉠㉡ / ㄱ, ㄴ"처럼 기호 조합으로 된 보기는
+     순서를 섞으면 보기 자체가 뜻을 잃는다(1개↔4개가 뒤집히면 곧바로 틀린 보기가 된다).
+     이런 문항은 원래 순서(0,1,2,3) 그대로 출제한다. */
+  var COUNT_OPT = /^(?:없음|모두|전부|해당\s*없음|[0-9]{1,2}\s*개(?:$|[^가-힣])|[0-9]{1,2}\s*가지)/;
+  var COMBO_OPT = /^[㉠-㉪ㄱ-ㅎ①-⑳,·、\/+\s()]+$/;
+  var COMBO_CH = /[㉠-㉪ㄱ-ㅎ①-⑳]/;
+  function optText(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function fixedOptKind(q) {
+    var o = q && q.o;
+    if (!o || !o.length) return '';
+    var t = o.map(optText);
+    if (t.every(function (s) { return COUNT_OPT.test(s); })) return 'count';
+    if (t.every(function (s) { return COMBO_OPT.test(s) && COMBO_CH.test(s); })) return 'combo';
+    return '';
+  }
+  /* 보기 순서 배열 만들기 — 고정 대상이면 원래 순서 그대로, 아니면 섞는다 */
+  function optOrder(q) {
+    var order = q.o.map(function (_, i) { return i; });
+    if (!fixedOptKind(q)) shuffle(order);
+    return order;
+  }
   function unitIndex(cid, n) {
     var c = COURSE[cid];
     for (var i = 0; i < c.units.length; i++) if (n >= c.units[i].a && n <= c.units[i].b) return i;
@@ -2491,7 +2513,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 직접 담은 문제(mark)와 틀린 횟수(c)를 구분해서 보여 준다 */
       var tag = (w.mark && !cN)
         ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🤔 헷갈려서 담음</span>'
-        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.mark ? ' · 🤔 헷갈림' : '') + '</span>';
+        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.mark ? ' · 🤔 헷갈림' : '') + (w.ok ? ' · ✏️ 정복 ' + Math.min(2, w.ok) + '/2' : '') + '</span>';
       var d = document.createElement('div');
       d.className = 'wrong-item';
       d.innerHTML = '<div class="wi-head">' + tag +
@@ -2583,9 +2605,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       pick = ws.concat(rest).slice(0, n);
     } else pick = qs(pool, n);
     var items = pick.map(function (q) {
-      var order = q.o.map(function (_, i) { return i; });   // OX(2지선다)도 지원
-      shuffle(order);
-      return { q: q, order: order };
+      return { q: q, order: optOrder(q) };   // 개수형·조합형은 섞지 않는다(OX 2지선다도 지원)
     });
     QS = { items: items, i: 0, ok: 0, combo: 0, maxCombo: 0, xp: 0, mode: mode, title: title, locked: false, sel: -1, opt: opt, wrongIds: [] };
     // 👾 보스 문제: 이번 세션에 없는, 배운 범위의 어려운 문항
@@ -3131,11 +3151,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.s === 'gtelp' && gbookAdd(q)) gbNotify();
     return o;
   }
+  /* 오답노트 졸업 규칙 (수진 님 12/03: "한 번 맞혔다고 바로 빼지 마")
+     · 틀린 문제: 연속 2회 맞혀야 오답노트에서 빠진다 (찍어서 맞힌 한 번으로 사라지지 않게)
+     · 날짜를 달리해 맞혀도 한 번으로 센다 → w.ok(연속 정답 수)·w.okd(마지막 정답 날짜)를 남긴다
+     · 다시 틀리면 addWrong이 새 기록을 쓰면서 ok가 0으로 돌아간다
+     · 🤔 헷갈려서 직접 담은 문제(mark)는 예전처럼 자동으로 빼지 않는다 */
   function clearWrongOnRight(q) {
     var w = S.wrong[q.i];
-    if (!w) return;
-    if (w.mark) return;     /* 헷갈려서 직접 담은 문제는 맞혀도 남긴다 */
-    delete S.wrong[q.i];
+    if (!w) return null;
+    if (w.mark) return null;     /* 헷갈려서 직접 담은 문제는 맞혀도 남긴다 */
+    var t = todayStr();
+    var n = Number(w.ok || 0);
+    if (w.okd && w.okd !== t && n < 1) n = 1;   /* 날짜가 바뀌어도 이어진 정복으로 본다 */
+    n++;
+    w.ok = n; w.okd = t;
+    if (n >= 2) { delete S.wrong[q.i]; return { cleared: true, n: n }; }
+    S.wrong[q.i] = w;
+    return { cleared: false, n: n };
   }
   function syncFbMark(q) {
     var b = $('#fbMark');
@@ -3373,7 +3405,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (QS.combo > 5 && QS.combo % 5 === 0) bonus = 10;
       var total = (gain + bonus) * (QS.xpMult || 1);
       QS.xp += total; S.xp += total; day.xp = (day.xp || 0) + total;
-      clearWrongOnRight(q);
+      var wr = clearWrongOnRight(q);
+      /* 오답노트 문항이면 '1회 정복 → 1번 더 맞히면 졸업'을 피드백에 그대로 보여 준다 */
+      if (wr) {
+        it.wrongMsg = wr.cleared
+          ? '🎓 오답노트 졸업! 연속 2회 정답으로 뺄어요'
+          : '✏️ 오답 ' + wr.n + '회 정복 (' + Math.max(1, 2 - wr.n) + '번 더 맞히면 졸업)';
+        it.wrongMsgDone = !!wr.cleared;
+      }
       setCombo(QS.combo, bonus);
       sfx(bonus >= 10 ? 'combo5' : bonus >= 5 ? 'combo3' : QS.combo > 1 ? 'combo' : 'ok');
       if (QS.combo >= 3) {
@@ -3472,6 +3511,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span>' + (ok ? '정답이에요!' + (bonus ? ' 콤보 보너스 🎉' : ' 🎉') : '아쉬워요 😢') + '</span>' +
       '<span class="fb-xp">+' + gain + ' P</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok);
+    /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
+    var wp = $('#fbWrongProg');
+    if (wp) {
+      var wm = (QS && QS.items[QS.i] && QS.items[QS.i].wrongMsg) || '';
+      wp.textContent = wm;
+      wp.classList.toggle('hidden', !wm);
+      wp.classList.toggle('done', !!(QS && QS.items[QS.i] && QS.items[QS.i].wrongMsgDone));
+    }
     var b = $('#fbNext');
     b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
     syncFbMark(q);
@@ -3936,9 +3983,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (QS.pendingBoss && QS.pendingAt === QS.i) {
       var bq = QS.pendingBoss;
       QS.pendingBoss = null;
-      var order = bq.o.map(function (_, i) { return i; });
-      shuffle(order);
-      QS.items.splice(QS.i + 1, 0, { q: bq, order: order, boss: true });
+      QS.items.splice(QS.i + 1, 0, { q: bq, order: optOrder(bq), boss: true });
     }
     if (QS.i + 1 >= QS.items.length) { if (!QS.finished) finish(); return; }
     QS.i++; renderQ();
@@ -4369,6 +4414,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   $('#installTip').onclick = function () {
     toast('사파리 하단 공유(⬆️) → "홈 화면에 추가"');
   };
+  /* 💾 기록 탭 상단 백업/복원 — 학습 계획표 시트 안의 버튼과 같은 기능 */
+  var _stBackup = $('#stBackup');
+  if (_stBackup) _stBackup.onclick = function () { sfx('tap'); exportState(); };
+  var _stRestore = $('#stRestore');
+  if (_stRestore) _stRestore.onclick = function () { sfx('tap'); var f = $('#stFile'); if (f) f.click(); };
+  var _stFile = $('#stFile');
+  if (_stFile) _stFile.onchange = function () { if (this.files && this.files[0]) importState(this.files[0]); this.value = ''; };
 
   /* ---------- 새 기능 바인딩 ---------- */
   var _libBtn = $('#libBtn');
@@ -6623,6 +6675,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- boot ---------- */
+  /* 🛰 오프라인 대비 서비스워커 (police/sw.js)
+     · 예전에는 sw.js를 등록하지 않아 /police/sw.js 요청이 404로 남았다
+     · 앱 셸(index·app·data·style)·아이콘을 캐시하고, ?v= 버전 쿼리가 바뀌면 새 URL로 받아 자동 갱신된다 */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { /* 사파리 사설모드 등에서는 조용히 넘어간다 */ });
+    });
+  }
   /* 오답 공식 암기장 정리 — G-POINT 표가 준비된 뒤에 한 번(같은 공식 카드 병합) */
   try { if (gbMigrate()) save(); } catch (e) {}
   $('#path')._scrolled = true;   // 첫 화면에서 D-Day·히어로가 가려지지 않게 자동 스크롤 생략

@@ -1314,17 +1314,19 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 .ox-choice.x{border-color:rgba(248,113,113,.42)} .ox-choice.x b{color:#fca5a5}
 .ox-choice.right{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.75);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
 .ox-choice.wrong{background:rgba(248,113,113,.16);border-color:rgba(248,113,113,.75)}
-.ox-fb{min-height:66px;margin-top:12px;font-size:12px;line-height:1.55;color:var(--ink2);word-break:keep-all}
-.ox-fb.on{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
-.ox-fb b{display:block;font-size:13px;font-weight:900;margin-bottom:3px}
+/* 1줄 OX 회독 해설 — 수진 님 12/03: "해설 글씨가 너무 작아" → 15.5px·줄간격 1.65·밝은 본문색 */
+.ox-fb{min-height:66px;margin-top:12px;font-size:15.5px;line-height:1.65;color:var(--ink);word-break:keep-all;letter-spacing:-.2px}
+.ox-fb.on{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.ox-fb b{display:block;font-size:15px;font-weight:900;margin-bottom:5px;line-height:1.4}
 .ox-fb.ok b{color:#8ee8c4} .ox-fb.no b{color:#ffb3b3}
-.ox-fb i{display:block;margin-top:4px;font-style:normal;font-size:10px;font-weight:800;color:var(--gold)}
+.ox-fb>span{display:block;color:var(--ink)}
+.ox-fb i{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:800;color:var(--gold)}
 .ox-mn{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(110,139,255,.1);border:1px solid rgba(110,139,255,.28)}
-.ox-mn-item{font-size:11.5px;line-height:1.5;color:var(--ink)}
+.ox-mn-item{font-size:13px;line-height:1.6;color:var(--ink)}
 .ox-mn-item+.ox-mn-item{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(110,139,255,.25)}
-.ox-mn-item b{display:inline;color:#93c5fd;font-size:12px;margin-right:4px}
+.ox-mn-item b{display:inline;color:#93c5fd;font-size:13.5px;margin-right:4px}
 .ox-mn-item span{color:var(--ink2);font-weight:700}
-.ox-mn-item div{margin-top:2px;color:var(--ink2);font-size:11px}
+.ox-mn-item div{margin-top:3px;color:var(--ink2);font-size:12.5px;line-height:1.6}
 .ox-next{flex:1;padding:12px;font-size:14px;font-weight:900}
 .ox-idk{width:100%;margin-top:8px;padding:10px;font-size:12.5px;font-weight:800;border-radius:12px}
 .ox-idk:disabled{opacity:.4}
@@ -2054,3 +2056,16 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 /* 메인 화면 조잡한 위젯 숨김 (오늘 루틴, 대시보드 바, 이번 주 불꽃, 오늘의 목표/포인트, 오늘의 챌린지) */
 #routine, #dash, #shieldBar { display: none !important; }
 
+
+/* ============================================================
+   12/03 수정 — 기록 탭 백업·복원 / 오답노트 정복 진행도
+   ============================================================ */
+/* 💾 기록 탭: 제목 바로 아래 한 줄짜리 백업·복원 */
+#view-stats .cta-row{margin:0 0 4px}
+#view-stats #stBackup,#view-stats #stRestore{padding:11px 6px;font-size:13px;letter-spacing:-.4px;border-radius:13px}
+#view-stats .tiny{text-align:left;margin:6px 2px 0;line-height:1.55}
+
+/* ✏️ 피드백: 오답노트 '1회 정복 · 1번 더 맞히면 졸업' */
+.fb-wrongprog{display:inline-block;margin:2px 0 9px;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:800;
+  color:var(--gold);background:rgba(255,194,75,.12);border:1px solid rgba(255,194,75,.3);letter-spacing:-.2px}
+.fb-wrongprog.done{color:var(--green);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.32)}
