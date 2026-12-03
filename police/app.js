@@ -2409,7 +2409,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var mb = $('#mMiniTxt');
     if (mb) mb.textContent = S.miniRuns ? '지금까지 ' + S.miniRuns + '회 · 타이머 · OMR' : '타이머 · OMR · 제출 후 일괄 채점';
     var eb = $('#mExamTxt');
-    if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') + ' · 회차별 100문항' : '기출 데이터 확인 중'; }
+    if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') : '기출 데이터 확인 중'; }
     var isGp = S.subj === 'gtelp';
     var oxBtn = $('#mOx'); if (oxBtn) oxBtn.classList.toggle('hidden', isGp);
     var wHead = $('#weakTop') && $('#weakTop').previousElementSibling;
