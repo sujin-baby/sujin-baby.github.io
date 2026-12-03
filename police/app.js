@@ -2351,7 +2351,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     $('#mixAll').checked = !!S.mix;
     var ox = $('#mOxTxt');
-    if (ox) ox.textContent = (S.oxBest || 0) ? '최고 ' + S.oxBest + '문장 · 5분' : '기출 선지 한 문장씩 O/X';
+    if (ox) {
+      var oxCnt = oxItems(S.subj === 'gtelp' ? null : S.subj, true).length;
+      ox.textContent = oxCnt ? ('체크한 진도 내 ' + oxCnt + '문장 · 제한 없음') : '기출 선지 한 문장씩 O/X';
+    }
     var mb = $('#mMiniTxt');
     if (mb) mb.textContent = S.miniRuns ? '지금까지 ' + S.miniRuns + '회 · 타이머 · OMR' : '타이머 · OMR · 제출 후 일괄 채점';
     var eb = $('#mExamTxt');
@@ -2654,9 +2657,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m && m[1]) return m[1].trim();
     return '';
   }
-  function oxItems(sid) {
+  function oxItems(sid, poolOnly) {
     var out = [];
-    D.questions.forEach(function (q) {
+    var srcList;
+    if (poolOnly && sid) {
+      srcList = subjectPool(sid).pool;
+    } else if (poolOnly && !sid) {
+      srcList = [];
+      ['crim', 'pol', 'cri'].forEach(function (k) {
+        srcList = srcList.concat(subjectPool(k).pool);
+      });
+    } else {
+      srcList = D.questions;
+    }
+    srcList.forEach(function (q) {
       if (q.s === 'gtelp' || (sid && q.s !== sid)) return;
       if ((q.o || []).length === 2) {
         var st = String(q.q || '').trim();
@@ -2686,10 +2700,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return out;
   }
   function startOx() {
-    var all = oxItems(S.subj === 'gtelp' ? null : S.subj);
+    var sid = S.mix ? null : (S.subj === 'gtelp' ? null : S.subj);
+    var all = oxItems(sid, true);
     if (!all.length) {
-      all = oxItems(null);
+      all = oxItems(sid, false);
+      if (!all.length) all = oxItems(null, false);
       if (!all.length) { toast('OX로 바뀔 경찰 기출 선지가 아직 없어요'); return; }
+      toast('체크한 진도에 OX가 없어 전체에서 불러왔어요');
     }
     var pick = shuffle(all.slice()).slice(0, 80);
     OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null };
