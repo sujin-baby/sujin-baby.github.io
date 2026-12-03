@@ -3876,7 +3876,12 @@ function cfRun_(S, list) {
   // 밀린 단계가 여럿이면 사람이 기다리는 것(폼 인원·명단 시트) 먼저 (11/24: 저장 공간이 찬 뒤 다 밀렸을 때 '리뷰 확인'이 가장 오래 밀려
   //  매번 먼저 3분을 써서 폼 인원·명단 시트가 계속 1분 뒤로 밀림 → 목쿠션외 11.24 응답이 명단 시트에 안 뜸)
   const urgent = function (x) { return CF_URGENT.indexOf(x.p.n) >= 0; };
+  // 'first'가 참인 단계(리뷰 사진 AI 대기열이 10분 넘게 못 돎)는 밀린 폼 인원·명단 시트 다음 맨 앞 (12/3 사용자: 실버반석 리뷰이미지 사진 4장이 대기열에 들어간 뒤
+  //  30분 넘게 그대로 — 확인이 쉬지 않고 이어져 '리뷰 사진' 단계가 늘 150초 뒤에 와서 AI를 건너뛰고도 '했음'이 되고, 1분 연쇄·5분 실행은 잠금을 못 잡음)
+  todo.forEach(function (x) { try { x.f = !!(x.p.first && x.p.first(x.st)); } catch (e) { x.f = false; } });   // 한 번만 셈 (정렬 비교마다 설정 읽기 안 함)
   todo.sort(function (a, b) {
+    const fa = a.f, fb = b.f;
+    if (fa !== fb) { const o = fa ? b : a; if (!(od(o) && urgent(o))) return fa ? -1 : 1; }
     const A = od(a), B = od(b);
     if (A !== B) return A ? -1 : 1;
     if (A && a.st.d && b.st.d && urgent(a) !== urgent(b)) return urgent(a) ? -1 : 1;   // 한 번도 안 돈 처음엔 정해진 순서대로
@@ -4176,13 +4181,19 @@ function checkFullInner_() {
       cfCut_();
       try { subTime_('알림: 없는 폼', function () { adoptOrphanForms_(runs); }); } catch (e) { note_('진행목록에 없는 폼 확인 실패: ' + e); }
     } },
-    { n: '리뷰 사진', need: 30, run: function () {
+    { n: '리뷰 사진', need: 30,
+      // AI 대기열이 있는데 이 단계를 10분 넘게 다 못 했으면 확인 앞쪽에서 (뒤쪽이면 late_(150)이라 AI를 늘 건너뜀). 구글 AI 쉬는 중이면 아님
+      first: function (st) { const pp = PropertiesService.getScriptProperties(); return !!pp.getProperty('RVAI_Q') && !!geminiKey_() && Number(pp.getProperty('GEMINI_WAIT') || 0) <= Date.now() && Date.now() - Number(st && st.d || 0) >= 10 * 60000; },
+      run: function () {
       // 진행 중 의뢰 리뷰이미지에 바로 올린 사진도 대기열로 (11/15)
       if (geminiKey_()) { try { subTime_('리뷰 사진 진행 중', function () { rvLooseCheck_(readRuns_()); }); } catch (e) { if (e && e.yieldLock) throw e; note_('진행 중 리뷰 사진 확인 실패: ' + e); } }
       // 리뷰 사진 AI 분류가 남은 의뢰가 있으면 이어서 (10/31)
       // 15분 확인 안에서는 150초 전에만 (11/19: 사진 한 장 AI가 1분 넘게 걸려 200초에 시작하면 6분 제한에 끊김 — 21:35·22:35 확인). AI 분류는 1분 연쇄가 따로 함
+      const aiLate = !!props.getProperty('RVAI_Q') && !!geminiKey_() && late_(150);
       if (props.getProperty('RVAI_Q') && !late_(150)) { try { step_('리뷰 사진 AI'); rvAiQueue_(); } catch (e) { if (e && e.yieldLock) throw e; note_('리뷰 사진 AI 실패: ' + e); } }
       if (geminiKey_() && !late_(150)) { try { subTime_('리뷰 사진 받는 곳', function () { rvInboxSort_(null); }); } catch (e) { if (e && e.yieldLock) throw e; note_('리뷰 사진 받는 곳 실패: ' + e); } }
+      // AI 대기열을 시간 때문에 못 봤으면 '다 했음'으로 안 남김(중간까지) → 다 한 지 10분 넘으면 다음 확인 앞쪽(first)에서 (12/3)
+      if (aiLate) throw { cfCut: 1 };
     } },
     { n: '마무리', need: 15, run: function () {
       try { ensureInboxTrigger_(); } catch (e) {}
@@ -11963,7 +11974,8 @@ function rvAiQueue_() {
     if (late_(200)) return;
     try {
       const imgId = props.getProperty('RVIMG_' + sid);
-      if (!imgId) return;
+      // 리뷰이미지 폴더를 모르는 의뢰는 대기열에서 뺌 (남아 있으면 '리뷰 사진' 단계가 10분마다 앞쪽으로 옴, 12/3)
+      if (!imgId) { props.setProperty('RVAI_Q', String(props.getProperty('RVAI_Q') || '').split(',').filter(function (x) { return x && x !== sid; }).join(',')); return; }
       const img = DriveApp.getFolderById(imgId), pa = img.getParents();
       const left = rvAiSort_({ img: img, parent: pa.hasNext() ? pa.next() : img }, sid, props);
       if (left > 0) hasLeft = true;
