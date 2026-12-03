@@ -2788,7 +2788,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var fbEl = $('#oxFb');
     if (fbEl) {
       var isLast = (OX.i + 1) >= OX.items.length;
-      var head = isIdk ? ('🤷 잘 모르겠어요 · 정답 ' + it.ans) : (right ? ('정답 ' + it.ans + ' ⭕') : ('오답 · 정답 ' + it.ans));
+      var head = isIdk ? ('🤷 잘 모르겠어요 · 정답은 ' + it.ans) : (right ? ('✅ 맞았어요 · 정답은 ' + it.ans) : ('❌ 틀렸어요 · 정답은 ' + it.ans));
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + head + '</b>' +
         '<span>' + whyHtml + '</span>' +
