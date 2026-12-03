@@ -2810,9 +2810,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var it = OX.items[OX.i];
     if (!it) { finishOx(); return; }
     OX.locked = false;
-    $('#oxCount').textContent = (OX.done + 1) + ' / ' + OX.items.length;
+    $('#oxCount').textContent = (OX.i + 1) + ' / ' + OX.items.length;
     var bar = $('#oxBar');
-    if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
+    if (bar) bar.style.width = Math.min(100, (OX.i + 1) / Math.max(1, OX.items.length) * 100) + '%';
+    var oxPrev = $('#oxPrev');
+    if (oxPrev) {
+      oxPrev.disabled = OX.i <= 0;
+      oxPrev.onclick = function () { if (OX && !OX.over && OX.i > 0) { OX.i--; renderOx(); } };
+    }
+    var oxTopNext = $('#oxTopNext');
+    if (oxTopNext) {
+      oxTopNext.disabled = OX.i >= OX.items.length - 1;
+      oxTopNext.onclick = function () { if (OX && !OX.over && OX.i < OX.items.length - 1) { OX.i++; renderOx(); } };
+    }
     var tag = SUBJ[it.q.s].name + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : unitName(it.q.c, it.q.u));
     var srcLine = it.q.src ? '<div class="ox-src">📌 ' + esc(it.q.src) + '</div>' : '';
     $('#oxBody').innerHTML =
@@ -2902,7 +2912,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       fbEl.innerHTML = '<b>' + head + '</b>' +
         '<span>' + whyHtml + '</span>' + exHtml +
         mnHtml +
-        (it.srcAns ? '<i>네가 고른 선지가 원문 정답 선지</i>' : '') +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
         '<button class="btn primary ox-next" id="oxNext">' + (isLast ? '결과 보기 →' : '다음 문제 →') + '</button>' +
