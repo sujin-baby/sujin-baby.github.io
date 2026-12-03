@@ -2677,6 +2677,62 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m && m[1]) return m[1].trim();
     return '';
   }
+  /* OX 파생용: 문제 본문에서 주어(이론·관점·학자)를 뽑는다
+     · 본문에만 주어가 있고 선지에는 없으면, 선지만 보면 맞는 말도 X가 되어 헷갈린다(수진 님 12/03)
+     · 그래서 확인된 이론·관점·학자 이름만 뽑아 선지 앞에 [갈등론]처럼 붙이고,
+       다른 이론을 말하는 선지는 OX에서 뺀다. 애매하면 손대지 않는다. */
+  var OX_CANON = ['합의론', '갈등론', '상호작용론', '낙인이론', '낙인론', '사회해체이론', '긴장이론', '아노미이론',
+    '차별접촉이론', '사회학습이론', '차별적 강화이론', '중화기술이론', '통제이론', '사회유대이론', '봉쇄이론',
+    '자기통제이론', '일반긴장이론', '하위문화이론', '비판범죄학', '페미니스트 범죄학', '발전이론', '생애과정이론',
+    '합리적 선택이론', '일상활동이론', '환경범죄학', '고전주의', '실증주의', '목적형주의', '응보형주의',
+    '특별예방주의', '일반예방주의', '사회과정이론', '사회구조이론', '구조기능론', '기능주의', '갈등이론', '비판이론',
+    '심리학적 범죄이론', '생물학적 범죄이론', '사회학적 범죄이론'];
+  var OX_NAMES = ['뒤르켐', '머튼', '허쉬', '코헨', '클로워드', '올린', '서덜랜드', '베커', '레머트', '브레이스웨이트',
+    '하이데', '리스트', '페리', '롬브로조', '가로팔로', '베카리아', '벤담', '쇼', '맥케이', '샘슨', '윌슨', '켈링',
+    '자고스키', '아그뉴', '사이크스', '맛차', '글레이저', '버제스', '레클리스', '콘하우저', '에이커스'];
+  var OX_GENERIC = /^(설명|문제|내용|다음|보기|관점|주장|견해|입장|특징|평가|비교|관계|사례|예시|질문|것|경우|학자|이론)$/;
+  function oxTopicClean(c) {
+    if (!c) return '';
+    c = String(c).replace(/^[\s「『\[\('\"“]+|[\s」』\]\)'\"”]+$/g, '');
+    for (var k = 0; k < 5; k++) {
+      var before = c;
+      c = c.replace(/^(다음은|다음|다음의|아래|중|상)\s+/, '').replace(/^제\s?\d+\s?조\s*/, '').trim();
+      if (c === before) break;
+    }
+    c = c.replace(/\s+([의가이은는와과을를에])(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
+    if (c.length > 14 && c.lastIndexOf('의') > 1) c = c.slice(0, c.lastIndexOf('의')).trim();
+    if (c.length < 2 || c.length > 20) return '';
+    if (!/[가-힣]/.test(c)) return '';
+    if (OX_GENERIC.test(c)) return '';
+    return c;
+  }
+  function oxSubjectOf(stem) {
+    var raw = String(stem || ''), i;
+    for (i = 0; i < OX_CANON.length; i++) if (raw.indexOf(OX_CANON[i]) >= 0) return OX_CANON[i];
+    var name = '';
+    for (i = 0; i < OX_NAMES.length; i++) if (raw.indexOf(OX_NAMES[i]) >= 0) { name = OX_NAMES[i]; break; }
+    /* 주제어를 뽑을 때는 괄호 속 영문·조사·수식어를 걷어 낸 문장으로 본다
+       ('클로워드(Cloward)와 올린(Ohlin)의 차별적 기회이론에 관한 …' → '클로워드와 올린의 차별적 기회이론') */
+    var s = raw.replace(/\([^)]*\)/g, ' ')
+      .replace(/[A-Za-z][A-Za-z\.\-]*(?:와|과|의|가|이|은|는)?/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    var m = s.match(/([가-힣0-9·\s]{2,26}?)\s*(?:에\s*관한|에\s*대한|의\s*설명|이란|이란\s*말은)/);
+    var phrase = m ? oxTopicClean(m[1]) : '';
+    if (phrase && (!name || phrase.indexOf(name) < 0)) return phrase;
+    if (name) return name;
+    return phrase;
+  }
+  function oxHasOtherTheory(stmt, subj) {
+    var t = String(stmt || ''), i;
+    for (i = 0; i < OX_CANON.length; i++) {
+      var c = OX_CANON[i];
+      if (c !== subj && t.indexOf(c) >= 0 && t.indexOf(subj) < 0) return true;
+    }
+    for (i = 0; i < OX_NAMES.length; i++) {
+      if (OX_NAMES[i] !== subj && t.indexOf(OX_NAMES[i]) >= 0) return true;
+    }
+    return false;
+  }
   function oxItems(sid, poolOnly) {
     var out = [];
     var srcList;
@@ -2706,12 +2762,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (neg === pos) return;
       var okAll = q.o.every(function (c) { return oxOkText(c, 25, 120); });
       if (!okAll) return;
+      /* 수진 님 12/03: '갈등론적 관점에 대한 설명으로 …'처럼 주어(이론·학자)가 문제 본문에만 있고
+         선지에는 없는 문항은, 선지만 떼어 O/X로 내면 맞는 말도 X가 되어 혼란스럽다.
+         → 본문에서 주어를 뽑아 선지 앞에 [갈등론]처럼 붙이고, 다른 이론·학자를 말하는 선지는 아예 빼다. */
+      var subj = oxSubjectOf(stem);
       q.o.forEach(function (c, i) {
         var isAns = i === Number(q.a);
         var optExp = oxLineFor(q, i);
         if (!optExp) return;
+        var stmt = String(c).replace(/\s+/g, ' ').trim();
+        if (subj) {
+          if (stmt.indexOf(subj) >= 0) { /* 이미 주어가 있으면 그대로 */ }
+          else if (oxHasOtherTheory(stmt, subj)) { /* 선지가 다른 이론·학자를 말하면 그대로 (그 자체로 완결) */ }
+          else if (/[가-힣]{2,6}\([A-Za-z]|[A-Z][a-z]{2,}/.test(stmt)) { /* 학자 이름이 있으면 그대로 */ }
+          else {
+            stmt = stmt.replace(/^(그는|그녀는|이는|이것은|이 이론은|위 이론은|해당 이론은)\s*/, '');
+            stmt = '[' + subj + '] ' + stmt;
+          }
+        }
         out.push({
-          st: String(c).replace(/\s+/g, ' ').trim(),
+          st: stmt,
           ans: neg ? (isAns ? 'X' : 'O') : (isAns ? 'O' : 'X'),
           q: q, srcAns: isAns, optExp: optExp
         });
