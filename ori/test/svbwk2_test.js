@@ -84,5 +84,20 @@ try {
   G("renameTodo_({}, '#12.7 가 2', '#12.5 가 2')");
   ok(obRows(ob).some(x => x[2] === '할 일' && /^\[방제 바뀜\] #12\.7 가 2 → #12\.5 가 2/.test(x[4])), '표시 없으면 [방제 바뀜] 그대로');
 }
+// svbWk2b_: 지난 날짜로 들어간 그 할 일만 오늘로 (다른 할 일·보낸 것은 그대로, 한 번만)
+{
+  const { env, G, ob } = setup();
+  const old = new Date(2026, 11, 1), t0 = G('today_()');
+  ob.appendRow(['h1', old, '할 일', '내 할 일', '[실버반석 전기면도기 의뢰서대로 날짜 고침] 의뢰서: 12.1~12.7', '대기']);
+  ob.appendRow(['h2', old, '할 일', '내 할 일', '[결제금액 확인] #12.1 다른 상품', '대기']);
+  ob.appendRow(['h3', old, '할 일', '내 할 일', '[실버반석 전기면도기 의뢰서대로 날짜 고침] 보낸 것', '보냄']);
+  const fut = new Date(t0.getTime() + 3 * 86400000); ob.appendRow(['h4', fut, '할 일', '내 할 일', '[실버반석 전기면도기 의뢰서대로 날짜 고침] 앞날', '대기']);
+  let err = ''; try { G('svbWk2b_()'); } catch (e) { err = String(e.stack || e); }
+  const by = id => obRows(ob).filter(x => x[0] === id)[0];
+  ok(!err && by('h1')[1].getTime() === t0.getTime() && by('h2')[1].getTime() === old.getTime() && by('h3')[1].getTime() === old.getTime(), '그 할 일만 오늘로 ' + err + ' ' + by('h1')[1]);
+  ok(by('h4')[1].getTime() === fut.getTime(), '앞날은 그대로');
+  ok(/^✓ .* 1개$/.test(env.__props.get('SVBWK2B') || ''), '결과 ' + env.__props.get('SVBWK2B'));
+  by('h1')[1] = old; G('svbWk2b_()'); ok(by('h1')[1].getTime() === old.getTime(), '한 번만');
+}
 console.log(fails.length ? 'XX 실버반석 전기면도기 의뢰서대로 날짜 시험 실패:\n- ' + fails.join('\n- ') : '✓ 실버반석 전기면도기: 12.5·12.6(골드박스 오후 3시)로 되돌림·같은 방제 공지 나눔·할 일 하나·안전장치 시험 통과');
 process.exit(fails.length ? 1 : 0);
