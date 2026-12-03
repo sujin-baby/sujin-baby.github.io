@@ -179,6 +179,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }
     /* 노베이스 시작: 이제 막 시작한 사람은 범죄학(박상민 올인원)부터 보이게 */
+    /* 2026-12-04 중복 문항 병합: 지워진 문항 id에 쌓인 오답·정답 기록을 남긴 문항으로 옮긴다 */
+    var ALIAS = (D.meta && D.meta.dupAlias) || {};
+    Object.keys(ALIAS).forEach(function (oldId) {
+      var nid = ALIAS[oldId];
+      if (S.wrong && S.wrong[oldId]) { if (!S.wrong[nid]) S.wrong[nid] = S.wrong[oldId]; delete S.wrong[oldId]; }
+      if (S.qok && S.qok[oldId]) { S.qok[nid] = (S.qok[nid] || 0) + S.qok[oldId]; delete S.qok[oldId]; }
+    });
     if (!S.planPerDay) S.planPerDay = 2;
     if (!S.planLog) S.planLog = {};
     if (typeof S.xpSpent !== 'number') S.xpSpent = 0;
@@ -226,7 +233,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 마지막 백업 날짜 한 줄 — 기록 탭 백업 버튼 아래 */
   function renderBackupNote() {
     var el = document.getElementById('stBackupNote');
-    if (el) el.textContent = '마지막 백업: ' + (S.lastBackup || '없음') + ' · 이 파일 하나로 기록을 되살릴 수 있어요';
+    if (el) el.textContent = '마지막 백업: ' + (S.lastBackup || '없음') + ' · 브라우저 기록이 지워져도 이 파일로 되살릴 수 있어요';
   }
   /* 💾 백업 알림: 50문제 이상 풀었는데 7일 넘게 백업이 없으면 하루 한 번 알려 준다 */
   function backupNag() {
@@ -234,7 +241,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var last = S.lastBackup ? new Date(S.lastBackup + 'T00:00:00') : null;
     if (last && (Date.now() - last.getTime()) < 7 * 864e5) return;
     S.backupNag = todayStr(); save();
-    setTimeout(function () { toast('💾 기록 백업한 지 일주일이 넘었어요 · 기록 탭에서 백업해 두세요'); }, 2500);
+    setTimeout(function () { toast('💾 기록 백업한 지 일주일이 넘었어요 · 기록 탭 맨 위에서 백업해 두세요'); }, 2500);
   }
   function importState(file) {
     var r = new FileReader();
@@ -274,12 +281,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var COMBO_OPT = /^[㉠-㉪ㄱ-ㅎ①-⑳,·、\/+\s()]+$/;
   var COMBO_CH = /[㉠-㉪ㄱ-ㅎ①-⑳]/;
   function optText(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  /* 2026-12-04 클로드 병합: 숫자만('47'·'2년'·'53일'), '가, 나' 조합, '모두/없음' 보기까지 고정 범위를 넓힌다 */
+  var ORDER_RE = /^\s*(?:\d+\s*(?:개|명|일|년|회|시간|월|세|%|만\s*원|원)?|[㉠-㉭ⓐ-ⓩ㈀-㉍A-Ea-e,·\s()]+|[가-라]\s*[,·]\s*[가-라].*)\s*$/;
+  function keepOptOrder(q) {
+    if (!q || !q.o || q.o.length < 3) return false;
+    if (q.o.every(function (o) { return ORDER_RE.test(String(o)); })) return true;
+    return q.o.some(function (o) {
+      var s = String(o).trim();
+      return /^(?:모두|전부|없음|없다|모두\s*옳|모두\s*틀|정답\s*없음)/.test(s) || /[①-④]\s*(?:과|와|,|·)\s*[①-④]/.test(s);
+    });
+  }
   function fixedOptKind(q) {
     var o = q && q.o;
     if (!o || !o.length) return '';
     var t = o.map(optText);
     if (t.every(function (s) { return COUNT_OPT.test(s); })) return 'count';
     if (t.every(function (s) { return COMBO_OPT.test(s) && COMBO_CH.test(s); })) return 'combo';
+    if (keepOptOrder(q)) return 'order';
     return '';
   }
   /* 보기 순서 배열 만들기 — 고정 대상이면 원래 순서 그대로, 아니면 섞는다 */
@@ -2718,7 +2736,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var txt = String(q.e).replace(/\r/g, '');
     var re = new RegExp('(?:^|\\n)\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([^\\n]+)');
     var m = txt.match(re);
-    if (m && m[1]) return m[1].trim();
+    /* '①②③ … 맞아요'처럼 여러 번호를 묶은 줄은 앞의 번호를 걷어 낸다 */
+    if (m && m[1]) return m[1].replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
     return '';
   }
   /* OX 파생용: 문제 본문에서 주어(이론·관점·학자)를 뽑는다
@@ -3298,12 +3317,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.s === 'gtelp' && gbookAdd(q)) gbNotify();
     return o;
   }
-  /* 맞혔을 때 — 'grad'(졸업) / 'step'(한 단계 올라감) / ''(아직 복습일 전이거나 직접 담은 문제) */
+  /* 맞혔을 때 — 'grad'(졸업) / 'step'(한 단계 올라감) / 'wait'(아직 복습일 전) / ''(직접 담은 문제) */
   function clearWrongOnRight(q) {
     var w = S.wrong[q.i];
     if (!w) return '';
     if (w.mark && !w.c) return '';     /* 헷갈려서 직접 담은 문제는 맞혀도 남긴다 */
-    if (!wrongDue(w) || w.okd === todayStr()) return '';   /* 복습일 전·같은 날 두 번째 정답은 단계에 안 넣는다 */
+    if (!wrongDue(w) || w.okd === todayStr()) return 'wait';   /* 복습일 전·같은 날 두 번째 정답은 단계에 안 넣는다 */
     w.st = (w.st || 0) + 1;
     w.okd = todayStr();
     if (w.st >= SRS_GAP.length) {
@@ -3314,10 +3333,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     w.due = addDays(SRS_GAP[w.st]);
     return 'step';
   }
+  function mmdd(s) { return s ? String(s).slice(5).replace('-', '/') : ''; }
   function srsNote(q, r) {
     if (r === 'grad') return '🎓 오답 졸업! 서로 다른 날 3번 맞혔어요';
     var w = S.wrong[q.i];
-    if (r === 'step' && w) return '🩹 오답 졸업까지 ' + (SRS_GAP.length - w.st) + '번 더 · 다음 복습 ' + SRS_GAP[w.st] + '일 뒤';
+    /* 수진 님 12/04: 복습일 전에 맞히면 왜 안 세는지 화면에서 바로 알려 준다 */
+    if (r === 'wait') {
+      var d0 = w && w.due ? mmdd(w.due) : '';
+      return '📅 정복 횟수는 ' + (d0 ? d0 + ' 복습일' : '다음 복습일') + '부터 세요 (' + ((w && w.st) || 0) + '/' + SRS_GAP.length + ')';
+    }
+    if (r === 'step' && w) return '🩹 정복 ' + w.st + '/' + SRS_GAP.length + ' · 다음 복습 ' + mmdd(w.due) + ' · ' + (SRS_GAP.length - w.st) + '번 더 맞히면 졸업';
     return '';
   }
   /* 오답노트 목록의 단계 표시 — '🔁 복습 1/3' 또는 다음 복습 날짜 */
