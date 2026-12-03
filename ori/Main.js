@@ -3952,7 +3952,7 @@ function checkFullInner_() {
     try { nail122_(); } catch (e) {}
     try { nail122b_(); } catch (e) {}
     try { rvStarFix2_(); } catch (e) {}
-    try { dateFmtRen1_(); } catch (e) {}
+    // dateFmtRen1_(12.1→12.01)은 12/3 09시 사용자가 '1·2·3으로'로 바꿔 멈춤 (4개 바꾼 뒤)
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
