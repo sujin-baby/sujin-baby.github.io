@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612032355">
+<link rel="stylesheet" href="style.css?v=202612032630">
 </head>
 <body>
 
@@ -78,15 +78,17 @@
       </div>
       <button class="dday-edit" id="ddayEdit">변경</button>
     </div>
-    <div class="dday-chips">
-      <button class="dday-chip" id="planChip">학습 계획</button>
-      <button class="dday-chip save" id="saveBadge" title="이 기기 브라우저에 자동 저장">자동저장</button>
+    <div class="dday-foot">
+      <button class="today-plan" id="todayPlanRow">
+        <span class="tp-k">오늘의 계획</span>
+        <b class="tp-v" id="todayPlanTxt">계산 중…</b>
+        <i class="tp-go">›</i>
+      </button>
+      <div class="dday-chips">
+        <button class="dday-chip" id="planChip">학습 계획</button>
+        <button class="dday-chip save" id="saveBadge" title="이 기기 브라우저에 자동 저장">자동저장</button>
+      </div>
     </div>
-    <button class="today-plan" id="todayPlanRow">
-      <span class="tp-k">오늘의 계획</span>
-      <b class="tp-v" id="todayPlanTxt">계산 중…</b>
-      <i class="tp-go">›</i>
-    </button>
   </section>
 
   <section class="insight" id="insightCard" aria-label="내 약점 한눈에 보기">
@@ -227,7 +229,7 @@
     </button>
     <button class="mode-card exam-btn" id="mExamBank">
       <span class="mode-ico">📝</span>
-      <span class="mode-body"><b>2026년 2차 기출 100문항</b><i id="mExamTxt">형사법 40 · 경찰학 40 · 범죄학 20</i></span>
+      <span class="mode-body"><b>회차별 기출 (경행경채)</b><i id="mExamTxt">2026년 2차 · 2025년 2차</i></span>
       <span class="mode-go">›</span>
     </button>
     <button class="mode-card" id="mToday">
@@ -317,6 +319,7 @@
     <button class="btn ghost" id="stRestore">⬆️ 학습 기록 복원</button>
   </div>
   <input type="file" id="stFile" accept="application/json,.json" style="display:none">
+  <p class="tiny" id="stBackupNote">마지막 백업: 없음</p>
   <p class="tiny">기기를 바꾸거나 기록을 지우기 전에 백업 파일을 저장해 두세요. 복원하면 이 기기의 기록이 백업 파일 기록으로 바뀝니다.</p>
   <div class="stat-grid">
     <div class="stat" style="display:none"><b id="stStreak">0</b><span>연속 학습일</span></div>
@@ -479,7 +482,7 @@
   <div class="ox-body" id="oxBody"></div>
 </div>
 
-<script src="data.js?v=20261203235826"></script>
-<script src="app.js?v=202612032350"></script>
+<script src="data.js?v=202612032630"></script>
+<script src="app.js?v=202612032630"></script>
 </body>
 </html>

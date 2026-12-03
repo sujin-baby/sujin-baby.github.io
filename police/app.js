@@ -219,8 +219,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (x) {} }, 1500);
+      S.lastBackup = todayStr(); save(); renderBackupNote();
       toast('기록 파일을 내보냈어요 · 새 기기에서 불러오면 그대로 이어져요');
     } catch (e) { toast('내보내기에 실패했어요'); }
+  }
+  /* 마지막 백업 날짜 한 줄 — 기록 탭 백업 버튼 아래 */
+  function renderBackupNote() {
+    var el = document.getElementById('stBackupNote');
+    if (el) el.textContent = '마지막 백업: ' + (S.lastBackup || '없음') + ' · 이 파일 하나로 기록을 되살릴 수 있어요';
+  }
+  /* 💾 백업 알림: 50문제 이상 풀었는데 7일 넘게 백업이 없으면 하루 한 번 알려 준다 */
+  function backupNag() {
+    if ((S.ans || 0) < 50 || S.backupNag === todayStr()) return;
+    var last = S.lastBackup ? new Date(S.lastBackup + 'T00:00:00') : null;
+    if (last && (Date.now() - last.getTime()) < 7 * 864e5) return;
+    S.backupNag = todayStr(); save();
+    setTimeout(function () { toast('💾 기록 백업한 지 일주일이 넘었어요 · 기록 탭에서 백업해 두세요'); }, 2500);
   }
   function importState(file) {
     var r = new FileReader();
@@ -234,7 +248,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!confirm('지금 기기 기록을 파일 기록으로 바꿀까요? (지금 기록은 사라져요)')) return;
       S = st;
       normalizeState();
-      save(); closeSheet(); renderAll(); toast('기록을 불러왔어요');
+      save(); closeSheet(); renderAll(); renderBackupNote(); toast('기록을 불러왔어요');
     };
     r.readAsText(file);
   }
@@ -1869,8 +1883,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ttl = $('.pass-top b');
     if (ttl) ttl.textContent = gt ? '합격 예측' : '누적 정답률';
     if (!gt) {
-      $('#passTxt').textContent = p.ans < 10 ? '문제를 10개 이상 풀면 정답률이 안정됩니다' : '지금 정답률 ' + p.acc + '% · ' + p.band;
-      $('#passNeed').textContent = '목표: 정답률 60% 이상';
+      /* 과목별 정답률 + 과락(40% 미만) 경고 — 2026-12-03 클로드 제안 병합
+         · 순경 공채는 과목마다 40% 미만이면 총점과 상관없이 과락이다
+         · 목표는 기존대로 60%(수진 님 기준)로 두고 과락선만 함께 보여 준다 */
+      var parts = [], fail = [];
+      ['crim', 'pol', 'cri'].forEach(function (sid) {
+        var r = subjAcc(sid); if (!r || r.a < 10) return;
+        var pc = Math.round(r.ok / r.a * 100);
+        parts.push(SUBJ[sid].name + ' ' + pc + '%' + (pc < 40 ? '⚠️' : ''));
+        if (pc < 40) fail.push(SUBJ[sid].name);
+      });
+      $('#passTxt').textContent = p.ans < 10 ? '문제를 10개 이상 풀면 정답률이 안정됩니다'
+        : (parts.length ? parts.join(' · ') : '지금 정답률 ' + p.acc + '%') + ' · ' + p.band;
+      $('#passNeed').textContent = fail.length
+        ? '⚠️ 과락 위험: ' + fail.join('·') + ' (40% 미만이면 과목 과락)'
+        : '목표: 정답률 60% 이상 · 과락선 40%';
+      $('#passNeed').classList.toggle('warn', !!fail.length);
       return;
     }
     $('#passTxt').textContent = p.ans < 10 ? '문제를 10개 이상 풀면 예측이 정확해져요' : '문법 26문항 기준 ' + p.gt + '/26 · ' + p.band;
@@ -2367,7 +2395,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var mt = $('#mToday b'); if (mt) mt.textContent = isGP(c) ? '오늘 체크한 G-POINT' : '오늘 들은 강의';
     $('#mTodayTxt').textContent = tN ? (isGP(c) ? tN + uw(c) : '오늘 체크한 ' + tN + uw(c)) : (isGP(c) ? 'G-POINT 없음 (최근 것으로)' : '오늘 체크한 강의 없음 (최근 것으로)');
     $('#mAllTxt').textContent = '지금까지 체크한 ' + allN + uw(c) + ' 누적';
-    $('#mWrongTxt').textContent = wrongN ? wrongN + '문제 대기' : '오답 없음';
+    var dueN = D.questions.filter(function (q) { return S.wrong[q.i] && (S.mix || q.s === S.subj) && wrongDue(S.wrong[q.i]); }).length;
+    $('#mWrongTxt').textContent = wrongN ? '오늘 복습할 오답 ' + dueN + ' · 전체 ' + wrongN + '문제 (1·3·7일 간격으로 3번 맞히면 졸업)' : '오답 없음';
     $$('#lenChips .chip').forEach(function (b) {
       b.classList.toggle('on', Number(b.getAttribute('data-len')) === S.qlen);
     });
@@ -2380,7 +2409,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var mb = $('#mMiniTxt');
     if (mb) mb.textContent = S.miniRuns ? '지금까지 ' + S.miniRuns + '회 · 타이머 · OMR' : '타이머 · OMR · 제출 후 일괄 채점';
     var eb = $('#mExamTxt');
-    if (eb) { var exn = examBank(null).length; eb.textContent = exn ? exn + '문항 · 형사법 40 · 경찰학 40 · 범죄학 20' : '기출 데이터 확인 중'; }
+    if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') + ' · 회차별 100문항' : '기출 데이터 확인 중'; }
     var isGp = S.subj === 'gtelp';
     var oxBtn = $('#mOx'); if (oxBtn) oxBtn.classList.toggle('hidden', isGp);
     var wHead = $('#weakTop') && $('#weakTop').previousElementSibling;
@@ -2513,7 +2542,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 직접 담은 문제(mark)와 틀린 횟수(c)를 구분해서 보여 준다 */
       var tag = (w.mark && !cN)
         ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🤔 헷갈려서 담음</span>'
-        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.mark ? ' · 🤔 헷갈림' : '') + (w.ok ? ' · ✏️ 정복 ' + Math.min(2, w.ok) + '/2' : '') + '</span>';
+        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + '</span>';
       var d = document.createElement('div');
       d.className = 'wrong-item';
       d.innerHTML = '<div class="wi-head">' + tag +
@@ -2548,6 +2577,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       title = COURSE[opt.cid].name + ' ' + opt.n + (isGP(COURSE[opt.cid]) ? ' 포인트' : '강');
     } else if (mode === 'ids') {
       pool = D.questions.filter(function (q) { return opt.ids.indexOf(q.i) >= 0 && (opt.noScope || inScope(q)); });
+      /* 회차별 기출은 넘긴 순서(시험 문항 번호 순)를 그대로 지킨다 */
+      if (opt.keepOrder) {
+        var ord = {};
+        opt.ids.forEach(function (id, k) { if (ord[id] == null) ord[id] = k; });
+        pool.sort(function (a, b) { return (ord[a.i] == null ? 9e9 : ord[a.i]) - (ord[b.i] == null ? 9e9 : ord[b.i]); });
+      }
       title = opt.title || '틀린 문제 다시 풀기';
     } else if (mode === 'gp') {
       pool = opt.ids && opt.ids.length
@@ -2597,15 +2632,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (mode === 'weakUnit') n = Math.min(pool.length, 20);
     var pick;
     if (mode === 'gp') pick = pool.slice();
+    else if (opt.keepOrder) pick = pool.slice(0, n);   /* 회차별 기출은 실제 시험 번호 순서 그대로 */
     else if (mode === 'weakUnit') {
       /* 틀린 문제 → 아직 안 푸문 같은 단원 문제 순서로 묶는다 */
       var ws = pool.filter(function (q) { return !!S.wrong[q.i]; })
         .sort(function (a, b) { return ((S.wrong[b.i] || {}).c || 1) - ((S.wrong[a.i] || {}).c || 1); });
       var rest = qs(pool.filter(function (q) { return !S.wrong[q.i]; }), n - ws.length);
       pick = ws.concat(rest).slice(0, n);
+    } else if (mode === 'wrong') {
+      /* 🔁 오늘 복습일이 된 오답 → 많이 틀린 순 → 나머지(아직 복습일 전) 순으로 */
+      var wd = shuffle(pool.filter(function (q) { return wrongDue(S.wrong[q.i]); }))
+        .sort(function (a, b) { return ((S.wrong[b.i] || {}).c || 0) - ((S.wrong[a.i] || {}).c || 0); });
+      var wl = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); }));
+      pick = wd.concat(wl).slice(0, n);
     } else pick = qs(pool, n);
     var items = pick.map(function (q) {
-      return { q: q, order: optOrder(q) };   // 개수형·조합형은 섞지 않는다(OX 2지선다도 지원)
+      /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
+      var order = opt.keepOrder ? q.o.map(function (_, i) { return i; }) : optOrder(q);
+      return { q: q, order: order };
     });
     QS = { items: items, i: 0, ok: 0, combo: 0, maxCombo: 0, xp: 0, mode: mode, title: title, locked: false, sel: -1, opt: opt, wrongIds: [] };
     // 👾 보스 문제: 이번 세션에 없는, 배운 범위의 어려운 문항
@@ -2879,10 +2923,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var uk = q.c + ':' + q.u;
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
     u.a++;
-    var gain;
+    var gain, oxSrs = '';
     if (right) {
       OX.ok++; S.ok++; u.ok++; day.ok = (day.ok || 0) + 1;
-      S.qok[q.i] = (S.qok[q.i] || 0) + 1; clearWrongOnRight(q);
+      S.qok[q.i] = (S.qok[q.i] || 0) + 1; oxSrs = srsNote(q, clearWrongOnRight(q));
       gain = 4;
       sfx('ok');
     } else {
@@ -2922,7 +2966,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var head = isIdk ? ('🤷 잘 모르겠어요 · 정답은 ' + it.ans) : (right ? ('✅ 맞았어요 · 정답은 ' + it.ans) : ('❌ 틀렸어요 · 정답은 ' + it.ans));
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + head + '</b>' +
-        '<span>' + whyHtml + '</span>' + exHtml +
+        '<span>' + whyHtml + '</span>' +
+        (oxSrs ? '<div class="fb-wrongprog' + (oxSrs.indexOf('🎓') === 0 ? ' done' : '') + '">' + esc(oxSrs) + '</div>' : '') +
+        exHtml +
         mnHtml +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
@@ -3234,32 +3280,52 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 맞혔지만 헷갈리는 문제: c:0 · mark:true로 담아 '틀린 횟수'와 구분한다
      · 직접 담은 표시(mark)는 나중에 그 문제를 또 맞혀도 지우지 않는다 — 사용자가 뺄 때만 뺀다
      ============================================================ */
+  /* 🔁 오답 간격 반복 (2026-12-03 · 클로드 제안 병합)
+     · 틀리면 st(졸업 단계)=0, 다음 복습일(due)=내일
+     · 복습일이 된 뒤에 맞히면 한 단계 올라가고 다음 복습은 3일 → 7일 뒤
+     · 서로 다른 날 3번(1일·3일·7일 간격) 맞혀야 오답노트에서 '졸업' — 한 번 찍어 맞힌 걸로는 안 빠진다
+     · 복습일 전에 맞힌 건 단계에 넣지 않는다(바로 다시 보면 기억이 아니라 잔상이라서)
+     · 🤔 헷갈려서 직접 담은 문제(mark)는 졸업해도 목록에 남기고 단계만 처음으로 돌린다 */
+  var SRS_GAP = [1, 3, 7];   // st 0→1: 3일 뒤, 1→2: 7일 뒤, 2→3: 졸업
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return dstr(d); }
+  function wrongDue(w) { return !w || !w.due || w.due <= todayStr(); }
   function addWrong(q) {
     var w = S.wrong[q.i] || { c: 0 };
-    var o = { c: (w.c || 0) + 1, d: todayStr() };
+    var o = { c: (w.c || 0) + 1, d: todayStr(), st: 0, due: addDays(SRS_GAP[0]) };
     if (w.mark) o.mark = true;
     S.wrong[q.i] = o;
     /* 🩹 지텔프 문항을 틀리면 그 문항의 💡 3초 컷 공식이 암기장 맨 위에 쌓인다 (미니 모의고사도 같은 길) */
     if (q.s === 'gtelp' && gbookAdd(q)) gbNotify();
     return o;
   }
-  /* 오답노트 졸업 규칙 (수진 님 12/03: "한 번 맞혔다고 바로 빼지 마")
-     · 틀린 문제: 연속 2회 맞혀야 오답노트에서 빠진다 (찍어서 맞힌 한 번으로 사라지지 않게)
-     · 날짜를 달리해 맞혀도 한 번으로 센다 → w.ok(연속 정답 수)·w.okd(마지막 정답 날짜)를 남긴다
-     · 다시 틀리면 addWrong이 새 기록을 쓰면서 ok가 0으로 돌아간다
-     · 🤔 헷갈려서 직접 담은 문제(mark)는 예전처럼 자동으로 빼지 않는다 */
+  /* 맞혔을 때 — 'grad'(졸업) / 'step'(한 단계 올라감) / ''(아직 복습일 전이거나 직접 담은 문제) */
   function clearWrongOnRight(q) {
     var w = S.wrong[q.i];
-    if (!w) return null;
-    if (w.mark) return null;     /* 헷갈려서 직접 담은 문제는 맞혀도 남긴다 */
-    var t = todayStr();
-    var n = Number(w.ok || 0);
-    if (w.okd && w.okd !== t && n < 1) n = 1;   /* 날짜가 바뀌어도 이어진 정복으로 본다 */
-    n++;
-    w.ok = n; w.okd = t;
-    if (n >= 2) { delete S.wrong[q.i]; return { cleared: true, n: n }; }
-    S.wrong[q.i] = w;
-    return { cleared: false, n: n };
+    if (!w) return '';
+    if (w.mark && !w.c) return '';     /* 헷갈려서 직접 담은 문제는 맞혀도 남긴다 */
+    if (!wrongDue(w) || w.okd === todayStr()) return '';   /* 복습일 전·같은 날 두 번째 정답은 단계에 안 넣는다 */
+    w.st = (w.st || 0) + 1;
+    w.okd = todayStr();
+    if (w.st >= SRS_GAP.length) {
+      if (w.mark) { w.c = 0; w.st = 0; w.due = ''; return 'grad'; }
+      delete S.wrong[q.i];
+      return 'grad';
+    }
+    w.due = addDays(SRS_GAP[w.st]);
+    return 'step';
+  }
+  function srsNote(q, r) {
+    if (r === 'grad') return '🎓 오답 졸업! 서로 다른 날 3번 맞혔어요';
+    var w = S.wrong[q.i];
+    if (r === 'step' && w) return '🩹 오답 졸업까지 ' + (SRS_GAP.length - w.st) + '번 더 · 다음 복습 ' + SRS_GAP[w.st] + '일 뒤';
+    return '';
+  }
+  /* 오답노트 목록의 단계 표시 — '🔁 복습 1/3' 또는 다음 복습 날짜 */
+  function srsTag(w) {
+    if (!w) return '';
+    if (w.st) return ' · 🔁 복습 ' + Math.min(SRS_GAP.length, w.st) + '/' + SRS_GAP.length;
+    if (w.due) return ' · 📅 ' + String(w.due).slice(5).replace('-', '/') + ' 복습';
+    return '';
   }
   function syncFbMark(q) {
     var b = $('#fbMark');
@@ -3497,13 +3563,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (QS.combo > 5 && QS.combo % 5 === 0) bonus = 10;
       var total = (gain + bonus) * (QS.xpMult || 1);
       QS.xp += total; S.xp += total; day.xp = (day.xp || 0) + total;
-      var wr = clearWrongOnRight(q);
-      /* 오답노트 문항이면 '1회 정복 → 1번 더 맞히면 졸업'을 피드백에 그대로 보여 준다 */
-      if (wr) {
-        it.wrongMsg = wr.cleared
-          ? '🎓 오답노트 졸업! 연속 2회 정답으로 뺄어요'
-          : '✏️ 오답 ' + wr.n + '회 정복 (' + Math.max(1, 2 - wr.n) + '번 더 맞히면 졸업)';
-        it.wrongMsgDone = !!wr.cleared;
+      var srsRes = clearWrongOnRight(q);
+      /* 오답노트 문항이면 '졸업까지 몇 번 더 · 다음 복습 N일 뒤'를 피드백에 그대로 보여 준다 */
+      if (srsRes) {
+        it.wrongMsg = srsNote(q, srsRes);
+        it.wrongMsgDone = (srsRes === 'grad');
       }
       setCombo(QS.combo, bonus);
       sfx(bonus >= 10 ? 'combo5' : bonus >= 5 ? 'combo3' : QS.combo > 1 ? 'combo' : 'ok');
@@ -4517,6 +4581,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   if (_stRestore) _stRestore.onclick = function () { sfx('tap'); var f = $('#stFile'); if (f) f.click(); };
   var _stFile = $('#stFile');
   if (_stFile) _stFile.onchange = function () { if (this.files && this.files[0]) importState(this.files[0]); this.value = ''; };
+  renderBackupNote();
+  backupNag();
 
   /* ---------- 새 기능 바인딩 ---------- */
   var _libBtn = $('#libBtn');
@@ -4883,20 +4949,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var sp = subjectPool(sid);
     if (!sp.pool.length) return '강의를 체크하면 오늘 외울 한 줄이 여기 나와요.';
-    var start = seedOf(t + sid) % sp.pool.length;
-    var q = null, b = null;
-    for (var k = 0; k < sp.pool.length && k < 12; k++) {
-      var cand = sp.pool[(start + k) % sp.pool.length];
-      var cb = blankOf(cand);
-      if (cb && cb.key) { q = cand; b = cb; break; }
+    var n = sp.pool.length, start = seedOf(t + sid) % n;
+    /* 단어만 띄우지 않고 실제로 외울 내용을 꺼낸다 (수진 님 12/03): 두문자 → 쉬운 예 → 해설 핵심 문장 */
+    for (var k = 0; k < n && k < 16; k++) {
+      var q = sp.pool[(start + k) % n];
+      var un = clip(unitName(q.c, q.u) || s.name, 12);
+      var mn = null;
+      try { mn = (mnFor(q) || [])[0]; } catch (e) { mn = null; }
+      if (mn && (mn.m || mn.t)) {
+        return '『' + un + '』 🔤 ' + mn.k + (mn.t ? ' · ' + mn.t : '') + (mn.m ? ' → ' + mn.m : '');
+      }
+      var ex = String(q.ex || '').replace(/^\s*(예|예를 들면)\s*[):]\s*/, '').replace(/\s+/g, ' ').trim();
+      if (ex.length >= 12) return '『' + un + '』 🔎 ' + ex;
+      var ke = firstMeaningfulLine(q.e);
+      if (ke) return '『' + un + '』 ' + ke;
     }
-    if (!q) {
-      q = sp.pool[start];
-      var un0 = clip(unitName(q.c, q.u) || s.name, 14);
-      return '『' + un0 + '』 ' + clip(String(expLine(q, '풀이') || q.e || q.q).replace(/^\[?[^\]]*\]?\s*/, ''), 44);
-    }
-    var un = clip(unitName(q.c, q.u) || s.name, 14);
-    return '『' + un + '』 ' + b.key;
+    var q0 = sp.pool[start];
+    return '『' + clip(unitName(q0.c, q0.u) || s.name, 12) + '』 복습해 보세요';
   }
 
   /* ---------- 카드/빈칸 재료 ---------- */
@@ -4990,16 +5059,47 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 빈칸 핵심어: '명사'로 끝나는 말만 채택 (동사·부사·조사형은 버린다) */
   var STRONG_END = /(성|권|죄|법|규|칙|관|계|원|청|부|처|소|장|론|책|임|벌|범|형|질|설|제|국|표|안|금|액|율|항|조|절|령|적|자|비|력|투|칙|령|원칙|주의|제도|행위|개념|의무|책임|관계|자유|평등|비례|신뢰|조서|증서|문서|규범|법령|질서)$/;
   var BAD_END2 = /(이다|한다|된다|있다|없다|하다|라고|하고자|고자|하면서|하며|하고|되고|되어|하여|으로서|로서|로써|에서|부터|까지|보다|처럼|대로|만큼)$/;
+  /* 어미가 잘린 조각 (검증·신뢰할 / 적용하는 / 제시한 …) — 보기·핵심어로 쓰지 않는다 (수진 님 12/03) */
+  var BAD_END3 = /(할|하는|되는|한|된|이며|하며|지만|는데|므로|면서|도록|하게|하여|해서|하고|하지|한다|된다|이다|있다|없다|같은|따라|대한|위한|관한|로서|로써|에서|부터|까지|보다|처럼|대로|만큼|이면|하면|되면|이고|이며|이므로|어서|아서|려면|다면|보면|지면)$/;
+  function nounishKey(c) {
+    c = String(c || '').trim();
+    if (c.length < 3 || c.length > 14) return false;
+    if (!/^[가-힣]/.test(c)) return false;
+    if (/[\[\]【】「」『』(){}<>"'“”…=]/.test(c)) return false;
+    if (BLANK_STOP[c]) return false;
+    if (BAD_END2.test(c) || BAD_END3.test(c)) return false;
+    if (/(은|는|이|가|을|를|의|에|로|와|과|도|만|서|써|께)$/.test(c)) return false;
+    if (c.indexOf('·') >= 0) {
+      var parts = c.split('·').filter(Boolean);
+      if (parts.length < 2) return false;
+      if (parts.length > 4) return false;
+      return parts.every(function (p) { return p.length >= 3 && !BAD_END2.test(p) && !BAD_END3.test(p) && !/(은|는|이|가|을|를|의|에|로|와|과|도)$/.test(p); });
+    }
+    return true;
+  }
+  /* 해설에서 오늘 외울 핵심 한 줄 (문장을 자르지 않고 첫 문장 통째로) */
+  function firstMeaningfulLine(e) {
+    var lines = String(e || '').split(/\n+/).map(function (x) { return x.trim(); });
+    for (var i = 0; i < lines.length; i++) {
+      var x = lines[i].replace(/\[\[/g, '').replace(/\]\]/g, '').replace(/\s+/g, ' ').trim();
+      if (x.length < 10) continue;
+      if (/^(정답|답)\s*[0-9①-④]/.test(x)) continue;
+      if (/^[①-⑳]/.test(x)) continue;
+      if (/^[·:：\-–—[]/.test(x)) continue;
+      return x;
+    }
+    return '';
+  }
   function keyTokenIdx(toks, explain) {
     var best = -1, bs = 0, ex = String(explain || '');
     toks.forEach(function (w, i) {
-      var c = w.replace(/^[「『(\[]+/, '').replace(/[.,;:!?'"”’)\]}】]+$/g, '');
-      if (c.length < 3 || c.length > 12) return;
-      if (!/^[가-힣]/.test(c)) return;
-      if (/[「」『』()（）\[\]{}"'“”]/.test(c)) return;
-      if (BLANK_STOP[c]) return;
-      if (BAD_END2.test(c)) return;
-      if (/(은|는|이|가|을|를|의|에|로|와|과|도|만|서|써|께)$/.test(c)) return;
+      var raw = String(w);
+      /* 맨 앞 낱말은 빈칸으로 뚫지 않는다 — 앞뒤 문맥이 없으면 문제가 안 된다 (수진 님 12/03) */
+      if (i === 0) return;
+      /* 대괄호 조각·머리말은 빈칸 후보에서 제외 */
+      if (/[\[\]【】「」『』]/.test(raw)) return;
+      var c = raw.replace(/^[「『(\[]+/, '').replace(/[.,;:!?'"”’)\]}】]+$/g, '');
+      if (!nounishKey(c)) return;
       var strong = STRONG_END.test(c) || c.indexOf('·') >= 0;
       var inEx = ex && ex.indexOf(c) >= 0;
       if (!strong) return;
@@ -5008,18 +5108,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return bs >= 4 ? best : -1;
   }
+  /* 빈칸 문장 다듬기 — 괄호 머리말·정답 표시·선지 번호를 걷어 낸다 (수진 님 12/03) */
+  function blankClean(src) {
+    var s = String(src || '');
+    s = s.replace(/\[\[|\]\]/g, ' ');
+    s = s.replace(/^\s*[\[【「『][^\]】」』]{0,60}[\]】」』]\s*/, ' ');   /* [관찰법 · 사례연구] 같은 머리말 */
+    s = s.replace(/\s*[\[\]【】]\s*/g, ' ');                            /* 남은 대괄호 글자는 지우고 속말은 살린다 */
+    s = s.replace(/^\s*(?:정답|답)\s*[0-9①-④]\s*[.)·:：-]?\s*/, ' ');
+    s = s.replace(/^\s*[①-⑳]\s*/, ' ');
+    s = s.replace(/\((?:O|X)\)/gi, ' ');
+    s = s.replace(/^\s*(?:(?!\S*[가-힣])\S+\s+)+/, ' ');                /* 앞머리 기호·영문 찌꺼기(+ would have been …) */
+    s = s.replace(/^\s*[·,.:;\-–—]+\s*/, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
   function blankFromText(src) {
-    var toks = String(src || '').split(/\s+/).filter(Boolean);
+    var clean = blankClean(src);
+    if (!clean) return null;
+    if (clean.indexOf('…') >= 0 || clean.indexOf('...') >= 0) return null;   /* 중간에 잘린 문장은 쓰지 않는다 */
+    var toks = clean.split(/\s+/).filter(Boolean);
     if (toks.length < 4) return null;
     var bi = keyTokenIdx(toks, '');
     if (bi < 0) return null;
     var key = toks[bi].replace(/^[「『(\\[]+/, '').replace(/[.,;:!?'"”’)\]}】]+$/g, '');
-    if (key.length < 3) return null;
-    var from = Math.max(0, bi - 9), to = Math.min(toks.length, bi + 10);
-    var text = (from ? '… ' : '') + toks.slice(from, bi).join(' ') + ' ( ____ )';
-    var tail = toks.slice(bi + 1, to).join(' ');
-    if (tail) text += ' ' + tail;
-    if (to < toks.length) text += ' …';
+    if (!nounishKey(key)) return null;
+    /* 문장은 한 글자도 자르지 않고 끝까지 보여 준다 — 빈칸은 앞뒤 문맥으로 꾸는 것 */
+    var text = toks.map(function (w, i) { return i === bi ? '( ____ )' : w; }).join(' ');
     return { text: text.trim(), key: key };
   }
   function expSentences(e) {
@@ -5038,13 +5151,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tag = SUBJ[q.s].name + ' · ' + clip(unitName(q.c, q.u) || '', 14);
     var ans = String(q.o[q.a] || '');
     var b = blankFromText(ans);
-    if (b) return { id: q.i, key: b.key, text: b.text, tag: tag, full: ans, note: clip(q.e, 110), from: '정답 지문' };
+    if (b) return { id: q.i, key: b.key, text: b.text, tag: tag, full: blankClean(ans), note: firstMeaningfulLine(q.e), from: '정답 지문' };
     var ss = expSentences(q.e);
     for (var i = 0; i < ss.length; i++) {
       var b2 = blankFromText(ss[i]);
       if (b2) {
         var triv = /^[OX]\s*[(（]/.test(ans) || ans.length < 8;
-        return { id: q.i, key: b2.key, text: b2.text, tag: tag, full: ss[i], note: triv ? '' : ('정답 · ' + clip(ans, 90)), from: '해설' };
+        return { id: q.i, key: b2.key, text: b2.text, tag: tag, full: blankClean(ss[i]), note: triv ? '' : ('정답 · ' + blankClean(ans)), from: '해설' };
       }
     }
     return null;
@@ -5974,7 +6087,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }
     var wn = poolWrong().length;
-    var t2 = $('#tileWrongSub'); if (t2) t2.textContent = wn ? '오답 ' + wn + '문제' : '오답 없음';
+    var wdue = wn ? poolWrong().filter(function (q) { return wrongDue(S.wrong[q.i]); }).length : 0;
+    var t2 = $('#tileWrongSub'); if (t2) t2.textContent = wn ? (wdue ? '오늘 복습 ' + wdue + ' · 전체 ' + wn : '오답 ' + wn + '문제') : '오답 없음';
     var cd = cardDeck().cards.length;
     var t3 = $('#tileCardSub'); if (t3) t3.textContent = cd ? '카드 ' + cd + '장' : '카드 준비 중';
     var bd = blankDeck().blanks.length;
@@ -6174,11 +6288,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 틀린 문항은 오답노트(S.wrong)에 그대로 쌓인다
      ============================================================ */
   var MINI = null;
-  function examBank(sid) {
-    return D.questions.filter(function (q) {
-      var c = COURSE[q.c];
-      return c && c.exam && (!sid || q.s === sid);
-    });
+  /* 📝 회차별 기출 세트 (2026-12-03 · 클로드 제안 병합)
+     · 문항의 exam 값(예: '2026-2')으로 묶고, 없으면 기출 전용 강좌(exam)의 course.ex 를 쓴다
+     · q.ex 는 '쉬운 예' 필드라 시험 태그로 쓰지 않는다 (수진 님 12/03 확인)
+     · 시험 순서(형사법 → 경찰학 → 범죄학, 문항 번호 순)로 정렬 */
+  var EX_ORDER = { crim: 0, pol: 1, cri: 2 };
+  function qExam(q) {
+    if (q.exam) return q.exam;
+    var c = COURSE[q.c];
+    return c && c.exam ? (c.ex || '') : '';
+  }
+  function qNo(q) { var m = String(q.src || '').match(/(\d+)번/); return m ? Number(m[1]) : 0; }
+  function examSets() {
+    var seen = {};
+    D.questions.forEach(function (q) { var e = qExam(q); if (e) seen[e] = (seen[e] || 0) + 1; });
+    return Object.keys(seen).sort().reverse();
+  }
+  function exLabel(ex) { var m = String(ex).match(/^(\d{4})-(\d)$/); return m ? m[1] + '년 ' + m[2] + '차' : ex; }
+  function examBank(sid, ex) {
+    ex = ex || examSets()[0];
+    return D.questions.filter(function (q) { return qExam(q) === ex && (!sid || q.s === sid); })
+      .sort(function (a, b) { return (EX_ORDER[a.s] - EX_ORDER[b.s]) || (qNo(a) - qNo(b)); });
   }
   /* 지텔프 문법은 실제 시험 단원 출제 비율로 뽑는다 — Unit 01~07 = 6/2/6/6/2/2/2 (26문항) */
   var GT_MIX = [6, 2, 6, 6, 2, 2, 2];
@@ -6248,7 +6378,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       { id: 'gt26', grp: '지텔프', name: '지텔프 실전 26문제', sub: '26문제 · 20분 · 실제 단원 비율', n: 26, sec: 46, kind: 'gt' },
       { id: 'pol10', grp: '경찰', name: '경찰 3과목 10문제', sub: '10문제 · 10분 · 형사법·경찰학·범죄학', n: 10, sec: 60, kind: 'pol' },
       { id: 'pol20', grp: '경찰', name: '경찰 3과목 20문제', sub: '20문제 · 20분 · 형사법·경찰학·범죄학', n: 20, sec: 60, kind: 'pol' },
-      { id: 'ex100', grp: '경찰', name: '2026년 2차 실전 100문항', sub: '형사법 40 · 경찰학 40 · 범죄학 20 · 100분', n: 100, sec: 60, kind: 'exam' }
+      { id: 'ex100', grp: '경찰', name: exLabel(examSets()[0]) + ' 실전 100문항', sub: '형사법 40 · 경찰학 40 · 범죄학 20 · 100분', n: 100, sec: 60, kind: 'exam' }
     ];
   }
   function openMiniSheet() {
@@ -6274,14 +6404,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       };
     });
   }
-  function openExamBankSheet() {
-    var ex = examBank(null);
+  function openExamBankSheet(ex) {
+    var sets = examSets();
+    ex = ex || S.exSet || sets[0];
+    if (sets.indexOf(ex) < 0) ex = sets[0];
+    S.exSet = ex;
+    var bank = examBank(null, ex);
     var by = {};
-    ex.forEach(function (q) { by[q.s] = (by[q.s] || 0) + 1; });
+    bank.forEach(function (q) { by[q.s] = (by[q.s] || 0) + 1; });
+    var lab = exLabel(ex);
     var h = '<button class="sheet-close" data-close="1">✕</button>' +
-      '<div class="sheet-num">2026년 2차 순경 공채</div>' +
-      '<div class="sheet-title">📝 2026년 2차 기출 ' + ex.length + '문항</div>' +
-      '<div class="sheet-meta">헌법 1~20번은 빼고 형사법·경찰학·범죄학만 넣었어요. 문항마다 출처(2026년 2차 순경 공채 …번)가 붙어 있어요.</div>' +
+      '<div class="sheet-num">경찰 순경 공채 · 경행경채</div>' +
+      '<div class="sheet-title">📝 ' + lab + ' 기출 ' + bank.length + '문항</div>' +
+      '<div class="chip-row ex-sets">' + sets.map(function (e) {
+        return '<button class="chip' + (e === ex ? ' on' : '') + '" data-exset="' + e + '">' + exLabel(e) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="sheet-meta">헌법은 빼고 형사법·경찰학·범죄학만 넣었어요. 문제는 실제 시험 순서(형사법 → 경찰학 → 범죄학)와 문항 번호 그대로 나가요.</div>' +
       '<div class="mini-pick">';
     [['crim', '형사법'], ['pol', '경찰학'], ['cri', '범죄학']].forEach(function (s) {
       if (!by[s[0]]) return;
@@ -6289,24 +6427,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<span class="mo-top"><b>' + s[1] + ' ' + by[s[0]] + '문항</b><i>한 문제씩 풀기 · 정답·해설 바로 보기</i></span>' +
         '<span class="mo-go">풀기 ›</span></button>';
     });
-    h += '<button class="mini-opt" data-exall="1"><span class="mo-top"><b>전체 ' + ex.length + '문항 모의고사</b>' +
-      '<i>형사법 → 경찰학 → 범죄학 · 100분 · 제출 후 일괄 채점</i></span><span class="mo-go">시작 ›</span></button>';
-    h += '</div><p class="note-mini">형사법·범죄학 60문항은 공개 해설지가 없어 쟁점별 조문·판례·이론으로 직접 정리한 해설을, 경찰학 40문항은 장정훈 해설지 내용을 붙였어요. 해설은 선지별 ①②③④로 끊어 보여 줘요.</p>';
+    h += '<button class="mini-opt" data-exall="1"><span class="mo-top"><b>전체 ' + bank.length + '문항 모의고사</b>' +
+      '<i>형사법 → 경찰학 → 범죄학 · ' + bank.length + '분 · 제출 후 일괄 채점</i></span><span class="mo-go">시작 ›</span></button>';
+    h += '</div><p class="note-mini">' + (ex === '2026-2'
+      ? '형사법·범죄학 60문항은 공개 해설지가 없어 쟁점별 조문·판례·이론으로 직접 정리한 해설을, 경찰학 40문항은 장정훈 해설지 내용을 붙였어요.'
+      : '문제는 경찰청 공개 문제지, 정답은 경찰청 가답안이고, 해설은 조문·판례·이론으로 직접 정리했어요.') +
+      ' 해설은 선지별 ①②③④로 끊어 보여 줘요.</p>';
     $('#sheetIn').innerHTML = h;
     $('#sheet').classList.remove('hidden');
+    $$('#sheetIn [data-exset]').forEach(function (b) {
+      b.onclick = function () { sfx('tap'); openExamBankSheet(b.getAttribute('data-exset')); save(); };
+    });
     $$('#sheetIn [data-exsub]').forEach(function (b) {
       b.onclick = function () {
         var sid = b.getAttribute('data-exsub');
-        var ids = examBank(sid).map(function (q) { return q.i; });
+        var ids = examBank(sid, ex).map(function (q) { return q.i; });
         closeSheet();
         startSession('ids', {
-          ids: ids, n: ids.length, noScope: true,
-          title: '2026년 2차 기출 · ' + (SUBJ[sid] ? SUBJ[sid].name : '') + ' ' + ids.length + '문항'
+          ids: ids, n: ids.length, noScope: true, keepOrder: true,
+          title: lab + ' 기출 · ' + (SUBJ[sid] ? SUBJ[sid].name : '') + ' ' + ids.length + '문항'
         });
       };
     });
     var all = $('#sheetIn [data-exall]');
-    if (all) all.onclick = function () { closeSheet(); startMini(miniCfgs().filter(function (x) { return x.id === 'ex100'; })[0]); };
+    if (all) all.onclick = function () {
+      closeSheet();
+      var cfg = miniCfgs().filter(function (x) { return x.id === 'ex100'; })[0];
+      cfg.ex = ex; cfg.n = bank.length; cfg.name = lab + ' 실전 ' + bank.length + '문항';
+      startMini(cfg);
+    };
   }
   function startMini(cfg) {
     if (!cfg) return;
@@ -6315,8 +6464,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       picked = gtPick(cfg.n);
       note = '실전 단원 비율 ' + gtMix(cfg.n).join('·') + ' · 순서 랜덤';
     } else if (cfg.kind === 'exam') {
-      picked = examBank(null).slice(0, cfg.n);
-      note = '2026년 2차 기출';
+      picked = examBank(null, cfg.ex).slice(0, cfg.n);
+      note = exLabel(cfg.ex || examSets()[0]) + ' 기출';
     } else {
       /* 실전 모의고사이므로 2지선다 OX 문항은 빼고 실제 시험형 4지선다만 낸다 */
       var is4 = function (q) { return (q.o || []).length === 4; };

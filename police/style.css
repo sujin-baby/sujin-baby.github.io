@@ -2070,8 +2070,62 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   color:var(--gold);background:rgba(255,194,75,.12);border:1px solid rgba(255,194,75,.3);letter-spacing:-.2px}
 .fb-wrongprog.done{color:var(--green);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.32)}
 
+/* ⚠️ 과락(40% 미만) 경고 — 누적 정답률 카드 (2026-12-03) */
+#passNeed.warn{color:#ff6b6b;font-style:normal;font-weight:700}
+
 /* 🔎 쉬운 예 — 해설 아래 한 줄 (수진 님 12/03: "해설에 내가 더 이해하기 쉽게 예시 써줄수있어?") */
 .ox-ex{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(120,200,255,.07);border:1px solid rgba(120,200,255,.22);font-size:14px;line-height:1.6;color:var(--ink);word-break:keep-all}
 .ox-ex .hl-trap{color:inherit}
 .fb-ex{margin:10px 0 2px;padding:9px 11px;border-radius:11px;background:rgba(120,200,255,.07);border:1px solid rgba(120,200,255,.22);font-size:13.5px;line-height:1.68;color:var(--ink);word-break:keep-all}
 .fb-ex-k{display:inline-block;margin-right:6px;font-size:11.5px;font-weight:900;color:#8ecbff}
+
+/* ============================================================
+   12/03 첫 화면 슬림 — 390×844에서 주황 버튼(#ctaToday)까지 스크롤 없이
+   D-day + 오늘의 계획 + 약점 3줄 + 마스코트/오늘의 암기 + 강좌/진도/버튼
+   ============================================================ */
+.dday.slim{padding:8px 10px;border-radius:14px;margin:2px 0 6px}
+.dday.slim .dday-main{gap:8px}
+.dday.slim .dday-badge{min-width:46px;padding:3px 7px;border-radius:9px;font-size:9.5px}
+.dday.slim .dday-badge b{font-size:17px}
+.dday.slim .dday-t b{font-size:12.5px}
+.dday.slim .dday-t em{font-size:10px}
+.dday.slim .dday-info i{font-size:9.5px}
+.dday.slim .dday-edit{padding:4px 7px;font-size:10.5px;border-radius:8px}
+.dday.slim .dday-foot{display:flex;align-items:center;gap:6px;margin-top:6px}
+.dday.slim .dday-foot .today-plan{flex:1 1 auto;min-width:0;margin:0;padding:5px 8px;border-radius:10px}
+.dday.slim .dday-foot .today-plan .tp-k{font-size:10px}
+.dday.slim .dday-foot .today-plan .tp-v{font-size:11px}
+.dday.slim .dday-foot .today-plan .tp-go{font-size:13px}
+.dday.slim .dday-foot .dday-chips{margin:0;gap:4px;flex-wrap:nowrap;overflow:visible}
+.dday.slim .dday-foot .dday-chip{padding:4px 7px;font-size:10px;flex:0 0 auto}
+
+.insight{padding:8px 11px;border-radius:14px;margin:0 0 6px}
+.insight .ic-head{margin-bottom:3px}
+.insight .ic-head b{font-size:12px}
+.insight .ic-head span{display:none}
+.insight .ic-cap{display:none}
+.insight .ic-rows{gap:0}
+.insight .ic-row{min-height:21px;padding:1px 2px}
+.insight .ic-track{height:6px}
+.insight .ic-n{flex-basis:56px;font-size:10px}
+.insight .ic-p{flex-basis:28px;font-size:10px}
+.insight .ic-fr,.insight .ic-w{font-size:9px}
+.insight .ic-row.na .ic-track{display:none}
+.insight .ic-p.na{flex:0 0 auto;white-space:nowrap;font-size:9.5px}
+.insight .ic-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.hero{padding:11px 12px;border-radius:18px;margin:6px 0 4px}
+.hero .mascot-row{margin:0 0 7px;gap:8px}
+.hero .mascot-box{width:50px;height:50px}
+.hero .bubble{padding:7px 10px;border-radius:11px;line-height:1.4}
+.hero .bub-lead{font-size:11.5px}
+.hero .bub-memo{margin-top:5px;padding-top:5px;gap:0}
+.hero .bub-memo .bm-k{font-size:9px}
+.hero .bub-memo b{font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .hero-head{gap:8px}
+.hero .hero-sub{font-size:11px}
+.hero .hero-name{font-size:14.5px;line-height:1.22;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .hero-meta{font-size:10px;margin-top:2px}
+.hero .course-btn{padding:5px 8px;font-size:10.5px;border-radius:9px;align-self:flex-start}
+.hero .hero-prog{margin:7px 0 9px}
+.hero #ctaToday{padding:12px;font-size:14px}
