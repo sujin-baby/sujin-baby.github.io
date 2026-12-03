@@ -2680,21 +2680,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!all.length) { toast('OX로 바뀔 경찰 기출 선지가 아직 없어요'); return; }
     }
     var pick = shuffle(all.slice()).slice(0, 80);
-    OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, end: Date.now() + 300000, timer: null };
+    OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null };
     document.body.style.overflow = 'hidden';
     $('#oxq').classList.remove('hidden');
     clearInterval(OX.timer);
-    OX.timer = setInterval(oxTick, 500);
-    oxTick(); renderOx();
-  }
-  function oxTick() {
-    if (!OX) return;
-    var left = Math.max(0, Math.ceil((OX.end - Date.now()) / 1000));
-    var el = $('#oxTimer');
-    if (el) el.textContent = Math.floor(left / 60) + ':' + pad(left % 60);
-    var bar = $('#oxBar');
-    if (bar) bar.style.width = Math.min(100, (300 - left) / 300 * 100) + '%';
-    if (left <= 0 && !OX.over) finishOx();
+    renderOx();
   }
   function renderOx() {
     if (!OX || OX.over) return;   /* 시간 종료·결과 화면 뒤에 늦게 도착한 타이머가 결과를 덮지 않게 */
@@ -2702,6 +2692,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!it) { finishOx(); return; }
     OX.locked = false;
     $('#oxCount').textContent = (OX.done + 1) + ' / ' + OX.items.length;
+    var bar = $('#oxBar');
+    if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
     var tag = SUBJ[it.q.s].name + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : unitName(it.q.c, it.q.u));
     var srcLine = it.q.src ? '<div class="ox-src">📌 ' + esc(it.q.src) + '</div>' : '';
     $('#oxBody').innerHTML =
@@ -2709,8 +2701,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       srcLine +
       '<div class="ox-stmt">' + esc(it.st) + '</div>' +
       '<div class="ox-btns">' +
-      '<button class="ox-choice o" data-ox="O"><b>⭕ O</b><i>옳은 문장</i></button>' +
-      '<button class="ox-choice x" data-ox="X"><b>❌ X</b><i>틀린 문장</i></button></div>' +
+      '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
+      '<button class="ox-choice x" data-ox="X"><b>X</b><i>틀린 문장</i></button></div>' +
       '<div class="ox-fb" id="oxFb"></div>';
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.onclick = function () { answerOx(b.getAttribute('data-ox'), b); };
@@ -2747,27 +2739,36 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       sfx('no');
     }
     OX.xp += gain; S.xp += gain; day.xp = (day.xp || 0) + gain;
-    var why = expLine(q, '풀이') || String(q.e || '').replace(/^\[[^\]]*\]\s*/, '').replace(/([.!?])\s+/g, '$1\n').split('\n')[0] || '';
+    var why = '';
+    if ((q.o || []).length === 2 && q.e) {
+      why = String(q.e).replace(/^\[[^\]]*\]\s*\n?/, '').trim();
+    } else {
+      why = expLine(q, '풀이') || String(q.e || '').replace(/^\[[^\]]*\]\s*/, '').replace(/([.!?])\s+/g, '$1\n').split('\n')[0] || '';
+      if (why.length > 220) why = why.slice(0, 219) + '…';
+    }
     if (!why || /^정답\s*[OX0-9①-④][.)]?$/.test(why.trim())) {
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
-    if (why.length > 96) why = why.slice(0, 95) + '…';
-    var whyHtml = it.q.s !== 'gtelp' ? hlText(why) : esc(why);
+    var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
+    var bar = $('#oxBar');
+    if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
     var fbEl = $('#oxFb');
     if (fbEl) {
+      var isLast = (OX.i + 1) >= OX.items.length;
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + (right ? '정답 ⭕' : '정답 ❌') + '</b>' +
         '<span>' + whyHtml + '</span>' +
-        (it.srcAns ? '<i>네가 고른 선지가 원문 정답 선지</i>' : '');
+        (it.srcAns ? '<i>네가 고른 선지가 원문 정답 선지</i>' : '') +
+        '<button class="btn primary ox-next" id="oxNext">' + (isLast ? '결과 보기 →' : '다음 문제 →') + '</button>';
+      var nxt = $('#oxNext');
+      if (nxt) nxt.onclick = function () {
+        if (!OX || OX.over) return;
+        OX.i++;
+        if (OX.i >= OX.items.length) finishOx(); else renderOx();
+      };
     }
     touchStreak(); save();
     renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass();
-    clearTimeout(OX._h);
-    OX._h = setTimeout(function () {
-      if (!OX || OX.over) return;
-      OX.i++;
-      if (OX.i >= OX.items.length) finishOx(); else renderOx();
-    }, right ? 850 : 1500);
   }
   function finishOx() {
     if (!OX || OX.over) return;
