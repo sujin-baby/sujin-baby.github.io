@@ -3,7 +3,7 @@
    · data.js·app.js·style.css 는 index.html 에서 ?v=버전 을 붙여 부르므로,
      새 버전을 배포하면 URL 이 달라져 자동으로 새 파일을 받는다(예전 캐시는 activate에서 청소)
    · 수진 님 12/03: "sw.js 404 뜨지 않게 하고 오프라인 캐시도 되게" */
-var VER = '20261203235704';
+var VER = '20261203235826';
 var CACHE = 'police-' + VER;
 var SHELL = [
   './',
