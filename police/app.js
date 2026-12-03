@@ -2630,6 +2630,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ============================================================
      ⭕ 5분 1줄 OX 회독
      · 기존 4지선다 기출의 선지를 '한 문장 O/X'로 옮긴다
+     · 교재 단원별 OX처럼 처음부터 O/X 두 선지인 문항은 지문이 짧아도(12자~) 그대로 출제한다
      · 정답 방향은 원문 정답키로만 정한다
        - "옳지 않은 것을" → 정답 선지는 X, 나머지 세 선지는 O
        - "옳은 것을"     → 정답 선지는 O, 나머지 세 선지는 X
@@ -2649,7 +2650,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (q.s === 'gtelp' || (sid && q.s !== sid)) return;
       if ((q.o || []).length === 2) {
         var st = String(q.q || '').trim();
-        if (!oxOkText(st, 30, 180)) return;
+        if (!oxOkText(st, 12, 180)) return;
         out.push({ st: st, ans: Number(q.a) === 0 ? 'O' : 'X', q: q });
         return;
       }
