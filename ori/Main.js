@@ -5253,7 +5253,8 @@ function sendDate_(room, msg, kind) {
   const t = dateTok_(room) || dateTok_(String(msg || '').slice(0, 300));
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   // '[방제 바뀜] 옛 → 새' 할 일은 바로 (글 첫 날짜가 옛 방제 날짜라 11.23→11.21로 당긴 진행의 카톡방 이름 바꾸기가 11.23에 뜨던 것, 11/20)
-  if (kind === '할 일' && /^\[방제 바뀜\]/.test(String(msg || ''))) return today;
+  // (12/4) 한 번 고치기가 넣은 '[실버반석 전기면도기 의뢰서대로 날짜 고침]'도 바로 (글 첫 날짜 '12.1~12.7'의 12.1로 잡혀 지난 날 줄 사이에 묻히던 것. 보낼메시지 날짜 맞추기가 매번 다시 계산함)
+  if (kind === '할 일' && /^\[(방제 바뀜|실버반석 전기면도기 의뢰서대로 날짜 고침)\]/.test(String(msg || ''))) return today;
   if (!t) return today;
   const p = t.split('.'), m = Number(p[0]), d = Number(p[1]), cur = now.getMonth() + 1;
   let day = new Date(now.getFullYear() + (m < cur - 6 ? 1 : m > cur + 6 ? -1 : 0), m - 1, d);

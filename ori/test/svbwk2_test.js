@@ -99,5 +99,13 @@ try {
   ok(/^✓ .* 1개$/.test(env.__props.get('SVBWK2B') || ''), '결과 ' + env.__props.get('SVBWK2B'));
   by('h1')[1] = old; G('svbWk2b_()'); ok(by('h1')[1].getTime() === old.getTime(), '한 번만');
 }
+// 보낼메시지 날짜 맞추기(redateOutbox_)가 다시 계산해도 그 할 일은 오늘 (글 첫 날짜 12.1이 아니라)
+{
+  const { G } = setup();
+  const sd = G('sendDate_')('내 할 일', '[실버반석 전기면도기 의뢰서대로 날짜 고침] 의뢰서: 12.1~12.7 매일 하루 2개', '할 일'), t0 = G('today_()');
+  ok(sd.getTime() === t0.getTime(), '그 할 일 보낼 날짜 = 오늘 ' + sd);
+  const sd2 = G('sendDate_')('내 할 일', '[결제금액 확인] #12.30 다른 상품5', '할 일');
+  ok(sd2.getDate() === 30, '다른 할 일은 글 날짜 그대로 ' + sd2);
+}
 console.log(fails.length ? 'XX 실버반석 전기면도기 의뢰서대로 날짜 시험 실패:\n- ' + fails.join('\n- ') : '✓ 실버반석 전기면도기: 12.5·12.6(골드박스 오후 3시)로 되돌림·같은 방제 공지 나눔·할 일 하나·안전장치 시험 통과');
 process.exit(fails.length ? 1 : 0);
