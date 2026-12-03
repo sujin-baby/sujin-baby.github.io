@@ -2708,7 +2708,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!all.length) { toast('OX로 바뀔 경찰 기출 선지가 아직 없어요'); return; }
       toast('체크한 진도에 OX가 없어 전체에서 불러왔어요');
     }
-    var pick = shuffle(all.slice()).slice(0, 80);
+    var pick = shuffle(all.slice());
     OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null };
     document.body.style.overflow = 'hidden';
     $('#oxq').classList.remove('hidden');
