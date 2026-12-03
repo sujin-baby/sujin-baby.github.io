@@ -2847,6 +2847,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     b.classList.toggle('on', on);
     b.textContent = on ? '✅ 오답노트 담김' : '🔖 오답노트 담기';
   }
+  /* OX 화면에서 '쉬운 예'를 붙일지: 선지 문장과 예시가 같은 말(4글자 덩어리)을 쓰고 있으면 붙인다 */
+  function oxExFits(stmt, ex) {
+    var a = String(stmt || '').replace(/[\s\[\]「」『』(){}.,·'"“”‘’~!?]/g, '');
+    var b = String(ex || '').replace(/[\s\[\]「」『』(){}.,·'"“”‘’~!?]/g, '');
+    if (a.length < 3 || b.length < 3) return false;
+    var set = {};
+    for (var i = 0; i + 3 <= b.length; i++) set[b.substr(i, 3)] = 1;
+    for (var j = 0; j + 3 <= a.length; j++) if (set[a.substr(j, 3)]) return true;
+    return false;
+  }
   function answerOx(val, btn) {
     if (!OX || OX.locked) return;
     OX.locked = true;
@@ -2895,6 +2905,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
+    /* 쉬운 예는 '이 선지 이야기'일 때만 붙인다 — 문제 전체 예시가 다른 선지 이야기면 오히려 헷갈린다 */
+    /* 수진 님: OX에서도 해설 밑에 쉬운 예가 늘 보이게 ('예시 없어' 지적 12/03) */
     var exHtml = it.q.ex ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? hlText(String(it.q.ex)) : esc(String(it.q.ex))) + '</div>') : '';
     var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + String(why || '')) : '';
     var mns = mnFor(q, oxScopeTxt);
