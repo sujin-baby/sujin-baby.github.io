@@ -259,7 +259,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 /* 마스코트 + 말풍선 */
 .mascot-row{display:flex;align-items:center;gap:10px;margin:-2px 0 12px;min-width:0}
 /* 뱃지형 광 — 이미지가 늦게 떠도 자리가 비어 보이지 않게 (filter·클리핑 없이) */
-.mascot-box{flex:0 0 auto;width:68px;height:68px;position:relative;display:block;animation:bob 3.2s ease-in-out infinite;will-change:transform}
+.mascot-box{flex:0 0 auto;width:68px;height:68px;position:relative;display:block;animation:bob 3.2s ease-in-out infinite}
 .mascot-box::before{content:"";position:absolute;left:-14%;top:-14%;width:128%;height:128%;border-radius:50%;z-index:0;
   background:radial-gradient(circle at 50% 42%,rgba(110,139,255,.34),rgba(110,139,255,.12) 52%,rgba(110,139,255,0) 72%)}
 .mascot{position:relative;z-index:1;width:100%;height:100%;display:block;object-fit:contain;-webkit-user-drag:none;user-select:none}
@@ -2121,7 +2121,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .hero .bub-lead{font-size:11.5px}
 .hero .bub-memo{margin-top:5px;padding-top:5px;gap:0}
 .hero .bub-memo .bm-k{font-size:9px}
-.hero .bub-memo b{font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .bub-memo b{font-size:11px;line-height:1.4}
 .hero .hero-head{gap:8px}
 .hero .hero-sub{font-size:11px}
 .hero .hero-name{font-size:14.5px;line-height:1.22;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
