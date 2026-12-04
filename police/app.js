@@ -3018,7 +3018,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var exTxt = '';
     if (it.idx != null) {
       if (q.oxEx && q.oxEx[it.idx]) exTxt = String(q.oxEx[it.idx]);
-      else if (q.ex && oxExFits(it.st, q.ex, why)) exTxt = String(q.ex);
+      else if (q.ex && oxExFits(it.st, q.ex)) exTxt = String(q.ex);   /* 선지 문장 자체와 개념이 겹칠 때만 */
     } else if (q.ex) {
       exTxt = String(q.ex);
     }
