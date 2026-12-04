@@ -2762,8 +2762,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       c = c.replace(/^(다음은|다음|다음의|아래|중|상)\s+/, '').replace(/^제\s?\d+\s?조\s*/, '').trim();
       if (c === before) break;
     }
+    c = c.replace(/^\s*(?:및|과|와|의|그|또는)\s+/, '').replace(/^\s*[가-힣]\s+(?=[가-힣])/, '').replace(/^\s*(?:가|이|은|는|을|를|도|만|에)\s+/, '').replace(/^\s*(?:제시한|주장한|말한|설명한|본|따른)\s+/, '');
     c = c.replace(/\s+([의가이은는와과을를에])(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
-    if (c.length > 14 && c.lastIndexOf('의') > 1) c = c.slice(0, c.lastIndexOf('의')).trim();
+    if (c.length > 20) {
+      /* '형식적 의미의 범죄 개념과 실질적 의미의 범죄 개념'처럼 길면 마지막 낱말 묶음만 남긴다 */
+      var tail = c.split(/\s(?:과|와|및)\s/).pop();
+      if (tail.length >= 4 && tail.length <= 20) c = tail;
+      else if (c.lastIndexOf('의') > 1) c = c.slice(0, c.lastIndexOf('의')).trim();
+    }
     if (c.length < 2 || c.length > 20) return '';
     if (!/[가-힣]/.test(c)) return '';
     if (OX_GENERIC.test(c)) return '';
@@ -2779,8 +2785,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var s = raw.replace(/\([^)]*\)/g, ' ')
       .replace(/[A-Za-z][A-Za-z\.\-]*(?:와|과|의|가|이|은|는)?/g, ' ')
       .replace(/\s+/g, ' ').trim();
-    var m = s.match(/([가-힣0-9·\s]{2,26}?)\s*(?:에\s*관한|에\s*대한|의\s*설명|이란|이란\s*말은)/);
-    var phrase = m ? oxTopicClean(m[1]) : '';
+    var m = s.match(/([가-힣0-9·\s]{2,60}?)\s*(?:에\s*관한|에\s*대한|의\s*설명|이란|이란\s*말은)/);
+    var phrase = '';
+    if (m) {
+      /* 앞 낱말 중간에서 잘려 '[적 의미의 범죄 …]'처럼 토막 나지 않게 첫 낱말은 버린다 (수진 님 12/04) */
+      var cut = s.indexOf(m[1]);
+      if (cut > 0 && !/\s/.test(s.charAt(cut - 1))) {
+        var sp = m[1].indexOf(' ');
+        m = sp >= 0 ? [m[0], m[1].slice(sp + 1)] : null;
+      }
+      if (m) phrase = oxTopicClean(m[1]);
+    }
     if (phrase && (!name || phrase.indexOf(name) < 0)) return phrase;
     if (name) return name;
     return phrase;
