@@ -2811,6 +2811,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return false;
   }
+  /* QA용: ?oxone=문항ID 로 들어오면 그 문항의 1줄 OX만 띄운다 (qa.html 미리보기용, 화면·동작에는 영향 없음) */
+  var OX_ONE = (function () {
+    var m = /[?&]oxone=([A-Za-z0-9\-_]+)/.exec(location.search);
+    return m ? m[1] : '';
+  })();
   function oxItems(sid, poolOnly) {
     var out = [];
     var srcList;
@@ -2823,6 +2828,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
     } else {
       srcList = D.questions;
+    }
+    if (OX_ONE) {
+      srcList = D.questions.filter(function (q) { return q.i === OX_ONE; });
+      sid = null;
     }
     srcList.forEach(function (q) {
       if (q.s === 'gtelp' || (sid && q.s !== sid)) return;
