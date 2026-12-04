@@ -3021,13 +3021,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
-    /* 쉬운 예는 '이 선지 이야기'일 때만 붙인다 — 문제 전체 예시가 다른 선지 이야기면 오히려 헷갈린다
-       (수진 님 12/04: 표본조사 문항에 공식통계 예시가 떠서 지적).
-       선지별 예시(q.oxEx) → 이 선지와 개념이 맞는 대표 예시(q.ex) 순서로 고른다. */
+    /* 쉬운 예는 그 선지 전용 예시만 쓴다 — 문제 전체 예시(대표 q.ex)는 다른 선지 이야기라 섞이면 엉뚱한 예시가 뜬다
+       (수진 님 12/04: IMG_4070 ③ 셀린·윌킨스 설명이 ①·②·④에 붙은 문제).
+       · 4지선다에서 파생된 1줄 OX: q.oxEx[idx] 만 (없으면 예시를 비운다 — 대표 q.ex 로 절대 되돌아가지 않는다)
+       · 원래 2지선다 OX 문항(it.idx 없음): 종전대로 대표 q.ex */
     var exTxt = '';
     if (it.idx != null) {
       if (q.oxEx && q.oxEx[it.idx]) exTxt = String(q.oxEx[it.idx]);
-      else if (q.ex && oxExFits(it.st, q.ex)) exTxt = String(q.ex);   /* 선지 문장 자체와 개념이 겹칠 때만 */
     } else if (q.ex) {
       exTxt = String(q.ex);
     }
