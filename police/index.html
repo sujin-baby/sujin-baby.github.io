@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<title>인강 복습 · 형사법·경찰학·범죄학·지텔프</title>
-<meta name="description" content="형사법(신광은)·경찰학(장정훈)·범죄학(박상민)·지텔프(켈리 G-POINT 33) 진도를 체크하고, 들은 강의·G-POINT만 골라 누적 랜덤 복습하는 듀오링고식 학습 앱">
+<title>인강 복습 · 형사법·경찰학·범죄학</title>
+<meta name="description" content="형사법(신광은)·경찰학(장정훈)·범죄학(박상민) 진도를 체크하고, 들은 강의만 골라 누적 랜덤 복습하는 듀오링고식 학습 앱">
 <meta name="theme-color" content="#101828">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612041500">
+<link rel="stylesheet" href="style.css?v=202612041615">
 </head>
 <body>
 
@@ -41,31 +41,6 @@
     </div>
     <div class="gb-track"><i id="gbFill"></i></div>
     <div class="gb-done hidden" id="gbDone">오늘 목표 달성 · 이 정도면 충분해요</div>
-  </section>
-
-  <!-- 지텔프 탭의 주인공: 지텔프 D-1 대시보드 (다른 과목 탭에서는 숨김) -->
-  <section class="gtd hidden" id="gtDash" aria-label="지텔프 시험 대시보드">
-    <div class="gtd-top">
-      <b class="gtd-t"><span id="gtdDday">D-1</span> 지텔프 · 문법 몰빵</b>
-      <span class="gtd-badge" id="gtdBadge">—</span>
-    </div>
-    <div class="gtd-score"><b id="gtdScore">0 / 26</b><i id="gtdScoreNote">안전빵 23개까지 4개</i></div>
-    <div class="gtd-bar"><i id="gtdBarFill"></i><em class="gtd-goal" aria-hidden="true"></em></div>
-    <p class="gtd-meta" id="gtdMeta"></p>
-    <button class="gtd-main" id="gtdWeak15">
-      <span class="gm-t"><b>약점 집중 15문제</b><i id="gtdWeakSub">지금 시작 ›</i></span>
-      <span class="gm-go">›</span>
-    </button>
-    <div class="gtd-pair">
-      <button class="gtd-mini" id="gtdMini26"><b>실전 26문항</b><i>20분 · 실제 비율</i></button>
-      <button class="gtd-mini" id="gtdCheat"><b>3초 컷 치트시트</b><i>시험장 1페이지</i></button>
-    </div>
-    <button class="gtd-row" id="gtdBook"><span>내 오답 공식 암기장</span><span class="n" id="gtdBookN">0</span><span class="go">›</span></button>
-    <button class="gtd-fold" id="gtdFold" aria-expanded="false" aria-controls="gtdMore"><span>합격 기준 · 팁 보기</span><i>▾</i></button>
-    <div class="gtd-more hidden" id="gtdMore">
-      <div class="gtd-tbl" id="gtdTable"></div>
-      <p class="gtd-tip">청취·독해는 전 문항 <b>같은 번호 한 줄</b>로 통일하고, 문법 26문항에 <b>20분</b>을 다 써요.</p>
-    </div>
   </section>
 
   <!-- 경찰 3과목 탭: 순경 필기 D-day 카드 -->
@@ -98,12 +73,6 @@
     </div>
     <div class="ic-rows" id="icRows"></div>
   </section>
-
-  <!-- 지텔프 탭에서 순경 필기는 1줄 요약으로만 -->
-  <button class="gtmini hidden" id="gtMiniRow" aria-label="2027년 2차 순경 필기 D-day와 오늘의 계획">
-    <span class="gm-d">순경 <b id="gmDday">D-266</b></span>
-    <span class="gm-p" id="gmPlan">오늘의 계획 ›</span>
-  </button>
 
   <section class="hero" id="hero">
     <div class="mascot-row">
@@ -277,7 +246,6 @@
   <button class="search-trigger" data-search="1"><span>🔍</span><b>키워드 검색</b><i>조문 · 숫자 · 두문자 · 자료실 PDF까지</i></button>
   <div class="seg" id="memoSeg">
     <button class="seg-b on" data-seg="card">🃏 카드</button>
-    <button class="seg-b" data-seg="gp">📘 G-POINT</button>
     <button class="seg-b" data-seg="law">⚖️ 핵심표</button>
     <button class="seg-b" data-seg="mn">🔤 두문자</button>
     <button class="seg-b" data-seg="lib">📂 자료실</button>
@@ -304,7 +272,6 @@
     <button class="btn ghost wide" id="goBlank" style="margin-top:12px">🧩 핵심 빈칸 채우기</button>
   </section>
 
-  <section id="segGp" class="hidden"></section>
   <section id="segLaw" class="hidden"></section>
   <section id="segMn" class="hidden"></section>
   <section id="segLib" class="hidden"></section>
@@ -326,7 +293,7 @@
     <div class="stat" style="display:none"><b id="stXp">0</b><span>P</span></div>
     <div class="stat wide"><b id="stAcc">-</b><span>정답률</span></div>
     <div class="stat" style="display:none"><b id="stAns">0</b><span>푼 문제</span></div>
-    <div class="stat wide"><b id="stToday">0</b><span>오늘 체크한 강의·G-POINT</span></div>
+    <div class="stat wide"><b id="stToday">0</b><span>오늘 체크한 강의</span></div>
   </div>
   <section class="week-card" style="display:none">
     <div class="week-head"><b>🔥 이번 주 불꽃</b><span id="weekNoteStats">-</span></div>
@@ -339,19 +306,13 @@
   <div id="stWeak" class="weak-list"></div>
   <button class="btn ghost wide" id="stWeakGo">🧩 약점 단원만 집중 복습</button>
   <h2 class="sec-title">오답노트</h2>
-  <button class="book-entry wide" id="stBookEntry" aria-label="내 오답 공식 암기장 열기">
-    <span class="be-ico">📝</span>
-    <span class="be-body"><b>내 오답 공식 암기장</b><i>틀린 문제의 3초 컷 공식을 모아 봐요</i></span>
-    <span class="be-n" id="stBookN">0</span>
-    <span class="be-go">›</span>
-  </button>
   <button class="btn ghost wide" id="stWrongGo">🩹 오답 바로 복습</button>
   <div id="stWrong" class="wrong-list"></div>
   <h2 class="sec-title">설정</h2>
   <button class="btn ghost wide" id="installTip">📲 홈화면에 추가하는 방법</button>
   <button class="btn danger wide" id="reset">학습 기록 초기화</button>
   <p class="tiny">기록은 이 기기 브라우저(localStorage)에만 저장됩니다. 아이폰은 홈 화면에 추가해서 쓰고, 일주일에 한 번은 맨 위 백업 버튼으로 저장해 두세요.</p>
-  <p class="tiny" id="credit">문제 원문: 경찰청 공개 기출(2024~2026년 순경·경행경채, 2025·2026년 2차는 헌법 제외 형사법·경찰학·범죄학 회차별 100문항 — 2025년 2차 형사법·경찰학 해설은 자체 작성)·합격의법학원 서진호 경찰학 적중모의고사(2022.3.20.)·켈리 지텔프 카페·미래인재경찰 김준기 지텔프 D-1 어법 모의고사 1·2·3회 78문항(정답·해설은 자체 작성) · 해설: 공시모아 CBT·합격의법학원·켈리 카페</p>
+  <p class="tiny" id="credit">문제 원문: 경찰청 공개 기출(2024~2026년 순경·경행경채, 2025·2026년 2차는 헌법 제외 형사법·경찰학·범죄학 회차별 100문항 — 2025년 2차 형사법·경찰학 해설은 자체 작성)·합격의법학원 서진호 경찰학 적중모의고사(2022.3.20.) · 해설: 공시모아 CBT·합격의법학원</p>
 </main>
 
 <nav class="tabbar">
@@ -446,20 +407,6 @@
   <div class="quiz-body" id="bBody"></div>
 </div>
 
-<div id="gtcs" class="gtcs hidden" role="dialog" aria-modal="true" aria-label="지텔프 3초 컷 치트시트">
-  <div class="gtcs-in">
-    <div class="gtcs-head">
-      <b>⚡ 시험장 3초 컷 치트시트</b>
-      <button id="gtcsClose" class="q-close" aria-label="닫기">✕</button>
-    </div>
-    <div class="gtcs-scroll" id="gtcsBody"></div>
-    <div class="gtcs-foot">
-      <button class="btn primary wide" id="gtcsBook">📝 내 오답 공식 암기장 열기</button>
-      <button class="btn ghost wide" id="gtcsOk">닫기</button>
-    </div>
-  </div>
-</div>
-
 <div id="sheet" class="sheet hidden">
   <div class="sheet-bg" data-close="1"></div>
   <div class="sheet-in" id="sheetIn"></div>
@@ -482,7 +429,7 @@
   <div class="ox-body" id="oxBody"></div>
 </div>
 
-<script src="data.js?v=202612041500"></script>
-<script src="app.js?v=202612041500"></script>
+<script src="data.js?v=202612041615"></script>
+<script src="app.js?v=202612041615"></script>
 </body>
 </html>

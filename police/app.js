@@ -4,6 +4,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 (function () {
   'use strict';
   var D = window.POLICE_DATA;
+  /* 2026-12-04 지텔프 Level 2 합격 — 지텔프는 화면에서 내리고 형사법·경찰학·범죄학 3과목만 쓴다.
+     data.js 안의 지텔프 문항(273개)은 참고용으로 그대로 두고, 앱이 읽는 목록에서만 뺀다.
+     → 과목 탭·문제 수 집계·진도율·모의고사·검색·암기표 어디에도 지텔프가 섞이지 않는다 */
+  var OFF_SUBJ = { gtelp: 1 };
+  D.subjects = (D.subjects || []).filter(function (s) { return !OFF_SUBJ[s.id]; });
+  D.questions = (D.questions || []).filter(function (q) { return !OFF_SUBJ[q.s]; });
   var SKEY = 'police-review-v2';
   var OLDKEY = 'police-review-v1';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -40,7 +46,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 시험 일정 ---------- */
   var DTARGET = '2027-08-21';            // 2027년 2차 순경 필기 (예상일)
-  var GTELP = '2026-11-29';              // 지텔프 Level 2 (수진 님 응시일)
+  var GTELP = '2026-11-29';              // 2026-12-04 합격한 지텔프 응시일 — 화면에서는 더 쓰지 않는다
   var ENDLESS = 999;                     // [끝까지] — 체크한 진도 안에서만, 개수 상한만 없앤다(99 상한 없음)
 
   /* ---------- 커리큘럼 3트랙 (기본+심화 / 네친구 / 기출이론) ---------- */
@@ -141,13 +147,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.gbook.del || typeof S.gbook.del !== 'object') S.gbook.del = {};
     if (!S.gbook.seeded) {
       S.gbook.seeded = true;
-      GB_BASE.forEach(function (b, i) {
-        if (S.gbook.del[b.id]) return;
-        var has = false;
-        for (var k = 0; k < S.gbook.items.length; k++) if (S.gbook.items[k].id === b.id) has = true;
-        if (has) return;
-        S.gbook.items.push({ id: b.id, src: 'base', t: b.t, f: b.f, m: b.m, tip: b.tip || '', at: 1000 - i });
-      });
     }
     /* 오늘 루틴 3단계 · 순공 타이머 기록 (날짜가 바뀌면 아래 renderRoutine에서 새로 시작) */
     if (!S.routine || typeof S.routine !== 'object') S.routine = { d: '', w: 0, p: 0, o: 0 };
@@ -156,28 +155,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     D.subjects.forEach(function (s) {
       if (!S.course[s.id] || !COURSE[S.course[s.id]]) S.course[s.id] = s.defaultCourse || s.courses[0].id;
     });
+    /* 예전에 지텔프 탭을 골라 두었던 기록(localStorage 'gtelp')은 형사법으로 안전하게 넘긴다 */
+    if (S.subj === 'gtelp') S.subj = 'crim';
     if (!SUBJ[S.subj]) S.subj = 'cri';
-    /* 지텔프 첫 실행: G-POINT 1~8을 '들었음'으로 미리 체크 (수진 님 현재 진도) */
-    if (!S.gpSeeded) {
-      S.gpSeeded = true;
-      if (!S.checked['gtp33'] || !Object.keys(S.checked['gtp33']).length) {
-        var seed = {};
-        for (var gi = 1; gi <= 8; gi++) seed[gi] = todayStr();
-        S.checked['gtp33'] = seed;
-      }
-    }
-    /* 2026-11-21 최신 교재 재매핑: 화면의 G-POINT 번호가 바뀌었으니 예전에 체크한 진도도 새 번호로 옮긴다.
-       예전 14번(동명사 목적어)은 새 13번(동사 뒤 목적어 ~ing)이다 — 한 번만 옮기고 알려 준다. */
-    if (S.gpVer !== 2) {
-      S.gpVer = 2;
-      var gck = S.checked['gtp33'] || {};
-      if (gck[14] && !gck[13]) {
-        gck[13] = gck[14];
-        delete gck[14];
-        S.checked['gtp33'] = gck;
-        setTimeout(function () { toast('최신 교재 기준으로 진도 번호를 맞췄어요 · 동명사 목적어는 G-POINT 13이에요'); }, 1500);
-      }
-    }
     /* 노베이스 시작: 이제 막 시작한 사람은 범죄학(박상민 올인원)부터 보이게 */
     /* 2026-12-04 중복 문항 병합: 지워진 문항 id에 쌓인 오답·정답 기록을 남긴 문항으로 옮긴다 */
     var ALIAS = (D.meta && D.meta.dupAlias) || {};
@@ -426,8 +406,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="sheet-meta">기본값 2027-08-21은 최근 3년 2차 필기일(2024.8.17 / 2025.8.30 / 2026.8.22)이 모두 8월 토요일이었던 것을 근거로 한 <b>예상일</b>입니다. 2027년 1월 경찰청 공고가 나오면 날짜를 눌러 고쳐 주세요.</div>' +
       '<input type="date" id="ddayInput" class="date-input" value="' + iso + '">' +
       '<button class="btn primary" id="ddaySave">이 날짜로 저장</button>' +
-      '<button class="btn ghost" id="ddayReset">예상일(2027-08-21)로 되돌리기</button>' +
-      '<div class="sheet-note">지텔프 Level 2 응시일 2026-11-29은 고정으로 표시합니다 · ' + ddayLabel(GTELP) + '</div>';
+      '<button class="btn ghost" id="ddayReset">예상일(2027-08-21)로 되돌리기</button>';
     $('#sheet').classList.remove('hidden');
     $('#ddaySave').onclick = function () {
       var v = $('#ddayInput').value;
@@ -443,8 +422,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ---------- 학습 계획 (달력형) ---------- */
   var PLAN_TARGET = '2027-08-20';        // 2차 시험 전날까지 배분
   var PLAN_BLOCKS = [
-    // 0단계 단기 병행 — 11/29 지텔프 시험 전 완주
-    { cid: 'gtp33', stage: 0, lane: 'gp', ab: '지' },
     // 1단계 기본+심화 올인원 (노베이스 순서: 범죄학 → 형사법 → 경찰학)
     { cid: 'cri', stage: 1, ab: '범' },
     { cid: 'crim_g', stage: 1, ab: '형' },
@@ -468,7 +445,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { cid: 'c4274', stage: 3, ab: '범' }
   ];
   var PLAN_STAGES = [
-    { n: 0, t: '0단계 단기 병행 · 지텔프', d: '11/29 지텔프 시험 전까지 G-POINT를 끝내고 범죄학과 병행해요.' },
     { n: 1, t: '1단계 기본+심화 올인원', d: '박상민 범죄학 → 신광은 형사법 → 장정훈 경찰학 순서로 이론을 한 바퀴 돌려요.' },
     { n: 2, t: '2단계 기출·핵심요약', d: '기출 총정리와 네친구 핵심요약으로 2차 시험 범위를 정리해요.' },
     { n: 3, t: '3단계 실전 모의고사·마무리', d: '동형 모의고사와 마무리 특강으로 시험 전 최종 점검해요.' }
@@ -485,12 +461,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return out;
   }
   function monthTitle(ym) { return ym.slice(0, 4) + '년 ' + Number(ym.slice(5, 7)) + '월'; }
-  /* 학습일 = 시험일(지텔프 11/29)은 빼고 배분 */
-  function studyDays(a, b) {
-    var all = dateList(a, b);
-    var out = all.filter(function (d) { return d !== GTELP; });
-    return out.length ? out : all;
-  }
+  /* 학습일: 지텔프 시험일을 빼던 규칙은 지텔프 탭과 함께 없앴다 */
+  function studyDays(a, b) { return dateList(a, b); }
   function planMonthMax() { return String(S.dday || DTARGET).slice(0, 7); }
   function clampMonth(ym) {
     if (ym < '2026-11') return '2026-11';
@@ -553,12 +525,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var end = targetDate() > t ? addDays(targetDate(), -1) : PLAN_TARGET;
     return end < t ? t : end;
   }
-  function gpEndDay() {
-    var t = todayStr();
-    if (GTELP < t) return '';
-    var ge = addDays(GTELP, -1);
-    return ge < t ? t : ge;
-  }
   function keyOf(it) { return it.cid + '#' + it.n; }
   /* 업로드 반영 배분: 이미 올라온 강의를 먼저 배치하고,
      아직 안 올라온 강의는 미래인재 업로드 리듬(목·금, 회당 3강)에 맞춰 그 뒤 날짜로 미룬다. */
@@ -587,14 +553,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 하루 1~2강(S.planPerDay)으로 날짜별 배분을 계산한다 (결정적 = 같은 날 같은 결과) */
   function planDaily() {
-    var t = todayStr(), end = planEnd(), ge = gpEndDay();
+    var t = todayStr(), end = planEnd();
     var per = Math.max(1, Math.min(2, Number(S.planPerDay) || 2));
     var map = {};
     function place(items, days, cap) {
       var rest = items.slice();
       for (var di = 0; di < days.length; di++) {
         if (!rest.length) break;
-        var d = days[di], slot = map[d] || [], keep = [], used = 0;   // 지텔프·본강의는 각자 하루 몫
+        var d = days[di], slot = map[d] || [], keep = [], used = 0;
         for (var i = 0; i < rest.length; i++) {
           var it = rest[i];
           var eta = it.up ? '' : uploadEta(it.cid, it.n);
@@ -606,12 +572,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       return rest.length;
     }
-    var gpDays = ge ? dateList(t, ge) : [];
-    var gpLeft = planRemain('gp').length;
-    var gpCap = gpDays.length ? Math.min(2, Math.max(1, Math.ceil(gpLeft / gpDays.length))) : 0;
-    var gpRest = gpDays.length ? place(planRemain('gp'), gpDays, gpCap) : gpLeft;
-    var mainRest = place(planRemain('main'), dateList(t, end).filter(function (d) { return d !== GTELP; }), per);
-    return { today: t, end: end, ge: ge, map: map, per: per, rest: gpRest + mainRest };
+    var mainRest = place(planRemain('main'), dateList(t, end), per);
+    return { today: t, end: end, ge: '', map: map, per: per, rest: mainRest };
   }
   function planTodaySet() {
     var t = todayStr();
@@ -638,7 +600,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return {
       today: t, target: targetDate(), end: daily.end, map: map,
       gpN: planRemain('gp').length, mainN: planRemain('main').length,
-      days: futureDays.length, gpDays: daily.ge ? dateList(t, daily.ge).length : 0,
+      days: futureDays.length, gpDays: 0,
       avg: daily.per, per: daily.per, left: dayDiff(t, targetDate()), rest: daily.rest
     };
   }
@@ -726,7 +688,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (iso === info.today) cls += ' today';
     if (iso === PLAN.sel) cls += ' sel';
     if (iso < info.today) cls += ' past';
-    if (iso === GTELP) cls += ' exam';
     if (iso === info.target) cls += ' exam dday';
     var mark = dayMark(iso, info, dm);
     var h = '<button class="' + cls + '" data-day="' + iso + '">';
@@ -734,7 +695,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (mark === 'done') h += '<i class="cc-ck">✓</i>';
     else if (mark === 'part') h += '<i class="cc-ck part">!</i>';
     else if (mark === 'miss') h += '<i class="cc-ck miss">!</i>';
-    if (iso === GTELP) h += '<span class="cc-exam">지텔프</span>';
     if (iso === info.target) h += '<span class="cc-exam dday">2차</span>';
     if (iso >= info.today) {
       var groups = groupByCourse(info.map[iso]);
@@ -771,7 +731,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else if (iso < t) h += '<span class="cd-pill">지난 날</span>';
     else h += '<span class="cd-pill fut">' + dayDiff(t, iso) + '일 뒤</span>';
     h += '</div>';
-    if (iso === GTELP) h += '<div class="cd-exam">📘 지텔프 Level 2 시험일 — 이 날은 강의 대신 시험이에요</div>';
     if (iso === info.target) h += '<div class="cd-exam red">🏁 2027년 2차 순경 필기 시험일 — 최종 목표</div>';
     if (done.length) {
       h += '<div class="cd-sec">✅ 이 날 들은 강의 ' + done.length + '</div>';
@@ -785,7 +744,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var miss = missedOn(iso);
       if (miss.length) h += '<div class="cd-miss">↪ 못 들은 ' + miss.length + '강은 오늘 이후로 자동 이월돼 다시 배분됐어요</div>';
     }
-    if (!done.length && !plan.length && iso !== GTELP && iso !== info.target) {
+    if (!done.length && !plan.length && iso !== info.target) {
       h += '<div class="cd-empty">' + (iso < t ? '이 날은 학습 기록이 없어요.' : '이 날은 배정된 강의가 없어요.') + '</div>';
     }
     return h;
@@ -801,8 +760,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var note = '';
     if (info.rest) note = ' · 하루 ' + info.per + '강으로는 시험 전에 다 못 넣는 강의 <b>' + info.rest + '개</b>';
     return '<div>계획 <b>' + tot + '</b>강 중 <b>' + done + '</b>강 완료 · 2차까지 <b>' + info.left + '일</b></div>' +
-      '<div class="ps-sub">남은 ' + rest + '강 · 하루 <b>' + info.per + '강</b>씩(지텔프 포인트는 별도) · 이미 올라온 강의 우선, 안 올라온 강의는 목·금 업로드에 맞춰 뒤로' +
-      (info.gpN ? ' · 지텔프 ' + info.gpN + '포인트는 11/28까지' : '') + note + '</div>';
+      '<div class="ps-sub">남은 ' + rest + '강 · 하루 <b>' + info.per + '강</b>씩 · 이미 올라온 강의 우선, 안 올라온 강의는 목·금 업로드에 맞춰 뒤로' +
+      note + '</div>';
   }
   function stageHtml(info) {
     var courses = planCourses(), cur = -1;
@@ -819,7 +778,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var dn = 0, m = ckMap(b.cid);
         for (var n = 1; n <= b.to; n++) if (m[n]) dn++;
         tot += b.to; done += dn;
-        rows += '<button class="st-row" data-cid="' + b.cid + '"><span class="st-dot" style="background:' + (b.subj ? b.subj.color : '#5b7cfa') + '"></span><b>' + esc(shortName(b.c)) + '</b><i>' + dn + '/' + b.to + (b.lane === 'gp' ? '' : '강') + '</i></button>';
+        rows += '<button class="st-row" data-cid="' + b.cid + '"><span class="st-dot" style="background:' + (b.subj ? b.subj.color : '#5b7cfa') + '"></span><b>' + esc(shortName(b.c)) + '</b><i>' + dn + '/' + b.to + '강</i></button>';
       });
       if (!tot) return;
       var pct = Math.round(done / tot * 100);
@@ -827,7 +786,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<div class="st-head"><b>' + st.t + '</b>' + (st.n === cur ? '<span class="st-now">지금</span>' : '') + '</div>' +
         '<div class="st-desc">' + st.d + '</div>' +
         '<div class="bar thin"><i style="width:' + pct + '%;background:' + (st.n === cur ? 'var(--c)' : '#c9d3e6') + '"></i></div>' +
-        '<div class="st-meta">' + done + ' / ' + tot + (st.n === 0 ? ' 포인트' : '강') + ' · ' + pct + '%</div>' +
+        '<div class="st-meta">' + done + ' / ' + tot + '강 · ' + pct + '%</div>' +
         '<div class="st-rows">' + rows + '</div></div>';
     });
     return h;
@@ -858,7 +817,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="cal-grid" id="calGrid"></div>' +
       '<div class="cal-detail" id="calDetail"></div>' +
       '<div class="cal-legend"><span class="lg done"></span>다 들은 날 <span class="lg part"></span>일부만 <span class="lg miss"></span>못 들은 날 <span class="lg sel"></span>선택</div>' +
-      '<div class="cal-key">지 지텔프 · 범 범죄학 · 형 형사법 · 경 경찰학</div>' +
+      '<div class="cal-key">범 범죄학 · 형 형사법 · 경 경찰학</div>' +
       '</div>' +
       '<div id="stageBody" class="hidden"></div>' +
       '<div class="plan-foot">' +
@@ -1228,7 +1187,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!items.length) {
       list.innerHTML = '<div class="gb-empty"><b>' + (all.length ? '이 유형은 아직 비었어요' : '암기장이 비었어요') + '</b>' +
         (all.length ? '다른 유형을 눌러 보거나 위의 ＋ 공식으로 한 줄 넣어 보세요.'
-                    : '지텔프 문제를 틀리면 그 문항의 3초 컷 공식이 자동으로 쌓여요.') + '</div>';
+                    : '문제를 틀리면 그 문항의 핵심 공식이 자동으로 쌓여요.') + '</div>';
       return;
     }
     list.innerHTML = items.map(gbCardHtml).join('');
@@ -1333,23 +1292,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ---------- 📊 내 약점 한눈에 ---------- */
   function subOfCourse(c) { return (c && c.subj && c.subj.id) || (c && c.sub) || ''; }
   function weakRows() {
-    var rows = [], i, k, p, j, q, cc, a, ok, w;
-    var gt = COURSE['gtp33'];
-    if (gt) {
-      gt.units.forEach(function (u, ui) {
-        a = 0; ok = 0; w = 0;
-        for (k in S.unit) {
-          p = String(k).split(':');
-          if (p[0] !== 'gtp33' || Number(p[1]) !== ui) continue;
-          a += S.unit[k].a || 0; ok += S.unit[k].ok || 0;
-        }
-        for (j = 0; j < D.questions.length; j++) {
-          q = D.questions[j];
-          if (q.s === 'gtelp' && q.c === 'gtp33' && q.u === ui && S.wrong[q.i]) w++;
-        }
-        rows.push({ k: 'gtp33:' + ui, cid: 'gtp33', u: ui, s: 'gtelp', name: u.n.replace(/^Unit\s*/, ''), cap: '지텔프 문법 · Unit 01~07', a: a, ok: ok, w: w });
-      });
-    }
+    var rows = [], k, p, j, q, cc, a, ok, w;
     ['crim', 'pol', 'cri'].forEach(function (sid) {
       var sj = SUBJ[sid];
       if (!sj) return;
@@ -1363,17 +1306,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         q = D.questions[jj];
         if (q.s === sid && S.wrong[q.i]) ww++;
       }
-      rows.push({ k: sid, cid: null, u: null, s: sid, name: sj.name, cap: sid === 'crim' ? '경찰 3과목' : '', a: aa, ok: oo, w: ww });
+      rows.push({ k: sid, cid: null, u: null, s: sid, name: sj.name, cap: '형사법·경찰학·범죄학', a: aa, ok: oo, w: ww });
     });
     return rows;
   }
   function renderInsight() {
     var box = $('#icRows');
     if (!box) return;
-    var gt = S.subj === 'gtelp';
-    /* 선택한 과목 탭 안에서만 보여 준다: 지텔프 탭 = 문법 Unit 01~07 / 경찰 탭 = 경찰 3과목 */
-    var rows = weakRows().filter(function (r) { return gt ? r.s === 'gtelp' : r.s !== 'gtelp'; });
-    var cap = gt ? '지텔프 문법 · Unit 01~07' : '경찰 3과목';
+    var rows = weakRows();
+    var cap = '형사법·경찰학·범죄학';
     var ranked = rows.filter(function (r) { return r.a >= 3; })
       .sort(function (x, y) { return (x.ok / x.a) - (y.ok / y.a); });
     var top = {};
@@ -1982,7 +1923,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- mascot ---------- */
   var MV = '2026112028';
-  /* 순경 공채(2027-08-21)·지텔프(2026-11-29) 목표에 맞춘 현실 자극 문구 */
+  /* 순경 공채(2027-08-21) 목표에 맞춘 현실 자극 문구 */
   var MOT = {
     done: [
       '오늘 몫 끝. 이 페이스가 합격이에요.',
@@ -1993,14 +1934,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     ],
     none: [
       '어제 외운 것, 오늘 안 풀면 날아가요.',
-      '지텔프 {gt}. 문법부터 5문제만.',
+      '형사법 5문제만. 시작이 반이에요.',
       '0문제로 하루 넘기면 {po}만 줄어요.',
       '책 펴는 3분, 안 펴면 내일 30분.',
       '한 문제만. 시작이 제일 싸요.'
     ],
     mid: [
       '지금 잡은 오답이 시험장 1점이에요.',
-      '지텔프 끝내야 형사법에 시간 써요.',
+      '범죄학 한 강만 더 듣고 마무리해요.',
       '여기서 끊으면 내일 처음부터예요.',
       '오답 다시 맞히는 게 진짜 실력이에요.',
       '{po}. 오늘 몫은 오늘 끝내는 게 싸요.'
@@ -2008,13 +1949,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   };
   function motLine(key, n) {
     var arr = MOT[key] || MOT.none;
-    var gd = daysTo(GTELP);
-    var pool = arr.filter(function (s) { return gd >= 0 || s.indexOf('{gt}') < 0; });
-    if (!pool.length) pool = arr;
+    var pool = arr;
     /* 날짜 + 푼 문제 수(5문제 단위)에 따라 문구가 바뀜 */
     var s = pool[seedOf(todayStr() + key + '-' + Math.floor((n || 0) / 5)) % pool.length];
-    return s.replace('{gt}', ddayLabel(GTELP))
-      .replace('{po}', ddayLabel(S.dday || DTARGET))
+    return s.replace('{po}', ddayLabel(S.dday || DTARGET))
       .replace('{q}', String(S.goal.q || 10));
   }
   function renderMascot() {
@@ -4335,7 +4273,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { k: 'p', n: '진도', t: 5, go: function () { startSession('today'); } },
     { k: 'o', n: '1줄 OX', t: 10, go: function () { startOx(); } }
   ];
-  var RT_SUBJ = [{ id: 'crim', n: '형사법' }, { id: 'pol', n: '경찰학' }, { id: 'cri', n: '범죄학' }, { id: 'gtelp', n: '지텔프' }];
+  var RT_SUBJ = [{ id: 'crim', n: '형사법' }, { id: 'pol', n: '경찰학' }, { id: 'cri', n: '범죄학' }];
 
   function routineOf() {
     if (!S.routine || S.routine.d !== todayStr() || typeof S.routine.w !== 'number') {
@@ -4469,9 +4407,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var lt = $('#rtLights');
     if (lt) {
       var lh = '';
-      /* 과목 탭과 무관한 과목의 등불이 섞이지 않게: 지텔프 탭 = 지텔프만 / 경찰 탭 = 경찰 3과목 */
-      var lights = RT_SUBJ.filter(function (s) { return S.subj === 'gtelp' ? s.id === 'gtelp' : s.id !== 'gtelp'; });
-      lights.forEach(function (s) {
+      RT_SUBJ.forEach(function (s) {
         var acc = subjAcc(s.id), L = lightOf(acc);
         lh += '<span class="rt-lt ' + L.c + '" title="' + esc(s.n) + ' ' +
           (acc ? acc.a + '문제 · 정답률 ' + L.p : '기록 없음') + '">' +
@@ -4488,7 +4424,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     applyTheme(); renderHud(); renderSubtabs(); renderCurriTabs(); renderDday(); renderQuest(); renderMascot();
     renderChallenges(); renderPass(); renderDash(); renderWeek(); renderStage(); renderReview(); renderStats();
     renderTodayPlan(); renderShield(); rebuildMemo(); renderRoutine(); focusDraw();
-    renderInsight(); renderGtDash(); syncBookBadges();
+    renderInsight(); syncBookBadges();
     if (!$('#view-memo').classList.contains('hidden')) renderMemo();
   }
 
@@ -4637,8 +4573,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var _qNext = $('#qNext'); if (_qNext) _qNext.onclick = goNext;
   $('#stWrongGo').onclick = function () { startSession('wrong'); };
   $('#sheet').addEventListener('click', closeSheetIfBg);
-  $('#reset').onclick = function () {
-    if (!confirm('학습 기록(진도·P·스트릭·오답)을 모두 지울까요? 지텔프 G-POINT 1~8 기본 체크도 다시 적용됩니다.')) return;
+  if ($('#reset')) $('#reset').onclick = function () {
+    if (!confirm('학습 기록(진도·P·스트릭·오답)을 모두 지울까요?')) return;
     S = {
       xp: 0, streak: { n: 0, last: '', best: 0 }, checked: {}, wrong: {}, ans: 0, ok: 0,
       muted: S.muted, subj: S.subj, course: {}, qlen: 10, mix: false, days: {},
@@ -4652,9 +4588,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     scopeCache = null;
     CF.deck = []; BQ = null;
     D.subjects.forEach(function (s) { S.course[s.id] = s.defaultCourse || s.courses[0].id; });
-    var seed = {};
-    for (var gi = 1; gi <= 8; gi++) seed[gi] = todayStr();
-    S.checked['gtp33'] = seed;
     save(); $('#path')._scrolled = false; renderAll(); toast('초기화했어요');
   };
   $('#installTip').onclick = function () {
@@ -4926,14 +4859,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       { t: "OX 증거 12회(자유심증주의~공판조서의 증명력)", k: "정답", s: "26.02.12 · 형사법 올인원 OX 증거 12회(자유심증주의~공판조서의 증명력)(정답)", u: "https://drive.google.com/file/d/1DGaGUnGrbDJyQDEkC3am1erBo8M7Y2zT/view" },
       { t: "위클리 테스트 5회(경찰의수사종결~진술조서적용범위)", k: "해설", s: "26.02.10 · 형사법 올인원 위클리 테스트 5회(경찰의수사종결~진술조서적용범위)(해설)", u: "https://drive.google.com/file/d/1eXaCpGIubgkk8YUsxxKBrzCxVXUlx7PL/view" },
       { t: "위클리 테스트 6회(진술조서 증거능력 인정범위~증거 끝", k: "해설", s: "26.02.18 · 형사법 올인원 위클리 테스트 6회(진술조서 증거능력 인정범위~증거 끝(해설)", u: "https://drive.google.com/file/d/1_qQnF9fldNZo1byuIbRBj8LBy3E9gK0-/view" },
-    ] },
-    { sub: "지텔프 · 김준기 D-1 어법 모의고사", rows: [
-      { t: "D-1 어법 모의고사 1회 (26문항)", k: "문제", s: "24.07.27 · 김준기 지텔프 D-1 어법 모의고사 1회 문제지(정답·해설은 앱 문항에 수록)", u: "https://drive.google.com/file/d/14VnCCgqyR3QXwlcOSG6h2bUZbgnQP7-v/view" },
-      { t: "D-1 어법 모의고사 2회 (26문항)", k: "문제", s: "24.07.27 · 김준기 지텔프 D-1 어법 모의고사 2회 문제지(정답·해설은 앱 문항에 수록)", u: "https://drive.google.com/file/d/16ffvOerPSr6J-jMCLnZBWhFJDc9Nad5a/view" },
-      { t: "D-1 어법 모의고사 3회 (26문항)", k: "문제", s: "24.07.27 · 김준기 지텔프 D-1 어법 모의고사 3회 문제지(정답·해설은 앱 문항에 수록)", u: "https://drive.google.com/file/d/1pFvC9Pb9DYIML-jXw7TBOtUTbquY1QjD/view" },
-      { t: "보충자료 1 · Chapter 1 시제편", k: "보충", s: "김준기 G-TELP 문법 2강 · 시제 요약표와 기출 경향 예문(정답 표기 없는 수업용)", u: "https://drive.google.com/file/d/1vFphouAf-LUaQLIboW_IuuxKXJjA9pG3/view" },
-      { t: "보충자료 2 · Chapter 3 준동사편", k: "보충", s: "김준기 G-TELP 문법 8강 · 준동사 기출 예문 모음과 가주어·진주어 요약(정답 표기 없는 수업용)", u: "https://drive.google.com/file/d/1PwR4dn8ELaEW1cppCf-UOW7Vfb-k8azh/view" },
-      { t: "보충자료 3 · Chapter 4 조동사", k: "보충", s: "김준기 G-TELP 문법 11강 · 조동사 기출 경향 A~F 예문(정답 표기 없는 수업용)", u: "https://drive.google.com/file/d/1h3bOLuAfMI53UxSG9MjQMxEB6p8aKXOB/view" },
     ] },
   ];   /* 통합 시험지는 헌법 1~20번을 뺀 편집본 링크만 넣었다 · 자료실은 지금 고른 과목 것만 보여준다 */
 
@@ -5894,8 +5819,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return LIB.filter(function (g) {
       if (!nm) return false;
       if (g.sub.indexOf(nm) === 0) return true;
-      /* 공통(기출) 묶음은 경찰 과목에만 — 지텔프 자료실은 김준기 자료만 */
-      return nm !== '지텔프' && g.sub.indexOf('공통') === 0;
+      /* 공통(기출) 묶음은 형사법·경찰학·범죄학 모두에게 */
+      return g.sub.indexOf('공통') === 0;
     });
   }
   function libRow(it) {
@@ -5911,12 +5836,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '<a class="lib-all" href="' + LIB_FOLDER + '" target="_blank" rel="noopener">' +
       '<b>📂 구글 드라이브 폴더 전체 열기</b><i>미래인재경찰 자료실 ↗</i></a>' +
       '<p class="lib-sub">내 드라이브(jinleeda1@gmail.com)에만 있는 파일이라, 폰의 구글 계정이 같아야 바로 열려요. ' +
-      (s && s.id === 'gtelp'
-        ? '김준기 강좌 자료는 <b>문제지 원문만</b> 올렸고, 정답·해설은 앱 문항(모의고사·누적 복습·검색)에서 봐요.'
-        : '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.') + '</p>';
+      '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.</p>';
     if (!groups.length) {
       h += '<div class="lib-group"><div class="lib-gh">' + esc(s ? s.name : '') + ' <span>0개</span></div>' +
-        '<p class="lib-sub">' + esc(s ? s.name : '지금 과목') + ' 자료는 아직 없어요. 자료실은 형사법·경찰학·범죄학 강의 자료와 지텔프(김준기) 자료를 모아 둬요.</p></div>';
+        '<p class="lib-sub">' + esc(s ? s.name : '지금 과목') + ' 자료는 아직 없어요. 자료실은 형사법·경찰학·범죄학 강의 자료를 모아 둬요.</p></div>';
       return h;
     }
     var tot = 0, openedSub = 0;
@@ -5957,7 +5880,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#memoSub').textContent = s.name + ' · ' + (sp.beginner ? '아직 체크한 진도가 없어 1강 입문 범위로 보여줘요' : '체크한 진도 ' + sp.pool.length + '문제 안에서만 나와요');
     if (MEMO.seg === 'gp') {
       var g = $('#segGp');
-      if (!g._built) { g.innerHTML = gpTableHtml(true); g._built = true; bindGpRows(g); }
+      if (g && !g._built) { g.innerHTML = gpTableHtml(true); g._built = true; bindGpRows(g); }
     }
     if (MEMO.seg === 'law') {
       var w = $('#segLaw');
@@ -5974,20 +5897,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     if (MEMO.seg === 'card') cfPaint();
   }
-  /* 서브탭은 과목에 따라 보인다: G-POINT는 지텔프만, 자료실은 경찰 과목만 */
+  /* 서브탭은 과목에 따라 보인다: 자료실은 과목별 */
   function syncMemoSegs() {
     var gp = S.subj === 'gtelp';
     $$('#memoSeg .seg-b').forEach(function (b) {
       var seg = b.getAttribute('data-seg');
-      /* G-POINT는 지텔프 전용, 조문·두문자표와 🔤 두문자 암기장은 경찰 과목 전용, 자료실은 둘 다 있다 */
-      var show = (seg === 'gp') ? gp : (seg === 'law' || seg === 'mn') ? !gp : true;
+      var show = (seg === 'gp') ? gp : true;
       b.classList.toggle('hidden', !show);
     });
     if (MEMO.seg === 'gp' && !gp) MEMO.seg = 'card';
-    if ((MEMO.seg === 'law' || MEMO.seg === 'mn') && gp) MEMO.seg = 'card';
     var gb = $('#gpBtn'), lb = $('#libBtn');
     if (gb) gb.classList.toggle('hidden', !gp);
-    if (lb) lb.classList.toggle('hidden', gp);
+    if (lb) lb.classList.remove('hidden');
     syncTopHeight();
   }
   function rebuildMemo() {
@@ -6154,7 +6075,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var xp = S.xp || 0;
     return '<div class="xp-sec">' +
       '<div class="xp-use"><span>🎟️ 힌트권 · ' + HINT_COST + ' ' + XP_LABEL + '</span><span>🛡️ 출석 방패 · ' + SHIELD_COST + ' ' + XP_LABEL + '</span></div>' +
-      '<div class="sheet-note" style="margin-top:6px">힌트권은 보기를 지우지 않고, 그 문제의 쟁점(지텔프는 G-POINT 번호와 공식)을 알려줘요 · 한 문제당 1회</div>' +
+      '<div class="sheet-note" style="margin-top:6px">힌트권은 보기를 지우지 않고, 그 문제의 쟁점(법조문·핵심 단어)을 알려줘요 · 한 문제당 1회</div>' +
       '<div class="sheet-note" style="margin-top:8px">쓸 수 있는 ' + XP_LABEL + ' ' + xpAvail() + ' · 누적 ' + xp + ' (계급은 누적으로 올라가요)</div></div>';
   }
 
@@ -6460,8 +6381,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function miniCfgs() {
     return [
-      { id: 'gt10', grp: '지텔프', name: '지텔프 문법 10문제', sub: '10문제 · 8분 · 실제 단원 비율', n: 10, sec: 45, kind: 'gt' },
-      { id: 'gt26', grp: '지텔프', name: '지텔프 실전 26문제', sub: '26문제 · 20분 · 실제 단원 비율', n: 26, sec: 46, kind: 'gt' },
       { id: 'pol10', grp: '경찰', name: '경찰 3과목 10문제', sub: '10문제 · 10분 · 형사법·경찰학·범죄학', n: 10, sec: 60, kind: 'pol' },
       { id: 'pol20', grp: '경찰', name: '경찰 3과목 20문제', sub: '20문제 · 20분 · 형사법·경찰학·범죄학', n: 20, sec: 60, kind: 'pol' },
       { id: 'ex100', grp: '경찰', name: exLabel(examSets()[0]) + ' 실전 100문항', sub: '형사법 40 · 경찰학 40 · 범죄학 20 · 100분', n: 100, sec: 60, kind: 'exam' }
@@ -6478,7 +6397,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<span class="mo-top"><b>' + esc(c.name) + '</b><i>' + esc(c.sub) + '</i></span>' +
         '<span class="mo-go">' + (best ? '최고 ' + best + '/' + c.n + ' ›' : '시작 ›') + '</span></button>';
     });
-    h += '</div><p class="note-mini">지텔프 10·26문제는 실제 단원 비율(가정법·should 생략·시제·준동사·관계사·조동사·연결어)대로 뽑고 <b>순서는 매번 섞여요</b>. 경찰 10·20문제는 배운 진도에서 먼저 내고, 모자라면 기출 전체에서 채워요. <b>2026년 2차 100문항</b>은 실제 시험 순서(형사법 → 경찰학 → 범죄학) 그대로 나가요.<br>같은 문제가 또 나오지 않게 <b>모의고사에 아직 안 나온 문제부터</b> 내고, 한 바퀴 다 돌면 오래 전에 나온 것부터 다시 내요.</p>';
+    h += '</div><p class="note-mini">경찰 10·20문제는 배운 진도에서 먼저 내고, 모자라면 기출 전체에서 채워요. <b>2026년 2차 100문항</b>은 실제 시험 순서(형사법 → 경찰학 → 범죄학) 그대로 나가요.<br>같은 문제가 또 나오지 않게 <b>모의고사에 아직 안 나온 문제부터</b> 내고, 한 바퀴 다 돌면 오래 전에 나온 것부터 다시 내요.</p>';
     $('#sheetIn').innerHTML = h;
     $('#sheet').classList.remove('hidden');
     $$('#sheetIn [data-mini]').forEach(function (b) {
@@ -6872,13 +6791,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function searchMemos(toks) {
     var out = [];
-    GP_TABLE.forEach(function (grp) {
-      grp.rows.forEach(function (r) {
-        var all = (grp.g + ' ' + r[0] + ' ' + r[1] + ' ' + r[2] + ' G-POINT ' + r[0]).toLowerCase();
-        if (!toks.every(function (t) { return all.indexOf(t) >= 0; })) return;
-        out.push({ kind: 'gp', n: Number(r[0]), g: grp.g, cond: r[1], ans: r[2] });
-      });
-    });
     Object.keys(LAW_TABLE).forEach(function (sid) {
       LAW_TABLE[sid].forEach(function (grp, gi) {
         grp.rows.forEach(function (r) {
@@ -6924,8 +6836,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!body) return;
     if (!toks.length) {
       body.innerHTML = '<div class="s-empty"><b>무엇을 찾을까요?</b>' +
-        '<p>문제 본문·보기·해설, 조문·숫자·두문자 암기표, G-POINT, 자료실 PDF를 한 번에 뒤져요.</p>' +
-        '<div class="s-chips">' + ['불심검문', '가정법', '공소시효', '장정훈', '2026년 2차', '공무집행방해'].map(function (k) {
+        '<p>문제 본문·보기·해설, 조문·숫자·두문자 암기표, 자료실 PDF를 한 번에 뒤져요.</p>' +
+        '<div class="s-chips">' + ['불심검문', '공소시효', '장정훈', '2026년 2차', '공무집행방해', '두문자'].map(function (k) {
           return '<button class="s-chip" data-kw="' + esc(k) + '">' + esc(k) + '</button>';
         }).join('') + '</div></div>';
       $$('#sBody [data-kw]').forEach(function (b) {
@@ -6954,13 +6866,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if ((f === 'all' || f === 'memo') && ms.length) {
       h += '<div class="s-sec"><div class="s-head">② 암기표 <b>' + ms.length + '</b><i>누르면 문제·표로 이동</i></div>';
       ms.forEach(function (m) {
-        if (m.kind === 'gp') {
-          h += '<button class="s-item" data-gpn="' + m.n + '"><span class="s-k gp">GP ' + m.n + '</span>' +
-            '<span class="s-b"><b>' + hlEsc(m.cond, toks) + '</b><i>G-POINT ' + m.n + ' · ' + esc(m.ans) + '</i></span><span class="s-go">›</span></button>';
-        } else {
-          h += '<button class="s-item" data-lawsub="' + m.sub + '" data-lawgi="' + m.gi + '"><span class="s-k law">' + esc(SUBJ[m.sub] ? SUBJ[m.sub].name : '') + '</span>' +
-            '<span class="s-b"><b>' + hlEsc(m.cond, toks) + '</b><i>' + esc(m.g) + ' · ' + hlEsc(m.ans, toks) + (m.src ? ' · ' + esc(m.src) : '') + '</i></span><span class="s-go">›</span></button>';
-        }
+        h += '<button class="s-item" data-lawsub="' + m.sub + '" data-lawgi="' + m.gi + '"><span class="s-k law">' + esc(SUBJ[m.sub] ? SUBJ[m.sub].name : '') + '</span>' +
+          '<span class="s-b"><b>' + hlEsc(m.cond, toks) + '</b><i>' + esc(m.g) + ' · ' + hlEsc(m.ans, toks) + (m.src ? ' · ' + esc(m.src) : '') + '</i></span><span class="s-go">›</span></button>';
       });
       h += '</div>';
     }
@@ -6980,14 +6887,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!q) return;
         closeSearch();
         startSession('ids', { ids: [id], n: 1, noScope: true, title: '검색 · ' + qTag(q) });
-      };
-    });
-    $$('#sBody [data-gpn]').forEach(function (b) {
-      b.onclick = function () {
-        var n = Number(b.getAttribute('data-gpn'));
-        closeSearch();
-        if (S.subj !== 'gtelp') { S.subj = 'gtelp'; save(); renderAll(); }
-        startSession('gp', { n: n });
       };
     });
     $$('#sBody [data-lawsub]').forEach(function (b) {
