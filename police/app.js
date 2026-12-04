@@ -107,7 +107,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- state ---------- */
   var S = {
-    xp: 0, streak: { n: 0, last: '', best: 0 }, checked: {}, wrong: {},
+    xp: 0, streak: { n: 0, last: '', best: 0 }, checked: {}, wrong: {}, memos: {},
     ans: 0, ok: 0, muted: false, subj: 'cri', course: {}, qlen: 10, mix: false, days: {},
     dday: DTARGET, ddayNote: '예상일', unit: {}, node: {}, qok: {}, gpSeeded: false, goal: { xp: 50, q: 10 }, bestCombo: 0,
     planLog: {}, planSubj: '', planPerDay: 2, speedBest: 0,
@@ -127,6 +127,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.course) S.course = {};
     if (!S.checked) S.checked = {};
     if (!S.wrong) S.wrong = {};
+    /* 📝 내 메모 — 문제 id별로 적어 둔 글 (12/05) */
+    if (!S.memos || typeof S.memos !== 'object') S.memos = {};
     if (!S.days) S.days = {};
     if (!S.unit) S.unit = {};
     if (!S.node) S.node = {};
@@ -165,6 +167,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var nid = ALIAS[oldId];
       if (S.wrong && S.wrong[oldId]) { if (!S.wrong[nid]) S.wrong[nid] = S.wrong[oldId]; delete S.wrong[oldId]; }
       if (S.qok && S.qok[oldId]) { S.qok[nid] = (S.qok[nid] || 0) + S.qok[oldId]; delete S.qok[oldId]; }
+      /* 문제별 메모도 남은 문항으로 옮긴다 (원문항 메모 + 그 문항에서 파생한 1줄 OX 메모 '#o번호') */
+      Object.keys(S.memos || {}).forEach(function (mk) {
+        if (mk !== oldId && mk.indexOf(oldId + '#') !== 0) return;
+        var nk = nid + mk.slice(oldId.length);
+        if (!S.memos[nk]) S.memos[nk] = S.memos[mk];
+        delete S.memos[mk];
+      });
     });
     if (!S.planPerDay) S.planPerDay = 2;
     if (!S.planLog) S.planLog = {};
@@ -198,7 +207,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 기록 JSON 내보내기 / 불러오기 (브라우저를 바꿔도 이어서) */
   function exportState() {
     try {
-      var data = { app: 'police-review', v: 2, exportedAt: new Date().toISOString(), state: S };
+      var data = { app: 'police-review', v: 3, exportedAt: new Date().toISOString(), state: S };   /* v3: 문제별 메모(memos) 포함 */
       var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1922,7 +1931,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- mascot ---------- */
-  var MV = '202612042340';
+  var MV = '202612050800';
   /* 순경 공채(2027-08-21) 목표에 맞춘 현실 자극 문구 */
   var MOT = {
     done: [
@@ -2790,12 +2799,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 수진 님 12/03: '갈등론적 관점에 대한 설명으로 …'처럼 주어(이론·학자)가 문제 본문에만 있고
          선지에는 없는 문항은, 선지만 떼어 O/X로 내면 맞는 말도 X가 되어 혼란스럽다.
          → 본문에서 주어를 뽑아 선지 앞에 [갈등론]처럼 붙이고, 다른 이론·학자를 말하는 선지는 아예 빼다. */
-      var subj = oxSubjectOf(stem);
+      var subj = q.oxTopic ? String(q.oxTopic) : oxSubjectOf(stem);
       q.o.forEach(function (c, i) {
         var isAns = i === Number(q.a);
         var optExp = oxLineFor(q, i);
         if (!optExp) return;
         var stmt = String(c).replace(/\s+/g, ' ').trim();
+        /* 손으로 지정한 주제(oxTopic)가 있으면 그대로 '[주제]'로 붙인다
+           (12/05 수진 님: '두 연구 모두 …'가 뭔지 알 수 없다 → 쥬크·칼리카크 가문 연구) */
+        if (q.oxTopic) {
+          stmt = stmt.replace(/^(그는|그녀는|이는|이것은|이 이론은|위 이론은|해당 이론은)\s*/, '');
+          if (stmt.indexOf('[') !== 0) stmt = '[' + String(q.oxTopic) + '] ' + stmt;
+          out.push({ st: stmt, ans: isAns ? 'O' : 'X', q: q, srcAns: isAns, optExp: optExp, idx: i });
+          return;
+        }
         if (subj) {
           if (stmt.indexOf(subj) >= 0) { /* 이미 주어가 있으면 그대로 */ }
           else if (oxHasOtherTheory(stmt, subj)) { /* 선지가 다른 이론·학자를 말하면 그대로 (그 자체로 완결) */ }
@@ -2858,10 +2875,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
       '<button class="ox-choice x" data-ox="X"><b>X</b><i>틀린 문장</i></button></div>' +
       '<button class="btn ghost ox-idk" id="oxIdk">🤷 잘 모르겠어요</button>' +
-      '<div class="ox-fb" id="oxFb"></div>';
+      '<div class="ox-fb" id="oxFb"></div>' +
+      memoBlock(oxMemoKey(it));
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.onclick = function () { answerOx(b.getAttribute('data-ox'), b); };
     });
+    bindMemo($('#oxBody'));
     var idkBtn = $('#oxIdk');
     if (idkBtn) idkBtn.onclick = function () { answerOx('IDK', null); };
   }
@@ -3234,6 +3253,87 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (neu) st.parentNode.replaceChild(neu, st);
   }
 
+  /* ============================================================
+     📝 내 메모 (수진 님 12/05 "문제마다 메모하게 해줘")
+     · 모든 문제 풀이 화면(1줄 OX · 일반 4지선다 · 모의고사 · 오답 집중)에서 그 문제에만 붙는 메모
+     · 키: 원문항 = q.i / 4지선다에서 파생한 1줄 OX = q.i + '#o' + 선지번호 (문장이 달라 메모도 따로)
+       → 같은 문제를 어느 모드에서 다시 풀어도 그 모드의 메모가 그대로 불러와지고,
+         원문항 메모와 OX 선지 메모가 섞이지 않는다
+     · 타자를 치면 잠깐 뒤 기기에 자동 저장(localStorage S.memos)되고 백업 JSON에도 함께 담긴다
+     ============================================================ */
+  var MEMO_MAX = 600;
+  var _memoT = null;
+  function memoTxt(k) { var m = S.memos && S.memos[k]; return m ? String(m) : ''; }
+  function memoSet(k, v) {
+    if (!k) return;
+    if (!S.memos) S.memos = {};
+    v = String(v == null ? '' : v).slice(0, MEMO_MAX);
+    if (v.trim()) S.memos[k] = v; else delete S.memos[k];
+    clearTimeout(_memoT);
+    _memoT = setTimeout(save, 300);      /* 타자마다 저장하지 않고 잠깐 쉬면 저장 */
+  }
+  function oxMemoKey(it) { return (it && it.q) ? (it.idx != null ? it.q.i + '#o' + it.idx : it.q.i) : ''; }
+  function memoBlock(key) {
+    var v = memoTxt(key), has = !!v;
+    return '<div class="qmemo' + (has ? ' has' : '') + '" data-mk="' + esc(key) + '">' +
+      '<button class="qmemo-h" type="button" aria-expanded="' + (has ? 'true' : 'false') + '">' +
+        '<span class="qmemo-t">📝 내 메모</span>' +
+        '<span class="qmemo-x">' + (has ? '메모 있음 · 고치기' : '눌러서 쓰기') + '</span>' +
+      '</button>' +
+      '<div class="qmemo-b' + (has ? '' : ' hidden') + '">' +
+        '<textarea class="qmemo-in" rows="2" maxlength="' + MEMO_MAX + '" placeholder="이 문제에서 헷갈린 점·암기 팁을 적어 두면 다시 풀 때 그대로 나와요 (자동 저장)">' + esc(v) + '</textarea>' +
+        '<div class="qmemo-f"><span class="qmemo-s">' + (has ? '저장됨 ✓' : '자동 저장') + '</span>' +
+        '<button class="qmemo-clr" type="button">지우기</button></div>' +
+      '</div></div>';
+  }
+  function bindMemo(rootEl) {
+    var box = (rootEl && rootEl.querySelector) ? rootEl.querySelector('.qmemo') : null;
+    if (!box || box._bound) return;
+    box._bound = true;
+    var key = box.getAttribute('data-mk');
+    var head = box.querySelector('.qmemo-h');
+    var body = box.querySelector('.qmemo-b');
+    var ta = box.querySelector('.qmemo-in');
+    var st = box.querySelector('.qmemo-s');
+    var xl = box.querySelector('.qmemo-x');
+    var clr = box.querySelector('.qmemo-clr');
+    if (!head || !body || !ta) return;
+    function grow() { ta.style.height = 'auto'; ta.style.height = Math.max(56, Math.min(180, ta.scrollHeight || 56)) + 'px'; }
+    function paint() {
+      var on = !!ta.value.trim();
+      box.classList.toggle('has', on);
+      if (xl) xl.textContent = on ? '메모 있음 · 고치기' : '눌러서 쓰기';
+    }
+    head.onclick = function () {
+      var willOpen = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !willOpen);
+      head.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) { try { ta.focus(); } catch (e) {} grow(); }
+      sfx('tap');
+    };
+    ta.addEventListener('input', function () {
+      memoSet(key, ta.value);
+      paint(); grow();
+      if (st) st.textContent = '저장 중…';
+      clearTimeout(ta._h);
+      ta._h = setTimeout(function () { if (st) st.textContent = ta.value.trim() ? '저장됨 ✓' : '자동 저장'; }, 420);
+    });
+    ta.addEventListener('blur', function () {
+      memoSet(key, ta.value); save();
+      if (st) st.textContent = ta.value.trim() ? '저장됨 ✓' : '자동 저장';
+    });
+    if (clr) clr.onclick = function () {
+      if (!ta.value) return;
+      ta.value = '';
+      memoSet(key, ''); save();
+      paint(); grow();
+      if (st) st.textContent = '지웠어요';
+      toast('메모를 지웠어요');
+      sfx('tap');
+    };
+    grow();
+  }
+
   function renderQ() {
     var it = QS.items[QS.i], q = it.q;
     QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1;
@@ -3255,10 +3355,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '<button class="opt" data-i="' + oi + '"><span class="k">' + keys[idx] + '</span><span>' + esc(q.o[oi]) + '</span></button>';
     });
     h += '</div>';
+    h += memoBlock(q.i);              /* 📝 내 메모 — 보기 아래, 문제마다 따로 */
     $('#qBody').innerHTML = h;
     $('#qBody').scrollTop = 0;
     $('#qFb').classList.add('hidden');
     syncFbMark(q);                      /* 새 문제로 넘어가면 담기 버튼도 그 문제 상태로 */
+    bindMemo($('#qBody'));
     $$('#qBody .opt').forEach(function (b) {
       b.onclick = function () { answer(Number(b.getAttribute('data-i')), b); };
     });
@@ -5490,7 +5592,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mn-cri-113", "s": "cri", "k": "인 · 밀 · 협", "t": "소년보호의 3원칙", "m": "인격주의 · 밀행주의(비공개) · 협력주의", "d": "심리 비공개는 밀행주의, 관계 기관 협력은 협력주의, 소년의 인격·환경 이해는 인격주의. 분류심사는 과학주의, 사회내처우는 보호·예방주의로 따로 묶는다.", "hit": ["소년보호", "밀행주의"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-114", "s": "cri", "k": "객타단경", "t": "범죄예측의 4요소", "m": "객관성 · 타당성 · 단순성 · 경제성", "d": "객관성=누가 해도 같은 결과, 타당성=목적에 맞게, 단순성=이해하기 쉽게, 경제성=비용·시간이 과하지 않게. 설명을 서로 바꿔 놓는 문제가 많다.", "hit": ["범죄예측의 네 가지", "범죄예측"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-115", "s": "cri", "k": "절모 · 상못", "t": "암수범죄 — 절대적 / 상대적", "m": "절대적=기관이 모름(미인지) · 상대적=알았는데 못 잡음(미검거·미확정)", "d": "절대는 '아예 모른다', 상대는 '알고도 못 잡는다'. 신고 안 된 범죄를 상대적이라고 하면 바로 오답.", "hit": ["암수범죄"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
-    {"id": "mn-cri-116", "s": "cri", "k": "확엄신", "t": "고전주의 형벌 3요소 (억제)", "m": "확실성 · 엄격성 · 신속성", "d": "베카리아는 이 셋이 갖춰져야 범죄가 억제된다고 봤다. 이후 억제이론 연구(깁스·포스트·파셀)도 확실성이 높을수록 범죄가 줄어든다는 결과를 냈다. '효과가 전혀 없다'는 지문은 오답.", "hit": ["고전주의", "억제이론", "베카리아"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
+    {"id": "mn-cri-116", "s": "cri", "k": "확엄신", "t": "고전주의 형벌 3요소 (억제)", "m": "확실성 · 엄격성 · 신속성", "d": "베카리아는 이 셋이 갖춰져야 범죄가 억제된다고 봤다. 이후 억제이론 연구(깁스·포스트·파셀)도 확실성이 높을수록 범죄가 줄어든다는 결과를 냈다. '효과가 전혀 없다'는 지문은 오답.", "hit": ["억제이론", "베카리아", "형벌 3요소", "확실성", "엄격성", "신속성"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-117", "s": "cri", "k": "이이아운", "t": "뒤르켐의 자살 4유형", "m": "이기적 · 이타적 · 아노미적 · 운명적", "d": "이기적=사회에서 격리·지지 상실, 아노미적=규범 붕괴로 욕망 폭주, 이타적=과도한 통합(집단을 위해), 운명적=지나친 규제. 이기적과 아노미적을 바꿔 놓는 게 단골 함정.", "hit": ["자살 4유형", "자살론", "아노미적 자살", "이기적 자살", "이타적 자살", "운명적 자살"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-118", "s": "cri", "k": "벌이 · 착법 · 계보", "t": "콜버그 도덕발달 3수준 6단계", "m": "전관습(벌회피·이익) · 관습(착한아이·법과질서) · 후관습(사회계약·보편원칙)", "d": "일반인은 3·4단계(착법)에 머물고 범죄자는 1·2단계에 머무는 경향. 보편적 윤리원칙은 5·6단계라 4단계 설명으로 나오면 오답.", "hit": ["콜버그", "도덕발달"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-119", "s": "cri", "k": "빈기우강", "t": "차별접촉의 4요소", "m": "빈도 · 기간 · 우선성 · 강도", "d": "차별접촉이 얼마나 영향을 주는지는 이 넷으로 결정된다. 학습의 주요 부분은 친밀한 사적 집단이고 미디어는 비중이 작다.", "hit": ["차별접촉", "차별접촉이론"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
@@ -6576,9 +6678,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<div class="mini-actions"><button class="btn ghost" id="mPrev"' + (MINI.i === 0 ? ' disabled' : '') + '>← 이전</button>' +
       '<button class="btn ghost" id="mNext"' + (MINI.i === tot - 1 ? ' disabled' : '') + '>다음 →</button></div>' +
       '<button class="btn primary wide" id="mSubmit">제출 및 일괄 채점</button>' +
-      '<p class="mini-note">정답은 제출할 때 한꺼번에 채점해요. 표시하지 않은 문항은 제출 전에 알려 드려요.</p>';
+      '<p class="mini-note">정답은 제출할 때 한꺼번에 채점해요. 표시하지 않은 문항은 제출 전에 알려 드려요.</p>' +
+      memoBlock(q.i);
     $('#qBody').innerHTML = h;
     $('#qBody').scrollTop = 0;
+    bindMemo($('#qBody'));
     $$('#qBody .opt').forEach(function (b) {
       b.onclick = function () { miniPick(Number(b.getAttribute('data-i'))); };
     });
