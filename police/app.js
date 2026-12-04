@@ -2846,7 +2846,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         out.push({
           st: stmt,
           ans: neg ? (isAns ? 'X' : 'O') : (isAns ? 'O' : 'X'),
-          q: q, srcAns: isAns, optExp: optExp
+          q: q, srcAns: isAns, optExp: optExp, idx: i   /* 원문 선지 번호 — 선지별 쉬운 예(oxEx)를 고를 때 쓴다 */
         });
       });
     });
@@ -2910,15 +2910,44 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     b.classList.toggle('on', on);
     b.textContent = on ? '✅ 오답노트 담김' : '🔖 오답노트 담기';
   }
-  /* OX 화면에서 '쉬운 예'를 붙일지: 선지 문장과 예시가 같은 말(4글자 덩어리)을 쓰고 있으면 붙인다 */
-  function oxExFits(stmt, ex) {
-    var a = String(stmt || '').replace(/[\s\[\]「」『』(){}.,·'"“”‘’~!?]/g, '');
-    var b = String(ex || '').replace(/[\s\[\]「」『』(){}.,·'"“”‘’~!?]/g, '');
-    if (a.length < 3 || b.length < 3) return false;
-    var set = {};
-    for (var i = 0; i + 3 <= b.length; i++) set[b.substr(i, 3)] = 1;
-    for (var j = 0; j + 3 <= a.length; j++) if (set[a.substr(j, 3)]) return true;
-    return false;
+  /* OX 화면에서 '쉬운 예'를 붙일지 (수진 님 12/04: '표본조사방법' 선지에 '공식통계·암수범죄' 예시가 떠서 지적)
+     · 4지선다에서 파생한 OX는 선지마다 다른 개념을 다룰 수 있다 → 예시가 이 선지 문장과
+       같은 개념을 말할 때만 붙인다(이론·학자·통계 이름처럼 고유한 말이 겹치는지로 판단).
+     · 선지별 예시(q.oxEx[idx])가 있으면 그쪽이 먼저다. */
+  var OX_EX_STOP = (function () {
+    var o = {};
+    ('범죄 범죄자 범죄율 사회 사회적 이론 이론적 설명 내용 다음 문제 것은 것을 것 이 경우 때 사람 행위 대한 이다 있다 없다 한다 하지 않는 아니 아니다 ' +
+     '그래서 그리고 하지만 또한 예를 들면 즉 이렇게 그런 이런 저런 하나 모두 관계 관련 의미 뜻 특징 주장 주장한 보았다 본다 봤어요 봐요 해요 한다고 하였다 ' +
+     '이러한 그런데 따라서 때문 때문에 위해 위한 통해 통한 그 밖 등 및 또는 그러나 반면 이는 이를 이것 여러 가장 매우 아주 정말 실제 보통 일반 대표 예시 사례 ' +
+     '있음 없음 필요 중요 종류 유형 형태 방법 방식 과정 결과 대상 기준 범위 부분 정도 상태 상황 문제점 장점 단점 의의 목적 기능 역할 의무 권리 책임 규정 조항 법률 법령 조문 ' +
+     '원칙 제도 활동 작용 현상 사건 연구 분석 검토 판단 결정 행동 규제 관리 운영 조직 기관 단체 국가 공동체 개인 시민 국민 정부 행정 공무원 경찰 경찰관 수사 처벌 형벌 법원 판사 검사 범인 피해자 가해자 범죄자')
+      .split(' ').forEach(function (w) { if (w) o[w] = 1; });
+    return o;
+  })();
+  function oxExWords(t) {
+    var out = [], m, re = /[가-힣]{2,}|[A-Za-z]{2,}/g, src = String(t || '');
+    while ((m = re.exec(src))) {
+      var w = m[0].replace(/(은|는|이|가|을|를|의|에서|에게|께서|으로|로|과|와|도|만|에는|에도|이라|라고|라는|이라는)$/, '');
+      if (w.length >= 2 && !OX_EX_STOP[w]) out.push(w);
+    }
+    return out;
+  }
+  function oxExFits(stmt, ex, why) {
+    var hay = String(stmt || '') + ' \n ' + String(why || '');
+    var src = String(ex || '');
+    var exW = oxExWords(ex), opW = oxExWords(stmt), seen = {}, score = 0, i, w;
+    for (i = 0; i < exW.length; i++) {
+      w = exW[i];
+      if (seen[w]) continue;
+      seen[w] = 1;
+      if (w.length >= 3 && hay.indexOf(w) >= 0) score += 1;
+      else if (w.length === 2 && hay.indexOf(w) >= 0) score += 0.5;
+    }
+    for (i = 0; i < opW.length; i++) {
+      w = opW[i];
+      if (w.length >= 3 && src.indexOf(w) >= 0) score += 0.5;
+    }
+    return score >= 0.5;
   }
   function answerOx(val, btn) {
     if (!OX || OX.locked) return;
@@ -2968,9 +2997,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
-    /* 쉬운 예는 '이 선지 이야기'일 때만 붙인다 — 문제 전체 예시가 다른 선지 이야기면 오히려 헷갈린다 */
-    /* 수진 님: OX에서도 해설 밑에 쉬운 예가 늘 보이게 ('예시 없어' 지적 12/03) */
-    var exHtml = it.q.ex ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? hlText(String(it.q.ex)) : esc(String(it.q.ex))) + '</div>') : '';
+    /* 쉬운 예는 '이 선지 이야기'일 때만 붙인다 — 문제 전체 예시가 다른 선지 이야기면 오히려 헷갈린다
+       (수진 님 12/04: 표본조사 문항에 공식통계 예시가 떠서 지적).
+       선지별 예시(q.oxEx) → 이 선지와 개념이 맞는 대표 예시(q.ex) 순서로 고른다. */
+    var exTxt = '';
+    if (it.idx != null) {
+      if (q.oxEx && q.oxEx[it.idx]) exTxt = String(q.oxEx[it.idx]);
+      else if (q.ex && oxExFits(it.st, q.ex, why)) exTxt = String(q.ex);
+    } else if (q.ex) {
+      exTxt = String(q.ex);
+    }
+    var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? hlText(exTxt) : esc(exTxt)) + '</div>') : '';
     var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + String(why || '')) : '';
     var mns = mnFor(q, oxScopeTxt);
     var mnHtml = mns.length ? ('<div class="ox-mn">' + mns.map(function (m) {
