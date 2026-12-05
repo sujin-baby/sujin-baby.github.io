@@ -2422,3 +2422,6 @@ mark.hl-pdf{background:linear-gradient(180deg,rgba(255,214,64,.10) 4%,rgba(255,2
   color:#fff8d8;border-bottom:2px solid rgba(255,214,64,.85);border-radius:3px;padding:0 2px;font-weight:800;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
 .lr-body mark.hl-pdf,.lr-solb mark.hl-pdf,.lr-fill mark.hl-pdf{background:linear-gradient(180deg,rgba(255,214,64,.12) 4%,rgba(255,214,64,.30) 4%,rgba(255,214,64,.30) 94%,rgba(255,214,64,.12) 94%)}
+.lr-solb .lr-fill{margin:0 0 8px}
+.lr-solb p.lr-tip-p{font-size:13.5px;color:#ffd28a;background:rgba(255,194,75,.08);
+  border:1px solid rgba(255,194,75,.22);border-radius:9px;padding:6px 9px;margin:4px 0 6px}

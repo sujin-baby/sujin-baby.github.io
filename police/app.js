@@ -6959,6 +6959,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrBadgeHtml(p, it, st) {
     var a = (it.a || '').trim();
     if (it.k === 's' && !a && !it.f) return '';   /* 정답 없는 보충지문 목록은 배지를 두지 않는다 */
+    if (it.f && !a) return '<span class="lr-ans fill">빈칸</span>';   /* 빈칸 지문은 정답을 위 토글에서 본다 */
     if (!st.done) return '<span class="lr-ans todo">눌러서 풀기</span>';
     if (a === 'O' || a === 'X') return '<span class="lr-ans ' + (a === 'O' ? 'o' : 'x') + '">정답 ' + a + '</span>';
     if (it.k === 'q' && a) return '<span class="lr-ans">정답 ' + esc(a) + (it.an ? ' ' + esc(it.an) : '') + '</span>';
@@ -6970,6 +6971,46 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span class="lr-pg">p.' + it.p + '</span>' + lrBadgeHtml(p, it, st) + '</div>';
   }
   /* 문제 카드 — 보기를 직접 눌러 푼다 */
+  /* 해설·빈칸 정답 토글 — 열림/닫힘 상태를 카드별로 기억하고, 라벨도 함께 바꾼다
+     (수진 님 12/05: '한 번 더 클릭하면 해석 안 보이게 해줘') */
+  var LROPEN = {};
+  function lrSolIsOpen(key, done) { return LROPEN[key] !== undefined ? LROPEN[key] : !!done; }
+  function lrSolLabel(it, open) {
+    if (it.f) return open ? '정답·해설 접기' : '빈칸 정답 보기';
+    return open ? '해설 접기' : '해설 보기';
+  }
+  function lrSumHtml(it, open) {
+    var lc = lrSolLabel(it, false), lo = lrSolLabel(it, true);
+    return '<summary data-lc="' + esc(lc) + '" data-lo="' + esc(lo) + '">' + esc(open ? lo : lc) + '</summary>';
+  }
+  /* 해설(it.e) — [[핵심구문]]은 빨간 밑줄, 숫자·조문은 형광펜 (본문 해설과 같은 기준) */
+  function lrExpHtml(it) {
+    var e = it.e;
+    if (!e) return '';
+    var lines = Array.isArray(e) ? e : String(e).split('\n');
+    var h = '';
+    lines.forEach(function (t) {
+      var x = String(t || '').trim();
+      if (!x) return;
+      h += '<p' + (/^[💡⭐]/.test(x) ? ' class="lr-tip-p"' : '') + '>' + hlText(x) + '</p>';
+    });
+    return h;
+  }
+  function lrHasExp(it) {
+    var e = it.e;
+    return !!(e && String(Array.isArray(e) ? e.join('') : e).trim());
+  }
+  /* 빈칸 정답 + 해설을 한 토글로 — 한 번 더 누르면 접힌다 */
+  function lrSolBlock(p, it, st) {
+    var ans = (it.s && it.s.length) ? it.s : null, hasExp = lrHasExp(it);
+    if (!ans && !hasExp) return '';
+    var open = lrSolIsOpen(st.k, st.done);
+    var h = '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (open ? ' open' : '') + '>' + lrSumHtml(it, open) +
+      '<div class="lr-solb">';
+    if (ans) h += '<div class="lr-fill"><b>정답</b><span>' + hlHtml(ans.join(' '), p.i) + '</span></div>';
+    h += lrExpHtml(it);
+    return h + '</div></details>';
+  }
   function lrQHtml(p, it) {
     var st = lrAnsState(p, it), correct = libCorrectIdx(it);
     var h = '<div class="lr-item qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
@@ -6992,8 +7033,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '<p class="lr-tabn">이 문제는 보기가 표(A·B·C·D 칸)로 짜여 있어요. <b>원본 PDF p.' + it.p + '</b>에서 확인해 주세요.</p>';
     }
     if (it.s && it.s.length) {
-      h += '<details class="lr-sol"' + (st.done ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
-        lrLinesHtml(it.s, true, p.i) + '</div></details>';
+      var qOpen = lrSolIsOpen(st.k, st.done);
+      h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
+        '<div class="lr-solb">' + lrLinesHtml(it.s, true, p.i) + '</div></details>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += memoBlock(itemKeyFor(p, it), {
@@ -7019,11 +7061,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
       h += '</div>';
     }
-    if (it.s && it.s.length) {
-      var show = st.done;
-      h += '<div class="lr-fill' + (show ? '' : ' hidden') + '" data-lfill="' + esc(st.k) + '"><b>정답</b><span>' + hlHtml(it.s.join(' '), p.i) + '</span></div>';
-      if (it.f && !st.done) h += '<button class="lr-fillbtn" type="button" data-lshow="' + esc(st.k) + '">빈칸 정답 보기</button>';
-    }
+    h += lrSolBlock(p, it, st);
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += memoBlock(itemKeyFor(p, it), {
       max: 600, title: '메모', empty: '메모 작성', pv: 30, rows: 2, cls: ' imemo',
@@ -7210,6 +7248,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var sol = $('#lrSolBtn');
     if (sol) sol.onclick = function () {
       LR.sol = !LR.sol;
+      LROPEN = {};   /* 전체 펼치기/접기는 카드별 상태를 지우고 한꺼번에 맞춘다 */
       var body = $('#lrBody'), top = body ? body.scrollTop : 0;
       lrRender();
       if (body) body.scrollTop = top;
@@ -7226,21 +7265,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var ox = t.closest ? t.closest('[data-lox]') : null;
       if (ox) { lrAnswer(ox, ox.getAttribute('data-ov')); return; }
       var sh = t.closest ? t.closest('[data-lshow]') : null;
-      if (sh) {
-        var key = sh.getAttribute('data-lshow'), rec = LIBITEM[key];
-        var card = sh.closest('.lr-item');
-        var fill = card ? card.querySelector('[data-lfill]') : null;
-        if (fill) fill.classList.remove('hidden');
-        sh.classList.add('hidden');
-        var hh = card ? card.querySelector('.lr-hh') : null;
-        if (rec && hh) {
-          var tmp = document.createElement('div');
-          tmp.innerHTML = lrBadgeHtml(rec.p, rec.it, { done: true });
-          var old = hh.querySelector('.lr-ans');
-          if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
-        }
-        return;
-      }
+      if (sh) { return; }
       var w = t.closest ? t.closest('[data-lw]') : null;
       if (w) {
         var wk = w.getAttribute('data-lw'), wre = LIBITEM[wk];
@@ -7255,6 +7280,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     body.addEventListener('input', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('qmemo-in')) lrMemoPaint();
     });
+    /* 해설·정답 토글: 열리면 '해설 접기', 다시 누르면 접히며 '해설 보기'로 돌아온다 */
+    body.addEventListener('toggle', function (e) {
+      var d = e.target;
+      if (!d || !d.classList || !d.classList.contains('lr-sol')) return;
+      var key = d.getAttribute('data-lsol') || '';
+      if (key) LROPEN[key] = d.open;
+      var sum = d.querySelector('summary');
+      if (sum) {
+        var lc = sum.getAttribute('data-lc') || '해설 보기';
+        var lo = sum.getAttribute('data-lo') || '해설 접기';
+        sum.textContent = d.open ? lo : lc;
+      }
+    }, true);
     var seg = $('#segLib');
     if (seg) seg.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-pk]') : null;
