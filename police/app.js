@@ -5423,7 +5423,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var end = j + 1 < idx.length ? idx[j + 1] : s.length, body = s.slice(p + 1, end), v = '';
       var mo = /^\s*[\(（]?\s*([OX])\s*[\)）]?/.exec(body);
       if (mo) { v = mo[1]; body = body.slice(mo[0].length); }
-      body = body.replace(/^\s*[:：\-–—\s]+/, '').replace(/\s*[OX]\s*[:：]\s*$/, '').replace(/\s+/g, ' ').trim();
+      body = body.replace(/^\s*[:：\-–—\s]+/, '').replace(/^[OX]\s*[:：]\s*/, '').replace(/\s*[OX]\s*[:：]\s*$/, '').replace(/\s+/g, ' ').trim();
+      body = body.split(/\s+[OX]\s*[:：]\s*/)[0].trim();      /* 중간에 낀 'O :' 'X :' 머리말은 잘라 낸다 */
       body = body.split(/\s*[①-⑩]\s*(?=[\(（])/)[0].trim();     /* 이어지는 선지별 풀이(① (X) …)는 조각에서 뺀다 */
       if (body.length < 6) return;
       var m = s.charAt(p);
@@ -5517,7 +5518,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (judge) {
         items.forEach(function (it) {
           var v = judge(it.m), sg = segs[it.m];
-          if (v && sg && sg.t.length >= 16) det.push(it.m + ' ' + clipSent(sg.t, 70));
+          if (v && sg && sg.t.length >= 16) det.push(it.m + (/^[은는이가을를에도만]/.test(sg.t) ? '' : ' ') + clipSent(sg.t, 70));
         });
       }
       var detTxt = '';
@@ -5612,7 +5613,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (x.length < 12) continue;
       if (/^(정답|답)\s*[0-9①-④①-⑳]/.test(x)) continue;
       if (/^[①-⑳]/.test(x)) continue;
-      if (/^[OX]\s*[:：]\s*$/.test(x)) continue;
+      var x2 = x.replace(/^[OX]\s*[:：]\s*/, '').trim();      /* 'X : …' 머리말만 떼고 내용은 쓴다 */
+      if (x2 !== x) { if (x2.length < 12) continue; x = x2; }
       if (/^[·:：\-–—[]/.test(x)) continue;
       return x;
     }
