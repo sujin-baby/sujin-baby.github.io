@@ -2298,6 +2298,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .sch-nm{font-size:15px;font-weight:900;letter-spacing:-.5px;color:var(--ink);word-break:keep-all}
 .sch-sc{font-size:9.5px;font-weight:800;letter-spacing:-.1px;color:var(--c-dark);background:var(--c-soft);border:1px solid rgba(110,139,255,.28);border-radius:6px;padding:1px 5px;word-break:keep-all}
 .sch-d{margin:3px 0 0;font-size:11px;font-weight:700;letter-spacing:-.2px;color:var(--ink3);word-break:keep-all}
+.sch-a{margin:2px 0 0;font-size:9.5px;font-weight:800;letter-spacing:-.1px;color:var(--ink3);opacity:.9;word-break:keep-all}
 .sch-k{margin:7px 0 0}
 .sch-r{display:grid;grid-template-columns:56px minmax(0,1fr);gap:7px;align-items:start;margin:0 0 4px}
 .sch-r:last-child{margin-bottom:0}
