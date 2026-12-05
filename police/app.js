@@ -6704,7 +6704,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!cur || cur.box !== box) { flush(); cur = { box: box, items: [] }; }
       var last = cur.items.length ? cur.items[cur.items.length - 1] : '', tt = t.trim();
       if (!tt) return;
-      if (merge && !box && last && !ENDS_RE.test(last.trim()) && !/^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆]/.test(tt) &&
+      if (merge && !box && last && !ENDS_RE.test(last.trim()) && !/^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/.test(tt) &&
           !(last.trim().length < 18 && tt.length < 18)) {
         cur.items[cur.items.length - 1] = last + ' ' + tt;
       } else {
