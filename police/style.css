@@ -2152,3 +2152,34 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .qmemo-s{font-size:11px;font-weight:700;color:var(--ink3)}
 .qmemo-clr{font-size:11px;font-weight:800;color:var(--ink3);padding:3px 6px;border-radius:7px}
 .qmemo-clr:active{background:rgba(255,255,255,.06)}
+
+/* ===== 2026-12-05 출처 배지(⭐중요 / 🔹심화·📌간부) + 1줄 OX 아래 큰 이전·다음 ===== */
+/* 📌 출처 분류 배지 — 수진 님: "경행이랑 기본이론문제인지(중요표시) 간부나 심화문제인지 잘보이게" */
+.src-cls{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:-.2px;line-height:1;
+  padding:5px 9px;border-radius:8px;white-space:nowrap;vertical-align:1px;margin-right:7px}
+.src-cls.imp{background:rgba(255,194,75,.18);color:#ffd47e;border:1px solid rgba(255,194,75,.5)}
+.src-cls.adv{background:rgba(139,124,255,.20);color:#cfc7ff;border:1px solid rgba(139,124,255,.55)}
+.src-cls.mock{background:var(--card3);color:var(--ink2);border:1px solid var(--line2)}
+.src-txt{font-weight:700}
+/* 1줄 OX 출처 — 9.5px/흐린 회색에서 13px/밝은 회색으로 (수진 님: "📌옆에 글자가너무작아서안보여") */
+.ox-src{display:flex;align-items:flex-start;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink2);
+  line-height:1.55;margin:-4px 0 12px;word-break:keep-all;overflow-wrap:anywhere}
+.ox-src .src-txt{flex:1 1 auto;min-width:0}
+/* 1줄 OX 문장 앞 [벤담] 주어 */
+.ox-subj{color:#ffd47e;font-weight:900;margin-right:3px}
+/* 4지선다 출처 줄 — 상단 태그와 분리해 자기 줄에 크게 */
+.q-srcrow{display:flex;align-items:flex-start;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink2);
+  line-height:1.55;margin:0 0 12px;word-break:keep-all;overflow-wrap:anywhere}
+.q-srcrow .src-txt{flex:1 1 auto;min-width:0}
+/* 1줄 OX 아래 고정 이전/다음 바 — 손가락으로 누르기 편하게 2분할 */
+.ox-foot{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;
+  padding:10px 16px calc(10px + var(--safe-b));background:var(--bg);border-top:1px solid var(--line);
+  max-width:560px;width:100%;margin:0 auto}
+.ox-foot .btn{padding:14px 10px;font-size:15px;border-radius:14px}
+.ox-foot .btn:disabled{opacity:.35;filter:none}
+.ox-body{padding-bottom:10px}
+/* 해설 카드의 '오답노트 담기' — 이전/다음이 아래 바로 옮겨가 혼자 남으므로 폭을 채운다 */
+.ox-fb-actions .fb-mark{flex:1 1 auto;width:100%;padding:12px;border-radius:12px;font-size:13px;font-weight:900;
+  background:var(--card3);border:1.5px solid var(--line2);color:var(--ink2)}
+.ox-fb-actions .fb-mark.on{color:#8ee8c4;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.12)}
+@media(max-width:360px){.ox-foot .btn{font-size:14px;padding:13px 6px}.src-cls{font-size:11px;padding:4px 8px}}

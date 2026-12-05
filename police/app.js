@@ -332,6 +332,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (c && c.last && !isGP(c)) return { k: 'lec', t: '📅 최근 업로드 ' + c.last };
     return { k: 'book', t: '출처 미상' };
   }
+  /* 📌 출처 분류 배지 (수진 님 12/05: "경행이랑 기본이론문제인지 (중요표시) 간부나 심화문제인지 잘보이게해")
+     · 중요 = 경행경채·기본/기초이론·올인원·기출(순경/경행)·파이널 → ⭐
+     · 심화/간부 = 심화문제·경찰간부(경위공채)·해경간부·승진 → 🔹/📌
+     · 그 밖의 모의고사는 중립 표시. 어떤 src 도 빠지지 않게 순서대로 본다
+     · '(원문 표기: 24년 경간)' 같은 꼬리는 빼고 본다 — 기초이론 자료가 간부로 잘못 붙지 않게 */
+  function srcKind(q) {
+    var s = String((q && q.src) || '').replace(/\([^)]*원문[^)]*\)/g, ' ');
+    if (!s) return null;
+    if (s.indexOf('심화') >= 0) return { k: 'adv', t: '🔹 심화' };
+    if (/간부|경위공채|승진/.test(s)) return { k: 'adv', t: '📌 간부' };
+    if (s.indexOf('기초이론') >= 0) return { k: 'imp', t: '⭐ 기초' };
+    if (/기본이론|초시생/.test(s)) return { k: 'imp', t: '⭐ 기본' };
+    if (s.indexOf('올인원') >= 0) return { k: 'imp', t: '⭐ 올인원' };
+    if (s.indexOf('파이널') >= 0) return { k: 'imp', t: '⭐ 파이널' };
+    if (s.indexOf('경행경채') >= 0) return { k: 'imp', t: '⭐ 경행' };
+    if (/순경\s*공채|기출/.test(s)) return { k: 'imp', t: '⭐ 기출' };
+    if (s.indexOf('단원별') >= 0) return { k: 'imp', t: '⭐ 기본' };
+    if (/모의고사|모의고|동형/.test(s)) return { k: 'mock', t: '📝 모의고사' };
+    return null;
+  }
+  /* 출처 한 줄 — [분류 배지] 📌 출처 (1줄 OX·4지선다 공통) */
+  function srcChipHtml(q, withLabel) {
+    var k = srcKind(q), b = srcBadge(q);
+    var txt = withLabel === false ? String(b.t).replace(/^📌 출처: /, '📌 ') : b.t;
+    return (k ? '<span class="src-cls ' + k.k + '">' + k.t + '</span>' : '') +
+      '<span class="src-txt">' + esc(txt) + '</span>';
+  }
 
   /* ---------- sound ---------- */
   var AC = null;
@@ -1931,7 +1958,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- mascot ---------- */
-  var MV = '202612050930';
+  var MV = '202612051020';
   /* 순경 공채(2027-08-21) 목표에 맞춘 현실 자극 문구 */
   var MOT = {
     done: [
@@ -2758,6 +2785,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return false;
   }
+  /* 문장 앞의 대명사('이들은'·'그는'·'이 이론은')는 주어를 붙일 때 걷어 낸다 */
+  function oxStripPron(stmt) {
+    return String(stmt).replace(/^(그들?은|그녀는|이들은|이들이|이들에\s*따르면|이들의|이는|이를|이것은|이 이론은|이 이론|위 이론은|이 관점은|이 견해는|해당 이론은)\s*/, '');
+  }
+  /* 1줄 OX 문장 — 앞에 붙은 [벤담] 주어는 밝은 색으로 (수진 님 12/05) */
+  function oxStmtHtml(st) {
+    return esc(st).replace(/^\[([^\]]{1,24})\]/, '<b class="ox-subj">[$1]</b>');
+  }
   /* QA용: ?oxone=문항ID 로 들어오면 그 문항의 1줄 OX만 띄운다 (qa.html 미리보기용, 화면·동작에는 영향 없음) */
   var OX_ONE = (function () {
     var m = /[?&]oxone=([A-Za-z0-9\-_]+)/.exec(location.search);
@@ -2805,10 +2840,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var optExp = oxLineFor(q, i);
         if (!optExp) return;
         var stmt = String(c).replace(/\s+/g, ' ').trim();
+        /* 선지별 주어를 손으로 지정했으면(q.oxSub · 예: {"0":"벤담"}) 그 주어를 붙인다.
+           12/05 수진 님: "범죄자는 쾌락주의적 계산을 … 주장하였다" → 누가 한 말인지 알 수 없다
+           · oxTopic(문항 전체 주제)보다 먼저 본다 — 선지마다 다른 인물일 수 있어서 */
+        var oxs = (q.oxSub && q.oxSub[i] != null) ? String(q.oxSub[i]) : '';
+        if (oxs) {
+          stmt = oxStripPron(stmt).replace(/^\[[^\]]*\]\s*/, '');
+          if (stmt.indexOf(oxs) !== 0) stmt = '[' + oxs + '] ' + stmt;
+          out.push({ st: stmt, ans: neg ? (isAns ? 'X' : 'O') : (isAns ? 'O' : 'X'), q: q, srcAns: isAns, optExp: optExp, idx: i });
+          return;
+        }
         /* 손으로 지정한 주제(oxTopic)가 있으면 그대로 '[주제]'로 붙인다
            (12/05 수진 님: '두 연구 모두 …'가 뭔지 알 수 없다 → 쥬크·칼리카크 가문 연구) */
         if (q.oxTopic) {
-          stmt = stmt.replace(/^(그는|그녀는|이는|이것은|이 이론은|위 이론은|해당 이론은)\s*/, '');
+          stmt = oxStripPron(stmt);
           if (stmt.indexOf('[') !== 0) stmt = '[' + String(q.oxTopic) + '] ' + stmt;
           out.push({ st: stmt, ans: isAns ? 'O' : 'X', q: q, srcAns: isAns, optExp: optExp, idx: i });
           return;
@@ -2818,7 +2863,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           else if (oxHasOtherTheory(stmt, subj)) { /* 선지가 다른 이론·학자를 말하면 그대로 (그 자체로 완결) */ }
           else if (/[가-힣]{2,6}\([A-Za-z]|[A-Z][a-z]{2,}/.test(stmt)) { /* 학자 이름이 있으면 그대로 */ }
           else {
-            stmt = stmt.replace(/^(그는|그녀는|이는|이것은|이 이론은|위 이론은|해당 이론은)\s*/, '');
+            stmt = oxStripPron(stmt);
             stmt = '[' + subj + '] ' + stmt;
           }
         }
@@ -2860,17 +2905,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       oxPrev.disabled = OX.i <= 0;
       oxPrev.onclick = function () { if (OX && !OX.over && OX.i > 0) { OX.i--; renderOx(); } };
     }
-    var oxTopNext = $('#oxTopNext');
-    if (oxTopNext) {
-      oxTopNext.disabled = OX.i >= OX.items.length - 1;
-      oxTopNext.onclick = function () { if (OX && !OX.over && OX.i < OX.items.length - 1) { OX.i++; renderOx(); } };
+    /* ← 이전 / 다음 → 는 헤더가 아니라 화면 아래 고정 바에 크게 (수진 님 12/05) */
+    var oxFoot = $('#oxFoot');
+    if (oxFoot) oxFoot.style.display = '';
+    var oxNext2 = $('#oxNext2');
+    if (oxNext2) {
+      oxNext2.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →';
+      oxNext2.onclick = function () {
+        if (!OX || OX.over) return;
+        OX.i++;
+        if (OX.i >= OX.items.length) finishOx(); else renderOx();
+      };
     }
     var tag = SUBJ[it.q.s].name + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : unitName(it.q.c, it.q.u));
-    var srcLine = it.q.src ? '<div class="ox-src">📌 ' + esc(it.q.src) + '</div>' : '';
+    var srcLine = it.q.src ? '<div class="ox-src">' + srcChipHtml(it.q, false) + '</div>' : '';
     $('#oxBody').innerHTML =
       '<div class="ox-tag">' + esc(tag) + '</div>' +
       srcLine +
-      '<div class="ox-stmt">' + esc(it.st) + '</div>' +
+      '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
       '<button class="ox-choice x" data-ox="X"><b>X</b><i>틀린 문장</i></button></div>' +
@@ -2999,7 +3051,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
     var fbEl = $('#oxFb');
     if (fbEl) {
-      var isLast = (OX.i + 1) >= OX.items.length;
       var head = isIdk ? ('🤷 잘 모르겠어요 · 정답은 ' + it.ans) : (right ? ('✅ 맞았어요 · 정답은 ' + it.ans) : ('❌ 틀렸어요 · 정답은 ' + it.ans));
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + head + '</b>' +
@@ -3009,7 +3060,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         mnHtml +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
-        '<button class="btn primary ox-next" id="oxNext">' + (isLast ? '결과 보기 →' : '다음 문제 →') + '</button>' +
         '</div>';
       syncOxMark(q);
       var mkBtn = $('#oxMark');
@@ -3023,12 +3073,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
         save(); syncOxMark(q); renderStats(); renderReview(); renderDash(); sfx('tap');
       };
-      var nxt = $('#oxNext');
-      if (nxt) nxt.onclick = function () {
-        if (!OX || OX.over) return;
-        OX.i++;
-        if (OX.i >= OX.items.length) finishOx(); else renderOx();
-      };
     }
     touchStreak(); save();
     renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass();
@@ -3038,6 +3082,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     OX.over = true;
     clearInterval(OX.timer); OX.timer = null;
     clearTimeout(OX._h);
+    var oxF = $('#oxFoot');
+    if (oxF) oxF.style.display = 'none';   /* 결과 화면에서는 이전/다음 바를 감춘다 */
     var n = OX.done, ok = OX.ok;
     if (ok > (S.oxBest || 0)) { S.oxBest = ok; }
     S.oxRuns = (S.oxRuns || 0) + 1;
@@ -3347,8 +3393,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var keys = ['A', 'B', 'C', 'D'];
     var h = '';
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
-    h += '<div class="q-tags"><span class="q-tag">' + esc(tag) + '</span><span class="q-src ' + badge.k + '">' + esc(badge.t) + '</span>' +
+    h += '<div class="q-tags"><span class="q-tag">' + esc(tag) + '</span>' +
       '<button class="hint-btn" id="qHint">🎟️ 힌트 -' + HINT_COST + ' P</button></div>' +
+      '<div class="q-srcrow">' + srcChipHtml(q) + '</div>' +
       stemHtml(q.q) +
       '<div id="hintBox"></div><div class="opts">';
     it.order.forEach(function (oi, idx) {
