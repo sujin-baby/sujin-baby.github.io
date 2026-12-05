@@ -2264,6 +2264,58 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   .pk-b li{font-size:11.5px}
   .pk-cc3 .pk-cmp-c span{font-size:9px}
 }
+/* ===== 👤 범죄학 학자별 총정리 (2026-12-06) ===== */
+.pk-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.pk-m{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px;border-radius:12px;background:var(--card2);
+  border:1px solid var(--line);font-size:12px;font-weight:800;letter-spacing:-.3px;color:var(--ink2);white-space:nowrap;min-width:0;overflow:hidden}
+.pk-m b{flex:0 0 auto;font-size:9.5px;font-weight:900;color:var(--ink3);background:var(--card3);border-radius:99px;padding:1px 5px}
+.pk-m.on{background:rgba(255,194,75,.14);border-color:rgba(255,194,75,.55);color:var(--gold)}
+.pk-m.on b{color:#0B0D10;background:var(--gold)}
+.pk-m:active{transform:scale(.98)}
+.sch-q{display:flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:0 10px;margin:0 0 8px}
+.sch-q > span{flex:0 0 auto;font-size:13px}
+.sch-q input{flex:1 1 auto;min-width:0;border:0;background:none;color:var(--ink);font-size:13px;font-weight:700;letter-spacing:-.2px;
+  padding:11px 0;outline:none;-webkit-appearance:none;appearance:none;font-family:inherit}
+.sch-q input::placeholder{color:var(--ink3);font-weight:700}
+.sch-fil{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:0 1px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sch-fil::-webkit-scrollbar{display:none}
+.sch-f{flex:0 0 auto;display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:-.3px;
+  color:var(--ink2);background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:6px 9px}
+.sch-f b{font-size:9px;font-weight:900;color:var(--ink3);letter-spacing:0}
+.sch-f.on{background:rgba(110,139,255,.16);border-color:rgba(110,139,255,.5);color:var(--c-dark)}
+.sch-f.on b{color:var(--c-dark)}
+.sch-f:active{transform:scale(.97)}
+.sch-cnt{font-size:10.5px;font-weight:800;color:var(--ink3);margin:0 1px 8px;letter-spacing:-.2px}
+.sch-cnt b{color:var(--gold)}
+.sch-grp{margin:0 0 12px}
+.sch-gh{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;letter-spacing:-.4px;color:var(--ink);margin:0 1px 7px}
+.sch-gi{flex:0 0 auto;font-size:9px;font-weight:900;letter-spacing:0;color:var(--c-dark);background:var(--c-soft);border-radius:6px;padding:2px 5px}
+.sch-gh b{margin-left:auto;flex:0 0 auto;font-size:9.5px;font-weight:900;color:var(--ink3);background:var(--card3);border-radius:99px;padding:1px 6px}
+.sch-c{background:var(--card);border:1px solid rgba(255,255,255,.045);border-radius:14px;padding:11px 11px 10px;margin:0 0 6px}
+.sch-hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
+.sch-nm{font-size:15px;font-weight:900;letter-spacing:-.5px;color:var(--ink);word-break:keep-all}
+.sch-sc{font-size:9.5px;font-weight:800;letter-spacing:-.1px;color:var(--c-dark);background:var(--c-soft);border:1px solid rgba(110,139,255,.28);border-radius:6px;padding:1px 5px;word-break:keep-all}
+.sch-d{margin:3px 0 0;font-size:11px;font-weight:700;letter-spacing:-.2px;color:var(--ink3);word-break:keep-all}
+.sch-k{margin:7px 0 0}
+.sch-r{display:grid;grid-template-columns:56px minmax(0,1fr);gap:7px;align-items:start;margin:0 0 4px}
+.sch-r:last-child{margin-bottom:0}
+.sch-r > b{font-size:10px;font-weight:900;color:#CBD3E1;background:var(--card3);border-radius:6px;padding:2px 4px;
+  text-align:center;line-height:1.4;word-break:keep-all;letter-spacing:-.2px}
+.sch-r > span{font-size:12.5px;font-weight:700;line-height:1.55;letter-spacing:-.2px;color:#DDE4EF;word-break:keep-all;overflow-wrap:anywhere}
+.sch-x,.sch-t{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;padding:6px 8px;border-radius:9px;
+  font-size:11px;font-weight:800;line-height:1.5;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.sch-x{background:rgba(248,113,113,.09);border:1px solid rgba(248,113,113,.26);color:#F3B7B7}
+.sch-t{background:rgba(255,194,75,.08);border:1px solid rgba(255,194,75,.24);color:#D8BC77}
+.sch-x > i,.sch-t > i{flex:0 0 auto;font-style:normal;font-size:9px;font-weight:900;border-radius:4px;padding:1px 4px;margin-top:1px;letter-spacing:0}
+.sch-x > i{background:#F3B7B7;color:#2A0D0D}
+.sch-t > i{background:#D8BC77;color:#1A1200}
+.sch-x > span,.sch-t > span{flex:1 1 auto;min-width:0}
+@media(max-width:390px){
+  .sch-nm{font-size:14.5px}
+  .sch-r{grid-template-columns:52px minmax(0,1fr);gap:6px}
+  .sch-r > span{font-size:12px}
+  .pk-m{font-size:11.5px;padding:8px 4px}
+}
 
 /* ===== 2026-12-05 수진 님 IMG_4124·4125 ===== */
 /* ① 부정문(틀린 지문 고르기) 해설 상단 — 정답 선지를 노란 큰 글씨로 강조하지 않는다
