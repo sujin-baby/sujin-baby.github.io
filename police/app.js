@@ -7215,7 +7215,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     tmp.innerHTML = lrBadgeHtml(p, it, { done: true, picked: val, correct: correct });
     if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
     var det = card.querySelector('details.lr-sol');
-    if (det) det.open = true;
+    if (det) {
+      det.open = true;
+      LROPEN[key] = true;
+      var sm = det.querySelector('summary');   /* 프로그램으로 열어도 라벨이 '해설 접기'로 바뀌게 */
+      if (sm) sm.textContent = sm.getAttribute('data-lo') || '해설 접기';
+    }
     if (!right) {
       if (!S.wrong[key] || !S.wrong[key].c) libWrongAdd(p, it);
       toast('틀렸어요 · 오답노트에 담았어요');
