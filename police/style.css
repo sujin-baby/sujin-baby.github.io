@@ -2358,3 +2358,56 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-tabn{font-size:12.5px;line-height:1.6;color:var(--ink3);font-weight:700}
 .lr-tabn b{color:var(--gold)}
 .lr-tabt{margin-top:4px;border-top:none;padding-top:0}
+
+/* --- 📄 인강 프린트: 카드에서 직접 풀기 · 카드별 메모 (수진 님 12/05) --- */
+.pr-grp{margin:0 0 8px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.02);overflow:hidden}
+.pr-gsum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:10px 12px;
+  font-size:12px;font-weight:900;color:var(--ink2);letter-spacing:-.2px}
+.pr-gsum::-webkit-details-marker{display:none}
+.pr-gsum span{font-size:10.5px;font-weight:800;color:var(--ink3)}
+.pr-gsum .lib-chev{margin-left:auto;font-style:normal;color:var(--ink3);transition:transform .15s}
+.pr-grp[open] .pr-gsum{color:var(--ink);border-bottom:1px solid var(--line)}
+.pr-grp .lib-rows{padding:6px 8px 8px}
+.lib-wrong-row{margin:0 0 10px;border-color:rgba(255,120,120,.35);background:rgba(255,90,90,.07)}
+.lw-tag.w{background:rgba(255,120,120,.18);color:#ffb1b1}
+.lr-dot.wr{color:#ffb1b1;background:rgba(255,120,120,.16)}
+.lr-tip{font-size:11.5px;line-height:1.6;color:var(--ink3);font-weight:700;margin:0 0 10px;letter-spacing:-.2px}
+.lr-tip b{color:var(--ink2)}
+.lr-ans.todo{color:var(--ink3);background:rgba(255,255,255,.05);border-color:var(--line2);font-weight:800}
+.lr-ans.x{color:#ffb1b1;background:rgba(255,90,90,.12);border-color:rgba(255,90,90,.3)}
+.lr-ans.o{color:#8ee8c4}
+.lr-ans.fill{color:#ffd28a;background:rgba(255,194,75,.13);border-color:rgba(255,194,75,.32)}
+.lr-btns{display:flex;flex-direction:column;gap:7px;margin:9px 0 2px}
+.lr-opt{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;
+  border:1px solid var(--line2);background:rgba(255,255,255,.03);border-radius:11px;padding:9px 10px;
+  font-size:13.5px;line-height:1.55;color:var(--ink2);letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.lr-opt b{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--c-dark);padding-top:1px}
+.lr-opt:active{transform:scale(.995)}
+.lr-opt.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.14);color:var(--ink)}
+.lr-opt.ok b{color:#8ee8c4}
+.lr-opt.no{border-color:rgba(255,90,90,.6);background:rgba(255,90,90,.13);color:var(--ink)}
+.lr-opt.no b{color:#ffb1b1}
+.lr-opt.ans{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+.lr-oxb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 2px}
+.lr-oxbtn{height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03);
+  font-size:18px;font-weight:900;color:var(--ink2)}
+.lr-oxbtn.o{color:#8ee8c4}
+.lr-oxbtn.x{color:#ffb1b1}
+.lr-oxbtn.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.16);color:#8ee8c4}
+.lr-oxbtn.no{border-color:rgba(255,90,90,.6);background:rgba(255,90,90,.15);color:#ffb1b1}
+.lr-oxbtn.ans{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.09)}
+.lr-fill{display:flex;gap:8px;align-items:baseline;margin:8px 0 0;padding:8px 10px;border-radius:10px;
+  background:rgba(255,194,75,.1);border:1px solid rgba(255,194,75,.28)}
+.lr-fill b{flex:0 0 auto;font-size:11px;font-weight:900;color:#ffd28a}
+.lr-fill span{font-size:13px;color:var(--ink);line-height:1.55;letter-spacing:-.2px}
+.lr-fillbtn{margin:8px 0 0;font-size:11.5px;font-weight:900;color:var(--gold);padding:6px 9px;
+  border:1px dashed rgba(255,194,75,.4);border-radius:9px;background:rgba(255,194,75,.06)}
+.lr-tools{display:flex;justify-content:flex-end;margin:8px 0 0}
+.lr-wbtn{font-size:11px;font-weight:900;color:var(--ink3);padding:6px 9px;border-radius:9px;
+  border:1px solid var(--line2);background:rgba(255,255,255,.03)}
+.lr-wbtn.on{color:#ffd28a;border-color:rgba(255,194,75,.42);background:rgba(255,194,75,.12)}
+.qmemo.imemo{margin:8px 0 0;border-radius:10px}
+.qmemo.imemo .qmemo-h{padding:8px 10px;font-size:12px}
+.qmemo.imemo .qmemo-x,.qmemo.imemo .qmemo-t{font-size:11.5px}
+.qmemo.imemo .qmemo-in{min-height:44px;max-height:150px;font-size:13px;padding:8px 9px}
+.qmemo.imemo .qmemo-b{padding:0 9px 9px}

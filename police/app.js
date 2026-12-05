@@ -2526,9 +2526,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     // 오답노트
     var wl = $('#stWrong'); wl.innerHTML = '';
+    /* 프린트(자료실)에서 틀린 문제는 문항 은행 밖에 있어 따로 모아 보여 준다 */
+    var libW = Object.keys(S.wrong || {}).filter(function (k) { return k.indexOf('lib:') === 0 && LIBITEM[k]; });
+    if (libW.length) {
+      var lh = document.createElement('div');
+      lh.className = 'wi-libhead';
+      lh.innerHTML = '<b>📄 프린트 오답 ' + libW.length + '문제</b>' +
+        '<button class="wi-golib" type="button">모아서 풀기 ›</button>';
+      wl.appendChild(lh);
+      lh.querySelector('.wi-golib').onclick = function () { openLibWrong(); };
+      libW.slice(0, 20).forEach(function (k) {
+        var rec = LIBITEM[k], w = S.wrong[k] || {}, cN = w.c || 0;
+        var tag = '<span class="wi-tag">📄 ' + esc(rec.p.t) + ' ' + esc(rec.it.n) + '번 · ' +
+          (cN ? cN + '번 틀림' : '🤔 담아 둠') + '</span>';
+        var qt = rec.it.k === 'q' ? (rec.it.q || [''])[0] : (rec.it.t || ['']).join(' ');
+        var ansTxt = rec.it.k === 'q' ? ((rec.it.o || [])[libCorrectIdx(rec.it)] || rec.it.a || '') : ('정답 ' + (rec.it.a || (rec.it.f ? (rec.it.s || []).join(' ') : 'O/X')));
+        var d = document.createElement('div');
+        d.className = 'wrong-item';
+        d.innerHTML = '<div class="wi-head">' + tag +
+          '<button class="wi-del" data-i="' + esc(k) + '" aria-label="오답노트에서 빼기">✕ 빼기</button></div>' +
+          '<div class="wi-q">' + esc(String(qt).slice(0, 160)) + '</div>' +
+          '<div class="wi-e">정답: ' + esc(ansTxt) + '</div>';
+        wl.appendChild(d);
+      });
+    }
     var arr = D.questions.filter(function (q) { return S.wrong[q.i]; })
       .sort(function (a, b) { return ((S.wrong[b.i] || {}).c || 1) - ((S.wrong[a.i] || {}).c || 1); });
-    if (!arr.length) wl.innerHTML = '<div class="empty">틀린 문제는 여기 자동으로 쌓입니다. 맞힌 문제도 피드백에서 🔖 오답노트 담기를 누르면 헷갈린 문제로 담겨요.</div>';
+    if (!arr.length && !libW.length) wl.innerHTML = '<div class="empty">틀린 문제는 여기 자동으로 쌓입니다. 맞힌 문제도 피드백에서 🔖 오답노트 담기를 누르면 헷갈린 문제로 담겨요.</div>';
     arr.slice(0, 40).forEach(function (q) {
       var w = S.wrong[q.i], cN = w.c || 0;
       /* 직접 담은 문제(mark)와 틀린 횟수(c)를 구분해서 보여 준다 */
@@ -3382,23 +3406,36 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     _memoT = setTimeout(save, 300);      /* 타자마다 저장하지 않고 잠깐 쉬면 저장 */
   }
   function oxMemoKey(it) { return (it && it.q) ? (it.idx != null ? it.q.i + '#o' + it.idx : it.q.i) : ''; }
+  function memoPreview(v, n) {
+    v = String(v || '').replace(/\s+/g, ' ').trim();
+    return v.length > n ? v.slice(0, n) + '…' : v;
+  }
   function memoBlock(key, o) {
     o = o || {};
     var max = o.max || MEMO_MAX;
     var v = memoTxt(key), has = !!v;
-    return '<div class="qmemo' + (has ? ' has' : '') + o.cls + '" data-mk="' + esc(key) + '">' +
+    var xTxt = has ? (o.pv ? memoPreview(v, o.pv === true ? 34 : o.pv) : '메모 있음 · 고치기') : (o.empty || '눌러서 쓰기');
+    return '<div class="qmemo' + (has ? ' has' : '') + o.cls + '"' + (o.pv ? ' data-pv="1"' : '') + (o.empty ? ' data-empty="' + esc(o.empty) + '"' : '') + ' data-mk="' + esc(key) + '">' +
       '<button class="qmemo-h" type="button" aria-expanded="' + (has ? 'true' : 'false') + '">' +
         '<span class="qmemo-t">📝 ' + (o.title || '내 메모') + '</span>' +
-        '<span class="qmemo-x">' + (has ? '메모 있음 · 고치기' : '눌러서 쓰기') + '</span>' +
+        '<span class="qmemo-x">' + esc(xTxt) + '</span>' +
       '</button>' +
       '<div class="qmemo-b' + (has ? '' : ' hidden') + '">' +
-        '<textarea class="qmemo-in" rows="3" maxlength="' + max + '" placeholder="' + esc(o.ph || '이 문제에서 헷갈린 점·암기 팁을 적어 두면 다시 풀 때 그대로 나와요 (자동 저장)') + '">' + esc(v) + '</textarea>' +
+        '<textarea class="qmemo-in" rows="' + (o.rows || 3) + '" maxlength="' + max + '" placeholder="' + esc(o.ph || '이 문제에서 헷갈린 점·암기 팁을 적어 두면 다시 풀 때 그대로 나와요 (자동 저장)') + '">' + esc(v) + '</textarea>' +
         '<div class="qmemo-f"><span class="qmemo-s">' + (has ? '저장됨 ✓' : '자동 저장') + '</span>' +
         '<button class="qmemo-clr" type="button">지우기</button></div>' +
       '</div></div>';
   }
+  /* root 안의 메모 상자를 모두 연결한다 — 프린트 화면은 카드마다 메모가 하나씩 있다 */
   function bindMemo(rootEl) {
-    var box = (rootEl && rootEl.querySelector) ? rootEl.querySelector('.qmemo') : null;
+    if (!rootEl) return;
+    var list;
+    if (rootEl.classList && rootEl.classList.contains('qmemo')) list = [rootEl];
+    else if (rootEl.querySelectorAll) list = [].slice.call(rootEl.querySelectorAll('.qmemo'));
+    else return;
+    list.forEach(function (b) { bindMemoBox(b); });
+  }
+  function bindMemoBox(box) {
     if (!box || box._bound) return;
     box._bound = true;
     var key = box.getAttribute('data-mk');
@@ -3413,7 +3450,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     function paint() {
       var on = !!ta.value.trim();
       box.classList.toggle('has', on);
-      if (xl) xl.textContent = on ? '메모 있음 · 고치기' : '눌러서 쓰기';
+      if (xl) xl.textContent = on ? (box.getAttribute('data-pv') ? memoPreview(ta.value, 34) : '메모 있음 · 고치기') : (box.getAttribute('data-empty') || '눌러서 쓰기');
     }
     head.onclick = function () {
       var willOpen = body.classList.contains('hidden');
@@ -6511,12 +6548,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<p class="lib-sub">내 드라이브(jinleeda1@gmail.com)에만 있는 파일이라, 폰의 구글 계정이 같아야 바로 열려요. ' +
       '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.</p>';
     if (!groups.length) {
-      h += parkRowsHtml();
+      h += printRowsHtml('crim') + printRowsHtml('park');
       h += '<div class="lib-group"><div class="lib-gh">' + esc(s ? s.name : '') + ' <span>0개</span></div>' +
         '<p class="lib-sub">' + esc(s ? s.name : '지금 과목') + ' 자료는 아직 없어요. 자료실은 형사법·경찰학·범죄학 강의 자료를 모아 둬요.</p></div>';
       return h;
     }
-    h += parkRowsHtml();
+    h += printRowsHtml('crim') + printRowsHtml('park');
     var tot = 0, openedSub = 0;
     groups.forEach(function (g) {
       tot += g.rows.length;
@@ -6531,37 +6568,117 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return h;
   }
 
-  /* ---------- 📄 박상민 11월 프린트 — 앱에서 바로 읽고 메모 ----------
+  /* ---------- 📄 인강 프린트 — 앱에서 바로 읽고, 직접 풀고, 카드마다 메모 ----------
      수진 님 12/05: "강의에서 강의자료에 있는 프린트 설명해 주니까 그거 앱에 가져와줘 메모도 할 수 있게 해주고"
-     · 미래인재경찰 [올인원] 2027 박상민 범죄학 기본+심화 (26년 11월) 강의자료 PDF 4권
-     · 폰에서 PDF를 확대·드래그하지 않아도 읽히도록 문제·보기·정답·해설을 카드로 풀어 담았다 (lib.js)
-     · 프린트마다 메모는 S.memos['lib:parkN'] 에 자동 저장되고, 기록 탭 백업 JSON에도 함께 담긴다
+     수진 님 12/05(2): "각 문제마다 메모 넣어주고 형사법 프린트도 넣어줘"
+     수진 님 12/05(3): "이것도 내가 직접 풀 수 있게 해 틀리면 오답노트 담아지고 그런 식으로"
+     · 박상민 범죄학 11월 프린트 4권  (lib.js window.LIBPARK)
+     · 신광은 형사법 프린트 54권     (lib.js window.LIBCRIM — 총론·각론·형소법 수사·증거·기출총정리·모의고사)
+     · 카드를 누르면 그 자리에서 보기를 골라 풀 수 있고, 틀리면 오답노트에 자동으로 담긴다
+     · 프린트 전체 메모 = S.memos['lib:<id>'] / 카드 메모 = S.memos['lib:<id>:q01']
+     · 오답은 S.wrong['lib:<id>:q01'] 로 담겨 기록 탭 오답노트·백업 JSON(v3)에 함께 들어간다
      ------------------------------------------------------------ */
   var PARK = (window.LIBPARK || []).slice().sort(function (a, b) { return a.n - b.n; });
-  var PARK_BY = {};
-  PARK.forEach(function (p) { PARK_BY[p.i] = p; });
-  function parkKey(id) { return 'lib:' + id; }
-  function parkCount(p) {
+  var CRIM = (window.LIBCRIM || []);
+  var PLIBS = [
+    { id: 'crim', data: CRIM, subj: '형사법', name: '신광은 형사법 프린트',
+      note: '형법 총론·각론, 형소법 수사·증거, 기출총정리, 파이널 모의고사 강의자료예요.' },
+    { id: 'park', data: PARK, subj: '범죄학', name: '박상민 11월 프린트',
+      note: '[올인원] 2027 박상민 범죄학 기본+심화(26년 11월) 강의자료 4권이에요.' }
+  ];
+  var PRINT_BY = {}, PRINT_LIB = {}, PLIB_BY = {}, LIBITEM = {};
+  PLIBS.forEach(function (lib) {
+    lib.byGroup = {};
+    lib.data.forEach(function (p) {
+      PRINT_BY[p.i] = p;
+      PRINT_LIB[p.i] = lib;
+      PLIB_BY[lib.id] = lib;
+      var g = p.g || lib.name;
+      (lib.byGroup[g] = lib.byGroup[g] || []).push(p);
+      (p.x || []).forEach(function (it) {
+        if (it.k !== 'q' && it.k !== 's') return;
+        LIBITEM[printKey(p.i) + ':' + (it.k === 'q' ? 'q' : 's') + it.n] = { p: p, it: it, lib: lib };
+      });
+    });
+  });
+  function printKey(id) { return 'lib:' + id; }
+  function printCount(p) {
     var n = { q: 0, s: 0 };
     (p.x || []).forEach(function (it) { if (it.k === 'q') n.q++; else if (it.k === 's') n.s++; });
     return n;
   }
-  function parkRowsHtml() {
-    if (!PARK.length) return '';
+  function itemKeyFor(p, it) { return 'lib:' + p.i + ':' + (it.k === 'q' ? 'q' : 's') + it.n; }
+  function printMemoCount(id) {
+    var pre = 'lib:' + id + ':', n = 0;
+    Object.keys(S.memos || {}).forEach(function (k) { if (k.indexOf(pre) === 0) n++; });
+    return n;
+  }
+  function printWrongCount(id) {
+    var pre = 'lib:' + id + ':', n = 0;
+    Object.keys(S.wrong || {}).forEach(function (k) { if (k.indexOf(pre) === 0) n++; });
+    return n;
+  }
+  function libWrongTotal() {
+    return Object.keys(S.wrong || {}).filter(function (k) { return k.indexOf('lib:') === 0 && LIBITEM[k]; }).length;
+  }
+  function libWrongIs(p, it) { return !!S.wrong[itemKeyFor(p, it)]; }
+  function libWrongAdd(p, it) {
+    var k = itemKeyFor(p, it), w = S.wrong[k] || { c: 0 };
+    w.c = (w.c || 0) + 1;
+    w.d = todayStr();
+    w.lib = 1; w.vol = p.i; w.no = it.n; w.kind = it.k;
+    S.wrong[k] = w;
+    save();
+  }
+  function libWrongToggle(p, it, force) {
+    var k = itemKeyFor(p, it), on = !!S.wrong[k];
+    if (on && force !== true) { delete S.wrong[k]; toast('오답노트에서 뺐어요'); }
+    else if (!on) { S.wrong[k] = { c: 0, d: todayStr(), mark: true, lib: 1, vol: p.i, no: it.n, kind: it.k }; toast('오답노트에 담았어요'); }
+    save();
+    return !on;
+  }
+  function printRowHtml(lib, p) {
+    var c = printCount(p), nmemo = printMemoCount(p.i), all = !!memoTxt(printKey(p.i)), nw = printWrongCount(p.i);
+    var dots = '';
+    if (all) dots += ' <span class="lr-dot">전체 메모</span>';
+    if (nmemo) dots += ' <span class="lr-dot">카드 메모 ' + nmemo + '</span>';
+    if (nw) dots += ' <span class="lr-dot wr">오답 ' + nw + '</span>';
+    var sub = (p.dl ? p.dl.slice(5).replace('-', '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') + p.pg + '쪽' +
+      (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 지문 ' + c.s : '');
+    return '<button class="lib-row park-row" type="button" data-pk="' + esc(p.i) + '">' +
+      '<span class="lw-tag p">' + esc(shortTitle(p) || p.n) + '</span>' +
+      '<span class="lw-body"><b>' + esc(p.t) + dots + '</b><i>' + esc(sub) + '</i></span>' +
+      '<span class="lw-go">읽기 ›</span></button>';
+  }
+  function shortTitle(p) {
+    var m = /(\d+)회/.exec(p.t);
+    if (/모의고사/.test(p.t) && !m) return '';
+    return m ? m[1] + '회' : '';
+  }
+  function printRowsHtml(which) {
+    var lib = PLIB_BY[which];
+    if (!lib || !lib.data.length) return '';
     var nm = SUBJ[S.subj] ? SUBJ[S.subj].name : '';
-    if (nm !== '범죄학') return '';
-    var h = '<div class="lib-group park-group"><div class="lib-gh">📄 박상민 11월 프린트 <span>' + PARK.length + '권</span></div>' +
-      '<p class="lib-sub">강의자료 PDF를 앱 안에서 바로 읽어요. 프린트마다 <b>📝 내 메모</b>를 적으면 자동 저장돼요.</p>' +
-      '<div class="lib-rows">';
-    PARK.forEach(function (p) {
-      var c = parkCount(p), memo = !!memoTxt(parkKey(p.i));
-      h += '<button class="lib-row park-row" type="button" data-pk="' + p.i + '">' +
-        '<span class="lw-tag p">' + p.n + '회</span>' +
-        '<span class="lw-body"><b>' + esc(p.t) + (memo ? ' <span class="lr-dot">메모</span>' : '') + '</b>' +
-        '<i>' + p.dl.slice(5).replace('-', '.') + '(' + p.w + ') · ' + p.pg + '쪽 · 문제 ' + c.q + ' · 지문 ' + c.s + '</i></span>' +
-        '<span class="lw-go">읽기 ›</span></button>';
+    if (nm !== lib.subj) return '';
+    var nw = libWrongTotal();
+    var h = '<div class="lib-group park-group"><div class="lib-gh">📄 ' + esc(lib.name) +
+      ' <span>' + lib.data.length + '권</span></div>' +
+      '<p class="lib-sub">' + esc(lib.note) + ' 카드를 눌러 <b>그 자리에서 풀 수 있고</b>, 틀리면 오답노트에 담겨요.</p>';
+    if (nw) h += '<button class="lib-row lib-wrong-row" type="button" id="libWrongGo"><span class="lw-tag w">🩹</span>' +
+      '<span class="lw-body"><b>프린트 오답 ' + nw + '문제 다시 풀기</b><i>틀린 문제·담아 둔 문제를 여기서 바로 풀어요</i></span>' +
+      '<span class="lw-go">풀기 ›</span></button>';
+    var groups = Object.keys(lib.byGroup);
+    if (groups.length <= 1) {
+      h += '<div class="lib-rows">' + lib.data.map(function (p) { return printRowHtml(lib, p); }).join('') + '</div></div>';
+      return h;
+    }
+    groups.forEach(function (g, gi) {
+      var rows = lib.byGroup[g];
+      h += '<details class="pr-grp"' + (gi === 0 ? ' open' : '') + '><summary class="pr-gsum">' +
+        esc(g) + ' <span>' + rows.length + '권</span><i class="lib-chev">▾</i></summary>' +
+        '<div class="lib-rows">' + rows.map(function (p) { return printRowHtml(lib, p); }).join('') + '</div></details>';
     });
-    h += '</div></div>';
+    h += '</div>';
     return h;
   }
   function lrOptHtml(o) {
@@ -6569,10 +6686,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m) return '<li><b>' + m[1] + '</b><span>' + esc(m[2]) + '</span></li>';
     return '<li><span>' + esc(o) + '</span></li>';
   }
-  var ENDS_RE = /[.?!:\uFF1B]$/;   /* 문장이 끝난 줄인지 */
+  var ENDS_RE = /[.?!:;\uFF1B]$/;   /* 문장이 끝난 줄인지 */
   function lrLinesHtml(lines, merge) {
-    /* 문단이 PDF 블록 경계에서 끊겨도 문장이 이어지면 한 줄로 붙인다.
-       (④ 같은 보기 표시·· 지문 표시가 나오면 새 줄로 끊는다) */
     if (merge !== false) merge = true;
     var groups = [], cur = null;
     function flush() { if (cur && cur.items.length) { groups.push(cur); } cur = null; }
@@ -6600,49 +6715,124 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
   }
-  var LR = { id: '', sol: false };
+  var LR = { id: '', sol: false, ans: {}, mode: 'print', back: null };
+  var CIRC5 = '①②③④⑤⑥⑦⑧⑨⑩';
+  function libCorrectIdx(it) {
+    var a = (it.a || '').trim();
+    return a ? CIRC5.indexOf(a.charAt(0)) : -1;
+  }
+  function lrAnsState(p, it) {
+    var k = itemKeyFor(p, it);
+    var picked = LR.ans[k];
+    var correct = it.k === 'q' ? libCorrectIdx(it) : ((it.a || '').trim() || '');
+    var done = picked !== undefined || LR.sol;
+    var right = false;
+    if (picked !== undefined) right = (it.k === 'q') ? (picked === correct) : (picked === correct);
+    return { k: k, picked: picked, correct: correct, done: done, right: right };
+  }
+  function lrBadgeHtml(p, it, st) {
+    var a = (it.a || '').trim();
+    if (!st.done) return '<span class="lr-ans todo">눌러서 풀기</span>';
+    if (a === 'O' || a === 'X') return '<span class="lr-ans ' + (a === 'O' ? 'o' : 'x') + '">정답 ' + a + '</span>';
+    if (it.k === 'q' && a) return '<span class="lr-ans">정답 ' + esc(a) + (it.an ? ' ' + esc(it.an) : '') + '</span>';
+    if (it.f) return '<span class="lr-ans fill">빈칸</span>';
+    return '';
+  }
+  function lrCardHead(p, it, st) {
+    return '<div class="lr-hh"><span class="lr-n' + (it.k === 's' ? ' s' : '') + '">' + esc(it.n) + '</span>' +
+      '<span class="lr-pg">p.' + it.p + '</span>' + lrBadgeHtml(p, it, st) + '</div>';
+  }
+  /* 문제 카드 — 보기를 직접 눌러 푼다 */
+  function lrQHtml(p, it) {
+    var st = lrAnsState(p, it), correct = libCorrectIdx(it);
+    var h = '<div class="lr-item qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
+      '<div class="lr-body">' + lrLinesHtml(it.q) + '</div>';
+    if (it.o && it.o.length) {
+      h += '<div class="lr-btns">';
+      it.o.forEach(function (o, i) {
+        var m = /^([①-⑩])\s*(.*)$/.exec(o);
+        var mark = m ? m[1] : '', body = m ? m[2] : o;
+        var cls = 'lr-opt';
+        if (st.picked !== undefined) {
+          if (i === st.picked) cls += (i === correct) ? ' ok' : ' no';
+          else if (i === correct) cls += ' ans';
+        } else if (LR.sol && i === correct) cls += ' ans';
+        h += '<button class="' + cls + '" type="button" data-lopt="' + esc(st.k) + '" data-oi="' + i + '">' +
+          '<b>' + esc(mark) + '</b><span>' + esc(body) + '</span></button>';
+      });
+      h += '</div>';
+    } else {
+      h += '<p class="lr-tabn">이 문제는 보기가 표(A·B·C·D 칸)로 짜여 있어요. <b>원본 PDF p.' + it.p + '</b>에서 확인해 주세요.</p>';
+    }
+    if (it.s && it.s.length) {
+      h += '<details class="lr-sol"' + (st.done ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
+        lrLinesHtml(it.s) + '</div></details>';
+    }
+    h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
+    h += memoBlock(itemKeyFor(p, it), {
+      max: 600, title: '메모', empty: '메모 작성', pv: 30, rows: 2, cls: ' imemo',
+      ph: '이 문제에서 헷갈린 점만 짧게 (자동 저장)'
+    });
+    return h + '</div>';
+  }
+  /* OX 지문 카드 — O/X를 직접 누른다 */
+  function lrOxHtml(p, it) {
+    var st = lrAnsState(p, it);
+    var h = '<div class="lr-item s qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
+      '<div class="lr-body">' + lrLinesHtml(it.t) + '</div>';
+    if (it.a === 'O' || it.a === 'X') {
+      h += '<div class="lr-oxb">';
+      ['O', 'X'].forEach(function (v) {
+        var cls = 'lr-oxbtn ' + (v === 'O' ? 'o' : 'x');
+        if (st.picked !== undefined) {
+          if (st.picked === v) cls += (v === it.a) ? ' ok' : ' no';
+          else if (v === it.a) cls += ' ans';
+        } else if (LR.sol && v === it.a) cls += ' ans';
+        h += '<button class="' + cls + '" type="button" data-lox="' + esc(st.k) + '" data-ov="' + v + '">' + v + '</button>';
+      });
+      h += '</div>';
+    }
+    if (it.s && it.s.length) {
+      var show = st.done || it.f;
+      h += '<div class="lr-fill' + (show ? '' : ' hidden') + '" data-lfill="' + esc(st.k) + '"><b>정답</b><span>' + esc(it.s.join(' ')) + '</span></div>';
+      if (it.f && !st.done) h += '<button class="lr-fillbtn" type="button" data-lshow="' + esc(st.k) + '">빈칸 정답 보기</button>';
+    }
+    h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
+    h += memoBlock(itemKeyFor(p, it), {
+      max: 600, title: '메모', empty: '메모 작성', pv: 30, rows: 2, cls: ' imemo',
+      ph: '이 지문에서 헷갈린 점만 짧게 (자동 저장)'
+    });
+    return h + '</div>';
+  }
+  function lrWrongBtn(p, it) {
+    var on = libWrongIs(p, it);
+    return '<button class="lr-wbtn' + (on ? ' on' : '') + '" type="button" data-lw="' + esc(itemKeyFor(p, it)) + '">' +
+      (on ? '🔖 오답노트 담김' : '🔖 오답노트 담기') + '</button>';
+  }
+  function lrCardHtml(p, it) {
+    if (it.k === 'q') return lrQHtml(p, it);
+    return lrOxHtml(p, it);
+  }
   function renderLibRead() {
-    var p = PARK_BY[LR.id];
+    var p = PRINT_BY[LR.id], lib = PRINT_LIB[LR.id];
     if (!p) return;
-    var c = parkCount(p);
-    $('#lrTitle').textContent = p.n + '회 · ' + p.t;
-    $('#lrSub').textContent = p.dl.replace(/-/g, '.') + '(' + p.w + ') · ' + p.pg + '쪽 · 문제 ' + c.q + ' · 지문 ' + c.s;
+    var c = printCount(p), ncard = printMemoCount(p.i), nw = printWrongCount(p.i);
+    $('#lrTitle').textContent = p.t;
+    $('#lrSub').textContent = (p.dl ? p.dl.replace(/-/g, '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') +
+      p.pg + '쪽 · 문제 ' + c.q + ' · 지문 ' + c.s + (ncard ? ' · 메모 ' + ncard + '개' : '') + (nw ? ' · 오답 ' + nw + '개' : '');
     var pdf = $('#lrPdf');
-    if (pdf) pdf.href = p.pdf ? 'https://drive.google.com/file/d/' + p.pdf + '/view' : LIB_FOLDER;
+    if (pdf) { pdf.classList.remove('hidden'); pdf.href = p.pdf ? 'https://drive.google.com/file/d/' + p.pdf + '/view' : LIB_FOLDER; }
     var btn = $('#lrSolBtn');
-    if (btn) btn.textContent = LR.sol ? '해설 접기' : '해설 펼치기';
-    var h = memoBlock(parkKey(p.i), {
-      max: 3000, title: '내 메모',
-      ph: '이 프린트에서 헷갈린 것·강의에서 짚어 준 포인트를 적어 두세요 (자동 저장)',
+    if (btn) btn.textContent = LR.sol ? '해설 접기' : '정답·해설 펼치기';
+    var h = memoBlock(printKey(p.i), {
+      max: 3000, title: '이 프린트 전체 메모',
+      ph: '이 프린트 전체에서 짚고 넘어갈 것·강의에서 강조한 흐름을 적어 두세요 (자동 저장)',
       cls: ' lr-memo'
     });
+    h += '<p class="lr-tip">보기를 누르면 <b>그 자리에서 채점</b>되고, 틀리면 오답노트에 담겨요. 강의만 따라갈 때는 위 <b>정답·해설 펼치기</b>를 누르세요.</p>';
     (p.x || []).forEach(function (it) {
-      if (it.k === 'h') {
-        h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>';
-        return;
-      }
-      if (it.k === 'q') {
-        h += '<div class="lr-item">' +
-          '<div class="lr-hh"><span class="lr-n">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span>' +
-          (it.a ? '<span class="lr-ans">정답 ' + esc(it.a.trim()) + '</span>' : '') + '</div>' +
-          '<div class="lr-body">' + lrLinesHtml(it.q) + '</div>' +
-          ((it.o && it.o.length) ? '<ul class="lr-opts">' + it.o.map(lrOptHtml).join('') + '</ul>'
-            : '<p class="lr-tabn">이 문제는 보기가 표(A·B·C·D 칸)로 짜여 있어요. <b>원본 PDF p.' + it.p + '</b>에서 확인해 주세요.</p>') +
-          ((it.s && it.s.length)
-            ? '<details class="lr-sol"' + (LR.sol ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
-              lrLinesHtml(it.s) + '</div></details>'
-            : '') +
-          '</div>';
-        return;
-      }
-      h += '<div class="lr-item s' + (it.tab ? ' tbl' : '') + '">' +
-        '<div class="lr-hh"><span class="lr-n s">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span></div>' +
-        (it.tab
-          ? '<div class="lr-body"><p class="lr-tabu">' + esc((it.t && it.t[0]) || '별표로 정리된 항목') + '</p>' +
-            '<p class="lr-tabn">칸으로 짜인 표·도식이라 글자로는 뜻이 안 살아나요. <b>원본 PDF p.' + it.p + '</b>에서 봐 주세요.</p></div>' +
-            '<details class="lr-sol lr-tabt"><summary>글자로 보기</summary><div class="lr-solb">' + lrLinesHtml(it.t) + '</div></details>'
-          : '<div class="lr-body">' + lrLinesHtml(it.t) + '</div>') +
-        '</div>';
+      if (it.k === 'h') { h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>'; return; }
+      h += lrCardHtml(p, it);
     });
     h += '<p class="lr-end">— ' + esc(p.t) + ' 끝 —</p>';
     var body = $('#lrBody');
@@ -6651,14 +6841,47 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     bindMemo(body);
     lrMemoPaint();
   }
+  /* 오답 모아 풀기 — 틀린 프린트 문제만 모아서 다시 푼다 */
+  function renderLibWrong() {
+    var keys = Object.keys(S.wrong || {}).filter(function (k) { return k.indexOf('lib:') === 0 && LIBITEM[k]; });
+    $('#lrTitle').textContent = '프린트 오답 ' + keys.length + '문제';
+    $('#lrSub').textContent = '틀렸거나 담아 둔 프린트 문제만 모았어요 · 맞히면 그대로 두고, 다 봤으면 🔖를 눌러 빼세요';
+    var pdf = $('#lrPdf');
+    if (pdf) pdf.classList.add('hidden');
+    var btn = $('#lrSolBtn');
+    if (btn) btn.textContent = LR.sol ? '해설 접기' : '정답·해설 펼치기';
+    var h = keys.length ? '' : '<p class="lr-end">오답이 없어요. 프린트 문제를 틀리면 여기 자동으로 쌓여요.</p>';
+    keys.forEach(function (k) {
+      var rec = LIBITEM[k];
+      h += '<div class="lr-sec">' + esc(rec.p.t) + '<i>p.' + rec.it.p + '</i></div>';
+      h += lrCardHtml(rec.p, rec.it);
+    });
+    var body = $('#lrBody');
+    body.innerHTML = h;
+    body.scrollTop = 0;
+    bindMemo(body);
+    lrMemoPaint();
+  }
+  function lrRender() {
+    if (LR.mode === 'wrong') renderLibWrong(); else renderLibRead();
+  }
   function lrMemoPaint() {
-    var p = PARK_BY[LR.id], b = $('#lrMemoBtn');
-    if (!b || !p) return;
-    var on = !!memoTxt(parkKey(p.i));
-    b.classList.toggle('has', on);
-    b.innerHTML = on ? '📝 메모 있음 · 고치기' : '📝 내 메모 쓰기';
+    var b = $('#lrMemoBtn');
+    if (!b) return;
+    if (LR.mode === 'wrong') {
+      var n = libWrongTotal();
+      b.classList.toggle('has', n > 0);
+      b.innerHTML = '🩹 ' + n + '문제 모아 보기';
+      return;
+    }
+    var p = PRINT_BY[LR.id];
+    if (!p) return;
+    var on = !!memoTxt(printKey(p.i)), n = printMemoCount(p.i);
+    b.classList.toggle('has', on || n > 0);
+    b.innerHTML = (on || n) ? '📝 메모 ' + (n ? n + '개' : '있음') + ' · 고치기' : '📝 내 메모 쓰기';
   }
   function lrOpenMemo() {
+    if (LR.mode === 'wrong') { openLibWrong(); return; }
     var body = $('#lrBody');
     var box = body ? body.querySelector('.qmemo') : null;
     if (!box) return;
@@ -6668,8 +6891,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     lrMemoPaint();
   }
   function openLibRead(id) {
-    if (!PARK_BY[id]) return;
-    LR.id = id;
+    if (!PRINT_BY[id]) return;
+    LR.id = id; LR.mode = 'print'; LR.ans = {};
     var el = $('#libRead');
     if (!el) return;
     el.classList.remove('hidden');
@@ -6677,13 +6900,70 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     renderLibRead();
     sfx('tap');
   }
+  function openLibWrong() {
+    var el = $('#libRead');
+    if (!el) return;
+    LR.mode = 'wrong';
+    el.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderLibWrong();
+    sfx('tap');
+  }
   function closeLibRead() {
     var el = $('#libRead');
     if (el) el.classList.add('hidden');
     document.body.style.overflow = '';
+    LR.mode = 'print'; LR.ans = {};
     var l = $('#segLib');
     if (l && !$('#view-memo').classList.contains('hidden')) { l.innerHTML = libHtml(); l._built = true; bindParkRows(l); }
     sfx('tap');
+  }
+  /* 보기·O/X 채점 */
+  function lrAnswer(btn, val) {
+    var key = btn.getAttribute('data-lopt') || btn.getAttribute('data-lox');
+    var rec = LIBITEM[key];
+    if (!rec) return;
+    var p = rec.p, it = rec.it;
+    LR.ans[key] = val;
+    var card = btn.closest('.lr-item');
+    var correct = it.k === 'q' ? libCorrectIdx(it) : (it.a || '').trim();
+    var right = (it.k === 'q') ? (val === correct) : (val === correct);
+    if (it.k === 'q') {
+      $$('.lr-opt', card).forEach(function (b) {
+        var i = Number(b.getAttribute('data-oi'));
+        b.classList.remove('ok', 'no', 'ans');
+        if (i === val) b.classList.add(i === correct ? 'ok' : 'no');
+        else if (i === correct) b.classList.add('ans');
+      });
+    } else {
+      $$('.lr-oxbtn', card).forEach(function (b) {
+        var v = b.getAttribute('data-ov');
+        b.classList.remove('ok', 'no', 'ans');
+        if (v === val) b.classList.add(v === correct ? 'ok' : 'no');
+        else if (v === correct) b.classList.add('ans');
+      });
+    }
+    var hh = card.querySelector('.lr-hh');
+    var old = hh ? hh.querySelector('.lr-ans') : null;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = lrBadgeHtml(p, it, { done: true, picked: val, correct: correct });
+    if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
+    var det = card.querySelector('details.lr-sol');
+    if (det) det.open = true;
+    if (!right) {
+      if (!S.wrong[key] || !S.wrong[key].c) libWrongAdd(p, it);
+      toast('틀렸어요 · 오답노트에 담았어요');
+      sfx('tap');
+    } else {
+      toast('정답이에요' + (libWrongIs(p, it) ? ' · 오답노트에서 빼려면 🔖를 누르세요' : ''));
+      sfx('tap');
+    }
+    var wb = card.querySelector('.lr-wbtn');
+    if (wb) {
+      var on = libWrongIs(p, it);
+      wb.classList.toggle('on', on);
+      wb.innerHTML = on ? '🔖 오답노트 담김' : '🔖 오답노트 담기';
+    }
   }
   function bindParkRows(root) {
     $$('[data-pk]', root || document).forEach(function (b) {
@@ -6691,6 +6971,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       b._pk = true;
       b.onclick = function () { openLibRead(b.getAttribute('data-pk')); };
     });
+    var g = $('#libWrongGo', root || document);
+    if (g && !g._pk) { g._pk = true; g.onclick = function () { openLibWrong(); }; }
   }
   (function bindLibRead() {
     var el = $('#libRead');
@@ -6700,20 +6982,57 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var sol = $('#lrSolBtn');
     if (sol) sol.onclick = function () {
       LR.sol = !LR.sol;
-      sol.textContent = LR.sol ? '해설 접기' : '해설 펼치기';
-      $$('#lrBody details.lr-sol').forEach(function (d) { d.open = LR.sol; });
+      var body = $('#lrBody'), top = body ? body.scrollTop : 0;
+      lrRender();
+      if (body) body.scrollTop = top;
       sfx('tap');
     };
     var mb = $('#lrMemoBtn');
     if (mb) mb.onclick = lrOpenMemo;
     var body = $('#lrBody');
-    if (body) body.addEventListener('input', function (e) {
+    if (!body) return;
+    body.addEventListener('click', function (e) {
+      var t = e.target;
+      var op = t.closest ? t.closest('[data-lopt]') : null;
+      if (op) { lrAnswer(op, Number(op.getAttribute('data-oi'))); return; }
+      var ox = t.closest ? t.closest('[data-lox]') : null;
+      if (ox) { lrAnswer(ox, ox.getAttribute('data-ov')); return; }
+      var sh = t.closest ? t.closest('[data-lshow]') : null;
+      if (sh) {
+        var key = sh.getAttribute('data-lshow'), rec = LIBITEM[key];
+        var card = sh.closest('.lr-item');
+        var fill = card ? card.querySelector('[data-lfill]') : null;
+        if (fill) fill.classList.remove('hidden');
+        sh.classList.add('hidden');
+        var hh = card ? card.querySelector('.lr-hh') : null;
+        if (rec && hh) {
+          var tmp = document.createElement('div');
+          tmp.innerHTML = lrBadgeHtml(rec.p, rec.it, { done: true });
+          var old = hh.querySelector('.lr-ans');
+          if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
+        }
+        return;
+      }
+      var w = t.closest ? t.closest('[data-lw]') : null;
+      if (w) {
+        var wk = w.getAttribute('data-lw'), wre = LIBITEM[wk];
+        if (!wre) return;
+        var nowOn = libWrongToggle(wre.p, wre.it);
+        w.classList.toggle('on', nowOn);
+        w.innerHTML = nowOn ? '🔖 오답노트 담김' : '🔖 오답노트 담기';
+        sfx('tap');
+        return;
+      }
+    });
+    body.addEventListener('input', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('qmemo-in')) lrMemoPaint();
     });
     var seg = $('#segLib');
     if (seg) seg.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-pk]') : null;
       if (t) openLibRead(t.getAttribute('data-pk'));
+      var g = e.target.closest ? e.target.closest('#libWrongGo') : null;
+      if (g) openLibWrong();
     });
   })();
 
