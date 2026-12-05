@@ -6569,20 +6569,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m) return '<li><b>' + m[1] + '</b><span>' + esc(m[2]) + '</span></li>';
     return '<li><span>' + esc(o) + '</span></li>';
   }
-  function lrLinesHtml(lines) {
-    var h = '', box = [];
-    function flush() {
-      if (!box.length) return;
-      h += '<div class="lr-box">' + box.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>';
-      box = [];
+  function lrLinesHtml(lines, merge) {
+    /* 문단이 PDF 블록 경계에서 끊겨도 문장이 이어지면 한 줄로 붙인다.
+       (④ 같은 보기 표시·· 지문 표시가 나오면 새 줄로 끊는다) */
+    if (merge !== false) merge = true;
+    var groups = [], cur = null;
+    function flush() { if (cur && cur.items.length) { groups.push(cur); } cur = null; }
+    function add(t, box) {
+      if (!cur || cur.box !== box) { flush(); cur = { box: box, items: [] }; }
+      var last = cur.items.length ? cur.items[cur.items.length - 1] : '', tt = t.trim();
+      if (!tt) return;
+      if (merge && !box && last && !/[.?!:；\]$/.test(last.trim()) && !/^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆]/.test(tt) &&
+          !(last.trim().length < 18 && tt.length < 18)) {
+        cur.items[cur.items.length - 1] = last + ' ' + tt;
+      } else {
+        cur.items.push(tt);
+      }
     }
     (lines || []).forEach(function (l) {
-      if (/^[·•⦁]/.test(l)) { box.push(l.replace(/^[·•⦁]\s*/, '· ')); return; }
-      flush();
-      h += '<p>' + esc(l) + '</p>';
+      if (/^[·•⦁]/.test(l)) {
+        l.replace(/^[·•⦁]\s*/, '').split(/\s*[·•⦁]\s*/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });
+        return;
+      }
+      add(l, false);
     });
     flush();
-    return h;
+    return groups.map(function (g) {
+      var inner = g.items.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+      return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
+    }).join('');
   }
   var LR = { id: '', sol: false };
   function renderLibRead() {
@@ -6613,7 +6628,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           ((it.o && it.o.length) ? '<ul class="lr-opts">' + it.o.map(lrOptHtml).join('') + '</ul>' : '') +
           ((it.s && it.s.length)
             ? '<details class="lr-sol"' + (LR.sol ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
-              it.s.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div></details>'
+              lrLinesHtml(it.s) + '</div></details>'
             : '') +
           '</div>';
         return;
