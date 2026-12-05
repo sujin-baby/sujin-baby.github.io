@@ -2454,6 +2454,24 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 #lrMemoBtn{background:var(--card2);color:var(--ink2);border:1px solid var(--line2)}
 #lrMemoBtn.has{background:rgba(255,194,75,.14);border-color:rgba(255,194,75,.42);color:#ffd28a}
 .lr-foot .lr-pdf{background:var(--c-soft);color:var(--c-dark);border:1px solid rgba(110,139,255,.3);font-size:12px}
+/* 한 장씩 보기 메모 시트 — 하단 고정 📝 버튼 하나로 스크롤 없이 바로 쓰기 (수진 님 12/06 IMG_4164) */
+.lr-msheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.lr-msheet.hidden{display:none}
+.lr-msheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.lr-msheet-p{position:relative;width:100%;max-width:620px;margin:0 auto;background:var(--card);
+  border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + var(--safe-b));
+  box-shadow:0 -14px 30px -18px #000;animation:slideUp .16s ease}
+.lr-msheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.lr-msheet-h b{font-size:13px;font-weight:900;color:var(--ink);letter-spacing:-.25px}
+.lr-msheet-h button{font-size:11.5px;font-weight:800;color:var(--ink2);background:var(--card2);
+  border:1px solid var(--line2);border-radius:9px;padding:5px 10px}
+#lrMemoSheetIn{display:block;width:100%;min-height:92px;max-height:38vh;resize:none;overflow-y:auto;
+  font-family:inherit;font-size:14px;line-height:1.55;color:var(--ink);background:rgba(0,0,0,.35);
+  border:1px solid var(--line2);border-radius:11px;padding:9px 10px;letter-spacing:-.2px}
+#lrMemoSheetIn:focus{outline:none;border-color:var(--c)}
+.lr-msheet-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.lr-msheet-f span{font-size:11px;font-weight:800;color:var(--ink3)}
+.lr-msheet-f button{font-size:11px;font-weight:800;color:var(--ink3);padding:4px 8px;border-radius:8px}
 .lr-memo{margin:0 0 12px}
 .lr-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin:18px 0 8px;font-size:12px;font-weight:900;color:var(--gold);letter-spacing:-.2px}
@@ -2470,6 +2488,17 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-body p{font-size:14.5px;line-height:1.62;letter-spacing:-.3px;color:var(--ink);margin:0 0 6px;
   word-break:keep-all;overflow-wrap:anywhere}
 .lr-body p:last-child{margin-bottom:0}
+/* 박스 지문 — 실제 시험지처럼 네모 테두리 안에 ㉠~㉤ · ⓐ~ⓒ · Ⅰ~Ⅲ (수진 님 12/06 IMG_4161·4163) */
+.print-bogi-box{position:relative;margin:13px 0 13px;padding:15px 12px 12px;border:1px solid rgba(255,255,255,.32);
+  border-radius:12px;background:rgba(255,255,255,.035)}
+.print-bogi-box > .pbb-h{position:absolute;top:-9px;left:10px;padding:0 5px;font-size:10.5px;font-weight:900;
+  color:var(--ink2);letter-spacing:.1px;background:var(--card);border-radius:4px}
+.print-bogi-box .pbb-i{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:start;margin:0 0 7px}
+.print-bogi-box .pbb-i:last-child{margin-bottom:0}
+.print-bogi-box .pbb-mk{font-size:13px;font-weight:900;line-height:1.62;color:var(--gold);text-align:center;letter-spacing:-.2px}
+.print-bogi-box .pbb-i span{font-size:14.5px;line-height:1.62;letter-spacing:-.3px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.print-bogi-box .pbb-p{margin:0 0 6px;font-size:14.5px;line-height:1.62;color:var(--ink)}
+.print-bogi-box .pbb-p:last-child{margin-bottom:0}
 .lr-box{border-left:2px solid var(--line2);background:rgba(255,255,255,.02);
   padding:6px 0 6px 9px;margin:0 0 8px;border-radius:0 8px 8px 0}
 .lr-box p{font-size:13.5px;color:var(--ink2);margin:0 0 4px}
@@ -2608,15 +2637,27 @@ mark.hl-neg{background:rgba(56,189,248,.16);color:#cdefff;border-bottom:2px soli
 .lr-omr .omr-grid{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
 .lr-omr .omr-grid::-webkit-scrollbar{display:none}
 .lr-omr.full .omr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));overflow:visible;max-height:210px;overflow-y:auto}
-.lr-omr .omr-b{flex:0 0 auto;min-width:34px;height:30px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
+.lr-omr .omr-b{position:relative;flex:0 0 auto;min-width:34px;height:30px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
   font-size:11.5px;font-weight:900;color:var(--ink3)}
 .lr-omr.full .omr-b{min-width:0;width:100%}
 .lr-omr .omr-b.okc{color:#0b0d10;background:rgba(52,211,153,.85);border-color:rgba(52,211,153,.85)}
 .lr-omr .omr-b.noc{color:#fff;background:rgba(239,68,68,.82);border-color:rgba(239,68,68,.82)}
-.lr-omr .omr-b.wr{color:#ffd28a;border-color:rgba(255,194,75,.55);background:rgba(255,194,75,.12)}
+.lr-omr .omr-b.wr{color:var(--ink2);border-color:var(--line2);background:rgba(255,255,255,.04)}
+.lr-omr .omr-b.wr::after{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;
+  background:#ff9f43;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 .lr-omr .omr-b.sec{border-style:dashed}
-.lr-omr .omr-b.on{box-shadow:0 0 0 2px rgba(255,194,75,.9);color:#ffd28a}
-.lr-omr .omr-b.okc.on,.lr-omr .omr-b.noc.on{color:#0b0d10;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.lr-omr .omr-b.on{background:#f59e0b;border-color:#f59e0b;color:#111;font-weight:800;
+  box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+.lr-omr .omr-b.on.wr::after{background:#4a2400;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.lr-omr .omr-b.okc.on,.lr-omr .omr-b.noc.on{background:#f59e0b;border-color:#f59e0b;color:#111}
+.mo-legend{display:flex;align-items:center;gap:7px;margin:-1px 0 6px;font-size:9.5px;font-weight:800;
+  color:var(--ink3);letter-spacing:-.2px;white-space:nowrap;overflow:hidden}
+.mo-legend span{display:inline-flex;align-items:center;gap:3px}
+.mo-legend .lg{display:inline-block;width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+.mo-legend .lg.cur{background:#f59e0b}
+.mo-legend .lg.ok{background:rgba(52,211,153,.85)}
+.mo-legend .lg.no{background:rgba(239,68,68,.82)}
+.mo-legend .lg.wr{width:7px;height:7px;border-radius:50%;background:#ff9f43}
 /* 한 장씩 보기: 모의고사처럼 이전/다음 두 칸 */
 .lr-nav{grid-template-columns:1fr 1fr}
 /* 한 장씩 보기 카드: 이중 테두리 걷어 내고 모의고사처럼 깔끔하게 */
@@ -2624,6 +2665,8 @@ mark.hl-neg{background:rgba(56,189,248,.16);color:#cdefff;border-bottom:2px soli
 .lr-onebody .lr-item.s{background:transparent;border-left:0}
 .lr-onebody .lr-hh{margin-bottom:8px}
 .lr-onebody .lr-body p{font-size:15.5px;line-height:1.68}
+.lr-onebody .print-bogi-box .pbb-i span,.lr-onebody .print-bogi-box .pbb-p{font-size:15.5px;line-height:1.68}
+.lr-onebody .print-bogi-box .pbb-mk{font-size:14px;line-height:1.8}
 .lr-onebody .lr-btns{gap:9px;margin:12px 0 2px}
 .lr-onebody .lr-opt{border-radius:14px;padding:12px 13px;font-size:14.5px;line-height:1.6;
   background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10)}

@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612060255">
+<link rel="stylesheet" href="style.css?v=202612060745">
 </head>
 <body>
 
@@ -452,6 +452,7 @@
   <div class="lr-omr hidden" id="lrOmr">
     <div class="mo-head"><b>답안 표시</b><span id="lrOmrSub"></span>
       <button class="lr-omr-t" id="lrOmrT" type="button">펼치기</button></div>
+    <div class="mo-legend"><span><i class="lg cur"></i>지금 보는 번호</span><span><i class="lg ok"></i>맞음</span><span><i class="lg no"></i>틀림</span><span><i class="lg wr"></i>오답노트</span></div>
     <div class="omr-grid" id="lrOmrGrid"></div>
   </div>
   <div class="lr-nav hidden" id="lrNav">
@@ -462,10 +463,20 @@
     <button id="lrMemoBtn" type="button">📝 내 메모 쓰기</button>
     <a id="lrPdf" class="lr-pdf" href="#" target="_blank" rel="noopener">원본 PDF</a>
   </div>
+  <div class="lr-msheet hidden" id="lrMemoSheet">
+    <div class="lr-msheet-bg" id="lrMemoSheetBg"></div>
+    <div class="lr-msheet-p">
+      <div class="lr-msheet-h"><b id="lrMemoSheetT">📝 메모</b>
+        <button id="lrMemoSheetX" type="button">닫기</button></div>
+      <textarea id="lrMemoSheetIn" rows="4" maxlength="600" placeholder="이 문제에서 헷갈린 점만 짧게 (자동 저장)"></textarea>
+      <div class="lr-msheet-f"><span id="lrMemoSheetS">자동 저장</span>
+        <button id="lrMemoSheetDel" type="button">지우기</button></div>
+    </div>
+  </div>
 </div>
 
-<script src="lib.js?v=202612060255"></script>
-<script src="data.js?v=202612060255"></script>
-<script src="app.js?v=202612060255"></script>
+<script src="lib.js?v=202612060745"></script>
+<script src="data.js?v=202612060745"></script>
+<script src="app.js?v=202612060745"></script>
 </body>
 </html>
