@@ -6807,7 +6807,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (nmemo) dots += ' <span class="lr-dot">카드 메모 ' + nmemo + '</span>';
     if (nw) dots += ' <span class="lr-dot wr">오답 ' + nw + '</span>';
     var sub = (p.dl ? p.dl.slice(5).replace('-', '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') + p.pg + '쪽' +
-      (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 지문 ' + c.s : '');
+      (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 보충지문 ' + c.s : '');
     return '<button class="lib-row park-row" type="button" data-pk="' + esc(p.i) + '">' +
       '<span class="lw-tag p">' + esc(kindTag(p)) + '</span>' +
       '<span class="lw-body"><b>' + esc(rowT(p)) + dots + '</b><i>' + esc(sub) + '</i></span>' +
@@ -6913,6 +6913,57 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return h + esc(s.slice(pos));
   }
+  /* ---------- PDF 줄바꿈 정리 (수진 님 12/05 IMG_4147) ----------
+     ① 원문자 보기(㉠~㉯, ⓐ~ⓩ)가 한 줄에 붙어 나온 발문은 항목별로 끊어 읽게 한다.
+     ② 해설에서 "㉠" "㉡" "㉢은 …" 처럼 마커만 따로 떨어진 줄은 "㉠, ㉡, ㉢은 …"으로 잇는다.
+     ③ 단어 중간에서 끊긴 줄("받" + "아 12세")은 띄어쓰기 없이 붙인다. */
+  var MARK_ONLY = /^[㉠-㉯ⓐ-ⓩ]$/;
+  var ITEM_START = /^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆※◇○●■□▲△▽▼★☆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/;
+  function lrSplitInline(t) {
+    if (!/[㉠-㉯ⓐ-ⓩ]/.test(t)) return [t];
+    var out = [], last = 0, re = /[㉠-㉯ⓐ-ⓩ]/g, m;
+    while ((m = re.exec(t))) {
+      var at = m.index;
+      if (at > 0 && /[.?!]\s?$/.test(t.slice(Math.max(0, at - 2), at)) && /^[㉠-㉯ⓐ-ⓩ]\s*[가-힣A-Za-z]/.test(t.slice(at))) {
+        var pre = t.slice(last, at).trim();
+        if (pre) out.push(pre);
+        last = at;
+      }
+    }
+    var rest = t.slice(last).trim();
+    if (rest) out.push(rest);
+    return out.length ? out : [t];
+  }
+  /* 마커만 있는 줄 묶기: ㉠ / ㉡ / ㉢은 … → ㉠, ㉡, ㉢은 …  ·  "O :" 뒤에 붙은 마커 → "O : ㉠, ㉡" */
+  function lrPrep(lines) {
+    var src = (lines || []).map(function (x) { return String(x == null ? '' : x).trim(); });
+    var out = [], i = 0;
+    while (i < src.length) {
+      var t = src[i];
+      if (!t) { i++; continue; }
+      if (!MARK_ONLY.test(t)) { out.push(t); i++; continue; }
+      var marks = [t], j = i;
+      while (j + 1 < src.length && MARK_ONLY.test(src[j + 1])) { j++; marks.push(src[j]); }
+      var next = (j + 1 < src.length) ? src[j + 1] : '';
+      var prev = out.length ? out[out.length - 1] : '';
+      if (/[OX]\s*:\s*$/.test(prev)) {          /* ①③은 "O :" 옆에 모아 쓴다 */
+        out[out.length - 1] = prev.replace(/\s+$/, '') + ' ' + marks.join(', ') + '\u0001';
+        i = j + 1; continue;
+      }
+      if (!next) { out.push(marks.join(', ')); i = j + 1; continue; }
+      if (/^[ⓐ-ⓩ]/.test(next)) { out.push(marks.join('') + next); i = j + 2; continue; }
+      if (/^[㉠-㉯]/.test(next)) { out.push(marks.join(', ') + ', ' + next); i = j + 2; continue; }
+      out.push(marks.join(', ') + ' ' + next); i = j + 2;
+    }
+    return out;
+  }
+  /* 두 줄을 이을 때 띄어쓰기 여부 — 단어 중간에서 끊긴 줄은 붙여 쓴다 */
+  function lrJoinSep(a, b) {
+    if (/[([\{]$/.test(a) || /^[)\]\}）】」』]/.test(b)) return '';
+    if (/[가-힣]$/.test(a) && /^[가-힣](\s|$)/.test(b)) return '';
+    if (/[가-힣]$/.test(a) && /^다\.(\s|$)/.test(b)) return '';
+    return ' ';
+  }
   function lrLinesHtml(lines, merge, bid) {
     if (merge !== false) merge = true;
     var groups = [], cur = null;
@@ -6921,27 +6972,32 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!cur || cur.box !== box) { flush(); cur = { box: box, items: [] }; }
       var last = cur.items.length ? cur.items[cur.items.length - 1] : '', tt = t.trim();
       if (!tt) return;
-      if (merge && !box && last && !ENDS_RE.test(last.trim()) && !/^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/.test(tt) &&
-          !(last.trim().length < 18 && tt.length < 18)) {
-        cur.items[cur.items.length - 1] = last + ' ' + tt;
+      var prevHard = /\u0001$/.test(last);
+      var midWord = last && !prevHard && /[가-힣]$/.test(last) && (/^[가-힣](\s|$)/.test(tt) || /^다\.(\s|$)/.test(tt));
+      if (merge && !box && last && !prevHard && (midWord || (!ENDS_RE.test(last.trim()) && !ITEM_START.test(tt) &&
+          !(last.trim().length < 18 && tt.length < 18)))) {
+        cur.items[cur.items.length - 1] = last + lrJoinSep(last, tt) + tt;
       } else {
         cur.items.push(tt);
       }
     }
-    (lines || []).forEach(function (l) {
-      if (/^[·•⦁]/.test(l)) {
-        l.replace(/^[·•⦁]\s*/, '').split(/\s*[·•⦁]\s*/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });
-        return;
-      }
-      add(l, false);
+    lrPrep(lines).forEach(function (l) {
+      var parts = lrSplitInline(l);
+      parts.forEach(function (one, idx) {
+        if (/^[·•⦁]/.test(one)) {
+          one.replace(/^[·•⦁]\s*/, '').split(/\s*[·•⦁]\s*/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });
+          return;
+        }
+        add(one, false);
+      });
     });
     flush();
     return groups.map(function (g) {
-      var inner = g.items.map(function (x) { return '<p>' + hlHtml(x, bid) + '</p>'; }).join('');
+      var inner = g.items.map(function (x) { return '<p>' + hlHtml(String(x).replace(/\u0001/g, ''), bid) + '</p>'; }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
   }
-  var LR = { id: '', sol: false, ans: {}, mode: 'print', back: null };
+  var LR = { id: '', sol: false, ans: {}, mode: 'print', back: null, tab: 'all', view: 'one', idx: 0 };
   var CIRC5 = '①②③④⑤⑥⑦⑧⑨⑩';
   function libCorrectIdx(it) {
     var a = (it.a || '').trim();
@@ -7069,49 +7125,133 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return h + '</div>';
   }
-  function lrWrongBtn(p, it) {
+  function lrWrongBtn(p, it, isSec) {
     var on = libWrongIs(p, it);
+    var lbl = isSec ? (on ? '📖 담아둠' : '📖 담아두기') : (on ? '🔖 오답노트 담김' : '🔖 오답노트 담기');
     return '<button class="lr-wbtn' + (on ? ' on' : '') + '" type="button" data-lw="' + esc(itemKeyFor(p, it)) + '">' +
-      (on ? '🔖 오답노트 담김' : '🔖 오답노트 담기') + '</button>';
+      lbl + '</button>';
+  }
+  /* 보충지문 카드 — 문제가 아니라 읽고 정리하는 카드다 (수진 님 12/05: "문제랑 구별해서 볼 수 있게") */
+  function lrSecHtml(p, it, secName) {
+    var h = '<div class="lr-item sec" data-item="' + esc(itemKeyFor(p, it)) + '">' +
+      '<div class="lr-hh shd"><span class="lr-sbd">📖 보충지문</span><span class="lr-sno">' + esc(it.n) + '</span>' +
+      (secName ? '<span class="lr-secname">' + esc(secName) + '</span>' : '') +
+      '<span class="lr-pg">p.' + it.p + '</span></div>';
+    if (it.h) h += '<div class="lr-stitle">' + esc(it.h) + '</div>';
+    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body">' + lrLinesHtml(it.t, true, p.i) + '</div>' : '';
+    var tblHtml = it.th ? '<div class="lr-tblwrap">' + it.th + '</div>' : '';
+    if (it.tb === 'after') { h += bodyHtml + tblHtml; } else { h += tblHtml + bodyHtml; }
+    if (it.img) h += '<figure class="lr-fig"><img src="' + esc(it.img) + '" alt="' + esc(it.imc || '원본 PDF 표·도식') + '" loading="lazy" data-limg="1">' +
+      (it.imc ? '<figcaption>' + esc(it.imc) + '</figcaption>' : '') + '</figure>';
+    h += '<div class="lr-tools">' + lrWrongBtn(p, it, true) + '</div>';
+    h += memoBlock(itemKeyFor(p, it), {
+      max: 600, title: '메모', empty: '메모 작성', pv: 30, rows: 2, cls: ' imemo',
+      ph: '이 지문에서 헷갈린 점만 짧게 (자동 저장)'
+    });
+    return h + '</div>';
   }
   function lrCardHtml(p, it) {
     if (it.k === 'q') return lrQHtml(p, it);
+    if (it.sec) return lrSecHtml(p, it);
     return lrOxHtml(p, it);
+  }
+  function lrFlat(p) {           /* 읽기 화면 카드 순서 + 단원 제목 */
+    var out = [], sec = '';
+    (p.x || []).forEach(function (it) {
+      if (it.k === 'h') { sec = it.t; return; }
+      if (it.k !== 'q' && it.k !== 's') return;
+      out.push({ it: it, sec: sec });
+    });
+    return out;
+  }
+  function lrIsProb(it) { return it.k === 'q' || (it.k === 's' && !it.sec); }
+  function lrTabList(list) {
+    if (LR.tab === 'q') return list.filter(function (x) { return lrIsProb(x.it); });
+    if (LR.tab === 's') return list.filter(function (x) { return !!x.it.sec; });
+    return list;
+  }
+  function lrCounts(p) {
+    var c = { q: 0, s: 0 };
+    (p.x || []).forEach(function (it) { if (lrIsProb(it)) c.q++; else if (it.sec) c.s++; });
+    return c;
+  }
+  function lrChipsHtml(p) {
+    var c = lrCounts(p);
+    return '<div class="lr-chiprow">' +
+      '<button class="lr-chip' + (LR.tab === 'all' ? ' on' : '') + '" type="button" data-ltab="all">전체 <b>' + (c.q + c.s) + '</b></button>' +
+      '<button class="lr-chip q' + (LR.tab === 'q' ? ' on' : '') + '" type="button" data-ltab="q">📝 문제 <b>' + c.q + '</b></button>' +
+      (c.s ? '<button class="lr-chip s' + (LR.tab === 's' ? ' on' : '') + '" type="button" data-ltab="s">📖 보충지문 <b>' + c.s + '</b></button>' : '') +
+      '<span class="lr-vseg">' +
+        '<button class="' + (LR.view === 'one' ? 'on' : '') + '" type="button" data-lview="one">한 장씩</button>' +
+        '<button class="' + (LR.view === 'list' ? 'on' : '') + '" type="button" data-lview="list">전체</button>' +
+      '</span></div>';
+  }
+  function lrNavPaint(n, total) {
+    var nav = $('#lrNav');
+    if (!nav) return;
+    var one = (LR.view === 'one' && total > 0);
+    nav.classList.toggle('hidden', !one);
+    if (!one) return;
+    var no = $('#lrNavNo');
+    if (no) no.textContent = (LR.idx + 1) + ' / ' + total;
+    var pv = $('#lrPrev'), nx = $('#lrNext');
+    if (pv) pv.disabled = LR.idx <= 0;
+    if (nx) nx.disabled = LR.idx >= total - 1;
   }
   function renderLibRead() {
     var p = PRINT_BY[LR.id], lib = PRINT_LIB[LR.id];
     if (!p) return;
-    var c = printCount(p), ncard = printMemoCount(p.i), nw = printWrongCount(p.i);
+    var c = lrCounts(p), ncard = printMemoCount(p.i), nw = printWrongCount(p.i);
     $('#lrTitle').textContent = p.t;
     $('#lrSub').textContent = (p.dl ? p.dl.replace(/-/g, '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') +
-      p.pg + '쪽' + (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 지문 ' + c.s : '') +
+      p.pg + '쪽' + (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 보충지문 ' + c.s : '') +
       (ncard ? ' · 메모 ' + ncard + '개' : '') + (nw ? ' · 오답 ' + nw + '개' : '');
+    var tabs = $('#lrTabs');
+    if (tabs) { tabs.innerHTML = lrChipsHtml(p); tabs.classList.remove('hidden'); }
     var pdf = $('#lrPdf');
     if (pdf) { pdf.classList.remove('hidden'); pdf.href = p.pdf ? 'https://drive.google.com/file/d/' + p.pdf + '/view' : LIB_FOLDER; }
     var btn = $('#lrSolBtn');
-    if (btn) btn.textContent = LR.sol ? '해설 접기' : '정답·해설 펼치기';
-    var h = memoBlock(printKey(p.i), {
-      max: 3000, title: '이 프린트 전체 메모',
-      ph: '이 프린트 전체에서 짚고 넘어갈 것·강의에서 강조한 흐름을 적어 두세요 (자동 저장)',
-      cls: ' lr-memo'
-    });
-    h += '<p class="lr-tip">보기를 누르면 <b>그 자리에서 채점</b>되고, 틀리면 오답노트에 담겨요. 강의만 따라갈 때는 위 <b>정답·해설 펼치기</b>를 누르세요.</p>';
-    (p.x || []).forEach(function (it) {
-      if (it.k === 'h') { h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>'; return; }
-      h += lrCardHtml(p, it);
-    });
-    h += '<p class="lr-end">— ' + esc(p.t) + ' 끝 —</p>';
+    if (btn) { btn.classList.remove('hidden'); btn.textContent = LR.sol ? '해설 접기' : '정답·해설 펼치기'; }
+    var list = lrTabList(lrFlat(p));
+    if (LR.idx >= list.length) LR.idx = Math.max(0, list.length - 1);
+    var h = '';
+    if (LR.view === 'one') {
+      var cur = list[LR.idx];
+      if (cur) {
+        if (cur.sec && !/^\[?\s*보충지문\s*\]?$/.test(cur.sec)) h += '<p class="lr-sectiptr">' + esc(cur.sec) + '</p>';
+        h += lrCardHtml(p, cur.it);
+      } else h += '<p class="lr-end">이 탭에 볼 카드가 없어요.</p>';
+    } else {
+      h += memoBlock(printKey(p.i), {
+        max: 3000, title: '이 프린트 전체 메모',
+        ph: '이 프린트 전체에서 짚고 넘어갈 것·강의에서 강조한 흐름을 적어 두세요 (자동 저장)',
+        cls: ' lr-memo'
+      });
+      h += '<p class="lr-tip">보기를 누르면 <b>그 자리에서 채점</b>되고, 틀리면 오답노트에 담겨요. 위 <b>한 장씩</b>을 누르면 카드 하나씩 넘겨 볼 수 있어요.</p>';
+      (p.x || []).forEach(function (it) {
+        if (it.k === 'h') { h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>'; return; }
+        if (LR.tab === 'q' && !lrIsProb(it)) return;
+        if (LR.tab === 's' && !it.sec) return;
+        h += lrCardHtml(p, it);
+      });
+      h += '<p class="lr-end">— ' + esc(p.t) + ' 끝 —</p>';
+    }
     var body = $('#lrBody');
     body.innerHTML = h;
     body.scrollTop = 0;
+    body.classList.toggle('lr-onebody', LR.view === 'one');
     bindMemo(body);
     lrMemoPaint();
+    lrNavPaint(1, list.length);
   }
   /* 오답 모아 풀기 — 틀린 프린트 문제만 모아서 다시 푼다 */
   function renderLibWrong() {
     var keys = Object.keys(S.wrong || {}).filter(function (k) { return k.indexOf('lib:') === 0 && LIBITEM[k]; });
     $('#lrTitle').textContent = '프린트 오답 ' + keys.length + '문제';
-    $('#lrSub').textContent = '틀렸거나 담아 둔 프린트 문제만 모았어요 · 맞히면 그대로 두고, 다 봤으면 🔖를 눌러 빼세요';
+    $('#lrSub').textContent = '틀렸거나 담아 둔 프린트 카드만 모았어요 · 맞히면 그대로 두고, 다 봤으면 🔖를 눌러 빼세요';
+    var tabs = $('#lrTabs');
+    if (tabs) { tabs.innerHTML = ''; tabs.classList.add('hidden'); }
+    lrNavPaint(0, 0);
     var pdf = $('#lrPdf');
     if (pdf) pdf.classList.add('hidden');
     var btn = $('#lrSolBtn');
@@ -7158,7 +7298,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function openLibRead(id) {
     if (!PRINT_BY[id]) return;
-    LR.id = id; LR.mode = 'print'; LR.ans = {};
+    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one';
     var el = $('#libRead');
     if (!el) return;
     el.classList.remove('hidden');
@@ -7233,7 +7373,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (wb) {
       var on = libWrongIs(p, it);
       wb.classList.toggle('on', on);
-      wb.innerHTML = on ? '🔖 오답노트 담김' : '🔖 오답노트 담기';
+      wb.innerHTML = lrWrongBtn(p, it, !!it.sec).replace(/^<button[^>]*>/, '').replace(/<\/button>$/, '');
     }
   }
   function bindParkRows(root) {
@@ -7263,8 +7403,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (mb) mb.onclick = lrOpenMemo;
     var body = $('#lrBody');
     if (!body) return;
+    function lrChipClick(e) {
+      var t = e.target;
+      var chip = t.closest ? t.closest('[data-ltab]') : null;
+      if (chip) {
+        var tab = chip.getAttribute('data-ltab');
+        if (tab !== LR.tab) { LR.tab = tab; LR.idx = 0; lrRender(); }
+        sfx('tap'); return true;
+      }
+      var vw = t.closest ? t.closest('[data-lview]') : null;
+      if (vw) {
+        var v = vw.getAttribute('data-lview');
+        if (v !== LR.view) { LR.view = v; lrRender(); }
+        sfx('tap'); return true;
+      }
+      return false;
+    }
+    var tabsEl = $('#lrTabs');
+    if (tabsEl) tabsEl.addEventListener('click', lrChipClick);
     body.addEventListener('click', function (e) {
       var t = e.target;
+      if (lrChipClick(e)) return;
+      var im = t.closest ? t.closest('[data-limg]') : null;
+      if (im) { var fig = im.closest('.lr-fig'); if (fig) { fig.classList.toggle('zoom'); sfx('tap'); return; } }
       var op = t.closest ? t.closest('[data-lopt]') : null;
       if (op) { lrAnswer(op, Number(op.getAttribute('data-oi'))); return; }
       var ox = t.closest ? t.closest('[data-lox]') : null;
@@ -7277,7 +7438,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!wre) return;
         var nowOn = libWrongToggle(wre.p, wre.it);
         w.classList.toggle('on', nowOn);
-        w.innerHTML = nowOn ? '🔖 오답노트 담김' : '🔖 오답노트 담기';
+        w.innerHTML = lrWrongBtn(wre.p, wre.it, !!wre.it.sec).replace(/^<button[^>]*>/, '').replace(/<\/button>$/, '');
         sfx('tap');
         return;
       }
@@ -7286,6 +7447,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (e.target && e.target.classList && e.target.classList.contains('qmemo-in')) lrMemoPaint();
     });
     /* 해설·정답 토글: 열리면 '해설 접기', 다시 누르면 접히며 '해설 보기'로 돌아온다 */
+    body.addEventListener('click', function (e) {
+      var sm = e.target && e.target.closest ? e.target.closest('details.lr-sol > summary') : null;
+      if (!sm) return;
+      var d = sm.parentNode;
+      e.preventDefault();
+      d.open = !d.open;
+      var key = d.getAttribute('data-lsol') || '';
+      if (key) LROPEN[key] = d.open;
+      var lc = sm.getAttribute('data-lc') || '해설 보기';
+      var lo = sm.getAttribute('data-lo') || '해설 접기';
+      sm.textContent = d.open ? lo : lc;
+      sfx('tap');
+    });
     body.addEventListener('toggle', function (e) {
       var d = e.target;
       if (!d || !d.classList || !d.classList.contains('lr-sol')) return;
@@ -7298,6 +7472,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         sum.textContent = d.open ? lo : lc;
       }
     }, true);
+    var pv = $('#lrPrev'), nx = $('#lrNext');
+    if (pv) pv.onclick = function () { if (LR.idx > 0) { LR.idx--; lrRender(); } };
+    if (nx) nx.onclick = function () { var n = lrTabList(lrFlat(PRINT_BY[LR.id] || { x: [] })).length; if (LR.idx < n - 1) { LR.idx++; lrRender(); } };
     var seg = $('#segLib');
     if (seg) seg.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-pk]') : null;
