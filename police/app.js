@@ -3361,12 +3361,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   function stemHtml(txt, q, hlOn) {
-    var s = String(txt || '');
+    var s = brkText(String(txt || ''));
     var marks = hlOn && q && q.hl && q.hl.length ? q.hl : null;
     var sgn = hlOn && q ? sgList(q) : [];
     var T = function (x) { return (marks || sgn.length) ? markedHtml(x, marks, sgn) : esc(x); };
     var p = stemParts(s);
-    if (!p) return '<h2 class="q-text" id="qStem">' + T(s) + '</h2>';
+    if (!p) return ('<h2 class="q-text" id="qStem">' + T(s) + '</h2>').replace(/\u0002/g, '<br>');
     var h = '';
     if (p.lead) h += '<h2 class="q-text">' + T(p.lead) + '</h2>';
     h += '<div class="q-box"' + ((marks || sgn.length) ? ' id="qStem"' : '') + '>';
@@ -3374,7 +3374,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '<div class="q-bi"><span class="q-bk">' + esc(it.m) + '</span>' +
         '<span class="q-bt">' + T(it.t) + '</span></div>';
     });
-    return h + '</div>';
+    return (h + '</div>').replace(/\u0002/g, '<br>');
   }
 
   /* 오답 직후: 이미 그려진 지문을 형광펜 버전으로 갈아 끼운다 */
@@ -6918,21 +6918,30 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      ② 해설에서 "㉠" "㉡" "㉢은 …" 처럼 마커만 따로 떨어진 줄은 "㉠, ㉡, ㉢은 …"으로 잇는다.
      ③ 단어 중간에서 끊긴 줄("받" + "아 12세")은 띄어쓰기 없이 붙인다. */
   var MARK_ONLY = /^[㉠-㉯ⓐ-ⓩ]$/;
-  var ITEM_START = /^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆※◇○●■□▲△▽▼★☆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/;
-  function lrSplitInline(t) {
-    if (!/[㉠-㉯ⓐ-ⓩ]/.test(t)) return [t];
-    var out = [], last = 0, re = /[㉠-㉯ⓐ-ⓩ]/g, m;
-    while ((m = re.exec(t))) {
-      var at = m.index;
-      if (at > 0 && /[.?!]\s?$/.test(t.slice(Math.max(0, at - 2), at)) && /^[㉠-㉯ⓐ-ⓩ]\s*[가-힣A-Za-z]/.test(t.slice(at))) {
-        var pre = t.slice(last, at).trim();
-        if (pre) out.push(pre);
-        last = at;
+  var ITEM_START = /^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆※◇○●■□▲△▽▼★☆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ\[]/;
+  /* [보기1]·Ⅰ.Ⅱ.Ⅲ.·ⓐ~ⓔ 같은 구역표지는 앞에서 끊어 한 줄씩 보이게 한다 (수진 님 12/05 IMG_4149) */
+  function brkText(t) {
+    var s = String(t || ''), out = '', i = 0, cur = '';
+    while (i < s.length) {
+      var ch = s.charAt(i), rest = s.slice(i), brk = false;
+      if (ch === '[' && /^\[보기\s*\d+\]/.test(rest)) brk = true;
+      else if (/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/.test(ch) && /^[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]{1,2}\.\s*[^\s]/.test(rest)) brk = true;
+      else if (/[㉠-㉯ⓐ-ⓩ]/.test(ch) && !/[,·]\s*$/.test(cur)) {
+        var mm = /^[㉠-㉯ⓐ-ⓩ](\s*)([^\s]*)/.exec(rest);
+        /* "㉠ 단어"처럼 띄어 쓴 보기만 끊는다. "㉠에/㉠과"처럼 조사가 붙은 참조는 그대로 둔다 */
+        if (mm) {
+          if (mm[1].length > 0) brk = true;
+          else if (/^[가-힣A-Za-z]/.test(mm[2]) && mm[2].length >= 3 && !/^(에|은|는|이|가|을|를|과|와|의|도|만|로|부터|까지|에서|에게|으로|이라고|라는|이라|이나|이랑|보다|처럼)/.test(mm[2])) brk = true;
+        }
       }
+      if (brk && cur.trim()) { out += cur.replace(/\s+$/, '') + '\u0002'; cur = ''; }
+      cur += ch; i++;
     }
-    var rest = t.slice(last).trim();
-    if (rest) out.push(rest);
-    return out.length ? out : [t];
+    return out + cur;
+  }
+  function lrSplitInline(t) {
+    var parts = brkText(t).split('\u0002').map(function (x) { return x.trim(); }).filter(Boolean);
+    return parts.length ? parts : [t];
   }
   /* 마커만 있는 줄 묶기: ㉠ / ㉡ / ㉢은 … → ㉠, ㉡, ㉢은 …  ·  "O :" 뒤에 붙은 마커 → "O : ㉠, ㉡" */
   function lrPrep(lines) {
