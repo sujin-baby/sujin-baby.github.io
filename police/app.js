@@ -6626,7 +6626,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '<div class="lr-hh"><span class="lr-n">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span>' +
           (it.a ? '<span class="lr-ans">정답 ' + esc(it.a.trim()) + '</span>' : '') + '</div>' +
           '<div class="lr-body">' + lrLinesHtml(it.q) + '</div>' +
-          ((it.o && it.o.length) ? '<ul class="lr-opts">' + it.o.map(lrOptHtml).join('') + '</ul>' : '') +
+          ((it.o && it.o.length) ? '<ul class="lr-opts">' + it.o.map(lrOptHtml).join('') + '</ul>'
+            : '<p class="lr-tabn">이 문제는 보기가 표(A·B·C·D 칸)로 짜여 있어요. <b>원본 PDF p.' + it.p + '</b>에서 확인해 주세요.</p>') +
           ((it.s && it.s.length)
             ? '<details class="lr-sol"' + (LR.sol ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
               lrLinesHtml(it.s) + '</div></details>'
