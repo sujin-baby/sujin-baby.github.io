@@ -4217,8 +4217,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 해석 카드가 없는 연결어 문항은 피드백 맨 아래(출처 위)에 붙인다 */
     if (tip && !tipDone) { h += tip; tipDone = true; }
     if (q.ex) {
+      /* 라벨이 이미 '쉬운 예'라 본문 앞의 '예) '는 떼고 보여준다(수진 님 12/05: '쉬운 예예)'로 겹쳐 보임) */
+      var exBody = String(q.ex).replace(/^\s*예\s*\)\s*/, '');
       h += '<div class="fb-ex"><span class="fb-ex-k">🔎 쉬운 예</span>' +
-        (isPol ? hlText(revChoiceTxt(String(q.ex))) : esc(String(q.ex))) + '</div>';
+        (isPol ? hlText(revChoiceTxt(exBody)) : esc(exBody)) + '</div>';
     }
     if (src) h += '<div class="fb-src">' + esc(src) + '</div>';
     return h;
