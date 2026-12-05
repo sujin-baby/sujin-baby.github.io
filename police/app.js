@@ -6759,7 +6759,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function schToolsHtml() {
     var h = '<div class="sch-q"><span>🔎</span><input id="schQ" type="search" autocomplete="off" ' +
-      'placeholder="학자 이름·이론으로 바로 찾기 (허쉬, 중화, 피해자…)" value="' + esc(SCHST.q) + '"></div>';
+      'placeholder="학자 이름·이론으로 찾기 (예: 허쉬, 중화)" value="' + esc(SCHST.q) + '"></div>';
     h += '<div class="sch-fil" id="schFil">';
     h += '<button class="sch-f' + (SCHST.g ? '' : ' on') + '" data-sg="">전체<b>' + SCHOLARS.length + '</b></button>';
     SCH_GROUPS.forEach(function (gr) {
