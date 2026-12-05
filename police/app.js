@@ -6649,13 +6649,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 지문 ' + c.s : '');
     return '<button class="lib-row park-row" type="button" data-pk="' + esc(p.i) + '">' +
       '<span class="lw-tag p">' + esc(kindTag(p)) + '</span>' +
-      '<span class="lw-body"><b>' + esc(p.t) + dots + '</b><i>' + esc(sub) + '</i></span>' +
+      '<span class="lw-body"><b>' + esc(rowT(p)) + dots + '</b><i>' + esc(sub) + '</i></span>' +
       '<span class="lw-go">읽기 ›</span></button>';
   }
   function shortTitle(p) {
     var m = /(\d+)회/.exec(p.t);
     if (/모의고사/.test(p.t) && !m) return '';
     return m ? m[1] + '회' : '';
+  }
+  /* 목록 제목: 왼쪽 배지(OX·위클리)와 겹치는 머리말은 뺀다 */
+  function rowT(p) {
+    if (p.k === 'ox') return String(p.t).replace(/^OX\s*/, '');
+    if (p.k === 'wk') return String(p.t).replace(/^위클리 테스트\s*/, '테스트 ');
+    return p.t;
   }
   /* 목록 왼쪽 배지: 종류만 (제목에 회차가 이미 있다) */
   function kindTag(p) {
