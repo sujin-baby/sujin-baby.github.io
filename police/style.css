@@ -826,8 +826,20 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 .bubble{padding:13px 15px;border-radius:16px;line-height:1.55}
 .bub-lead{margin:0;font-size:13px;font-weight:800;letter-spacing:-.2px;color:var(--ink);word-break:keep-all}
 .bub-memo{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2);display:flex;flex-direction:column;gap:3px}
+.bm-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .bm-k{font-size:9.5px;font-weight:900;letter-spacing:.4px;color:var(--gold);text-transform:uppercase}
-.bub-memo b{font-size:12.5px;font-weight:800;line-height:1.5;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+.bm-next{flex:0 0 auto;font-size:9.5px;font-weight:900;color:#cfe0ff;background:rgba(110,139,255,.14);
+  border:1px solid rgba(110,139,255,.32);border-radius:999px;padding:2px 7px;letter-spacing:-.2px}
+.bm-next:active{transform:scale(.97)}
+.bub-memo b{display:block;font-size:12.5px;font-weight:800;line-height:1.5;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+.bub-memo .bm-un{display:inline-block;font-style:normal;font-size:10px;font-weight:900;color:var(--ink3);
+  background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:1px}
+.bub-memo .bm-ic{margin-right:3px}
+.bub-memo .bm-key{display:inline-block;font-size:13.5px;font-weight:900;color:#0b0d10;background:#ffd166;
+  border-radius:6px;padding:0 6px;margin-right:4px;letter-spacing:-.3px;vertical-align:1px}
+.bub-memo .bm-topic{display:block;font-size:12px;font-weight:900;color:#fff;margin-top:2px;letter-spacing:-.3px}
+.bub-memo .bm-line{display:block;color:#e6ebf5;font-weight:800}
+.bub-memo .bm-ex{display:block;font-size:11.5px;font-weight:800;color:#ded2b4;margin-top:1px}
 @media(max-width:400px){
   .bubble{padding:11px 13px}
   .bub-lead{font-size:12.5px}
@@ -1127,6 +1139,7 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 .subtabs{display:flex;gap:5px;padding:6px 10px;top:var(--topH);background:var(--bg);
   border-bottom:1px solid var(--line);box-shadow:0 6px 14px -12px #000}
 .stab{flex:1 1 0;min-width:0;flex-direction:row;gap:4px;padding:7px 4px;border-radius:10px;
+  justify-content:center;align-items:center;text-align:center;
   background:var(--card);border:1px solid var(--line);transition:.15s}
 .stab .si{font-size:12.5px;line-height:1;flex:0 0 auto}
 .stab b{font-size:12px;font-weight:900;letter-spacing:-.4px;line-height:1.1}
@@ -2534,6 +2547,99 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .q-star{display:inline-block;font-size:10.5px;font-weight:900;color:#ffd28a;
   background:rgba(255,194,75,.16);border:1px solid rgba(255,194,75,.45);
   border-radius:7px;padding:1px 6px;margin-right:5px;vertical-align:1px;letter-spacing:-.2px}
+
+/* --- 🖍️ 판례 결론 색 (수진 님 12/06 IMG_4150): ⭕ 긍정 빨강 · ▲ 부정 파랑 · 노란 형광펜 = 핵심 --- */
+.cx-ic{display:inline-block;font-size:12.5px;font-weight:900;margin-right:3px;vertical-align:1px;line-height:1}
+.cx-ic.pos{color:#ff5d5d}
+.cx-ic.neg{color:#38bdf8}
+mark.hl-pos{background:rgba(255,93,93,.18);color:#ffd9d9;border-bottom:2px solid rgba(255,93,93,.8);
+  border-radius:3px;padding:0 2px;font-weight:800}
+mark.hl-neg{background:rgba(56,189,248,.16);color:#cdefff;border-bottom:2px solid rgba(56,189,248,.8);
+  border-radius:3px;padding:0 2px;font-weight:800}
+.fb-legend .cx-ic{margin:0 1px 0 3px}
+.fb-legend mark.hl-pdf{padding:1px 5px;border-radius:5px}
+
+/* --- 📄 프린트 문제 해설 머리: 정답 한 줄 + 보기별 ⭕/▲ (수진 님 12/06 IMG_4151) --- */
+.lr-akey{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;
+  border-radius:10px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.34)}
+.lr-akey-k{flex:0 0 auto;font-size:12.5px;font-weight:900;color:#8ee8c4;letter-spacing:-.2px}
+.lr-akey-t{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#eafff6;line-height:1.45;letter-spacing:-.25px}
+.lr-akey-t b{color:#fff;font-weight:900}
+.lr-akey.neg{background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.38)}
+.lr-akey.neg .lr-akey-k{color:#7dd8ff}
+.lr-akey.neg .lr-akey-t{color:#e6f6ff}
+.lr-akeyonly{margin-top:9px;border-top:1px dashed var(--line2);padding-top:7px}
+.lr-vv{flex:0 0 auto;margin-left:auto;font-size:12.5px;font-weight:900;line-height:1.4;padding-left:4px}
+.lr-vv.o{color:#ff6b6b}
+.lr-vv.x{color:#38bdf8}
+.lr-vans{flex:0 0 auto;font-style:normal;font-size:9.5px;font-weight:900;color:#0b0d10;background:#8ee8c4;
+  border-radius:6px;padding:1px 5px;margin-left:3px;align-self:center}
+.lr-mn{margin:10px 0 2px;padding:8px 10px;border-radius:11px;background:rgba(255,194,75,.07);
+  border:1px solid rgba(255,194,75,.26)}
+.lr-mn-h{display:block;font-size:10.5px;font-weight:900;color:var(--gold);margin-bottom:3px;letter-spacing:-.2px}
+.lr-mn-row{font-size:12.8px;line-height:1.55;color:#f0e6cf;letter-spacing:-.25px}
+.lr-mn-row b{color:#fff;font-weight:900;margin-right:6px}
+.lr-mn-row i{font-style:normal;color:#ded2b4}
+
+/* --- 📄 프린트 한 장씩 보기 — 모의고사와 같은 진행바·답안 표시 그리드 (수진 님 12/06 IMG_4153) --- */
+.lr-count{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--ink2);letter-spacing:.2px}
+.lr-count.hidden{visibility:hidden}
+.lr-prog{flex:0 0 auto;height:3px;background:rgba(255,255,255,.09);border-radius:2px;overflow:hidden;
+  max-width:620px;width:100%;margin:0 auto}
+.lr-prog.hidden{display:none}
+.lr-prog i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#f5b02a,#ffd166);transition:width .18s}
+.lr-subrow{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 12px 8px;
+  background:var(--bg2);max-width:620px;width:100%;margin:0 auto;border-bottom:1px solid var(--line)}
+.lr-subrow.hidden{display:none}
+.lr-pchips{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 auto;min-width:0}
+.lr-pc{font-size:10px;font-weight:900;color:#ffd28a;background:rgba(255,194,75,.1);
+  border:1px solid rgba(255,194,75,.42);border-radius:999px;padding:4px 8px;letter-spacing:-.25px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lr-pc.src{color:#9be7c4;background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.38)}
+.lr-subrow .lr-solbtn{flex:0 0 auto}
+.lr-omr{flex:0 0 auto;padding:8px 12px 9px;background:var(--bg2);border-top:1px solid var(--line);
+  max-width:620px;width:100%;margin:0 auto}
+.lr-omr.hidden{display:none}
+.lr-omr .mo-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.lr-omr .mo-head b{font-size:11px;font-weight:900;color:var(--ink2);letter-spacing:-.2px;flex:0 0 auto}
+.lr-omr .mo-head span{font-size:10px;font-weight:800;color:var(--ink3);flex:1 1 auto;min-width:0;text-align:right}
+.lr-omr-t{flex:0 0 auto;font-size:10px;font-weight:900;color:var(--c-dark);background:var(--c-soft);
+  border:1px solid rgba(110,139,255,.32);border-radius:8px;padding:3px 7px}
+.lr-omr .omr-grid{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+.lr-omr .omr-grid::-webkit-scrollbar{display:none}
+.lr-omr.full .omr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));overflow:visible;max-height:210px;overflow-y:auto}
+.lr-omr .omr-b{flex:0 0 auto;min-width:34px;height:30px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
+  font-size:11.5px;font-weight:900;color:var(--ink3)}
+.lr-omr.full .omr-b{min-width:0;width:100%}
+.lr-omr .omr-b.okc{color:#0b0d10;background:rgba(52,211,153,.85);border-color:rgba(52,211,153,.85)}
+.lr-omr .omr-b.noc{color:#fff;background:rgba(239,68,68,.82);border-color:rgba(239,68,68,.82)}
+.lr-omr .omr-b.wr{color:#ffd28a;border-color:rgba(255,194,75,.55);background:rgba(255,194,75,.12)}
+.lr-omr .omr-b.sec{border-style:dashed}
+.lr-omr .omr-b.on{box-shadow:0 0 0 2px rgba(255,194,75,.9);color:#ffd28a}
+.lr-omr .omr-b.okc.on,.lr-omr .omr-b.noc.on{color:#0b0d10;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+/* 한 장씩 보기: 모의고사처럼 이전/다음 두 칸 */
+.lr-nav{grid-template-columns:1fr 1fr}
+/* 한 장씩 보기 카드: 이중 테두리 걷어 내고 모의고사처럼 깔끔하게 */
+.lr-onebody .lr-item{background:transparent;border:0;border-radius:0;padding:0;margin:0 0 4px}
+.lr-onebody .lr-item.s{background:transparent;border-left:0}
+.lr-onebody .lr-hh{margin-bottom:8px}
+.lr-onebody .lr-body p{font-size:15.5px;line-height:1.68}
+.lr-onebody .lr-btns{gap:9px;margin:12px 0 2px}
+.lr-onebody .lr-opt{border-radius:14px;padding:12px 13px;font-size:14.5px;line-height:1.6;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10)}
+.lr-onebody .lr-opt b{width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;
+  background:rgba(110,139,255,.16);color:#c7d4ff;font-size:11.5px;margin-top:0}
+.lr-onebody .lr-opt.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.13)}
+.lr-onebody .lr-opt.no{border-color:rgba(255,90,90,.55);background:rgba(255,90,90,.12)}
+.lr-onebody .lr-oxb{gap:9px;margin:12px 0 2px}
+.lr-onebody .lr-oxbtn{height:50px;border-radius:14px;font-size:20px}
+.lr-onebody .lr-sol{margin-top:12px}
+.lr-onebody .qmemo.imemo{margin-top:10px}
+
+/* --- 🧩 빈칸 채우기: 오답노트 + 메모 (수진 님 12/06 IMG_4156) --- */
+.blank-tools{display:flex;justify-content:flex-end;margin:10px 0 2px}
+.blank-tools .b-wbtn{font-size:11.5px;padding:7px 11px}
+.bmemo{margin:10px 0 0}
 
 /* --- 📄 원본 PDF 굵은 글씨 → 노란 형광펜 (수진 님 12/06) --- */
 mark.hl-pdf{background:linear-gradient(180deg,rgba(255,214,64,.10) 4%,rgba(255,214,64,.34) 4%,rgba(255,214,64,.34) 94%,rgba(255,214,64,.10) 94%);
