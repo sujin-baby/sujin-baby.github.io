@@ -2183,3 +2183,17 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   background:var(--card3);border:1.5px solid var(--line2);color:var(--ink2)}
 .ox-fb-actions .fb-mark.on{color:#8ee8c4;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.12)}
 @media(max-width:360px){.ox-foot .btn{font-size:14px;padding:13px 6px}.src-cls{font-size:11px;padding:4px 8px}}
+
+/* ===== 2026-12-05 '이름 : 뜻' 개념 정리 + 1줄 OX 하단 겹침 수정 ===== */
+/* 1줄 OX 해설 카드·내 메모가 flex 높이에 눌려 아래로 흘러나오며 서로 겹치던 문제
+   (수진 님 IMG_4118: '오답노트 담김' 버튼 위를 '내 메모' 바가 덮음) */
+.ox-body > .ox-fb, .ox-body > .qmemo, .ox-body > .ox-btns, .ox-body > .ox-idk{flex:0 0 auto;min-height:0}
+.fb-def{margin:0 0 11px;padding:11px 13px;border-radius:12px;background:rgba(110,139,255,.10);
+  border:1px solid rgba(110,139,255,.30)}
+.fb-def-k{font-size:10.5px;font-weight:900;letter-spacing:.2px;color:#a8bcff;margin-bottom:7px}
+.fb-def-r{font-size:14.5px;line-height:1.62;color:var(--ink);word-break:keep-all;letter-spacing:-.2px}
+.fb-def-r+.fb-def-r{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(110,139,255,.22)}
+.fb-def .fb-def-r b{display:inline;margin:0;font-size:14.5px;line-height:1.62;color:#cfe0ff;font-weight:900}
+.fb-def .fb-def-r i{display:inline;font-style:normal;color:#7f93c9}
+.fb-def .fb-def-r span{display:inline;color:var(--ink)}
+.ox-fb b.def-k{display:inline;font-size:15.5px;color:#cfe0ff}

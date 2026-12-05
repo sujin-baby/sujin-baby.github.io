@@ -1958,7 +1958,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- mascot ---------- */
-  var MV = '202612051340';
+  var MV = '202612051318';
   /* 순경 공채(2027-08-21) 목표에 맞춘 현실 자극 문구 */
   var MOT = {
     done: [
@@ -2703,16 +2703,42 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!/(다|음|함|됨)[.)]?$/.test(t)) return false;
     return true;
   }
+  /* '이름 : 뜻' 정리 (수진 님 12/05 "합의론적 관점 : 통합된 구조와 부분 간 영향을 강조 / 상호주의적 관점 : ...")
+     · 해설 데이터에 '이름 : 뜻' 한 줄씩 적어 두면 이름만 굵게 해서 한 줄로 보여 준다
+     · 같은 정리 줄끼리 붙여 한 카드로 묶는다 */
+  var DEF_LINE = /^([가-힣A-Za-z][^:：\n()（）]{1,21})\s:\s(\S.{3,})$/;
+  function defRow(name, mean) {
+    return '<div class="fb-def-r"><b>' + esc(name) + '</b><i> : </i><span>' + mean + '</span></div>';
+  }
+  function defBlockHtml(title, rows) {
+    if (!rows || !rows.length) return '';
+    return '<div class="fb-def">' + (title ? '<div class="fb-def-k">' + esc(title) + '</div>' : '') + rows.join('') + '</div>';
+  }
+  function cmpBlockHtml(q) {
+    if (!q || !q.cmp || !q.cmp.length) return '';
+    var seen = {}, rows = [];
+    q.cmp.forEach(function (r) {
+      var k = String(r[1]).replace(/[\s·]/g, '').slice(0, 10);
+      if (seen[k]) return;
+      seen[k] = 1;
+      if (rows.length < 4) rows.push(r);
+    });
+    return defBlockHtml('📌 개념 정리', rows.map(function (r) { return defRow(r[0], esc(r[1])); }));
+  }
   function oxLineFor(q, idx) {
     var circs = ['①', '②', '③', '④'];
     var mk = circs[idx];
     if (!mk || !q || !q.e) return '';
     var txt = String(q.e).replace(/\r/g, '');
-    var re = new RegExp('(?:^|\\n)\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([^\\n]+)');
+    var re = new RegExp('(?:^|\\n)\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([\\s\\S]*?)(?=\\n\\s*(?:[①-④㉠-㉣㉤-㉭]\\s*(?:\\([OX]\\))?\\s|원문\\s*[:：])|$)');
     var m = txt.match(re);
+    if (!m) return '';
+    var out = m[1].replace(/\r/g, '').trim();
     /* '①②③ … 맞아요'처럼 여러 번호를 묶은 줄은 앞의 번호를 걷어 낸다 */
-    if (m && m[1]) return m[1].replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
-    return '';
+    out = out.replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
+    /* '이름 : 뜻' 정리 줄은 한 줄에 하나씩 (수진 님 12/05) */
+    out = out.split(/\n\s*/).map(function (x) { return x.trim(); }).filter(Boolean).join('\n');
+    return out;
   }
   /* OX 파생용: 문제 본문에서 주어(이론·관점·학자)를 뽑는다
      · 본문에만 주어가 있고 선지에는 없으면, 선지만 보면 맞는 말도 X가 되어 헷갈린다(수진 님 12/03)
@@ -3045,6 +3071,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
+    /* '이름 : 뜻' 줄은 이름을 굵게 */
+    whyHtml = whyHtml.split('<br>').map(function (ln) {
+      var dm = ln.match(DEF_LINE);
+      return dm ? ('<b class="def-k">' + dm[1] + '</b> : ' + dm[2]) : ln;
+    }).join('<br>');
     /* 쉬운 예는 그 선지 전용 예시만 쓴다 — 문제 전체 예시(대표 q.ex)는 다른 선지 이야기라 섞이면 엉뚱한 예시가 뜬다
        (수진 님 12/04: IMG_4070 ③ 셀린·윌킨스 설명이 ①·②·④에 붙은 문제).
        · 4지선다에서 파생된 1줄 OX: q.oxEx[idx] 만 (없으면 예시를 비운다 — 대표 q.ex 로 절대 되돌아가지 않는다)
@@ -3074,6 +3105,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<span>' + whyHtml + '</span>' +
         (oxSrs ? '<div class="fb-wrongprog' + (oxSrs.indexOf('🎓') === 0 ? ' done' : '') + '">' + esc(oxSrs) + '</div>' : '') +
         exHtml +
+        (function () {
+          if (!q.cmp || !q.cmp.length) return '';
+          /* 지금 문장이 그 개념 이야기일 때만 비교표를 붙인다 */
+          var st = String(it.st || '');
+          var hit = q.cmp.some(function (r) { return st.indexOf(r[0]) >= 0; });
+          return hit ? cmpBlockHtml(q) : '';
+        })() +
         mnHtml +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
@@ -4124,13 +4162,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '</div>';
       }
     }
-    /* "정답 O." 같은 중복 문장을 빼고 남은 첫 문장을 핵심 박스로 */
+    /* '이름 : 뜻' 정리 줄은 붙여서 한 카드로 (수진 님 12/05) */
     var body = sents.filter(function (s) {
       return !(hasAns && (/^정답\s*[OX0-9①-④]?[.)]?$/.test(s.trim()) || /^[①-④]$/.test(s.trim())));
     });
     /* '해석:'·'풀이:'·'오답:' 라벨 묶음 → 작은 제목이 붙은 카드 하나로 (지텔프 보강 해설) */
     var blocks = [];
     body.forEach(function (s) {
+      var dm = s.match(DEF_LINE);
+      if (dm) {
+        var lastD = blocks[blocks.length - 1];
+        /* 선지 카드 바로 뒤에 오는 '이름 : 뜻' 줄은 그 선지 해설에 붙인다 */
+        if (lastD && lastD.t && /^[①-④㉠-㉣]/.test(lastD.t)) { lastD.t += '\n' + s; return; }
+        if (lastD && lastD.def) { lastD.def.push([dm[1], dm[2]]); return; }
+        blocks.push({ def: [[dm[1], dm[2]]] });
+        return;
+      }
       var sm2 = s.match(SEC_LINE);
       if (sm2) { blocks.push({ k: sm2[1], b: (sm2[2] || '').trim(), li: [] }); return; }
       var last = blocks[blocks.length - 1];
@@ -4174,7 +4221,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }
     var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : (revMap[Number(q.a) || 0] || '①②③④'.charAt(Number(q.a) || 0));
+    if (q.cmp && q.cmp.length) h += cmpBlockHtml(q);
     blocks.forEach(function (bk, i) {
+      if (bk.def) {
+        h += defBlockHtml('', bk.def.map(function (r) { return defRow(r[0], T(r[1])); }));
+        return;
+      }
       if (bk.k) {
         var cls = bk.k === '해석' ? 'tr' : (bk.k === '풀이' ? 'sol' : (bk.k === '원문' ? 'orig' : 'wrong'));
         var ohit = { on: false };
@@ -4241,10 +4293,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* ①②③④ 지문 판정이 있으면 해설 속 작은 O/X 대신 ⭕/🔺 로 (틀린 문제에서만 넘어온다) */
     var oi = oxArr && /^[①-④]$/.test(origK) ? '①②③④'.indexOf(origK) : -1;
     var jv = oi >= 0 ? oxArr[oi] : '';
+    /* 선지 해설에 '이름 : 뜻' 정리 줄이 이어지면 한 카드 안에서 줄을 나눈다 (수진 님 12/05) */
+    var restHtml = rest.split('\n').map(function (ln, ix) {
+      var dm2 = ln.match(DEF_LINE);
+      if (!dm2) return T(ln);
+      return (ix ? '<br>' : '') + '<b class="def-k">' + esc(dm2[1]) + '</b> : ' + T(dm2[2]);
+    }).join('');
     return '<div class="fb-op' + (rightKey && k === rightKey ? ' right' : '') + '">' +
       '<span class="fb-opk">' + esc(k) + '</span>' +
       (jv ? judgeMark(jv, 'big') : (ox ? '<span class="fb-ox ' + (ox === 'O' ? 'o' : 'x') + '">' + ox + '</span>' : '')) +
-      '<span class="fb-ot">' + T(rest) + '</span></div>';
+      '<span class="fb-ot">' + restHtml + '</span></div>';
   }
 
   /* 경찰 과목 해설 하이라이트 (수진 님: 중요한 부분만 빨간 밑줄)
