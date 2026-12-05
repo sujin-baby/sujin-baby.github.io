@@ -2540,7 +2540,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var tag = '<span class="wi-tag">📄 ' + esc(rec.p.t) + ' ' + esc(rec.it.n) + '번 · ' +
           (cN ? cN + '번 틀림' : '🤔 담아 둠') + '</span>';
         var qt = rec.it.k === 'q' ? (rec.it.q || [''])[0] : (rec.it.t || ['']).join(' ');
-        var ansTxt = rec.it.k === 'q' ? ((rec.it.o || [])[libCorrectIdx(rec.it)] || rec.it.a || '') : ('정답 ' + (rec.it.a || (rec.it.f ? (rec.it.s || []).join(' ') : 'O/X')));
+        var ansTxt = rec.it.k === 'q' ? ((rec.it.o || [])[libCorrectIdx(rec.it)] || rec.it.a || '')
+          : ((rec.it.a && (rec.it.a === 'O' || rec.it.a === 'X')) ? rec.it.a
+            : ((rec.it.s || []).join(' ') || 'O/X'));
         var d = document.createElement('div');
         d.className = 'wrong-item';
         d.innerHTML = '<div class="wi-head">' + tag +
