@@ -6634,9 +6634,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '</div>';
         return;
       }
-      h += '<div class="lr-item s">' +
+      h += '<div class="lr-item s' + (it.tab ? ' tab' : '') + '">' +
         '<div class="lr-hh"><span class="lr-n s">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span></div>' +
-        '<div class="lr-body">' + lrLinesHtml(it.t) + '</div></div>';
+        (it.tab
+          ? '<div class="lr-body"><p class="lr-tabu">' + esc((it.t && it.t[0]) || '별표로 정리된 항목') + '</p>' +
+            '<p class="lr-tabn">칸으로 짜인 표·도식이라 글자로는 뜻이 안 살아나요. <b>원본 PDF p.' + it.p + '</b>에서 봐 주세요.</p></div>' +
+            '<details class="lr-sol lr-tabt"><summary>글자로 보기</summary><div class="lr-solb">' + lrLinesHtml(it.t) + '</div></details>'
+          : '<div class="lr-body">' + lrLinesHtml(it.t) + '</div>') +
+        '</div>';
     });
     h += '<p class="lr-end">— ' + esc(p.t) + ' 끝 —</p>';
     var body = $('#lrBody');
