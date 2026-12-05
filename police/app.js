@@ -6584,7 +6584,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var CRIM = (window.LIBCRIM || []);
   var PLIBS = [
     { id: 'crim', data: CRIM, subj: '형사법', name: '신광은 형사법 프린트',
-      note: '형법 총론·각론, 형소법 수사·증거, 기출총정리, 파이널 모의고사 강의자료예요.' },
+      note: '11월 강좌 자료실 프린트예요 — 형법 각론(26.11) · 형소법 증거(26.11) · 기출총정리(26.11).' },
     { id: 'park', data: PARK, subj: '범죄학', name: '박상민 11월 프린트',
       note: '[올인원] 2027 박상민 범죄학 기본+심화(26년 11월) 강의자료 4권이에요.' }
   ];
