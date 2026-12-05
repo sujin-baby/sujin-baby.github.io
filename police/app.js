@@ -5316,6 +5316,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 99991;
     return h;
   }
+  /* 오늘의 암기 한 줄 — 쉬운 예에서 '㉡이 틀렸어요' 같은 문제 풀이 잔여 지시어를 걷어 내고
+     한 줄만 봐도 외울 수 있는 완결된 문장만 꺼낸다 (수진 님 12/06) */
+  var MEMO_BAD_WORD = /(틀렸|틀린|틀려|정답|답은|선지|지문|오답|문항|보기\s*[①-④]|번이|아님)/;
+  function memoCleanEx(ex) {
+    var s = String(ex || '').replace(/^\s*(예|예를 들면)\s*[):]\s*/, '');
+    var parts = s.match(/[^.!?]+[.!?]?/g) || [];
+    var keep = [];
+    parts.forEach(function (p) {
+      var x = p.trim();
+      if (!x) return;
+      x = x.replace(/\([^)]*[㉠-㉩①-⑳][^)]*\)/g, ' ');       /* (㉠ X) 같은 괄호 표시만 지운다 */
+      x = x.replace(/\s+([,.!?])/g, '$1').replace(/\s+/g, ' ').trim();
+      if (x.length < 10) return;
+      if (/^(나머지|이\s*경우|그\s*경우|이처럼|위와|아래와|따라서|그래서|또한|즉[, ])/.test(x)) return;
+      if (/[㉠-㉩①-⑳]/.test(x)) return;                       /* 기호가 남은 문장은 버린다 */
+      if (MEMO_BAD_WORD.test(x)) return;
+      keep.push(x);
+    });
+    var out = keep[0] || '';
+    if (out && out.length < 28 && keep[1]) out = out + ' ' + keep[1];
+    return out.replace(/\s+/g, ' ').trim();
+  }
   function memoLine() {
     var t = todayStr(), sid = S.subj, s = SUBJ[sid];
     if (!s) return '';
@@ -5340,10 +5362,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (mn && (mn.m || mn.t)) {
         return '『' + un + '』 🔤 ' + mn.k + (mn.t ? ' · ' + mn.t : '') + (mn.m ? ' → ' + mn.m : '');
       }
-      var ex = String(q.ex || '').replace(/^\s*(예|예를 들면)\s*[):]\s*/, '').replace(/\s+/g, ' ').trim();
-      if (ex.length >= 12) return '『' + un + '』 🔎 ' + ex;
+      var ex = memoCleanEx(q.ex);
+      if (ex.length >= 12) return '『' + un + '』 🔎 ' + clip(ex, 96);
       var ke = firstMeaningfulLine(q.e);
-      if (ke) return '『' + un + '』 ' + ke;
+      if (ke) return '『' + un + '』 ' + clip(ke, 96);
     }
     var q0 = sp.pool[start];
     return '『' + clip(unitName(q0.c, q0.u) || s.name, 12) + '』 복습해 보세요';
@@ -5352,7 +5374,95 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ---------- 카드/빈칸 재료 ---------- */
   /* 경찰 과목 암기카드: 15줄짜리 4지선다 지문을 통째로 넣지 않고
      OX 판례문장 · 조문·판례 핵심문장(빈칸) · ㄱㄴㄷㄹ 항목별 요지를 짧게 꺼낸다 */
-  var MARK_RE = /[㉠-㉩](?=\s)/g;
+  var MK_ALL = '㉠㉡㉢㉣㉤㉥㉦㉧㉨㉩';
+  function isMk(ch) { return !!ch && MK_ALL.indexOf(ch) >= 0; }
+  /* 기호가 새 지문의 시작인지 — '㉠㉡'처럼 붙어 있으면 참조, 낱말 안에 박혀 있으면 무시 */
+  function mkStarts(s) {
+    var idx = [], i;
+    for (i = 0; i < s.length; i++) {
+      if (!isMk(s.charAt(i))) continue;
+      var pv = i ? s.charAt(i - 1) : '', nx = i + 1 < s.length ? s.charAt(i + 1) : '';
+      if (isMk(pv) || isMk(nx)) continue;
+      if (i > 0 && !/[\s:：·,.\-–—)\]\n]/.test(pv)) continue;
+      idx.push(i);
+    }
+    return idx;
+  }
+  /* 발문의 지문 항목(㉠ …㉡ …) — 기호는 ㉠→㉡ 순서로 올 때만 새 지문으로 본다 */
+  function stemItems(txt) {
+    var s = String(txt || '').replace(/\s+/g, ' ');
+    var seq = [], last = -1;
+    mkStarts(s).forEach(function (p) {
+      var k = MK_ALL.indexOf(s.charAt(p));
+      if (k > last) { seq.push(p); last = k; }
+    });
+    var out = [];
+    seq.forEach(function (p, j) {
+      var end = j + 1 < seq.length ? seq[j + 1] : s.length;
+      var body = s.slice(p + 1, end).replace(/^\s*[.,:：·\-–—)\]]+\s*/, '').replace(/\s+/g, ' ').trim();
+      out.push({ m: s.charAt(p), t: body });
+    });
+    return out.filter(function (x) { return x.t.length > 12; });
+  }
+  /* 해설의 기호별 조각 — 기호가 줄머리에 올 때만 새 조각으로 본다
+     ('(㉠)' 같은 문장 중간 참조를 조각으로 잘못 잡지 않기 위해서) */
+  function expStarts(s) {
+    var idx = [];
+    mkStarts(s).forEach(function (p) {
+      var before = s.slice(Math.max(0, p - 3), p);
+      if (/\n/.test(before)) { idx.push(p); return; }
+      var mm = /(^|[.?!])\s+$/.exec(before);
+      if (mm) idx.push(p);
+    });
+    return idx;
+  }
+  function expSegments(e) {
+    var s = String(e || '').replace(/\[\[|\]\]/g, ' ').replace(/\r/g, '');
+    var idx = expStarts(s), map = {};
+    idx.forEach(function (p, j) {
+      var end = j + 1 < idx.length ? idx[j + 1] : s.length, body = s.slice(p + 1, end), v = '';
+      var mo = /^\s*[\(（]?\s*([OX])\s*[\)）]?/.exec(body);
+      if (mo) { v = mo[1]; body = body.slice(mo[0].length); }
+      body = body.replace(/^\s*[:：\-–—\s]+/, '').replace(/\s*[OX]\s*[:：]\s*$/, '').replace(/\s+/g, ' ').trim();
+      body = body.split(/\s*[①-⑩]\s*(?=[\(（])/)[0].trim();     /* 이어지는 선지별 풀이(① (X) …)는 조각에서 뺀다 */
+      if (body.length < 6) return;
+      var m = s.charAt(p);
+      if (!map[m] || map[m].t.length < body.length) map[m] = { v: v, t: body };
+    });
+    return map;
+  }
+  /* 선지가 기호 조합(㉠㉡ / ㉠, ㉡)인 문항은 정답 선지로 각 기호의 O/X를 정할 수 있다 */
+  function comboJudge(q) {
+    var opts = q.o || [];
+    if (!opts.length) return null;
+    var onlyMk = opts.every(function (o) { return /^[\s,·ㆍ㉠-㉩]+$/.test(String(o)); });
+    if (!onlyMk) return null;
+    var inOpt = {}, inAns = {};
+    opts.forEach(function (o) { String(o).replace(/[^㉠-㉩]/g, '').split('').forEach(function (c) { inOpt[c] = 1; }); });
+    var ans = String(opts[q.a] || '').replace(/[^㉠-㉩]/g, '');
+    if (!ans) return null;
+    ans.split('').forEach(function (c) { inAns[c] = 1; });
+    var neg = /(옳지\s*않|틀린|아닌\s*것|적절하지\s*않|잘못된)/.test(String(q.q || ''));
+    return function (m) {
+      if (!inOpt[m]) return '';
+      var picked = !!inAns[m];
+      return neg ? (picked ? 'X' : 'O') : (picked ? 'O' : 'X');
+    };
+  }
+  /* 발문 앞머리의 주어 (롬브로조의 범죄이론에 관한 … → 롬브로조) */
+  function stemTopic(qq) {
+    var q0 = String(qq || '');
+    var head = q0.split(/[㉠-㉩]/)[0];
+    var m = /^([가-힣A-Za-z甲-鿿]{2,14})의\s/.exec(head);
+    return m ? m[1] : '';
+  }
+  function withTopic(text, topic) {
+    var t = String(text || '');
+    if (!topic || !t) return t;
+    if (t.indexOf(topic) >= 0) return t;                                  /* 지문에 이미 주어가 있음 */
+    if (/^[가-힣A-Za-z]{2,8}(은|는|이|가)\s/.test(t)) return t;              /* 지문이 주어로 시작 */
+    return '[' + topic + '] ' + t;
+  }
   function stripBoiler(s) {
     return String(s || '').replace(/\(다툼이 있는 경우[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
   }
@@ -5364,16 +5474,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m && m[0].trim().length >= n * 0.45) return m[0].trim();
     return cut.replace(/[\s,·ㆍ.!?\-]+$/, '') + '…';
   }
-  function cardFront(s) { return String(s || '').replace(/^…\s*/, '').replace(/\s+/g, ' ').trim(); }
-  function splitByMarker(s) {
-    var str = String(s || ''), out = [], last = null, from = 0, m;
-    MARK_RE.lastIndex = 0;
-    while ((m = MARK_RE.exec(str))) {
-      if (last) out.push({ m: last, t: str.slice(from + 1, m.index).trim() });
-      last = m[0]; from = m.index;
-    }
-    if (last) out.push({ m: last, t: str.slice(from + 1).trim() });
-    return out.filter(function (x) { return x.t.length > 12; });
+  function cardFront(s) { return String(s || '').replace(/^…\s*/, '').replace(/\s+/g, ' ').trim().replace(/[\s,·ㆍ:：.\-]+$/, '').replace(/[㉠-㉩]$/, '').replace(/[\s,·ㆍ:：.\-]+$/, ''); }
+  /* 기호 1개짜리 짧은 조각(㉡이 틀렸어요)은 카드 재료가 아니다 */
+  function cardAskHead(qq) {
+    var head = String(qq || '').split(/[㉠-㉩]/)[0].replace(/\s+/g, ' ').trim();
+    if (head.length >= 12) return head;
+    return String(qq || '').replace(/\s+/g, ' ').trim();
   }
   function policeCards(q) {
     var out = [], tag = SUBJ[q.s].name + ' · ' + clip(unitName(q.c, q.u) || SUBJ[q.s].name, 14);
@@ -5381,22 +5487,46 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.o.length === 2) {           /* OX 판례·조문 문장 */
       var v = /^O/.test(ans) ? '⭕ O (옳다)' : /^X/.test(ans) ? '❌ X (옳지 않다)' : '';
       var st = clipSent(q.q, 104);
-      if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: v || clipSent(q.e, 96) });
+      var ox = backLine(q.e);
+      if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: (v || '') + (ox ? (v ? ' · ' : '') + clipSent(ox, 120) : '') || clipSent(q.e, 96) });
       return out;
     }
-    var items = splitByMarker(q.q);
-    if (items.length >= 2) {          /* ㄱ, ㄴ, ㄷ, ㄹ 항목별 카드 */
-      var segs = {};
-      splitByMarker(q.e).forEach(function (s) { if (!segs[s.m]) segs[s.m] = s.t; });
+    var items = stemItems(q.q);
+    if (items.length >= 2) {          /* ㉠, ㉡ … 지문별 카드 — 앞뒤 짝이 1:1로 맞을 때만 쪼갠다 */
+      var segs = expSegments(q.e), judge = comboJudge(q), topic = stemTopic(q.q);
+      var rows = [], allOk = true;
       items.forEach(function (it) {
-        var ex = segs[it.m] || '';
-        var mm = ex.match(/\(([OX])\)/);
-        var back = (mm ? (mm[1] === 'O' ? '⭕ O · ' : '❌ X · ') : '') + clipSent(ex.replace(/\([OX]\)/g, ''), 96);
-        out.push({
-          id: 'q-' + q.i + it.m, tag: tag,
-          front: it.m + ' ' + cardFront(clipSent(it.t, 96)),
-          back: back || clipSent(q.e, 96)
+        var sg = segs[it.m] || null;
+        var v = (sg && sg.v) || (judge ? judge(it.m) : '');
+        if (!sg || !v) allOk = false;
+        rows.push({ m: it.m, v: v, t: sg ? sg.t : '', front: it.t });
+      });
+      if (allOk) {
+        rows.forEach(function (r) {
+          out.push({
+            id: 'q-' + q.i + r.m, tag: tag,
+            front: withTopic(cardFront(clipSent(r.front, 100)), topic),
+            back: (r.v === 'O' ? '⭕ O · ' : '❌ X · ') + clipSent(r.t, 120)
+          });
         });
+        return out;
+      }
+      /* 짝을 맞출 수 없는 박스·조합 문항은 쪼개지 않고 문항 하나로 낸다 */
+      var label = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(q.a);
+      var det = [];
+      if (judge) {
+        items.forEach(function (it) {
+          var v = judge(it.m), sg = segs[it.m];
+          if (v && sg && sg.t.length >= 16) det.push(it.m + ' ' + clipSent(sg.t, 70));
+        });
+      }
+      var detTxt = '';
+      det.forEach(function (d) { if (detTxt.length < 110) detTxt += (detTxt ? ' / ' : '') + d; });
+      if (!detTxt) { var fl = backLine(q.e); if (fl) detTxt = clipSent(fl, 120); }
+      out.push({
+        id: 'q-' + q.i, tag: tag,
+        front: cardFront(clipSent(cardAskHead(q.q), 100)),
+        back: '정답 ' + (label || '') + (ans && !/^[OX]$/.test(ans) ? ' ' + ans : '') + (detTxt ? ' · ' + detTxt : '')
       });
       return out;
     }
@@ -5466,6 +5596,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (x.length < 10) continue;
       if (/^(정답|답)\s*[0-9①-④]/.test(x)) continue;
       if (/^[①-⑳]/.test(x)) continue;
+      if (/^[㉠-㉩]/.test(x)) continue;
+      if (/^[·:：\-–—[]/.test(x)) continue;
+      if (/[㉠-㉩①-⑳]/.test(x)) continue;
+      if (MEMO_BAD_WORD.test(x)) continue;
+      return x;
+    }
+    return '';
+  }
+  /* 카드 뒷면용 해설 첫 줄 — 기호를 가리키는 줄도 쓸 수 있다(문항 전체 카드) */
+  function backLine(e) {
+    var lines = String(e || '').replace(/\[\[|\]\]/g, '').split(/\n+/);
+    for (var i = 0; i < lines.length; i++) {
+      var x = lines[i].replace(/\s+/g, ' ').trim();
+      if (x.length < 12) continue;
+      if (/^(정답|답)\s*[0-9①-④①-⑳]/.test(x)) continue;
+      if (/^[①-⑳]/.test(x)) continue;
+      if (/^[OX]\s*[:：]\s*$/.test(x)) continue;
       if (/^[·:：\-–—[]/.test(x)) continue;
       return x;
     }
@@ -6711,7 +6858,48 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out;
   }
-  function lrLinesHtml(lines, merge) {
+  /* ---------- 원본 PDF 굵은 글씨 → 형광펜 (수진 님 12/06) ----------
+     각 권 PDF에서 굵게(bold) 찍힌 말과 이론·관점 이름에 노란 형광펜을 친다.
+     lib.js의 window.LIBHL[권id] 가 그 권에서 뽑은 굵은 글씨 목록이다. */
+  var LIBHL = window.LIBHL || {};
+  var HL_TERM = /[가-힣]{2,6}(?:론적 관점|적 관점)|[가-힣]{2,8}(?:이론|가설|학파)/g;
+  function hlRanges(s, bid) {
+    var marks = [], i, j;
+    (LIBHL[bid] || []).forEach(function (p) {
+      if (!p) return;
+      var from = 0, at;
+      while ((at = s.indexOf(p, from)) >= 0) {
+        marks.push([at, at + p.length]);
+        from = at + p.length;
+      }
+    });
+    var terms = [];
+    HL_TERM.lastIndex = 0;
+    var m;
+    while ((m = HL_TERM.exec(s))) terms.push([m.index, m.index + m[0].length]);
+    marks = marks.concat(terms);
+    marks.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+    var out = [];
+    for (i = 0; i < marks.length && out.length < 4; i++) {
+      var ok = true;
+      for (j = 0; j < out.length; j++) if (marks[i][0] < out[j][1] && marks[i][1] > out[j][0]) { ok = false; break; }
+      if (ok) out.push(marks[i]);
+    }
+    out.sort(function (a, b) { return a[0] - b[0]; });
+    return out;
+  }
+  function hlHtml(raw, bid) {
+    var s = String(raw || '');
+    var rs = s ? hlRanges(s, bid) : [];
+    if (!rs.length) return esc(s);
+    var h = '', pos = 0;
+    rs.forEach(function (r) {
+      h += esc(s.slice(pos, r[0])) + '<mark class="hl-pdf">' + esc(s.slice(r[0], r[1])) + '</mark>';
+      pos = r[1];
+    });
+    return h + esc(s.slice(pos));
+  }
+  function lrLinesHtml(lines, merge, bid) {
     if (merge !== false) merge = true;
     var groups = [], cur = null;
     function flush() { if (cur && cur.items.length) { groups.push(cur); } cur = null; }
@@ -6735,7 +6923,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     flush();
     return groups.map(function (g) {
-      var inner = g.items.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+      var inner = g.items.map(function (x) { return '<p>' + hlHtml(x, bid) + '</p>'; }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
   }
@@ -6771,7 +6959,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrQHtml(p, it) {
     var st = lrAnsState(p, it), correct = libCorrectIdx(it);
     var h = '<div class="lr-item qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
-      '<div class="lr-body">' + lrLinesHtml(it.q) + '</div>';
+      '<div class="lr-body">' + lrLinesHtml(it.q, true, p.i) + '</div>';
     if (it.o && it.o.length) {
       h += '<div class="lr-btns">';
       it.o.forEach(function (o, i) {
@@ -6791,7 +6979,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     if (it.s && it.s.length) {
       h += '<details class="lr-sol"' + (st.done ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
-        lrLinesHtml(it.s) + '</div></details>';
+        lrLinesHtml(it.s, true, p.i) + '</div></details>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += memoBlock(itemKeyFor(p, it), {
@@ -6804,7 +6992,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrOxHtml(p, it) {
     var st = lrAnsState(p, it);
     var h = '<div class="lr-item s qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
-      '<div class="lr-body">' + lrLinesHtml(lrSplitHeads(it.t)) + '</div>';
+      '<div class="lr-body">' + lrLinesHtml(lrSplitHeads(it.t), true, p.i) + '</div>';
     if (it.a === 'O' || it.a === 'X') {
       h += '<div class="lr-oxb">';
       ['O', 'X'].forEach(function (v) {
@@ -6819,7 +7007,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     if (it.s && it.s.length) {
       var show = st.done;
-      h += '<div class="lr-fill' + (show ? '' : ' hidden') + '" data-lfill="' + esc(st.k) + '"><b>정답</b><span>' + esc(it.s.join(' ')) + '</span></div>';
+      h += '<div class="lr-fill' + (show ? '' : ' hidden') + '" data-lfill="' + esc(st.k) + '"><b>정답</b><span>' + hlHtml(it.s.join(' '), p.i) + '</span></div>';
       if (it.f && !st.done) h += '<button class="lr-fillbtn" type="button" data-lshow="' + esc(st.k) + '">빈칸 정답 보기</button>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';

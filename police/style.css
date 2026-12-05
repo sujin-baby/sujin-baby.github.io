@@ -2416,3 +2416,9 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .q-star{display:inline-block;font-size:10.5px;font-weight:900;color:#ffd28a;
   background:rgba(255,194,75,.16);border:1px solid rgba(255,194,75,.45);
   border-radius:7px;padding:1px 6px;margin-right:5px;vertical-align:1px;letter-spacing:-.2px}
+
+/* --- 📄 원본 PDF 굵은 글씨 → 노란 형광펜 (수진 님 12/06) --- */
+mark.hl-pdf{background:linear-gradient(180deg,rgba(255,214,64,.10) 4%,rgba(255,214,64,.34) 4%,rgba(255,214,64,.34) 94%,rgba(255,214,64,.10) 94%);
+  color:#fff8d8;border-bottom:2px solid rgba(255,214,64,.85);border-radius:3px;padding:0 2px;font-weight:800;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lr-body mark.hl-pdf,.lr-solb mark.hl-pdf,.lr-fill mark.hl-pdf{background:linear-gradient(180deg,rgba(255,214,64,.12) 4%,rgba(255,214,64,.30) 4%,rgba(255,214,64,.30) 94%,rgba(255,214,64,.12) 94%)}
