@@ -4516,7 +4516,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 핵심 구문 형광펜 — [[ ]] 표시와 PDF 굵은 글씨·법률 용어를 한 번에 칠한다 */
   var HL_LAW = /(죄형법정주의|명확성의?\s?원칙|유추해석|소급효|영장주의|위법수집증거|전문법칙|전문증거|증거능력|증명력|특신상태|자유심증|공판조서|보강증거|친고죄|반의사불벌죄|공소기각|기소유예|구속적부심|불심검문|즉시강제|행정대집행|직접강제|강제징수|손실보상|행정심판|취소소송|무효등확인소송|부작위위법확인소송|집행정지|국가배상|시보임용|근속승진|정보공개|해산명령|통고처분|과태료|질서위반행위|비례\s?원칙|법치주의|위험방지|외관적\s?위험|오상\s?위험|경찰권|낙인이론|사회해체|긴장이론|차별적\s?접촉|사회통제|중화기술|일상활동이론|합리적\s?선택|상황적\s?범죄예방|CPTED|일반예방|특별예방|암수범죄|보호법익|구성요건|위법성|책임조각|미필적\s?고의|인과관계|정당방위|긴급피난|자구행위|기대가능성|공동정범|간접정범|상상적\s?경합|실체적\s?경합|법조경합|신분범|부작위|포괄일죄|합의론|갈등론|낙인이론|비교문화적|통계적\s?접근|사회해체|긴장이론|차별적\s?접촉|중화기술|종합과학성|독립과학성|규범과학|경험과학|사실학|가치학문|형사정책|일탈|해악학|사회해악|범죄통계|암수범죄|자유의지|생래적\s?범죄인|격세유전|범죄인류학|체형이론|내배엽|중배엽|외배엽|세장형|투사형|비만형|유전학적\s?열등성|범죄포화|자연범|동심원|문화전달|아노미|기회구조|하위문화|사회유대|자기통제|상황적\s?범죄예방|범죄패턴|핫스팟|회복적\s?사법|치료적\s?사법|억제이론|범죄예방|쌍생아|입양아|우생학|비행|피해자|보호관찰|재범|베카리아|벤담|케틀레|게리|콩트|롬브로조|페리|가로팔로|고링|후튼|크레취머|셸던|덕데일|고다드|랑게|슐징어|허칭스|메드닉|서덜랜드|머튼|쇼우|맥케이|클로워드|올린|코헨|클라워드|밀러|헤르시|레머트|베커|브레이스웨이트|매츠|사이크스|글레이져|타르드|뒤르켐|레클리스|셀린|윌킨스|힐리|아이젠크|프로이드|반두라|허쉬|갓프레드슨|윌슨|켈링|셔먼)/g;
-  function hlBody(t, bid) {
+  function hlBody(t, bid, plain) {
     var raw = String(t || '');
     var marks = [];
     /* [[핵심구문]] → 노란 형광펜 (괄호는 빼고 안쪽 글자만) */
@@ -4549,6 +4549,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       pos = r[1];
     });
     out += esc(raw.slice(pos));
+    /* 문제 지문은 형광펜만 — 파란 '죄 안 됨'은 해설에서만 (지문의 참·거짓과 섞인다) */
+    if (plain) return out;
     /* 파란색(죄 안 됨)·노란색(숫자·조문)은 형광펜 안쪽은 건드리지 않고 칠한다 */
     TRAP_PATTERNS.forEach(function (p) {
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>)/g).map(function (seg, idx) {
@@ -7910,7 +7912,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (/[가-힣]$/.test(a) && /^다\.(\s|$)/.test(b)) return '';
     return ' ';
   }
-  function lrLinesHtml(lines, merge, bid) {
+  function lrLinesHtml(lines, merge, bid, noCase) {
     if (merge !== false) merge = true;
     var groups = [], cur = null;
     function flush() { if (cur && cur.items.length) { groups.push(cur); } cur = null; }
@@ -7939,7 +7941,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     flush();
     return groups.map(function (g) {
-      var inner = g.items.map(function (x) { return '<p>' + hlText(String(x).replace(/\u0001/g, ''), bid) + '</p>'; }).join('');
+      var inner = g.items.map(function (x) {
+        var t0 = String(x).replace(/\u0001/g, '');
+        /* 문제 지문에는 판례 ⭕/▲ 배지를 달지 않는다 — 지문 자체의 참·거짓과 판례 결론이 섞여 보인다 */
+        return '<p>' + (noCase ? hlBody(t0, bid, true) : hlText(t0, bid)) + '</p>';
+      }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
   }
@@ -8114,7 +8120,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrQHtml(p, it) {
     var st = lrAnsState(p, it), correct = libCorrectIdx(it);
     var h = '<div class="lr-item qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
-      '<div class="lr-body">' + lrLinesHtml(it.q, true, p.i) + '</div>';
+      '<div class="lr-body">' + lrLinesHtml(it.q, true, p.i, true) + '</div>';
     if (it.o && it.o.length) {
       /* 해설을 열면 보기마다 ⭕(옳은 설명) · ▲(틀린 설명) 판정을 붙인다 (수진 님 12/06 IMG_4151) */
       var vNeg = prNegQ(it), vPos = prPosQ(it);
@@ -8159,7 +8165,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrOxHtml(p, it) {
     var st = lrAnsState(p, it);
     var h = '<div class="lr-item s qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
-      '<div class="lr-body">' + lrLinesHtml(lrSplitHeads(it.t), true, p.i) + '</div>';
+      '<div class="lr-body">' + lrLinesHtml(lrSplitHeads(it.t), true, p.i, true) + '</div>';
     if (it.a === 'O' || it.a === 'X') {
       h += '<div class="lr-oxb">';
       ['O', 'X'].forEach(function (v) {
