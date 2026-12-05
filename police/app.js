@@ -6569,6 +6569,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m) return '<li><b>' + m[1] + '</b><span>' + esc(m[2]) + '</span></li>';
     return '<li><span>' + esc(o) + '</span></li>';
   }
+  var ENDS_RE = /[.?!:\uFF1B]$/;   /* 문장이 끝난 줄인지 */
   function lrLinesHtml(lines, merge) {
     /* 문단이 PDF 블록 경계에서 끊겨도 문장이 이어지면 한 줄로 붙인다.
        (④ 같은 보기 표시·· 지문 표시가 나오면 새 줄로 끊는다) */
@@ -6579,7 +6580,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!cur || cur.box !== box) { flush(); cur = { box: box, items: [] }; }
       var last = cur.items.length ? cur.items[cur.items.length - 1] : '', tt = t.trim();
       if (!tt) return;
-      if (merge && !box && last && !/[.?!:；\]$/.test(last.trim()) && !/^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆]/.test(tt) &&
+      if (merge && !box && last && !ENDS_RE.test(last.trim()) && !/^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆]/.test(tt) &&
           !(last.trim().length < 18 && tt.length < 18)) {
         cur.items[cur.items.length - 1] = last + ' ' + tt;
       } else {
