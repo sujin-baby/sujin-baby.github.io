@@ -2353,7 +2353,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-solb p{font-size:14px;line-height:1.66;color:var(--ink);margin:0 0 6px}
 .lr-end{text-align:center;font-size:11px;font-weight:800;color:var(--ink3);margin:14px 0 4px}
 /* 표·도식 항목: 칸 구조가 글자로 살아나지 않아 원본 PDF 안내를 먼저 보여준다 */
-.lr-item.s.tab{border-left-color:rgba(167,176,190,.45)}
+.lr-item.s.tbl{border-left-color:rgba(167,176,190,.45)}
 .lr-tabu{font-size:14px;font-weight:900;color:var(--ink);letter-spacing:-.3px}
 .lr-tabn{font-size:12.5px;line-height:1.6;color:var(--ink3);font-weight:700}
 .lr-tabn b{color:var(--gold)}

@@ -6634,7 +6634,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '</div>';
         return;
       }
-      h += '<div class="lr-item s' + (it.tab ? ' tab' : '') + '">' +
+      h += '<div class="lr-item s' + (it.tab ? ' tbl' : '') + '">' +
         '<div class="lr-hh"><span class="lr-n s">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span></div>' +
         (it.tab
           ? '<div class="lr-body"><p class="lr-tabu">' + esc((it.t && it.t[0]) || '별표로 정리된 항목') + '</p>' +
