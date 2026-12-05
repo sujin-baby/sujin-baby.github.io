@@ -1958,7 +1958,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- mascot ---------- */
-  var MV = '202612051325';
+  var MV = '202612051406';
   /* 순경 공채(2027-08-21) 목표에 맞춘 현실 자극 문구 */
   var MOT = {
     done: [
