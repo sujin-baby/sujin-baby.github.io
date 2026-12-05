@@ -3055,6 +3055,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else if (q.ex) {
       exTxt = String(q.ex);
     }
+    /* 1줄 OX의 쉬운 예도 앞의 '예) '는 떼고 보여준다(수진 님 12/05) */
+    if (exTxt) exTxt = String(exTxt).replace(/^\s*예\s*\)\s*/, '');
     var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? hlText(exTxt) : esc(exTxt)) + '</div>') : '';
     var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + String(why || '')) : '';
     var mns = mnFor(q, oxScopeTxt);
