@@ -4517,12 +4517,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 핵심 구문 형광펜 — [[ ]] 표시와 PDF 굵은 글씨·법률 용어를 한 번에 칠한다 */
   var HL_LAW = /(죄형법정주의|명확성의?\s?원칙|유추해석|소급효|영장주의|위법수집증거|전문법칙|전문증거|증거능력|증명력|특신상태|자유심증|공판조서|보강증거|친고죄|반의사불벌죄|공소기각|기소유예|구속적부심|불심검문|즉시강제|행정대집행|직접강제|강제징수|손실보상|행정심판|취소소송|무효등확인소송|부작위위법확인소송|집행정지|국가배상|시보임용|근속승진|정보공개|해산명령|통고처분|과태료|질서위반행위|비례\s?원칙|법치주의|위험방지|외관적\s?위험|오상\s?위험|경찰권|낙인이론|사회해체|긴장이론|차별적\s?접촉|사회통제|중화기술|일상활동이론|합리적\s?선택|상황적\s?범죄예방|CPTED|일반예방|특별예방|암수범죄|보호법익|구성요건|위법성|책임조각|미필적\s?고의|인과관계|정당방위|긴급피난|자구행위|기대가능성|공동정범|간접정범|상상적\s?경합|실체적\s?경합|법조경합|신분범|부작위|포괄일죄|합의론|갈등론|낙인이론|비교문화적|통계적\s?접근|사회해체|긴장이론|차별적\s?접촉|중화기술|종합과학성|독립과학성|규범과학|경험과학|사실학|가치학문|형사정책|일탈|해악학|사회해악|범죄통계|암수범죄|자유의지|생래적\s?범죄인|격세유전|범죄인류학|체형이론|내배엽|중배엽|외배엽|세장형|투사형|비만형|유전학적\s?열등성|범죄포화|자연범|동심원|문화전달|아노미|기회구조|하위문화|사회유대|자기통제|상황적\s?범죄예방|범죄패턴|핫스팟|회복적\s?사법|치료적\s?사법|억제이론|범죄예방|쌍생아|입양아|우생학|비행|피해자|보호관찰|재범|베카리아|벤담|케틀레|게리|콩트|롬브로조|페리|가로팔로|고링|후튼|크레취머|셸던|덕데일|고다드|랑게|슐징어|허칭스|메드닉|서덜랜드|머튼|쇼우|맥케이|클로워드|올린|코헨|클라워드|밀러|헤르시|레머트|베커|브레이스웨이트|매츠|사이크스|글레이져|타르드|뒤르켐|레클리스|셀린|윌킨스|힐리|아이젠크|프로이드|반두라|허쉬|갓프레드슨|윌슨|켈링|셔먼)/g;
   function hlBody(t, bid, plain) {
-    var raw = String(t || '');
-    var marks = [];
-    /* [[핵심구문]] → 노란 형광펜 (괄호는 빼고 안쪽 글자만) */
-    raw.replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner, off) {
-      marks.push([off + 2, off + 2 + inner.length]);
-      return m0;
+    var marks = [], nStrip = 0;
+    /* [[핵심구문]] → 노란 형광펜. 대괄호([[, ]])는 화면에 남기지 않고 안쪽 글자만 칠한다
+       (인쇄 프린트 해설·지문에 그대로 보이던 [[ ]] 표시 제거 — 12/06 전수 점검) */
+    var raw = String(t || '').replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner, off) {
+      var at = off - 4 * nStrip;      /* 앞서 지운 '[['·']]' 4글자씩 당긴 위치 */
+      nStrip++;
+      marks.push([at, at + inner.length]);
+      return inner;
     });
     if (bid) {
       hlRanges(raw, bid).forEach(function (r) {
@@ -8178,6 +8180,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += lrOxAnsBox(it);
     if (ans) h += '<div class="lr-fill"><b>정답</b><span>' + hlHtml(ans.join(' '), p.i) + '</span></div>';
     h += lrExpHtml(it, p.i);
+    h += lrEthHtml(it);
     h += lrMnHtml(p, it);
     return h + '</div></details>';
   }
@@ -8189,6 +8192,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span class="lr-akey-k">정답 ' + a + '</span>' +
       '<span class="lr-akey-t">' + (a === 'O' ? '옳은 지문이에요' : '틀린 지문이에요') + ' — 아래 해설에서 왜인지 확인</span></div>';
   }
+  /* 해설 속 정리 표 — 원본 PDF의 <...> 범죄인분류 표를 HTML 표로 (수진 님 12/06 IMG_4168·IMG_4169) */
+  function lrEthHtml(it) {
+    if (!it || !it.eth) return '';
+    return '<div class="lr-tblwrap lr-etblwrap">' + it.eth + '</div>';
+  }
+  /* (A)(B)(C)(D) 칸 채우기 문제 — 보기가 4개 기호 묶음이면 어느 기호가 어느 칸인지 알려 준다 */
+  function prABCDQ(it) {
+    var t = (it.q || []).join(' ');
+    if (!/\(\s*A\s*\)/.test(t) || !/\(\s*D\s*\)/.test(t)) return false;
+    var o = it.o || [], n = 0;
+    for (var i = 0; i < o.length; i++) {
+      var b = String(o[i]).replace(/^[①-⑩]\s*/, '').trim();
+      if (/^[㉠-㉩ⓐ-ⓩㄱ-ㅎ](\s*[,·]?\s*[㉠-㉩ⓐ-ⓩㄱ-ㅎ]){3}$/.test(b)) n++;
+    }
+    return n >= 3;
+  }
   function lrQHtml(p, it) {
     var st = lrAnsState(p, it), correct = libCorrectIdx(it);
     var h = '<div class="lr-item qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
@@ -8198,6 +8217,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var vNeg = prNegQ(it), vPos = prPosQ(it);
       var showV = !!(LR.sol || st.picked !== undefined) && prStmtOpts(it) && (vNeg || vPos);
       h += '<div class="lr-btns">';
+      if (prABCDQ(it)) h += '<p class="lr-abcd">보기 기호 순서 — <b>A B C D</b></p>';
       it.o.forEach(function (o, i) {
         var m = /^([①-⑩])\s*(.*)$/.exec(o);
         var mark = m ? m[1] : '', body = m ? m[2] : o;
@@ -8222,9 +8242,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.s && it.s.length) {
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb">' + lrAnsBox(it) + lrLinesHtml(it.s, true, p.i) + lrMnHtml(p, it) + '</div></details>';
+        '<div class="lr-solb">' + lrAnsBox(it) + lrLinesHtml(it.s, true, p.i) + lrEthHtml(it) + lrMnHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
-      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrMnHtml(p, it) + '</div>';
+      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrEthHtml(it) + lrMnHtml(p, it) + '</div>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);
