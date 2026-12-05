@@ -6829,7 +6829,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var c = printCount(p), ncard = printMemoCount(p.i), nw = printWrongCount(p.i);
     $('#lrTitle').textContent = p.t;
     $('#lrSub').textContent = (p.dl ? p.dl.replace(/-/g, '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') +
-      p.pg + '쪽 · 문제 ' + c.q + ' · 지문 ' + c.s + (ncard ? ' · 메모 ' + ncard + '개' : '') + (nw ? ' · 오답 ' + nw + '개' : '');
+      p.pg + '쪽' + (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 지문 ' + c.s : '') +
+      (ncard ? ' · 메모 ' + ncard + '개' : '') + (nw ? ' · 오답 ' + nw + '개' : '');
     var pdf = $('#lrPdf');
     if (pdf) { pdf.classList.remove('hidden'); pdf.href = p.pdf ? 'https://drive.google.com/file/d/' + p.pdf + '/view' : LIB_FOLDER; }
     var btn = $('#lrSolBtn');
