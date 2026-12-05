@@ -6732,6 +6732,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function lrBadgeHtml(p, it, st) {
     var a = (it.a || '').trim();
+    if (it.k === 's' && !a && !it.f) return '';   /* 정답 없는 보충지문 목록은 배지를 두지 않는다 */
     if (!st.done) return '<span class="lr-ans todo">눌러서 풀기</span>';
     if (a === 'O' || a === 'X') return '<span class="lr-ans ' + (a === 'O' ? 'o' : 'x') + '">정답 ' + a + '</span>';
     if (it.k === 'q' && a) return '<span class="lr-ans">정답 ' + esc(a) + (it.an ? ' ' + esc(it.an) : '') + '</span>';
@@ -6793,7 +6794,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '</div>';
     }
     if (it.s && it.s.length) {
-      var show = st.done || it.f;
+      var show = st.done;
       h += '<div class="lr-fill' + (show ? '' : ' hidden') + '" data-lfill="' + esc(st.k) + '"><b>정답</b><span>' + esc(it.s.join(' ')) + '</span></div>';
       if (it.f && !st.done) h += '<button class="lr-fillbtn" type="button" data-lshow="' + esc(st.k) + '">빈칸 정답 보기</button>';
     }
