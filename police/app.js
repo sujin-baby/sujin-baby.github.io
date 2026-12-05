@@ -2995,7 +2995,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tag = SUBJ[it.q.s].name + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : unitName(it.q.c, it.q.u));
     var srcLine = it.q.src ? '<div class="ox-src">' + srcChipHtml(it.q, false) + '</div>' : '';
     $('#oxBody').innerHTML =
-      '<div class="ox-tag">' + esc(tag) + '</div>' +
+      '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') + esc(tag) + '</div>' +
       srcLine +
       '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
       '<div class="ox-btns">' +
@@ -3498,7 +3498,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var keys = ['A', 'B', 'C', 'D'];
     var h = '';
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
-    h += '<div class="q-tags"><span class="q-tag">' + esc(tag) + '</span>' +
+    h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') + '<span class="q-tag">' + esc(tag) + '</span>' +
       '<button class="hint-btn" id="qHint">🎟️ 힌트 -' + HINT_COST + ' P</button></div>' +
       '<div class="q-srcrow">' + srcChipHtml(q) + '</div>' +
       stemHtml(q.q) +

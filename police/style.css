@@ -2411,3 +2411,8 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .qmemo.imemo .qmemo-x,.qmemo.imemo .qmemo-t{font-size:11.5px}
 .qmemo.imemo .qmemo-in{min-height:44px;max-height:150px;font-size:13px;padding:8px 9px}
 .qmemo.imemo .qmemo-b{padding:0 9px 9px}
+
+/* --- ⭐ 꼭 암기 배지 (수진 님 12/05: 사진에서 ✓ 한 문항) --- */
+.q-star{display:inline-block;font-size:10.5px;font-weight:900;color:#ffd28a;
+  background:rgba(255,194,75,.16);border:1px solid rgba(255,194,75,.45);
+  border-radius:7px;padding:1px 6px;margin-right:5px;vertical-align:1px;letter-spacing:-.2px}
