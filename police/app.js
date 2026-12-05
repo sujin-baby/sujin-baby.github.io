@@ -5675,11 +5675,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return true;
     });
   }
+  /* 빈칸 카드 뒷면 — 빈칸에 들어간 말이 실제로 나오는 해설 문장만 붙인다 (수진 님 12/06) */
+  function noteForKey(q, key) {
+    if (!key) return '';
+    var ss = expSentences(q.e);
+    for (var i = 0; i < ss.length; i++) {
+      if (ss[i].indexOf(key) < 0) continue;
+      var x = ss[i].replace(/\[\[/g, '').replace(/\]\]/g, '').replace(/\s+/g, ' ').trim();
+      x = x.replace(/^[①-⑩]\s*[\(（]?\s*[OX]?\s*[\)）]?\s*/, '').replace(/^[①-⑩]\s+/, '').trim();
+      if (x.length >= 12) return x;
+    }
+    return '';
+  }
   function blankOf(q) {
     var tag = SUBJ[q.s].name + ' · ' + clip(unitName(q.c, q.u) || '', 14);
     var ans = String(q.o[q.a] || '');
     var b = blankFromText(ans);
-    if (b) return { id: q.i, key: b.key, text: b.text, tag: tag, full: blankClean(ans), note: firstMeaningfulLine(q.e), from: '정답 지문' };
+    if (b) return { id: q.i, key: b.key, text: b.text, tag: tag, full: blankClean(ans), note: noteForKey(q, b.key), from: '정답 지문' };
     var ss = expSentences(q.e);
     for (var i = 0; i < ss.length; i++) {
       var b2 = blankFromText(ss[i]);
