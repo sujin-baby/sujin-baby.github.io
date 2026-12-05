@@ -3373,24 +3373,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var MEMO_MAX = 600;
   var _memoT = null;
   function memoTxt(k) { var m = S.memos && S.memos[k]; return m ? String(m) : ''; }
-  function memoSet(k, v) {
+  function memoSet(k, v, max) {
     if (!k) return;
     if (!S.memos) S.memos = {};
-    v = String(v == null ? '' : v).slice(0, MEMO_MAX);
+    v = String(v == null ? '' : v).slice(0, max || MEMO_MAX);
     if (v.trim()) S.memos[k] = v; else delete S.memos[k];
     clearTimeout(_memoT);
     _memoT = setTimeout(save, 300);      /* 타자마다 저장하지 않고 잠깐 쉬면 저장 */
   }
   function oxMemoKey(it) { return (it && it.q) ? (it.idx != null ? it.q.i + '#o' + it.idx : it.q.i) : ''; }
-  function memoBlock(key) {
+  function memoBlock(key, o) {
+    o = o || {};
+    var max = o.max || MEMO_MAX;
     var v = memoTxt(key), has = !!v;
-    return '<div class="qmemo' + (has ? ' has' : '') + '" data-mk="' + esc(key) + '">' +
+    return '<div class="qmemo' + (has ? ' has' : '') + o.cls + '" data-mk="' + esc(key) + '">' +
       '<button class="qmemo-h" type="button" aria-expanded="' + (has ? 'true' : 'false') + '">' +
-        '<span class="qmemo-t">📝 내 메모</span>' +
+        '<span class="qmemo-t">📝 ' + (o.title || '내 메모') + '</span>' +
         '<span class="qmemo-x">' + (has ? '메모 있음 · 고치기' : '눌러서 쓰기') + '</span>' +
       '</button>' +
       '<div class="qmemo-b' + (has ? '' : ' hidden') + '">' +
-        '<textarea class="qmemo-in" rows="2" maxlength="' + MEMO_MAX + '" placeholder="이 문제에서 헷갈린 점·암기 팁을 적어 두면 다시 풀 때 그대로 나와요 (자동 저장)">' + esc(v) + '</textarea>' +
+        '<textarea class="qmemo-in" rows="3" maxlength="' + max + '" placeholder="' + esc(o.ph || '이 문제에서 헷갈린 점·암기 팁을 적어 두면 다시 풀 때 그대로 나와요 (자동 저장)') + '">' + esc(v) + '</textarea>' +
         '<div class="qmemo-f"><span class="qmemo-s">' + (has ? '저장됨 ✓' : '자동 저장') + '</span>' +
         '<button class="qmemo-clr" type="button">지우기</button></div>' +
       '</div></div>';
@@ -3420,21 +3422,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (willOpen) { try { ta.focus(); } catch (e) {} grow(); }
       sfx('tap');
     };
+    var memax = Number(ta.getAttribute('maxlength')) || MEMO_MAX;
     ta.addEventListener('input', function () {
-      memoSet(key, ta.value);
+      memoSet(key, ta.value, memax);
       paint(); grow();
       if (st) st.textContent = '저장 중…';
       clearTimeout(ta._h);
       ta._h = setTimeout(function () { if (st) st.textContent = ta.value.trim() ? '저장됨 ✓' : '자동 저장'; }, 420);
     });
     ta.addEventListener('blur', function () {
-      memoSet(key, ta.value); save();
+      memoSet(key, ta.value, memax); save();
       if (st) st.textContent = ta.value.trim() ? '저장됨 ✓' : '자동 저장';
     });
     if (clr) clr.onclick = function () {
       if (!ta.value) return;
       ta.value = '';
-      memoSet(key, ''); save();
+      memoSet(key, '', memax); save();
       paint(); grow();
       if (st) st.textContent = '지웠어요';
       toast('메모를 지웠어요');
@@ -6508,10 +6511,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<p class="lib-sub">내 드라이브(jinleeda1@gmail.com)에만 있는 파일이라, 폰의 구글 계정이 같아야 바로 열려요. ' +
       '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.</p>';
     if (!groups.length) {
+      h += parkRowsHtml();
       h += '<div class="lib-group"><div class="lib-gh">' + esc(s ? s.name : '') + ' <span>0개</span></div>' +
         '<p class="lib-sub">' + esc(s ? s.name : '지금 과목') + ' 자료는 아직 없어요. 자료실은 형사법·경찰학·범죄학 강의 자료를 모아 둬요.</p></div>';
       return h;
     }
+    h += parkRowsHtml();
     var tot = 0, openedSub = 0;
     groups.forEach(function (g) {
       tot += g.rows.length;
@@ -6525,6 +6530,170 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<p class="lib-sub" style="margin-top:10px">' + esc(s ? s.name : '') + ' 자료 ' + tot + '개 · 원본은 학원 교재 자료라 공개 저장소에는 올리지 않았어요.</p>';
     return h;
   }
+
+  /* ---------- 📄 박상민 11월 프린트 — 앱에서 바로 읽고 메모 ----------
+     수진 님 12/05: "강의에서 강의자료에 있는 프린트 설명해 주니까 그거 앱에 가져와줘 메모도 할 수 있게 해주고"
+     · 미래인재경찰 [올인원] 2027 박상민 범죄학 기본+심화 (26년 11월) 강의자료 PDF 4권
+     · 폰에서 PDF를 확대·드래그하지 않아도 읽히도록 문제·보기·정답·해설을 카드로 풀어 담았다 (lib.js)
+     · 프린트마다 메모는 S.memos['lib:parkN'] 에 자동 저장되고, 기록 탭 백업 JSON에도 함께 담긴다
+     ------------------------------------------------------------ */
+  var PARK = (window.LIBPARK || []).slice().sort(function (a, b) { return a.n - b.n; });
+  var PARK_BY = {};
+  PARK.forEach(function (p) { PARK_BY[p.i] = p; });
+  function parkKey(id) { return 'lib:' + id; }
+  function parkCount(p) {
+    var n = { q: 0, s: 0 };
+    (p.x || []).forEach(function (it) { if (it.k === 'q') n.q++; else if (it.k === 's') n.s++; });
+    return n;
+  }
+  function parkRowsHtml() {
+    if (!PARK.length) return '';
+    var nm = SUBJ[S.subj] ? SUBJ[S.subj].name : '';
+    if (nm !== '범죄학') return '';
+    var h = '<div class="lib-group park-group"><div class="lib-gh">📄 박상민 11월 프린트 <span>' + PARK.length + '권</span></div>' +
+      '<p class="lib-sub">강의자료 PDF를 앱 안에서 바로 읽어요. 프린트마다 <b>📝 내 메모</b>를 적으면 자동 저장돼요.</p>' +
+      '<div class="lib-rows">';
+    PARK.forEach(function (p) {
+      var c = parkCount(p), memo = !!memoTxt(parkKey(p.i));
+      h += '<button class="lib-row park-row" type="button" data-pk="' + p.i + '">' +
+        '<span class="lw-tag p">' + p.n + '회</span>' +
+        '<span class="lw-body"><b>' + esc(p.t) + (memo ? ' <span class="lr-dot">메모</span>' : '') + '</b>' +
+        '<i>' + p.dl.slice(5).replace('-', '.') + '(' + p.w + ') · ' + p.pg + '쪽 · 문제 ' + c.q + ' · 지문 ' + c.s + '</i></span>' +
+        '<span class="lw-go">읽기 ›</span></button>';
+    });
+    h += '</div></div>';
+    return h;
+  }
+  function lrOptHtml(o) {
+    var m = /^([①-⑩])\s*(.*)$/.exec(o);
+    if (m) return '<li><b>' + m[1] + '</b><span>' + esc(m[2]) + '</span></li>';
+    return '<li><span>' + esc(o) + '</span></li>';
+  }
+  function lrLinesHtml(lines) {
+    var h = '', box = [];
+    function flush() {
+      if (!box.length) return;
+      h += '<div class="lr-box">' + box.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>';
+      box = [];
+    }
+    (lines || []).forEach(function (l) {
+      if (/^[·•⦁]/.test(l)) { box.push(l.replace(/^[·•⦁]\s*/, '· ')); return; }
+      flush();
+      h += '<p>' + esc(l) + '</p>';
+    });
+    flush();
+    return h;
+  }
+  var LR = { id: '', sol: false };
+  function renderLibRead() {
+    var p = PARK_BY[LR.id];
+    if (!p) return;
+    var c = parkCount(p);
+    $('#lrTitle').textContent = p.n + '회 · ' + p.t;
+    $('#lrSub').textContent = p.dl.replace(/-/g, '.') + '(' + p.w + ') · ' + p.pg + '쪽 · 문제 ' + c.q + ' · 지문 ' + c.s;
+    var pdf = $('#lrPdf');
+    if (pdf) pdf.href = p.pdf ? 'https://drive.google.com/file/d/' + p.pdf + '/view' : LIB_FOLDER;
+    var btn = $('#lrSolBtn');
+    if (btn) btn.textContent = LR.sol ? '해설 접기' : '해설 펼치기';
+    var h = memoBlock(parkKey(p.i), {
+      max: 3000, title: '내 메모',
+      ph: '이 프린트에서 헷갈린 것·강의에서 짚어 준 포인트를 적어 두세요 (자동 저장)',
+      cls: ' lr-memo'
+    });
+    (p.x || []).forEach(function (it) {
+      if (it.k === 'h') {
+        h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>';
+        return;
+      }
+      if (it.k === 'q') {
+        h += '<div class="lr-item">' +
+          '<div class="lr-hh"><span class="lr-n">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span>' +
+          (it.a ? '<span class="lr-ans">정답 ' + esc(it.a.trim()) + '</span>' : '') + '</div>' +
+          '<div class="lr-body">' + lrLinesHtml(it.q) + '</div>' +
+          ((it.o && it.o.length) ? '<ul class="lr-opts">' + it.o.map(lrOptHtml).join('') + '</ul>' : '') +
+          ((it.s && it.s.length)
+            ? '<details class="lr-sol"' + (LR.sol ? ' open' : '') + '><summary>해설 보기</summary><div class="lr-solb">' +
+              it.s.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div></details>'
+            : '') +
+          '</div>';
+        return;
+      }
+      h += '<div class="lr-item s">' +
+        '<div class="lr-hh"><span class="lr-n s">' + esc(it.n) + '</span><span class="lr-pg">p.' + it.p + '</span></div>' +
+        '<div class="lr-body">' + lrLinesHtml(it.t) + '</div></div>';
+    });
+    h += '<p class="lr-end">— ' + esc(p.t) + ' 끝 —</p>';
+    var body = $('#lrBody');
+    body.innerHTML = h;
+    body.scrollTop = 0;
+    bindMemo(body);
+    lrMemoPaint();
+  }
+  function lrMemoPaint() {
+    var p = PARK_BY[LR.id], b = $('#lrMemoBtn');
+    if (!b || !p) return;
+    var on = !!memoTxt(parkKey(p.i));
+    b.classList.toggle('has', on);
+    b.innerHTML = on ? '📝 메모 있음 · 고치기' : '📝 내 메모 쓰기';
+  }
+  function lrOpenMemo() {
+    var body = $('#lrBody');
+    var box = body ? body.querySelector('.qmemo') : null;
+    if (!box) return;
+    var b = box.querySelector('.qmemo-b'), head = box.querySelector('.qmemo-h');
+    if (b && b.classList.contains('hidden') && head) head.click();
+    if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+    lrMemoPaint();
+  }
+  function openLibRead(id) {
+    if (!PARK_BY[id]) return;
+    LR.id = id;
+    var el = $('#libRead');
+    if (!el) return;
+    el.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderLibRead();
+    sfx('tap');
+  }
+  function closeLibRead() {
+    var el = $('#libRead');
+    if (el) el.classList.add('hidden');
+    document.body.style.overflow = '';
+    var l = $('#segLib');
+    if (l && !$('#view-memo').classList.contains('hidden')) { l.innerHTML = libHtml(); l._built = true; bindParkRows(l); }
+    sfx('tap');
+  }
+  function bindParkRows(root) {
+    $$('[data-pk]', root || document).forEach(function (b) {
+      if (b._pk) return;
+      b._pk = true;
+      b.onclick = function () { openLibRead(b.getAttribute('data-pk')); };
+    });
+  }
+  (function bindLibRead() {
+    var el = $('#libRead');
+    if (!el) return;
+    var close = $('#lrClose');
+    if (close) close.onclick = closeLibRead;
+    var sol = $('#lrSolBtn');
+    if (sol) sol.onclick = function () {
+      LR.sol = !LR.sol;
+      sol.textContent = LR.sol ? '해설 접기' : '해설 펼치기';
+      $$('#lrBody details.lr-sol').forEach(function (d) { d.open = LR.sol; });
+      sfx('tap');
+    };
+    var mb = $('#lrMemoBtn');
+    if (mb) mb.onclick = lrOpenMemo;
+    var body = $('#lrBody');
+    if (body) body.addEventListener('input', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('qmemo-in')) lrMemoPaint();
+    });
+    var seg = $('#segLib');
+    if (seg) seg.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-pk]') : null;
+      if (t) openLibRead(t.getAttribute('data-pk'));
+    });
+  })();
 
   /* ---------- 암기·자료 탭 ---------- */
   var MEMO = { seg: 'card' };

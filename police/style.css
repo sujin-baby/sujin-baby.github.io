@@ -2297,3 +2297,58 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 /* 해설 시트에는 '오답노트 담기'만 — 이전/다음은 아래 바로 옮겨가 혼자 남으므로 폭을 채운다 */
 .fb-foot #fbMark{flex:1 1 100%;width:100%;padding:12px;border-radius:12px;font-size:13px;font-weight:900}
 @media(max-width:360px){.q-foot .btn{font-size:14px;padding:13px 6px}}
+
+/* --- 📄 박상민 11월 프린트: 앱 안에서 읽고 메모 (수진 님 12/05) --- */
+.park-group{margin:0 0 14px}
+.lib-row.park-row{width:100%}
+.lw-tag.p{background:rgba(255,194,75,.16);color:#ffd28a}
+.lr-dot{display:inline-block;font-size:9.5px;font-weight:900;color:#ffd28a;background:rgba(255,194,75,.18);
+  border-radius:6px;padding:1px 5px;margin-left:3px;vertical-align:1px}
+.lread{position:fixed;inset:0;z-index:72;background:var(--bg);display:flex;flex-direction:column;animation:slideUp .2s ease}
+.lr-top{display:flex;align-items:center;gap:9px;padding:calc(9px + var(--safe-t)) 12px 9px;
+  background:var(--bg2);border-bottom:1px solid var(--line);flex:0 0 auto}
+.lr-tinfo{flex:1;min-width:0}
+.lr-tinfo b{display:block;font-size:13.5px;font-weight:900;letter-spacing:-.3px;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-tinfo i{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:2px}
+.lr-solbtn{flex:0 0 auto;font-size:11px;font-weight:900;color:var(--c-dark);background:var(--c-soft);
+  border:1px solid rgba(110,139,255,.3);border-radius:10px;padding:7px 9px}
+.lr-solbtn:active{transform:scale(.97)}
+.lr-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:10px 14px 16px;max-width:620px;width:100%;margin:0 auto}
+.lr-foot{flex:0 0 auto;display:grid;grid-template-columns:1fr auto;gap:8px;
+  padding:8px 12px calc(8px + var(--safe-b));background:var(--bg2);border-top:1px solid var(--line)}
+.lr-foot button,.lr-foot a{display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:12px 10px;border-radius:13px;font-size:13px;font-weight:900;text-decoration:none;letter-spacing:-.2px}
+#lrMemoBtn{background:var(--card2);color:var(--ink2);border:1px solid var(--line2)}
+#lrMemoBtn.has{background:rgba(255,194,75,.14);border-color:rgba(255,194,75,.42);color:#ffd28a}
+.lr-foot .lr-pdf{background:var(--c-soft);color:var(--c-dark);border:1px solid rgba(110,139,255,.3);font-size:12px}
+.lr-memo{margin:0 0 12px}
+.lr-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:18px 0 8px;font-size:12px;font-weight:900;color:var(--gold);letter-spacing:-.2px}
+.lr-sec i{font-style:normal;font-size:10px;font-weight:800;color:var(--ink3)}
+.lr-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:0 0 9px}
+.lr-item.s{background:rgba(255,255,255,.02);border-left:3px solid rgba(255,194,75,.5)}
+.lr-hh{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.lr-n{font-size:11px;font-weight:900;color:#0b0d10;background:var(--c-dark);border-radius:7px;
+  padding:2px 6px;min-width:24px;text-align:center}
+.lr-n.s{background:rgba(255,194,75,.88)}
+.lr-pg{font-size:9.5px;font-weight:800;color:var(--ink3)}
+.lr-ans{margin-left:auto;font-size:11px;font-weight:900;color:#8ee8c4;background:rgba(52,211,153,.12);
+  border:1px solid rgba(52,211,153,.32);border-radius:8px;padding:2px 7px}
+.lr-body p{font-size:14.5px;line-height:1.62;letter-spacing:-.3px;color:var(--ink);margin:0 0 6px;
+  word-break:keep-all;overflow-wrap:anywhere}
+.lr-body p:last-child{margin-bottom:0}
+.lr-box{border-left:2px solid var(--line2);background:rgba(255,255,255,.02);
+  padding:6px 0 6px 9px;margin:0 0 8px;border-radius:0 8px 8px 0}
+.lr-box p{font-size:13.5px;color:var(--ink2);margin:0 0 4px}
+.lr-opts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.lr-opts li{display:flex;gap:7px;font-size:13.5px;line-height:1.58;color:var(--ink2);
+  letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.lr-opts li b{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--c-dark);padding-top:1px}
+.lr-sol{margin-top:9px;border-top:1px dashed var(--line2);padding-top:7px}
+.lr-sol>summary{list-style:none;cursor:pointer;font-size:11.5px;font-weight:900;color:var(--ink3);padding:2px 0}
+.lr-sol>summary::-webkit-details-marker{display:none}
+.lr-sol[open]>summary{color:var(--c-dark);margin-bottom:6px}
+.lr-solb p{font-size:14px;line-height:1.66;color:var(--ink);margin:0 0 6px}
+.lr-end{text-align:center;font-size:11px;font-weight:800;color:var(--ink3);margin:14px 0 4px}
