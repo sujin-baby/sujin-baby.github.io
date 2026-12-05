@@ -2729,16 +2729,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var circs = ['①', '②', '③', '④'];
     var mk = circs[idx];
     if (!mk || !q || !q.e) return '';
-    var txt = String(q.e).replace(/\r/g, '');
-    var re = new RegExp('(?:^|\\n)\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([\\s\\S]*?)(?=\\n\\s*(?:[①-④㉠-㉣㉤-㉭]\\s*(?:\\([OX]\\))?\\s|원문\\s*[:：])|$)');
-    var m = txt.match(re);
-    if (!m) return '';
-    var out = m[1].replace(/\r/g, '').trim();
+    var lines = String(q.e).replace(/\r/g, '').split('\n');
+    var re = new RegExp('^\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([^\\n]+)');
+    var out = '', hit = -1;
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(re);
+      if (m) { out = m[1]; hit = i; break; }
+    }
+    if (hit < 0) return '';
+    /* 바로 뒤에 이어지는 '이름 : 뜻' 정리 줄만 해설에 붙인다 (수진 님 12/05)
+       — 다른 문단까지 끌어오면 선지 해설이 엉뚱한 내용으로 길어지므로 정의 줄만 */
+    for (var j = hit + 1; j < lines.length; j++) {
+      var nx = lines[j].trim();
+      if (!nx) continue;
+      if (!DEF_LINE.test(nx)) break;
+      out += '\n' + nx;
+    }
     /* '①②③ … 맞아요'처럼 여러 번호를 묶은 줄은 앞의 번호를 걷어 낸다 */
-    out = out.replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
-    /* '이름 : 뜻' 정리 줄은 한 줄에 하나씩 (수진 님 12/05) */
-    out = out.split(/\n\s*/).map(function (x) { return x.trim(); }).filter(Boolean).join('\n');
-    return out;
+    return out.replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
   }
   /* OX 파생용: 문제 본문에서 주어(이론·관점·학자)를 뽑는다
      · 본문에만 주어가 있고 선지에는 없으면, 선지만 보면 맞는 말도 X가 되어 헷갈린다(수진 님 12/03)
