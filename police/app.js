@@ -6648,7 +6648,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var sub = (p.dl ? p.dl.slice(5).replace('-', '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') + p.pg + '쪽' +
       (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 지문 ' + c.s : '');
     return '<button class="lib-row park-row" type="button" data-pk="' + esc(p.i) + '">' +
-      '<span class="lw-tag p">' + esc(shortTitle(p) || p.n) + '</span>' +
+      '<span class="lw-tag p">' + esc(kindTag(p)) + '</span>' +
       '<span class="lw-body"><b>' + esc(p.t) + dots + '</b><i>' + esc(sub) + '</i></span>' +
       '<span class="lw-go">읽기 ›</span></button>';
   }
@@ -6656,6 +6656,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var m = /(\d+)회/.exec(p.t);
     if (/모의고사/.test(p.t) && !m) return '';
     return m ? m[1] + '회' : '';
+  }
+  /* 목록 왼쪽 배지: 종류만 (제목에 회차가 이미 있다) */
+  function kindTag(p) {
+    if (p.k === 'ox') return 'OX';
+    if (p.k === 'wk') return '위클리';
+    if (p.k === 'mo') return '모의';
+    return shortTitle(p) || p.n;
   }
   function printRowsHtml(which) {
     var lib = PLIB_BY[which];
