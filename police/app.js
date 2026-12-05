@@ -6687,6 +6687,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '<li><span>' + esc(o) + '</span></li>';
   }
   var ENDS_RE = /[.?!:;\uFF1B]$/;   /* 문장이 끝난 줄인지 */
+  /* OX 지문 PDF는 단원 제목('Ⅱ. 명확성의 원칙')이 앞 지문 끝에 붙어 나온다 — 따로 한 줄로 떼어 준다 */
+  var ROMAN_HEAD = /\s+(?=[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]{1,2}\.\s)/;
+  function lrSplitHeads(lines) {
+    var out = [];
+    (lines || []).forEach(function (l) {
+      String(l).split(ROMAN_HEAD).forEach(function (x) { if (x.trim()) out.push(x.trim()); });
+    });
+    return out;
+  }
   function lrLinesHtml(lines, merge) {
     if (merge !== false) merge = true;
     var groups = [], cur = null;
@@ -6780,7 +6789,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrOxHtml(p, it) {
     var st = lrAnsState(p, it);
     var h = '<div class="lr-item s qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
-      '<div class="lr-body">' + lrLinesHtml(it.t) + '</div>';
+      '<div class="lr-body">' + lrLinesHtml(lrSplitHeads(it.t)) + '</div>';
     if (it.a === 'O' || it.a === 'X') {
       h += '<div class="lr-oxb">';
       ['O', 'X'].forEach(function (v) {
