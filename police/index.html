@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612051525">
+<link rel="stylesheet" href="style.css?v=202612051725">
 </head>
 <body>
 
@@ -331,8 +331,6 @@
         <div class="combo" id="qCombo">🔥 0</div>
         <div class="q-count" id="qCount">1/10</div>
         <div id="qTimer">⏱ 60</div>
-        <button id="qPrev" class="q-nav" aria-label="이전 문제" disabled>←</button>
-        <button id="qNext" class="q-nav" aria-label="다음 문제">→</button>
       </div>
       <div class="q-prog" id="qProg"><i id="qBar"></i><span class="q-prog-gloss"></span></div>
     </div>
@@ -346,10 +344,13 @@
       <div class="fb-text" id="fbText"></div>
     </div>
     <div class="fb-foot">
-      <button class="btn ghost" id="fbPrev">← 이전</button>
       <button class="btn ghost" id="fbMark" aria-pressed="false">🔖 오답노트 담기</button>
-      <button class="btn primary wide" id="fbNext">다음</button>
     </div>
+  </div>
+  <!-- ← 이전 문제 / 다음 문제 → — 1줄 OX와 같은 자리·같은 모양(화면 맨 아래 2분할) -->
+  <div class="q-foot" id="qFoot">
+    <button class="btn ghost" id="qPrev2" type="button" aria-label="이전 문제">← 이전 문제</button>
+    <button class="btn primary" id="qNext2" type="button" aria-label="다음 문제">다음 문제 →</button>
   </div>
   <div id="comboBanner" class="combo-banner hidden">2연속 정답!</div>
 </div>
@@ -431,7 +432,7 @@
   </div>
 </div>
 
-<script src="data.js?v=202612051525"></script>
-<script src="app.js?v=202612051525"></script>
+<script src="data.js?v=202612051725"></script>
+<script src="app.js?v=202612051725"></script>
 </body>
 </html>

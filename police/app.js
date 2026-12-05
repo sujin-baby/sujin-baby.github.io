@@ -3465,6 +3465,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '<button class="opt" data-i="' + oi + '"><span class="k">' + keys[idx] + '</span><span>' + esc(q.o[oi]) + '</span></button>';
     });
     h += '</div>';
+    /* 🤷 잘 모르겠어요 — 1줄 OX와 같은 자리(보기 바로 아래), 누르면 바로 해설 (수진 님 2026-12-05) */
+    h += '<button class="btn ghost q-idk" id="qIdk" type="button">🤷 잘 모르겠어요</button>';
     h += memoBlock(q.i);              /* 📝 내 메모 — 보기 아래, 문제마다 따로 */
     $('#qBody').innerHTML = h;
     $('#qBody').scrollTop = 0;
@@ -3476,6 +3478,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var hb = $('#qHint');
     if (hb) hb.onclick = useHint;
+    var ib = $('#qIdk');
+    if (ib) ib.onclick = answerIdk;
     if (it.hintHtml && it.hintUsed) {
       var hbx = $('#hintBox');
       if (hbx) { hbx.innerHTML = it.hintHtml; hbx.classList.add('show'); }
@@ -3494,14 +3498,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function restoreAnswer(it, q) {
     var r = it.resp;
     QS.locked = true;
+    var neg = negStmt(q);
     $$('#qBody .opt').forEach(function (b) {
       var i = Number(b.getAttribute('data-i'));
       b.disabled = true;
-      if (i === q.a) b.classList.add('ok');
+      if (i === q.a) { b.classList.add('ok'); if (neg) b.classList.add('neg'); }
       else if (i === r.oi) b.classList.add('no');
     });
-    if (!QS.speed) fb(r.right, q, r.gain, r.bonus);
+    var ib = $('#qIdk');
+    if (ib) ib.disabled = true;
+    if (!QS.speed) fb(r.right, q, r.gain, r.bonus, !!r.idk);
     QS.sel = r.oi;
+  }
+
+  /* 🤷 잘 모르겠어요 — 채점하지 않고 바로 해설을 펼친다 (1줄 OX의 '잘 모르겠어요'와 같은 동작)
+     · 정답 보기는 초록으로 표시하고, 이 문제는 오답노트에 담아 둔다 */
+  function answerIdk() {
+    if (!QS || QS.locked) return;
+    var it = QS.items[QS.i];
+    if (!it || it.resp) return;
+    sfx('tap');
+    answer(-1, null, true);
   }
 
   /* ============================================================
@@ -3597,6 +3614,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else {
       if (p) p.disabled = !(QS && QS.i > 0 && !QS.finished && !QS.speed);
       if (n) n.disabled = !(QS && QS.i + 1 < QS.items.length && !QS.finished && !QS.speed);
+    }
+    /* 화면 맨 아래 2분할 이전/다음 — 1줄 OX와 같은 자리·같은 모양 */
+    var p2 = $('#qPrev2'), n2 = $('#qNext2'), foot = $('#qFoot');
+    var miniOn = !!(MINI && !MINI.over);
+    if (foot) foot.style.display = miniOn ? 'none' : '';
+    if (miniOn) {
+      if (p2) p2.disabled = MINI.i <= 0;
+      if (n2) { n2.disabled = MINI.i + 1 >= MINI.items.length; n2.textContent = '다음 문제 →'; }
+    } else {
+      if (p2) p2.disabled = !(QS && QS.i > 0 && !QS.finished && !QS.speed);
+      if (n2) {
+        n2.disabled = !(QS && !QS.finished && !QS.speed);
+        n2.textContent = (QS && QS.i + 1 >= QS.items.length) ? '결과 보기 →' : '다음 문제 →';
+      }
     }
     var f = $('#fbPrev');
     if (f) f.style.display = (QS && QS.i > 0 && !QS.speed) ? '' : 'none';
@@ -3764,18 +3795,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el._h = setTimeout(function () { el.classList.add('hidden'); }, 1400);
   }
 
-  function answer(oi, btn) {
+  function answer(oi, btn, idk) {
     if (QS.locked) return;
     var it = QS.items[QS.i], q = it.q;
     if (it.resp) return;                 /* 이미 푼 문제는 다시 채점하지 않는다 */
     QS.locked = true;
-    var right = oi === q.a;
+    var neg = negStmt(q);
+    var right = !idk && oi === q.a;
     $$('#qBody .opt').forEach(function (b) {
       var i = Number(b.getAttribute('data-i'));
       b.disabled = true;
-      if (i === q.a) b.classList.add('ok');
+      if (i === q.a) {
+        b.classList.add('ok');
+        /* 부정문이면 '이게 정답이지만 틀린 문장'이라고 보기 자체에도 표시 (수진 님 IMG_4125) */
+        if (neg) b.classList.add('neg');
+      }
     });
-    if (!right) btn.classList.add('no');
+    var idkBtn = $('#qIdk');
+    if (idkBtn) idkBtn.disabled = true;
+    if (!right && btn) btn.classList.add('no');
     /* 오늘 루틴: 오답 복습은 1단계, 진도 문제는 2단계로 센다 */
     routineAdd(QS.mode === 'wrong' ? 'w' : (QS.mode === 'all' || QS.mode === 'today' || QS.mode === 'lecture' || QS.mode === 'gp') ? 'p' : '');
     var day = dayRec();
@@ -3829,15 +3867,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (mk && bonus) sfx('crown');
     } else {
       QS.combo = 0;
-      QS.xp += 3; S.xp += 3; day.xp = (day.xp || 0) + 3;
+      var lossP = idk ? 1 : 3;
+      QS.xp += lossP; S.xp += lossP; day.xp = (day.xp || 0) + lossP;
       addWrong(q);
       if (QS.wrongIds.indexOf(q.i) < 0) QS.wrongIds.push(q.i);
       setCombo(0, 0);
       markStemClue(q);                 /* 🖍️ 틀렸으니 지문 단서에 형광펜 */
       document.body.classList.remove('fever');
       sfx('no');
-      if (!QS.speed) { var qb = $('#quiz'); qb.classList.add('shake'); setTimeout(function () { qb.classList.remove('shake'); }, 320); }
-      if (!QS.speed) fb(false, q, 3, 0);
+      if (!QS.speed && !idk) { var qb = $('#quiz'); qb.classList.add('shake'); setTimeout(function () { qb.classList.remove('shake'); }, 320); }
+      if (!QS.speed) fb(false, q, lossP, 0, !!idk);
     }
     touchStreak();
     if (QS.speed) {
@@ -3847,7 +3886,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     QS.best = Math.max(QS.best || 0, QS.combo);
     if (QS.combo > (S.bestCombo || 0)) { S.bestCombo = QS.combo; }
-    it.resp = { oi: oi, right: right, gain: (right ? total : 3), bonus: (right ? bonus : 0) };
+    it.resp = { oi: idk ? -1 : oi, right: right, gain: (right ? total : (idk ? 1 : 3)), bonus: (right ? bonus : 0), idk: !!idk };
     syncQNav();
     save();
     renderHud(); renderQuest(); renderMascot(); renderChallenges(); renderPass(); renderDash();
@@ -3892,15 +3931,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     window.addEventListener('mouseup', end);
   }
 
-  function fb(ok, q, gain, bonus) {
+  function fb(ok, q, gain, bonus, idk) {
     initFbDrag();
     var el = $('#qFb');
     el.style.height = '';
     el.style.maxHeight = '';
     el.classList.remove('hidden', 'ok', 'no');
     el.classList.add(ok ? 'ok' : 'no');
+    var fbIt = QS && QS.items ? QS.items[QS.i] : null;
+    var fbAi = Number(q.a) || 0;
+    if (fbIt && fbIt.order && fbIt.order.indexOf) { var fk = fbIt.order.indexOf(q.a); if (fk >= 0) fbAi = fk; }
+    var headTxt = ok
+      ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + (bonus ? ' 콤보 보너스 🎉' : ' 🎉'))
+      : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢');
     el.querySelector('.fb-head').innerHTML = '<img class="fb-mascot" src="assets/' + (ok ? 'mascot-win.png' : 'mascot-happy.png') + '?v=' + MV + '" alt="">' +
-      '<span>' + (ok ? '정답이에요!' + (bonus ? ' 콤보 보너스 🎉' : ' 🎉') : '아쉬워요 😢') + '</span>' +
+      '<span>' + headTxt + '</span>' +
       '<span class="fb-xp">+' + gain + ' P</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok);
     /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
@@ -3912,7 +3957,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       wp.classList.toggle('done', !!(QS && QS.items[QS.i] && QS.items[QS.i].wrongMsgDone));
     }
     var b = $('#fbNext');
-    b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
+    if (b) b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
     syncFbMark(q);
     syncQNav();
     /* 해설이 패널에 다 안 들어가면 스크롤 안내(아래 흐림) 표시 */
@@ -4071,6 +4116,36 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return h;
   }
 
+  /* ============================================================
+     부정문(틀린 지문 고르기) 판별 — 수진 님 2026-12-05 IMG_4125
+     "적절하지 않은 것은?" 같은 문제에서 정답 선지(틀린 문장)를 노란 큰 글씨로
+     강조하면 맞는 문장처럼 외우게 된다 → 틀린 지문임을 따로 표시한다.
+     · data.js 의 ox(선지별 참·거짓)가 있으면 그 값이 가장 정확하다
+     · ox 가 없으면 발문 끝("?" 앞)의 "옳지 않은·틀린·아닌·거리가 먼" 같은 말로 판별
+       (4지선다 기출은 모두 "?"로 끝나고, 그 앞 80자 안에 지시어가 온다 — 3,127문항 대조)
+     ============================================================ */
+  var NEG_STEM = /(옳지\s*않은|옳바르지\s*않은|적절하지\s*않은|부적절한|틀린|거리가\s*먼|거리가먼|아닌|잘못된|관련이\s*없는|관계없는|타당하지\s*않은|적당하지\s*않은|틀렸|해당하지\s*않는|해당되지\s*않는)/;
+  function isNegQ(q) {
+    if (!q || q.s === 'gtelp') return false;
+    if (q.ox && q.ox.length >= 4 && q.o && q.o.length >= 4) {
+      var v = q.ox[Number(q.a) || 0];
+      if (v) return v === 'X';
+    }
+    if (q.oxs) return q.oxs === 'X';
+    var t = String(q.q || '').replace(/\s+/g, ' ');
+    var j = t.lastIndexOf('?');
+    if (j < 0) return false;
+    return NEG_STEM.test(t.slice(Math.max(0, j - 80), j + 1));
+  }
+  /* 정답이 '문장'일 때만 틀린 지문 표시를 한다 — 개수(2개)·조합(㉡㉣)·개념 이름이 정답인 문항은
+     애초에 외울 문장이 아니므로 손대지 않는다 */
+  var STMT_END = /(다|음|함|됨|임|이다|한다|된다|있다|없다)[.。]?$/;
+  function negStmt(q) {
+    if (!isNegQ(q)) return false;
+    var t = q && q.o && q.o[Number(q.a) || 0];
+    return !!t && STMT_END.test(String(t).trim());
+  }
+
   function expHtml(q, it, wrong) {
     var raw = String(q.eh || q.e || '').replace(/\r/g, '').trim();
     /* 💡 정답은 N번. — 위에 '정답 A'가 이미 뜨므로 아래 해설에서는 지운다 (수진 님: 정답이 A인데 밑에 정답은 4번. 이 뜸) */
@@ -4144,7 +4219,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it && it.order && it.order.indexOf) { var kk = it.order.indexOf(q.a); if (kk >= 0) ai = kk; }
     var letter = 'ABCD'.charAt(ai);
     var jh = judgeHtml(q, wrong, it);
-    if (hasAns && !jh) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
+    var neg = negStmt(q);
+    if (hasAns && neg) {
+      /* 부정문: 정답 = 틀린 지문 → 노란 큰 글씨 대신 '틀린 문장' 표시 + 취소선 */
+      h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
+        '<em class="fb-neg-badge">❌ 틀린 지문</em></div>' +
+        '<div class="fb-answrong"><span class="fb-answrong-k">이 선지는 틀린 문장이에요 — 그대로 외우면 안 돼요</span>' +
+        '<div class="fb-answrong-t">' + esc(ansTxt) + '</div></div>';
+    } else if (hasAns && !jh) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
     else if (hasAns) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
     /* 틀렸을 때만: 선지별 ⭕/🔺 판정을 해설 맨 위에 (수진 님 "틀렸을 때 옳은 거 동그라미 옳지 않은 거 세모") */
     h += jh;
@@ -4230,6 +4312,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : (revMap[Number(q.a) || 0] || '①②③④'.charAt(Number(q.a) || 0));
     if (q.cmp && q.cmp.length) h += cmpBlockHtml(q);
+    if (neg && hasAns) h += '<div class="fb-whywrong">🔎 왜 틀린 문장인지 — 아래 해설</div>';
     blocks.forEach(function (bk, i) {
       if (bk.def) {
         h += defBlockHtml('', bk.def.map(function (r) { return defRow(r[0], T(r[1])); }));
@@ -4435,6 +4518,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<button class="btn primary wide" id="qAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
     $('#qFb').classList.add('hidden');
+    var qFootEl = $('#qFoot'); if (qFootEl) qFootEl.style.display = 'none';
     var modeNow = QS.mode, optNow = QS.opt || {}, wrongNow = QS.wrongIds.slice();
     var again = $('#qAgain');
     if (again) again.onclick = function () { closeQuiz(); startSession(modeNow, optNow); };
@@ -4464,6 +4548,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<button class="btn ghost wide" id="qSpeedWrong">틀린 ' + QS.wrongIds.length + '문제 복습</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
     $('#qFb').classList.add('hidden');
+    var qFootEl2 = $('#qFoot'); if (qFootEl2) qFootEl2.style.display = 'none';
     var wrongNow = QS.wrongIds.slice();
     var again = $('#qAgain'); if (again) again.onclick = function () { closeQuiz(); startSession('speed', {}); };
     var sw = $('#qSpeedWrong'); if (sw) sw.onclick = function () { closeQuiz(); if (wrongNow.length) startSession('ids', { ids: wrongNow, title: '스피드 오답' }); };
@@ -4800,7 +4885,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (MINI) { closeMini(); renderAll(); return; }
     closeQuiz(); renderAll();
   };
-  $('#fbNext').onclick = nextQ;
+  /* 화면 맨 아래 2분할 이전/다음 (1줄 OX와 같은 자리) */
+  function goFootNext() {
+    if (MINI && !MINI.over) { miniGo(1); return; }
+    if (!QS || QS.finished || QS.speed) return;
+    if (QS.i + 1 >= QS.items.length) { if (!QS.finished) finish(); return; }
+    goNext();
+  }
+  if ($('#qNext2')) $('#qNext2').onclick = goFootNext;
+  if ($('#qPrev2')) $('#qPrev2').onclick = goPrev;
+  var _fbNext = $('#fbNext'); if (_fbNext) _fbNext.onclick = nextQ;
   var _fbMarkBtn = $('#fbMark'); if (_fbMarkBtn) _fbMarkBtn.onclick = toggleFbMark;
   var _fbPrev = $('#fbPrev'); if (_fbPrev) _fbPrev.onclick = goPrev;
   var _qPrev = $('#qPrev'); if (_qPrev) _qPrev.onclick = goPrev;
@@ -7174,6 +7268,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var pv = $('#mPrev'); if (pv) pv.onclick = function () { miniGo(-1); };
     var nx = $('#mNext'); if (nx) nx.onclick = function () { miniGo(1); };
     var sb = $('#mSubmit'); if (sb) sb.onclick = function () { miniSubmit(false); };
+    var foot = $('#qFoot'); if (foot) foot.style.display = 'none';   /* 모의고사는 자체 이전/다음·OMR을 쓴다 */
   }
   function miniSubmit(force) {
     if (!MINI || MINI.over) return;

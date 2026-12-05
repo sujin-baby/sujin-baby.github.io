@@ -2264,3 +2264,36 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   .pk-b li{font-size:11.5px}
   .pk-cc3 .pk-cmp-c span{font-size:9px}
 }
+
+/* ===== 2026-12-05 수진 님 IMG_4124·4125 ===== */
+/* ① 부정문(틀린 지문 고르기) 해설 상단 — 정답 선지를 노란 큰 글씨로 강조하지 않는다
+     (맞는 문장처럼 외우게 되는 혼동 제거) */
+.fb-ansline.neg span{background:#f87171;color:#1a0707}
+.fb-neg-badge{font-style:normal;flex:0 0 auto;font-size:11px;font-weight:900;color:#ffb4b4;
+  background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.55);border-radius:99px;
+  padding:2px 9px;letter-spacing:-.2px}
+.fb-answrong{margin:0 0 10px;padding:10px 12px;border-radius:12px;
+  background:rgba(239,68,68,.06);border:1px dashed rgba(239,68,68,.45)}
+.fb-answrong-k{display:block;font-size:10.5px;font-weight:900;color:#ffb4b4;margin-bottom:6px;letter-spacing:-.2px}
+.fb-answrong-t{font-size:13.5px;line-height:1.62;color:#aeb6c6;word-break:keep-all;overflow-wrap:anywhere;
+  text-decoration:line-through;text-decoration-color:rgba(248,113,113,.8);text-decoration-thickness:1.5px}
+.fb-whywrong{font-size:11px;font-weight:900;color:#ffd68a;margin:2px 0 8px;letter-spacing:-.2px}
+/* 보기 카드에도 '이게 정답이지만 틀린 문장'이라고 적어 준다 */
+.opt.ok.neg{border-color:#f0a13a;border-bottom-color:#d97706;background:rgba(240,161,58,.12);flex-wrap:wrap}
+.opt.ok.neg .k{background:rgba(240,161,58,.3);color:#ffe0b0}
+.opt.ok.neg::after{content:'❌ 틀린 지문이 정답';flex:0 0 auto;margin-left:auto;align-self:flex-start;
+  font-size:9.5px;font-weight:900;color:#ffd9a3;background:rgba(240,161,58,.18);
+  border:1px solid rgba(240,161,58,.55);border-radius:99px;padding:2px 7px;white-space:nowrap;letter-spacing:-.2px}
+
+/* ② 4지선다 화면을 1줄 OX와 같은 버튼 구조로 — 잘 모르겠어요는 보기 바로 아래,
+     이전/다음은 화면 맨 아래 2분할 */
+.q-idk{width:100%;margin-top:10px;padding:10px;font-size:12.5px;font-weight:800;border-radius:12px}
+.q-idk:disabled{opacity:.4}
+.q-foot{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;
+  padding:10px 16px calc(10px + var(--safe-b));background:var(--bg);border-top:1px solid var(--line);
+  max-width:560px;width:100%;margin:0 auto}
+.q-foot .btn{padding:14px 10px;font-size:15px;border-radius:14px}
+.q-foot .btn:disabled{opacity:.35;filter:none}
+/* 해설 시트에는 '오답노트 담기'만 — 이전/다음은 아래 바로 옮겨가 혼자 남으므로 폭을 채운다 */
+.fb-foot #fbMark{flex:1 1 100%;width:100%;padding:12px;border-radius:12px;font-size:13px;font-weight:900}
+@media(max-width:360px){.q-foot .btn{font-size:14px;padding:13px 6px}}
