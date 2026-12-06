@@ -9783,10 +9783,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       P.key = s; s = '';
     }
     s = String(s || '').trim();
-    /* '정답 ② <보기·풀이>' — ' · '로 이어진 목록은 줄로 끊는다. 맨 앞 조각만
-       굵게 떼면 '(A) ㉠'처럼 목록 한 조각이 정답처럼 보이므로 머리줄을 만들지 않는다 */
+    /* '정답 ② <보기·풀이>' — 맨 앞 보기 문장은 굵은 머리줄로(정답이 무엇인지 한눈에),
+       나머지 ' · ' 목록과 문장은 줄로 끊는다 */
     if (P.chip && s) {
-      var pc = s.split(/\s·\s/), pl = [];
+      var pc = s.split(/\s·\s/), pl = [], p0 = (pc.shift() || '').trim();
+      if (p0 && pc.length && p0.length <= 30 && !/[.。]$/.test(p0)) P.head = cfStripM(p0);
+      else if (p0) pc.unshift(p0);
       for (var pi = 0; pi < pc.length; pi++) { if (pc[pi].trim()) pl = pl.concat(cfLines(pc[pi].trim())); }
       P.body = pl; s = '';
     }
