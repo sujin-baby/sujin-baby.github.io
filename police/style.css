@@ -2805,3 +2805,70 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
 .stab b{letter-spacing:-.01em}
 /* 선지별 판정표: 🔺(옳지 않은 지문) 줄의 문장은 흐리게 — 틀린 문장이 또 크게 눈에 박히지 않게 */
 .fb-jrow.x>span{color:#9AA4B5}
+/* ============================================================================
+   📱 한 화면에 문제 전체 담기 — 여백·바 슬림화 (수진 님 2026-12-06 IMG_4205)
+   "밑으로 안 내리고 한 화면에 문제가 다 담겼으면 좋겠어"
+   · 지문·보기 글자 크기는 그대로 두고(지문 15.5 / 보기 15.5) 상하 여백만 줄인다
+   · 위쪽: 헤더 한 줄(✕ 제목 [해설] 1/62) + 탭 한 줄 — 출처 줄은 헤더로 합쳐 없앤다
+   · 아래쪽: 답안 표시 범례는 기본 접힘([펼치기]로 그리드를 펼치면 함께 보임),
+     답안 번호·이전/다음·메모 줄의 상하 여백을 줄인다
+   ============================================================================ */
+
+/* ① 프린트 한 장씩 — 위쪽 바 */
+.lr-top{padding:calc(4px + var(--safe-t)) 12px 4px;gap:8px}
+.lr-tinfo b{font-size:13px}
+.lr-tinfo i{margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-prog{height:2px}
+.lr-subrow{display:none}
+.lr-top .lr-solbtn{font-size:10.5px;padding:4px 7px;border-radius:9px;line-height:1.25}
+.lr-tabs{padding:4px 12px 5px}
+.lr-chip{padding:4px 9px;font-size:11px}
+.lr-vseg button{padding:4px 7px;font-size:10.5px}
+
+/* ② 프린트 한 장씩 — 아래쪽 바 (답안 표시 · 이전/다음 · 메모) */
+.lr-omr{padding:3px 12px 4px}
+.lr-omr .mo-head{margin-bottom:3px}
+.lr-omr .omr-b{height:26px;min-width:31px;font-size:11px;border-radius:8px}
+.lr-omr .omr-grid{padding-bottom:0}
+.lr-omr .mo-legend{display:none}                 /* 기본 접힘 — 색 뜻은 펼쳤을 때만 */
+.lr-omr.full .mo-legend{display:flex;margin:0 0 5px}
+.lr-omr-t{padding:2px 6px}
+.lr-nav{padding:4px 12px}
+.lr-nav button{padding:7px 8px;font-size:12px;border-radius:10px}
+.lr-foot{padding:5px 12px calc(5px + var(--safe-b));gap:7px}
+.lr-foot button,.lr-foot a{padding:9px 10px;border-radius:11px;font-size:12.5px}
+
+/* ③ 프린트 한 장씩 — 문제 카드 안쪽 여백 */
+.lr-body.lr-onebody{padding:6px 12px 10px}
+.lr-onebody .lr-item{margin:0}
+.lr-onebody .lr-hh{margin-bottom:5px}
+.lr-onebody .lr-item > .lr-body{padding:5px 2px 8px}
+.lr-onebody .lr-body p{line-height:1.6}
+.lr-onebody .lr-stitle{margin:0 0 5px}
+/* 박스 지문(㉠~㉤)도 한 화면에 — 테두리 안 여백만 줄인다 (글자 크기는 그대로) */
+.lr-onebody .print-bogi-box{margin:8px 0;padding:10px 10px 8px}
+.lr-onebody .print-bogi-box .pbb-i{margin-bottom:4px}
+.lr-onebody .print-bogi-box .pbb-i span,.lr-onebody .print-bogi-box .pbb-p{line-height:1.55}
+.lr-onebody .print-bogi-box .pbb-mk{line-height:1.68}
+.lr-onebody .lr-btns{gap:5px;margin:6px 0 2px}
+.lr-onebody .lr-opt{padding:8px 11px;border-radius:12px;line-height:1.5}
+.lr-onebody .lr-opt b{width:20px;height:20px;line-height:20px;font-size:11px}
+.lr-onebody .lr-sol{margin-top:8px;padding-top:6px}
+.lr-onebody .lr-oxb{margin:8px 0 2px}
+.lr-onebody .lr-oxbtn{height:44px}
+.lr-onebody .lr-tools{margin:6px 0 0}
+
+/* ④ 일반 4지선다(모의고사·한 문제씩 풀기) — 태그·출처·보기 여백 */
+.quiz-top{padding:calc(6px + var(--safe-t)) 14px 6px}
+.q-tags{padding:3px 0;margin:0 0 6px}
+.q-tags .q-tag{font-size:11px;padding:3px 8px;line-height:1.35;margin-bottom:0}
+.q-tags .hint-btn{padding:4px 8px;font-size:10.5px}
+.q-srcrow{margin:0 0 7px}
+.q-srcrow .src-cls{padding:4px 8px;font-size:11px}
+.q-text{margin:0 0 8px;line-height:1.62}
+.q-box{margin:0 0 10px}
+.opts{gap:6px}
+.opt{padding:9px 12px;line-height:1.5}
+.q-idk{margin-top:6px;padding:8px}
+.q-foot{padding:6px 16px calc(6px + var(--safe-b))}
+.q-foot .btn{padding:11px 10px;font-size:14px}

@@ -8877,6 +8877,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   (function bindLibRead() {
     var el = $('#libRead');
     if (!el) return;
+    /* 2026-12-06 수진 님 IMG_4205 "한 화면에 문제가 다 담겼으면":
+       정답·해설 버튼을 헤더 오른쪽(1 / 62 옆)으로 올리고, 프린트 이름만 되풀이하던
+       출처 줄(.lr-subrow)은 CSS에서 통째로 접었다 — 위쪽 바 한 줄을 아끼는 자리 */
+    (function moveSolBtn() {
+      var sb = $('#lrSolBtn'), top = $('.lr-top'), cnt = $('#lrCount');
+      if (sb && top && cnt && cnt.parentNode === top) top.insertBefore(sb, cnt);
+    })();
     /* 답안 표시 번호를 누르면 그 카드로 바로 이동 */
     var omr = $('#lrOmr');
     if (omr) omr.onclick = function (e) {
