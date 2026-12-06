@@ -4561,7 +4561,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '일상활동이론', '합리적 선택이론', '상황적 범죄예방이론', '억제이론', '봉쇄이론',
     '사회과정이론', '사회구조이론', '생애과정이론', '발달이론', '통합이론', '일반이론',
     '문화갈등이론', '계급문화이론', '집단갈등이론', '권력통제이론', '체형이론',
-    '상황적 범죄예방', '환경설계', '합리적 선택', '사회계약설', '목적형주의', '교육형주의'
+    '상황적 범죄예방', '환경설계', '합리적 선택', '사회계약설'
   ]);
   /* 세부 핵심 키워드·법률 용어 — 민트색 */
   var HL_KEY = hlUniq([
@@ -4583,7 +4583,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '범죄패턴', '핫스팟', '회복적 사법', '치료적 사법', '범죄예방', '쌍생아', '입양아', '우생학',
     '비행', '피해자', '피해자화', '재피해', '반복피해', '취약물품', '집합효율성', '무질서',
     '비공식적 사회통제', '깨진 유리창', '무관용', 'CPTED', '셉테드',
-    '소질', '목적형주의자', '주관주의', '객관주의', '모방', '생리적 범죄인', '사회해체'
+    '소질', '목적형주의자', '교육형주의자', '주관주의', '객관주의', '모방', '생리적 범죄인', '사회해체'
   ]);
   function hlUniq(a) {
     var o = {};
@@ -4649,7 +4649,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return segs;
     }
     cands.forEach(function (c) {
-      freeSegs(c[0], c[1]).forEach(function (s) { if (s[1] > s[0]) taken.push([s[0], s[1], c[2]]); });
+      /* 한 글자만 남는 자투리('목적형주의' + '자')는 칠하지 않는다 */
+      freeSegs(c[0], c[1]).forEach(function (s) { if (s[1] - s[0] >= 2) taken.push([s[0], s[1], c[2]]); });
     });
     taken.sort(function (a, b) { return a[0] - b[0]; });
     var out = '', pos = 0;
