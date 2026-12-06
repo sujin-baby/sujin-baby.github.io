@@ -915,7 +915,7 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 .fcb-key.sm{font-size:18px;letter-spacing:-.2px}
 .fcb-head{margin:0;font-size:16px;font-weight:800;line-height:1.5;color:var(--ink);letter-spacing:-.2px;word-break:keep-all}
 .fcb-body{display:flex;flex-direction:column;gap:7px;width:100%}
-.fcb-l{margin:0;font-size:15.5px;font-weight:500;line-height:1.62;color:var(--ink);letter-spacing:-.1px;
+.fcb-l{margin:0;font-size:15.5px;font-weight:500;line-height:1.65;color:var(--ink);letter-spacing:-.1px;
   word-break:keep-all;overflow-wrap:anywhere;text-align:left}
 /* ①②③ 목록 — 번호만 파랗게, 줄바꿈은 번호 폭만큼 들여쓴다 */
 .fcb-li{padding-left:19px;text-indent:-19px}
