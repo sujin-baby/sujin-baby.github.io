@@ -9870,7 +9870,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function buyShield() {
     if (!canShield()) return;
-    if (xpAvail() < SHIELD_COST) { toast('🛡️ 방패에는 ' + SHIELD_COST + ' ' + XP_LABEL + '가 필요해요 · 지금 ' + xpAvail() + ' ' + XP_LABEL); return; }
+    if (xpAvail() < SHIELD_COST) { toast('🛡️ 아직 방패를 쓸 수 없어요 · 문제를 조금 더 풀면 쓸 수 있어요'); return; }   /* 12/07 포인트를 화면에서 빼서 P 숫자는 안내하지 않는다 */
     if (!spendXp(SHIELD_COST)) return;
     S.shields[ydayStr()] = 1;
     save(); sfx('crown'); confetti(40);
