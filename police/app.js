@@ -947,7 +947,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var t = info.today;
     var plan = info.map[t] || [];
     var groups = groupByCourse(plan);
-    if (!groups.length) { el.textContent = '오늘 몫을 다 했어요'; syncGmPlan(); return; }
+    if (!groups.length) {
+      /* 체크한 강의가 하나도 없는데 '다 했어요'가 뜨면 거짓 '다 됐다' 신호가 된다 */
+      var anyCk = false;
+      D.subjects.forEach(function (s) { s.courses.forEach(function (c) { if (checkedNums(c.id).length) anyCk = true; }); });
+      el.textContent = anyCk ? '오늘 몫을 다 했어요' : '강의를 체크하면 오늘 몫이 잡혀요';
+      syncGmPlan(); return;
+    }
     el.textContent = groups.map(function (g) {
       var ns = g.nums;
       return g.ab + ' ' + ns[0] + (ns.length > 1 ? '-' + ns[ns.length - 1] : '');
@@ -5344,7 +5350,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     ];
     var sh = st.map(function (x) {
       return '<span class="st' + (x.ok ? ' done' : '') + (x.now ? ' now' : '') + '">' + (x.ok ? '✓ ' : '') + esc(x.t) + '</span>';
-    }).join('<span class="ar">→</span>');
+    }).join('<span class="ar"> → </span>');
     var tm = $('#prTitle');
     if (tm) tm.textContent = allDone ? '🎉 오늘 루틴 완료' : (run.step ? '🔥 이어서 ' + ROUTINE_STEPS[run.step - 1].n + ' 하기' : '🔥 오늘의 합격 루틴 시작');
     var stEl = $('#prSteps');
