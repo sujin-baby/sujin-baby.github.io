@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612062200">
+<link rel="stylesheet" href="style.css?v=202612062355">
 </head>
 <body>
 
@@ -33,6 +33,19 @@
 <nav class="curritabs" id="curriTabs" aria-label="커리큘럼 단계 선택"></nav>
 
 <main id="view-stage" class="view">
+  <!-- 🔥 오늘의 합격 루틴 — 고를 것 없이 이 버튼 하나로 ① 오답 복습 → ② 오늘 강의 → ③ 두문자 5장 (2026-12-06) -->
+  <section class="pass-routine" id="passRoutine" aria-label="오늘의 합격 루틴">
+    <button class="pr-cta" id="routineStart" type="button">
+      <span class="pr-top"><b id="prTitle">🔥 오늘의 합격 루틴 시작</b><i class="pr-pct" id="prPct">오늘 0 / 30</i></span>
+      <span class="pr-steps" id="prSteps">① 복습할 오답 0개 → ② 오늘 강의 → ③ 두문자 5장</span>
+      <span class="pr-track"><i id="prFill"></i></span>
+    </button>
+    <div class="pr-sub">
+      <p class="pr-last" id="prLast">과목별 마지막 학습 — 문제를 풀면 여기에 표시돼요</p>
+      <button class="pr-mix" id="prMix" type="button">🔀 다른 과목 5문제 섞기</button>
+    </div>
+  </section>
+
   <section class="goalbar" id="goalBar" aria-label="오늘의 학습 목표">
     <div class="gb-top">
       <span class="gb-label">오늘 목표</span>
@@ -82,7 +95,7 @@
         <p class="bub-lead" id="homeBubble">오늘 몫은 오늘 끝내는 게 제일 싸요.</p>
         <div class="bub-memo"><div class="bm-row"><span class="bm-k">오늘의 암기</span>
           <button class="bm-next" id="bmNext" type="button" aria-label="다른 암기 보기">↻ 다른 암기</button></div>
-          <b id="bubMemo">—</b></div>
+          <b id="bubMemo" class="bm-recall" role="button" tabindex="0" aria-label="눌러서 답 보기">—</b></div>
       </div>
     </div>
     <div class="hero-head">
@@ -475,8 +488,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612062200"></script>
-<script src="data.js?v=202612062200"></script>
-<script src="app.js?v=202612062200"></script>
+<script src="lib.js?v=202612062355"></script>
+<script src="data.js?v=202612062355"></script>
+<script src="app.js?v=202612062355"></script>
 </body>
 </html>

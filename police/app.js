@@ -137,6 +137,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.dday) S.dday = DTARGET;
     if (!S.planLog) S.planLog = {};
     if (!S.dayGoal) S.dayGoal = 30;   /* 오늘 목표 문제 수 (기본 30) */
+    /* 🔥 오늘의 합격 루틴 진행도 · 과목별 마지막 학습일 (12/06) */
+    if (!S.run || typeof S.run !== 'object') S.run = { d: '', step: 0 };
+    if (!S.lastSubj || typeof S.lastSubj !== 'object') S.lastSubj = {};
+    /* 오늘 목표는 한 곳에서만 정한다 — 목표막대·오리 대사·오늘의 목표·결과창이 모두 같은 30문제를 본다 */
+    if (!S.goal) S.goal = { xp: 50, q: 10 };
+    S.goal.q = S.dayGoal;
     if (!S.miniBest) S.miniBest = {}; /* 미니 모의고사 개인 최고 */
     if (!S.miniRuns) S.miniRuns = 0;
     if (!S.miniSeen || typeof S.miniSeen !== 'object') S.miniSeen = {}; /* 문항별 모의고사 출제 기록 */
@@ -1776,20 +1782,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return n;
   }
   function renderQuest() {
-    var d = dayRec();
+    var d = dayRec(), goalQ = S.dayGoal || 30;
     var pctXp = Math.min(100, Math.round((d.xp || 0) / S.goal.xp * 100));
-    var pctQ = Math.min(100, Math.round((d.ans || 0) / S.goal.q * 100));
+    var pctQ = Math.min(100, Math.round((d.ans || 0) / goalQ * 100));
     $('#goalXpBar').style.width = pctXp + '%';
     $('#goalQBar').style.width = pctQ + '%';
     $('#goalXpTxt').textContent = (d.xp || 0) + ' / ' + S.goal.xp + ' P';
-    $('#goalQTxt').textContent = (d.ans || 0) + ' / ' + S.goal.q + '문제';
+    $('#goalQTxt').textContent = (d.ans || 0) + ' / ' + goalQ + '문제';
     var lecN = todayLectureCount();
     $('#goalLecTxt').textContent = lecN + '강 (목표 1강)';
     $('#questLec').classList.toggle('done', lecN >= 1);
     $('#questXp').classList.toggle('done', (d.xp || 0) >= S.goal.xp);
-    $('#questQ').classList.toggle('done', (d.ans || 0) >= S.goal.q);
-    var all = lecN >= 1 && (d.xp || 0) >= S.goal.xp && (d.ans || 0) >= S.goal.q;
-    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= S.goal.q].filter(Boolean).length;
+    $('#questQ').classList.toggle('done', (d.ans || 0) >= goalQ);
+    var qq = $('#questQ'); if (qq) qq.textContent = '✏️ ' + goalQ + '문제';
+    var all = lecN >= 1 && (d.xp || 0) >= S.goal.xp && (d.ans || 0) >= goalQ;
+    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= goalQ].filter(Boolean).length;
     $('#questPct').textContent = done + '/3 완료';
     $('#questCard').classList.toggle('all-done', all);
     renderGoalBar();
@@ -1824,7 +1831,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#sheet').classList.remove('hidden');
     $$('#sheetIn .goal-opt').forEach(function (b) {
       b.onclick = function () {
-        S.dayGoal = Number(b.getAttribute('data-n')); save(); closeSheet(); renderGoalBar(); sfx('tap');
+        S.dayGoal = Number(b.getAttribute('data-n')); S.goal.q = S.dayGoal; save(); closeSheet(); renderGoalBar(); renderQuest(); renderMascot(); renderPassRoutine(); sfx('tap');
         toast('오늘 목표를 ' + S.dayGoal + '문제로 바꿨어요');
       };
     });
@@ -1940,9 +1947,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 첫 화면 컴팩트 대시보드 ---------- */
   function renderDash() {
-    var d = dayRec();
+    var d = dayRec(), goalQ = S.dayGoal || 30;
     var lecN = todayLectureCount();
-    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= S.goal.q].filter(Boolean).length;
+    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= goalQ].filter(Boolean).length;
     var p = passGauge();
     var cd = 0;
     todayChallenges().forEach(function (c) { var pp = challengeProgress(c); if (pp.v >= pp.n) cd++; });
@@ -1989,13 +1996,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 날짜 + 푼 문제 수(5문제 단위)에 따라 문구가 바뀜 */
     var s = pool[seedOf(todayStr() + key + '-' + Math.floor((n || 0) / 5)) % pool.length];
     return s.replace('{po}', ddayLabel(S.dday || DTARGET))
-      .replace('{q}', String(S.goal.q || 10));
+      .replace('{q}', String(S.dayGoal || 30));
   }
   function renderMascot() {
     var d = dayRec();
     var lead = $('#homeBubble');
     if (lead) {
-      var key = ((d.ans || 0) >= S.goal.q && (d.xp || 0) >= S.goal.xp) ? 'done' : (!(d.ans || 0) ? 'none' : 'mid');
+      /* '다 했다' 신호는 오늘 목표(N/30) 하나로 — 예전엔 10문제+50P 기준이라
+         30문제 목표인데도 '끌냈으면 쉬세요'가 일찍 떴다 (수진 님 12/06) */
+      var goalQ = S.dayGoal || 30;
+      var key = (d.ans || 0) >= goalQ ? 'done' : (!(d.ans || 0) ? 'none' : 'mid');
       lead.textContent = motLine(key, d.ans || 0);
     }
     var memo = $('#bubMemo');
@@ -2064,7 +2074,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var _tb = $('#ctaBlank');
     if (_tb) _tb.onclick = function () { sfx('tap'); startBlank(); };
     var _bm = $('#bmNext');
-    if (_bm) _bm.onclick = function () { MEMO_TURN++; paintMemoLine(); sfx('tap'); };
+    if (_bm) _bm.onclick = function () { MEMO_TURN++; MEMO_OPEN = false; paintMemoLine(); sfx('tap'); };
     $('#courseBtn').onclick = openCourseSheet;
     renderTiles();
     renderPath(c);
@@ -2620,7 +2630,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       title = opt.title || '지텔프 문법 · G-POINT 기출';
     } else if (mode === 'wrong') {
-      pool = poolWrong();
+      /* 🔁 하루 복습은 '오래된 순 20개'까지만 — 남은 건 내일로 (쌓여서 포기하는 일 방지) */
+      pool = opt.cross ? D.questions.filter(function (q) { return !!S.wrong[q.i]; }) : poolWrong();
       title = '오답 집중 복습';
     } else if (mode === 'speed') {
       pool = S.mix ? allScopePool() : scopeQPool(S.subj);
@@ -2655,6 +2666,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (mode === 'ids') n = Math.min(pool.length, opt.n || 20);
     if (mode === 'speed') n = Math.min(pool.length, 60);
     if (mode === 'weakUnit') n = Math.min(pool.length, 20);
+    if (mode === 'wrong') n = Math.min(pool.length, opt.cap || WRONG_CAP);
     var pick;
     if (mode === 'gp') pick = pool.slice();
     else if (opt.keepOrder) pick = pool.slice(0, n);   /* 회차별 기출은 실제 시험 번호 순서 그대로 */
@@ -2665,13 +2677,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var rest = qs(pool.filter(function (q) { return !S.wrong[q.i]; }), n - ws.length);
       pick = ws.concat(rest).slice(0, n);
     } else if (mode === 'wrong') {
-      /* 🔁 오늘 복습일이 된 오답 → (확신 오답) → 많이 틀린 순 → 나머지(아직 복습일 전) 순으로 */
-      /* 😮 확신 오답은 같은 날 복습 중에서도 맨 앞 (2026-12-06) */
+      /* 🔁 복습일이 된 오답 → 오래된 순(첫로 틀린 날 d) → 같은 날이면 많이 틀린 순.
+         😮 확신 오답은 그중에서도 맨 앞 (2026-12-06) */
       var wpri = function (w) { w = w || {}; return (w.conf ? 100 : 0) + (w.c || 0); };
-      var wd = shuffle(pool.filter(function (q) { return wrongDue(S.wrong[q.i]); }))
-        .sort(function (a, b) { return wpri(S.wrong[b.i]) - wpri(S.wrong[a.i]); });
+      var wd = pool.filter(function (q) { return wrongDue(S.wrong[q.i]); })
+        .sort(function (a, b) {
+          var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
+          if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
+          var da = wa.d || '', db = wb.d || '';
+          if (da !== db) return da < db ? -1 : 1;
+          return wpri(wb) - wpri(wa);
+        });
       var wl = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); }));
       pick = wd.concat(wl).slice(0, n);
+      var restN = Math.max(0, wd.length - pick.length);
+      title = '🩹 오늘 오답 ' + Math.min(wd.length, n) + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '');
     } else pick = qs(pool, n);
     var items = pick.map(function (q) {
       /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
@@ -3085,6 +3105,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var q = it.q;
     var day = dayRec();
     S.ans++; day.ans = (day.ans || 0) + 1;
+    if (q.s) S.lastSubj[q.s] = todayStr();
     var uk = q.c + ':' + q.u;
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
     u.a++;
@@ -3922,6 +3943,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     routineAdd(QS.mode === 'wrong' ? 'w' : (QS.mode === 'all' || QS.mode === 'today' || QS.mode === 'lecture' || QS.mode === 'gp') ? 'p' : '');
     var day = dayRec();
     S.ans++; day.ans = (day.ans || 0) + 1;
+    /* 🔥 과목별 마지막 학습일 — 한 과목만 파고들 때 다른 과목이 식는 걸 첫 화면에 보여 준다 */
+    if (q.s) S.lastSubj[q.s] = todayStr();
     // 단원별 정답 집계
     var uk = q.c + ':' + q.u;
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
@@ -4379,16 +4402,32 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (before === ',' || before === '·' || before === '/') return m0;
       var after = whole.slice(off + m0.length, off + m0.length + 3);
       if (/^\s*[,·]/.test(after)) return m0;          /* '㉢, ㉡'처럼 기호가 이어지는 나열 */
+      /* 🔧 12/06 (IMG_4218): 앞말이 문장을 닫았을 때만 새 줄로 끊는다.
+         '…사회개혁의 내용은 ④ 외에도…'처럼 문장 중간에 온 기호를 끊으면
+         해설이 'D 박스 / A 박스'로 반토막 나고 뒷문장이 사라진다 */
+      var head = whole.slice(0, off).replace(/\s+$/, '');
+      if (head && head.charAt(head.length - 1) !== '\n' && !/[.!?…\]\)\]"”’:]$/.test(head)) return m0;
       return '\n' + sym;
     });
+    /* 🔧 12/06: 선지 기호(①~④·㉠~㉣) 줄은 '앞 문장이 끝났을 때'만 새 카드로 뗀다.
+       앞 문장이 '…내용은'처럼 조사로 끝나 있으면 이어 붙여 다시 한 문장으로 만든다. */
+    var closesSent = function (x) { return /[.!?…\]\)\]"”’:]$/.test(String(x).trim()); };
+    var pushSent = function (txt, isOpt) {
+      var t = String(txt).trim();
+      if (!t) return;
+      var prev = sents[sents.length - 1];
+      if (isOpt && prev && !closesSent(prev)) { sents[sents.length - 1] = prev + ' ' + t; return; }
+      sents.push(t);
+    };
     raw.split(/\n+/).forEach(function (line) {
       line = line.trim();
       if (!line) return;
       /* '㉠, ㉢, ㉡, ㉤, ㉣ 순이다'처럼 기호가 쉼표로 이어지는 줄은 보기 카드가 아니라 문장이다 */
       var symList = /^[㉠-㉩①-⑩][\s]*[,·]/.test(line) || /^[㉠-㉩①-⑩][\s]*[,·]\s*[㉠-㉩①-⑩]/.test(line);
-      if (!symList && OPT_LINE.test(line) || SEC_LINE.test(line) || /^[-·•]\s*\S/.test(line)) { sents.push(line); return; }
+      if (!symList && OPT_LINE.test(line)) { pushSent(line, true); return; }
+      if (SEC_LINE.test(line) || /^[-·•]\s*\S/.test(line)) { pushSent(line, false); return; }
       line.replace(/([.!?])\s+(?=[^\s])/g, '$1\n').split(/\n+/).forEach(function (x) {
-        x = x.trim(); if (x) sents.push(x);
+        pushSent(x, false);
       });
     });
     var isPol = q.s !== 'gtelp';
@@ -4990,21 +5029,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="rows"><div class="row"><span>정답률</span><i>' + acc + '%</i></div>' +
       '<div class="row"><span>최고 콤보</span><i>🔥 ' + QS.maxCombo + '연속</i></div>' +
       '<div class="row"><span>얻은 P</span><i>+' + (QS.xp + bonus) + ' P</i></div>' +
-      '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + S.goal.q + '문제</i></div></div>' +
+      '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + (S.dayGoal || 30) + '문제</i></div></div>' +
       recallHtml(QS.items.map(function (x) { return x.q; }).filter(function (q) {
         var w = S.wrong[q.i];
         return QS.wrongIds.indexOf(q.i) >= 0 || !!(w && w.guess && w.d === todayStr());
       })) +
+      (QS.opt && QS.opt.chain === 'routine'
+        ? '<button class="btn primary wide" id="qChain">' + (QS.mode === 'wrong' ? '▶ 다음: ② 오늘 강의 문제' : '▶ 다음: ③ 두문자 5장') + '</button>'
+        : '') +
       (QS.wrongIds.length ? '<button class="btn ghost wide" id="qRetryWrong">🩹 틀린 ' + QS.wrongIds.length + '문제 바로 복습</button>' : '') +
       '<button class="btn primary wide" id="qAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
     $('#qFb').classList.add('hidden');
     var qFootEl = $('#qFoot'); if (qFootEl) qFootEl.style.display = 'none';
     var modeNow = QS.mode, optNow = QS.opt || {}, wrongNow = QS.wrongIds.slice();
+    /* 🔥 오늘의 합격 루틴으로 이어진 세션이면 → 다음 단계로 바로 */
+    var chainNext = (QS.opt && QS.opt.chain === 'routine') ? (QS.mode === 'wrong' ? 2 : 3) : 0;
     var again = $('#qAgain');
     if (again) again.onclick = function () { closeQuiz(); startSession(modeNow, optNow); };
     var home = $('#qHome');
     if (home) home.onclick = function () { closeQuiz(); renderAll(); };
+    var thn = $('#qChain');
+    if (thn) thn.onclick = function () {
+      sfx('tap');
+      if (chainNext >= 3) routineRun().step = Math.max(routineRun().step || 0, 2);
+      closeQuiz();
+      routineStep(chainNext);
+    };
     var retry = $('#qRetryWrong');
     if (retry) retry.onclick = function () { closeQuiz(); startSession('ids', { ids: wrongNow, title: '틀린 문제 다시 풀기' }); };
     renderHud(); renderReview(); renderStats(); renderQuest(); renderMascot(); renderChallenges(); renderPass(); renderDash();
@@ -5219,16 +5270,202 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     focusSum();
   }
 
+  /* ============================================================
+     🔥 오늘의 합격 루틴 (2026-12-06 · 수진 님 "뇌과학적으로 가장 합격할 수 있게")
+     근거 — 효과 크기가 큰 순서대로:
+       · 인출 연습(스스로 꺼내 보기)  Dunlosky·Rawson·Marsh·Nathan·Willingham 2013,
+         Psychological Science in the Public Interest 14(1) — 재읽기·요약보다 훨씬 큰 효과
+       · 시험 효과(Testing effect)  Roediger & Karpicke 2006, Psych. Science 17(3)
+       · 간격 반복  Cepeda·Pashler·Vul·Wixted·Rohrer 2006, Psych. Bulletin 132(3)
+       · 섞어 풀기(Interleaving)  Kornell & Bjork 2008, Psych. Science 19(6)
+       · 바람직한 어려움  Bjork & Bjork 1994 (기억 강화는 '쉬울 때'가 아니라 '힘들게 꺼낼 때')
+       · 망각 곡선  Ebbinghaus 1885 → 1·3·7일 간격(SRS_GAP)과 같은 설계
+     · 그래서 하루를 한 줄기로 묶는다: ① 복습 차례가 된 오답(오래된 순 20개)
+       → ② 오늘 체크한 강의 → ③ 두문자 가리기 5장. 시작 버튼 하나로 끝까지 이어진다.
+     ============================================================ */
+  var WRONG_CAP = 20;          /* 하루 오답 복습 상한 — 쌓인 오답에 눌려 포기하지 않게 (Cepeda 2006의 간격 배분) */
+  var ROUTINE_STEPS = [
+    { k: 'w', n: '오답 복습' },
+    { k: 'l', n: '오늘 강의' },
+    { k: 'm', n: '두문자 5장' }
+  ];
+  function routineRun() {
+    if (!S.run || S.run.d !== todayStr()) S.run = { d: todayStr(), step: 0 };
+    return S.run;
+  }
+  /* 복습 차례가 된 오답을 '오래된 순'으로 — 😮 확신 오답은 그중에서도 맨 앞,
+     같은 날짜면 많이 틀린 문제 먼저. 남은 것은 내일로 넘긴다 */
+  function wrongQueue() {
+    var all = D.questions.filter(function (q) { return !!S.wrong[q.i]; });
+    var due = all.filter(function (q) { return wrongDue(S.wrong[q.i]); });
+    due.sort(function (a, b) {
+      var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
+      if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
+      var da = wa.d || '', db = wb.d || '';
+      if (da !== db) return da < db ? -1 : 1;
+      return (wb.c || 0) - (wa.c || 0);
+    });
+    return { due: due, today: due.slice(0, WRONG_CAP), rest: Math.max(0, due.length - WRONG_CAP), all: all.length };
+  }
+  /* 오늘 체크한(없으면 최근) 강의 문제 — 과목 3개를 합쳐 섞는다 */
+  function todayLectureIds() {
+    var ids = [], seen = {};
+    ['crim', 'pol', 'cri'].forEach(function (sid) {
+      (poolForSubject(sid, 'today') || []).forEach(function (q) {
+        if (!q || seen[q.i]) return;
+        seen[q.i] = 1; ids.push(q.i);
+      });
+    });
+    return ids;
+  }
+  /* ③ 두문자 5장 — 지금 과목의 체크한 진도에 매칭되는 카드 먼저, 아직 못 외운 카드 먼저 */
+  function mnRoutineDeck() {
+    var all = mnList(), sp = (subjectPool(S.subj) || {}).pool || [], st = mnState();
+    var hit = all.filter(function (it) {
+      if (it.s !== S.subj) return false;
+      if (it.custom) return true;
+      for (var i = 0; i < sp.length; i++) if (mnMatchesQ(it, sp[i])) return true;
+      return false;
+    });
+    var list = hit.length ? hit : all.filter(function (it) { return it.s === S.subj; });
+    return list.slice().sort(function (a, b) { return (st.done[a.id] ? 1 : 0) - (st.done[b.id] ? 1 : 0); });
+  }
+  function renderPassRoutine() {
+    var btn = $('#routineStart');
+    if (!btn) return;
+    var run = routineRun(), wq = wrongQueue(), lecN = todayLectureIds().length, mnN = mnRoutineDeck().length;
+    var goal = S.dayGoal || 30, done = dayRec().ans || 0;
+    var pct = Math.min(100, Math.round(done / goal * 100));
+    var allDone = run.step >= 3;
+    var st = [
+      { t: '① 오답 ' + (wq.today.length ? wq.today.length + '개' : '없음'), ok: run.step >= 1 || !wq.today.length, now: run.step === 1 },
+      { t: '② 오늘 강의 ' + (lecN ? lecN + '문제' : '없음'), ok: run.step >= 2 || !lecN, now: run.step === 2 },
+      { t: '③ 두문자 ' + (mnN ? Math.min(5, mnN) + '장' : '없음'), ok: run.step >= 3 || !mnN, now: run.step === 3 }
+    ];
+    var sh = st.map(function (x) {
+      return '<span class="st' + (x.ok ? ' done' : '') + (x.now ? ' now' : '') + '">' + (x.ok ? '✓ ' : '') + esc(x.t) + '</span>';
+    }).join('<span class="ar">→</span>');
+    var tm = $('#prTitle');
+    if (tm) tm.textContent = allDone ? '🎉 오늘 루틴 완료' : (run.step ? '🔥 이어서 ' + ROUTINE_STEPS[run.step - 1].n + ' 하기' : '🔥 오늘의 합격 루틴 시작');
+    var stEl = $('#prSteps');
+    if (stEl) stEl.innerHTML = sh;
+    var pc = $('#prPct');
+    if (pc) pc.textContent = '오늘 ' + done + ' / ' + goal;
+    var fl = $('#prFill');
+    if (fl) fl.style.width = Math.max(pct, allDone ? 100 : 0) + '%';
+    btn.classList.toggle('alldone', allDone);
+    /* 과목별 마지막 학습 — 한 과목만 파고 있을 때 다른 과목이 식는 걸 눈에 보이게 */
+    var pl = $('#prLast');
+    if (pl) {
+      var t = todayStr(), parts = [];
+      ['crim', 'pol', 'cri'].forEach(function (sid) {
+        var d = (S.lastSubj || {})[sid] || '';
+        var nm = (SUBJ[sid] && SUBJ[sid].name) || sid;
+        if (!d) { parts.push('<b>' + esc(nm) + '</b> 기록 없음'); return; }
+        var gap = dayDiff(d, t);
+        parts.push('<b>' + esc(nm) + '</b> ' + (gap <= 0 ? '오늘' : gap + '일 전') + (gap >= 3 ? '<span class="stale"> ⚠️</span>' : ''));
+      });
+      pl.innerHTML = '마지막 학습 · ' + parts.join(' · ');
+    }
+  }
+  /* 버튼 하나로 ① → ② → ③ */
+  function startRoutine() {
+    var run = routineRun();
+    sfx('tap');
+    if (run.step >= 3) { toast('오늘 루틴은 끝냈어요 · 가법게 5문제 더 갈까요?'); startSession('all', {}); return; }
+    routineStep(run.step >= 1 ? run.step + 1 : 1);
+  }
+  function routineStep(n) {
+    var run = routineRun();
+    /* ③ 카드는 끝까지 넘겨야 '완료' — 카드를 보는 중에는 ②까지 끝난 상태로 둔다 */
+    if (n < 3) run.step = Math.max(run.step || 0, n);
+    save();
+    renderPassRoutine();
+    if (n === 1) {
+      if (!wrongQueue().today.length) { routineStep(2); return; }
+      startSession('wrong', { cap: WRONG_CAP, oldest: true, cross: true, chain: 'routine' });
+      return;
+    }
+    if (n === 2) {
+      var ids = todayLectureIds();
+      if (!ids.length) { routineStep(3); return; }
+      startSession('ids', { ids: ids, n: Math.min(ids.length, 10), title: '② 오늘 강의 문제', chain: 'routine' });
+      return;
+    }
+    openRoutineCards();
+  }
+  /* ③ 두문자 5장 — 두문자만 보고 풀이를 먼저 떠올린 뒤 눌러서 확인 (능동 인출) */
+  function openRoutineCards() {
+    var deck = mnRoutineDeck().slice(0, 5);
+    if (!deck.length) { toast('이 과목에 매칭된 두문자가 아직 없어요'); routineFinish(); return; }
+    var i = 0, fixed = {};
+    function paint() {
+      var it = deck[i], shown = !!fixed[it.id];
+      var h = '<button class="sheet-close" data-close="1">✕</button>' +
+        '<div class="sheet-num">③ 오늘의 두문자</div>' +
+        '<div class="sheet-title">' + (i + 1) + ' / ' + deck.length + '장 · 가리고 맞히기</div>' +
+        '<div class="rc2-card">' +
+        '<div class="rc2-topic">' + esc((MN_SUB && MN_SUB[it.s]) || '') + (it.t ? ' · ' + esc(it.t) : '') + '</div>' +
+        '<div class="rc2-key">' + esc(it.k) + '</div>' +
+        (shown
+          ? '<div class="rc2-body">' + (it.m ? '<b>' + esc(it.m) + '</b>' : '') + (it.d ? '<i>' + esc(it.d) + '</i>' : '') + '</div>'
+          : '<button class="rc2-cover" id="rc2Show" type="button">🙈 풀이를 먼저 소리 내어 떠올려 보세요<b>눌러서 확인</b></button>') +
+        '</div>' +
+        (shown ? '<button class="btn primary wide" id="rc2Next" type="button">' + (i + 1 < deck.length ? '다음 두문자 →' : '루틴 완료 🎉') + '</button>' : '');
+      $('#sheetIn').innerHTML = h;
+      $('#sheet').classList.remove('hidden');
+      var sb = $('#rc2Show');
+      if (sb) sb.onclick = function () { fixed[it.id] = 1; sfx('tap'); paint(); };
+      var nb = $('#rc2Next');
+      if (nb) nb.onclick = function () {
+        sfx('tap');
+        try { mnState().done[it.id] = 1; save(); } catch (e) {}
+        i++;
+        if (i >= deck.length) { closeSheet(); routineFinish(); return; }
+        paint();
+      };
+    }
+    paint();
+  }
+  function routineFinish() {
+    routineRun().step = 3;
+    save();
+    renderPassRoutine();
+    try { sfx('done'); confetti(30); } catch (e) {}
+    toast('🎉 오늘의 합격 루틴 완료 · 30문제까지 ' + Math.max(0, (S.dayGoal || 30) - (dayRec().ans || 0)) + '개 남았어요');
+  }
+  /* 🔀 가장 오래 안 본 과목 위주로 5문제 — 과목 간 망각 방지(interleaving) */
+  function mixOtherSubject() {
+    var subs = ['crim', 'pol', 'cri'].filter(function (s) { return s !== S.subj; });
+    subs.sort(function (a, b) { return String((S.lastSubj || {})[a] || '') < String((S.lastSubj || {})[b] || '') ? -1 : 1; });
+    var pool = [];
+    subs.forEach(function (sid) { pool = pool.concat(scopeQPool(sid)); });
+    if (!pool.length) { toast('아직 체크한 진도가 없어요. 스테이지에서 1강부터 체크해 주세요.'); return; }
+    var ids = qs(pool, 5).map(function (q) { return q.i; });
+    sfx('tap');
+    startSession('ids', { ids: ids, n: ids.length, title: '🔀 ' + ((SUBJ[subs[0]] && SUBJ[subs[0]].name) || '') + ' 등 섞어 5문제' });
+  }
+
   /* ---------- render all ---------- */
   function renderAll() {
     applyTheme(); renderHud(); renderSubtabs(); renderCurriTabs(); renderDday(); renderQuest(); renderMascot();
     renderChallenges(); renderPass(); renderDash(); renderWeek(); renderStage(); renderReview(); renderStats();
-    renderTodayPlan(); renderShield(); rebuildMemo(); renderRoutine(); focusDraw();
+    renderTodayPlan(); renderShield(); rebuildMemo(); renderRoutine(); focusDraw(); renderPassRoutine();
     renderInsight(); syncBookBadges();
     if (!$('#view-memo').classList.contains('hidden')) renderMemo();
   }
 
   /* ---------- events ---------- */
+  /* 🔥 오늘의 합격 루틴 · 🔀 과목 섞기 · 🙈 오늘의 암기 펼치기 (2026-12-06) */
+  var _rs = $('#routineStart');
+  if (_rs) _rs.onclick = startRoutine;
+  var _pmx = $('#prMix');
+  if (_pmx) _pmx.onclick = mixOtherSubject;
+  var _bmEl = $('#bubMemo');
+  if (_bmEl) {
+    _bmEl.onclick = function () { MEMO_OPEN = !MEMO_OPEN; paintMemoLine(); sfx('tap'); };
+    _bmEl.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _bmEl.onclick(); } };
+  }
   $('#mute').onclick = function () {
     S.muted = !S.muted; save(); renderHud();
     if (!S.muted) sfx('tap');
@@ -5812,8 +6049,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '『' + clip(unitName(q0.c, q0.u) || s.name, 12) + '』 복습해 보세요';
   }
 
-  /* 오늘의 암기 — 두문자·주제·풀이를 나눠 칠해 한 줄만 봐도 눈에 들어오게 (수진 님 12/06 IMG_4154) */
-  function memoSpanHtml(txt) {
+  /* 오늘의 암기 — 두문자·주제·풀이를 나눠 칠해 한 줄만 봐도 눈에 들어오게 (수진 님 12/06 IMG_4154)
+     · 12/06 추가: 답(풀이)을 처음부터 다 보여 주지 않는다. 두문자·주제만 먼저 보여 주고,
+       누르면 펼친다 — 읽기만 하면 '아는 것 같은 느낌'만 남고, 꺼내 보는 연습(인출)이 기억을 만든다
+       (Roediger & Karpicke 2006 · Dunlosky 2013) */
+  var MEMO_OPEN = false;
+  function memoSpanHtml(txt, reveal) {
     var m = /^『(.*?)』\s*(🔤|🔎)?\s*([\s\S]*)$/.exec(String(txt || ''));
     if (!m) return esc(String(txt || ''));
     var rest = m[3] || '', arrow = rest.indexOf('→');
@@ -5822,14 +6063,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var dot = head.indexOf(' · ');
     var key = dot >= 0 ? head.slice(0, dot) : head;
     var topic = dot >= 0 ? head.slice(dot + 3) : '';
-    /* 🔎(쉬운 예)·🔤(두문자) 표시가 없는 한 줄은 통째로 외울 문장이다 */
     var h = '<i class="bm-un">' + esc(m[1]) + '</i>';
     if (m[2]) h += '<span class="bm-ic">' + m[2] + '</span>';
     if (m[2] === '🔤') {
       h += '<b class="bm-key">' + esc(key) + '</b>';
       if (topic) h += '<span class="bm-topic">' + esc(topic) + '</span>';
-      if (tail) h += '<span class="bm-ex">' + esc(tail) + '</span>';
+      if (tail) h += reveal
+        ? '<span class="bm-ex">' + esc(tail) + '</span>'
+        : '<span class="bm-ans bm-cover">■■■ ■■■</span><span class="bm-cue">눌러서 답</span>';
     } else {
+      /* 두문자가 아닌 한 줄은 앞부분만 남기고 뒷문장을 가린다 — 문장을 끝까지 떠올리게 */
+      var cut = 22, shown = head;
+      if (!reveal && head.length > cut) {
+        var sp = head.lastIndexOf(' ', cut);
+        shown = head.slice(0, sp > 8 ? sp : cut).replace(/[,·]$/, '');
+        h += '<span class="bm-line">' + esc(shown) + '</span>' +
+          '<span class="bm-ans bm-cover">… ■■■■</span><span class="bm-cue">눌러서 답</span>';
+        if (tail) h += '<span class="bm-ans bm-ex">' + esc(tail) + '</span>';
+        return h;
+      }
       h += '<span class="bm-line">' + esc(head) + '</span>';
       if (tail) h += '<span class="bm-ex">' + esc(tail) + '</span>';
     }
@@ -5838,7 +6090,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function paintMemoLine() {
     var el = $('#bubMemo');
     if (!el) return;
-    el.innerHTML = memoSpanHtml(memoLine(MEMO_TURN));
+    el.classList.toggle('open', !!MEMO_OPEN);
+    el.setAttribute('aria-expanded', MEMO_OPEN ? 'true' : 'false');
+    el.innerHTML = memoSpanHtml(memoLine(MEMO_TURN), !!MEMO_OPEN);
   }
 
   /* ---------- 카드/빈칸 재료 ---------- */
@@ -10330,5 +10584,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   try { if (gbMigrate()) save(); } catch (e) {}
   $('#path')._scrolled = true;   // 첫 화면에서 D-Day·히어로가 가려지지 않게 자동 스크롤 생략
   renderAll();
+  /* 🧪 화면 검수용(개발): 주소에 ?q=문항ID를 붙이면 그 문항 하나만 바로 연다
+     — 수진 님 화면에는 영향이 없고, 해설·버튼 크기를 실제와 같이 확인할 때만 쓴다 */
+  (function () {
+    var mm = /[?&]q=([A-Za-z0-9\-_%]+)/.exec(location.search);
+    if (!mm) return;
+    var id = decodeURIComponent(mm[1]);
+    if (!D.questions.some(function (q) { return q.i === id; })) return;
+    startSession('ids', { ids: [id], n: 1, keepOrder: true, noScope: true, title: '검수 미리보기' });
+  })();
   if (D.questions.length === 0) toast('문제 데이터를 불러오지 못했어요');
 })();

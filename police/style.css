@@ -2632,7 +2632,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-omr .omr-grid{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
 .lr-omr .omr-grid::-webkit-scrollbar{display:none}
 .lr-omr.full .omr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));overflow:visible;max-height:210px;overflow-y:auto}
-.lr-omr .omr-b{position:relative;flex:0 0 auto;min-width:34px;height:30px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
+.lr-omr .omr-b{position:relative;flex:0 0 auto;min-width:40px;height:32px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
   font-size:11.5px;font-weight:900;color:var(--ink3)}
 .lr-omr.full .omr-b{min-width:0;width:100%}
 .lr-omr .omr-b.okc{color:#0b0d10;background:rgba(52,211,153,.85);border-color:rgba(52,211,153,.85)}
@@ -2924,3 +2924,79 @@ mark.hq-rv{animation:hqpop .35s ease-out}
 .rc-item[open] summary::after{content:''}
 .rc-a{margin-top:6px;padding:8px 10px;border-radius:9px;background:rgba(245,185,66,.08);border-left:3px solid #F5B942;
   font-size:13px;line-height:1.6;color:#FFF3D6;font-weight:600}
+
+/* ============================================================
+   🔥 오늘의 합격 루틴 — 첫 화면 최상단 단일 CTA (2026-12-06)
+   근거: Dunlosky 2013(인출·간격이 가장 효과적) · Cepeda 2006(간격) ·
+         Bjork 1994(바람직한 어려움) · Kornell & Bjork 2008(섞어 풀기)
+   · 선택지를 먼저 보여 주면 '무엇을 할까' 고르는 데 에너지가 새서 시작을 미루게 된다
+     (선택 과부하). 그래서 첫 화면 맨 위에 '오늘 할 한 줄기'를 하나만 둔다
+   ============================================================ */
+.pass-routine{margin:10px 0 8px}
+.pr-cta{display:block;width:100%;text-align:left;padding:14px 16px 13px;border-radius:18px;
+  background:linear-gradient(135deg,#ff8f45,#ff5c2b);color:#fff;
+  box-shadow:0 5px 0 #c2400f,0 12px 22px -12px rgba(255,92,43,.75);transition:transform .07s,box-shadow .07s}
+.pr-cta:active{transform:translateY(3px);box-shadow:0 2px 0 #c2400f}
+.pr-top{display:flex;align-items:center;gap:8px}
+.pr-top b{font-size:16.5px;font-weight:900;letter-spacing:-.4px;line-height:1.25}
+.pr-pct{margin-left:auto;flex:0 0 auto;font-style:normal;font-size:11.5px;font-weight:900;
+  background:rgba(0,0,0,.22);padding:3px 8px;border-radius:99px;white-space:nowrap}
+.pr-steps{display:block;margin-top:7px;font-size:12.5px;font-weight:800;line-height:1.5;
+  color:#fff;opacity:.97;word-break:keep-all}
+.pr-steps .st{white-space:nowrap}
+.pr-steps .st.done{opacity:.78;text-decoration:none}
+.pr-steps .st.now{background:#fff;color:#c2400f;border-radius:6px;padding:0 4px;text-decoration:none;opacity:1}
+.pr-steps .ar{opacity:.55;margin:0 5px}
+.pr-track{display:block;margin-top:9px;height:5px;border-radius:99px;background:rgba(0,0,0,.2);overflow:hidden}
+.pr-track i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .35s}
+.pr-cta.alldone{background:linear-gradient(135deg,#2ecc8f,#16a34a);box-shadow:0 5px 0 #0e7a35,0 12px 22px -12px rgba(34,197,94,.7)}
+.pr-sub{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pr-last{margin:0;flex:1 1 150px;font-size:11.5px;color:var(--ink3);line-height:1.4;word-break:keep-all}
+.pr-last b{color:var(--ink2);font-weight:800}
+.pr-last .stale{color:#F5B942;font-weight:900}
+.pr-mix{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--ink2);background:var(--card2);
+  border:1px solid var(--line2);border-radius:12px;padding:9px 12px;min-height:40px}
+.pr-mix:active{transform:scale(.97)}
+
+/* 🙈 오늘의 암기 — 답을 먼저 다 보여 주지 않고, 눌러서 펼친다 (능동 인출) */
+.bm-recall{display:block;cursor:pointer}
+.bm-recall .bm-cover{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:7px;
+  background:#2B3346;color:#8b96a8;font-weight:900;font-size:12px;letter-spacing:1px}
+.bm-recall .bm-cue{color:var(--ink3);font-size:11.5px;font-weight:800;margin-left:6px}
+.bm-recall.open .bm-cover{display:none}
+.bm-recall .bm-ans{display:none}
+.bm-recall.open .bm-ans{display:inline}
+
+/* ③ 두문자 5장 시트 */
+.rc2-card{margin:14px 0 10px;padding:16px 14px;border-radius:16px;background:var(--card2);
+  border:1px solid var(--line2);text-align:center}
+.rc2-topic{font-size:11.5px;font-weight:800;color:var(--ink3);margin-bottom:8px}
+.rc2-key{font-size:30px;font-weight:900;letter-spacing:-.5px;color:#FFF3D6;line-height:1.2}
+.rc2-body{margin-top:10px;font-size:14px;line-height:1.6;color:var(--ink)}
+.rc2-body b{display:block;font-weight:900;color:#F5C76A}
+.rc2-body i{display:block;font-style:normal;font-size:12.5px;color:var(--ink2);margin-top:6px}
+.rc2-cover{display:block;width:100%;margin-top:12px;padding:14px 12px;border-radius:12px;
+  border:1px dashed rgba(245,185,66,.5);background:rgba(245,185,66,.07);color:var(--ink2);
+  font-size:13px;font-weight:800;line-height:1.5}
+.rc2-cover b{display:block;margin-top:4px;color:#F5C76A;font-size:14px;font-weight:900}
+
+/* ============================================================
+   👆 작은 버튼 터치 영역 44px (Fitts's law · 모바일 인체공학, 2026-12-06)
+   · 보이는 크기·글자는 그대로 두고 투명 히트박스만 넓힌다
+   · ::after 는 버튼 테두리 밖으로 나가도 클릭을 받는다
+   ============================================================ */
+.hint-btn,.lr-solbtn,.gb-set,.bm-next,.lr-omr-t,.lr-wbtn,.mn-tools button,
+.omr-b,.lr-pchips button,.lr-tools button,.lr-memo-btn,.lr-omr .lr-solbtn{position:relative}
+.hint-btn::after,.lr-solbtn::after,.gb-set::after,.bm-next::after,.lr-omr-t::after,
+.lr-wbtn::after,.mn-tools button::after,.lr-pchips button::after,.lr-tools button::after{
+  content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100%,44px);height:max(100%,44px);border-radius:12px;background:transparent}
+/* 답안 번호(1~10)는 가로로 붙어 있어 좌우로 넓히면 옆 번호를 먹는다 — 세로로만 44px */
+.omr-b::after{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:100%;height:max(100%,44px);background:transparent}
+@media(pointer:fine){
+  /* 마우스로 쓰는 화면에서는 히트박스가 필요 없다(겹침 방지) */
+  .hint-btn::after,.lr-solbtn::after,.gb-set::after,.bm-next::after,.lr-omr-t::after,
+  .lr-wbtn::after,.mn-tools button::after,.lr-pchips button::after,.lr-tools button::after,
+  .omr-b::after{display:none}
+}
