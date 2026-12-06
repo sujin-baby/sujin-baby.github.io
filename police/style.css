@@ -1,9 +1,9 @@
 :root{
-  /* 다크 블랙 테마 */
-  --bg:#0B0D10; --bg2:#0E1116; --card:#161A20; --card2:#1C212A; --card3:#232935;
-  --ink:#ECEEF2; --ink2:#A7B0BE; --ink3:#717A89;
-  --line:#262C36; --line2:#313847;
-  --gold:#ffc24b; --gold-d:#e0a218; --green:#34d399; --red:#f87171;
+  /* 딥 네이비 다크 테마 (수진 님 12/06 — 순수 흑백 대비의 눈부심·빛번짐(halation)을 줄인 색) */
+  --bg:#111622; --bg2:#0E131D; --card:#171F2C; --card2:#1D2634; --card3:#243044;
+  --ink:#EAEFF7; --ink2:#AEB9C9; --ink3:#7C8798;
+  --line:#25303F; --line2:#334052;
+  --gold:#FBBF24; --gold-d:#E0A218; --green:#34D399; --red:#F87171;
   --c:#6E8BFF; --c-soft:rgba(110,139,255,.16); --c-dark:#8ba6ff;
   --shadow:0 10px 28px -18px #000;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -591,8 +591,8 @@ body.speed #qPrev, body.speed #qNext{display:none}
    다크 블랙 테마 오버라이드 (2026-11-17 수진 님 요청)
    ============================================================ */
 body{background:var(--bg);color:var(--ink)}
-.top{background:rgba(11,13,16,.88);border-bottom-color:var(--line)}
-.subtabs{background:linear-gradient(var(--bg) 72%,rgba(11,13,16,0))}
+.top{background:rgba(17,22,34,.88);border-bottom-color:var(--line)}
+.subtabs{background:linear-gradient(var(--bg) 72%,rgba(17,22,34,0))}
 .hud-btn,.hud-chip{background:var(--card);border-color:var(--line);color:var(--ink)}
 .stab{background:var(--card);border-color:var(--line)}
 .stab i{color:var(--ink3)}
@@ -745,7 +745,7 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 }
 
 /* 다크 테마 보정: 하단 탭바·퀘스트 칩·챌린지 */
-.tabbar{background:rgba(11,13,16,.94);border-top-color:var(--line)}
+.tabbar{background:rgba(17,22,34,.94);border-top-color:var(--line)}
 .tab{color:var(--ink3)}
 .tab.on{color:var(--c)}
 .quest-item{background:var(--card3);color:var(--ink3)}
@@ -1124,7 +1124,7 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 :root{ --topH:44px; }
 
 /* --- 헤더: 아이콘 줄이 하단 탭바와 겹치던 3버튼(계획·G-POINT·자료실) 제거 --- */
-.top{padding:calc(6px + var(--safe-t)) 12px 6px;gap:6px;background:rgba(11,13,16,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{padding:calc(6px + var(--safe-t)) 12px 6px;gap:6px;background:rgba(17,22,34,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .brand{font-size:13.5px;gap:5px}
 .brand-dot{font-size:15px}
 .hud{gap:5px}
@@ -1421,7 +1421,7 @@ mark.hl-guilt,.hl-guilt{background:rgba(110,139,255,.18);color:#b9c8ff;border-bo
 /* --- 상단 고정 탭 아래를 부드럽게 --- */
 .subtabs{position:sticky}
 .subtabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;
-  background:linear-gradient(var(--bg),rgba(11,13,16,0));pointer-events:none}
+  background:linear-gradient(var(--bg),rgba(17,22,34,0));pointer-events:none}
 
 /* --- OX 문장은 화면 가운데에 --- */
 .ox-stmt{margin-top:auto;margin-bottom:auto}
@@ -1958,7 +1958,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .gtcs{position:fixed;inset:0;z-index:78;background:var(--bg);display:flex;flex-direction:column;animation:slideUp .2s ease}
 .gtcs-in{display:flex;flex-direction:column;width:100%;max-width:560px;height:100%;margin:0 auto}
 .gtcs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:calc(12px + var(--safe-t)) 14px 10px;border-bottom:1px solid var(--line);background:rgba(11,13,16,.92);backdrop-filter:blur(10px)}
+  padding:calc(12px + var(--safe-t)) 14px 10px;border-bottom:1px solid var(--line);background:rgba(17,22,34,.92);backdrop-filter:blur(10px)}
 .gtcs-head b{font-size:15px;font-weight:900;letter-spacing:-.45px}
 .gtcs-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 16px}
 .gtcs-foot{padding:9px 14px calc(9px + var(--safe-b));border-top:1px solid var(--line);background:var(--card2)}
@@ -2392,7 +2392,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   border:1px solid var(--line2);border-radius:999px;padding:6px 10px;letter-spacing:-.3px;white-space:nowrap}
 .lr-chip b{font-weight:900;color:var(--ink3);margin-left:2px}
 .lr-chip.on{color:#0b0d10;background:var(--c-dark);border-color:var(--c-dark)}
-.lr-chip.on b{color:rgba(11,13,16,.6)}
+.lr-chip.on b{color:rgba(17,22,34,.6)}
 .lr-chip.s.on{background:rgba(167,176,190,.92);border-color:rgba(167,176,190,.92);color:#0b0d10}
 .lr-vseg{margin-left:auto;flex:0 0 auto;display:flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
 .lr-vseg button{font-size:10.5px;font-weight:900;color:var(--ink3);background:transparent;border:0;padding:6px 8px}
@@ -2470,12 +2470,13 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 #lrMemoBtn.has{background:rgba(255,194,75,.14);border-color:rgba(255,194,75,.42);color:#ffd28a}
 .lr-foot .lr-pdf{background:var(--c-soft);color:var(--c-dark);border:1px solid rgba(110,139,255,.3);font-size:12px}
 /* 한 장씩 보기 메모 시트 — 하단 고정 📝 버튼 하나로 스크롤 없이 바로 쓰기 (수진 님 12/06 IMG_4164) */
-.lr-msheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.lr-msheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 .lr-msheet.hidden{display:none}
-.lr-msheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
-.lr-msheet-p{position:relative;width:100%;max-width:620px;margin:0 auto;background:var(--card);
+/* 어두운 backdrop 제거 — 메모를 쓰면서 위 지문을 원래 밝기로 보고 스크롤할 수 있게 (수진 님 12/06 IMG_4188) */
+.lr-msheet-bg{position:absolute;inset:0;background:transparent;pointer-events:none}
+.lr-msheet-p{position:relative;width:100%;max-width:620px;margin:0 auto;background:var(--card);pointer-events:auto;
   border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + var(--safe-b));
-  box-shadow:0 -14px 30px -18px #000;animation:slideUp .16s ease}
+  box-shadow:0 -18px 34px -20px #000,0 -1px 0 rgba(255,255,255,.06) inset;animation:slideUp .16s ease}
 .lr-msheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .lr-msheet-h b{font-size:13px;font-weight:900;color:var(--ink);letter-spacing:-.25px}
 .lr-msheet-h button{font-size:11.5px;font-weight:800;color:var(--ink2);background:var(--card2);
@@ -2713,3 +2714,52 @@ mark.hl-pdf{background:linear-gradient(180deg,rgba(255,214,64,.10) 4%,rgba(255,2
 .lr-sol>summary::marker{content:'';display:none}
 .lr-sol>summary::before{content:'▸';font-size:10px;opacity:.75}
 .lr-sol[open]>summary::before{content:'▾'}
+
+/* ============================================================
+   🧠 암기 최적화 타이포그래피 · 🎨 형광펜 3계층 (수진 님 12/06)
+   · 딥 네이비(#111622) + 따뜻한 오프화이트(#EAEFF7): 빛번짐(halation)·눈부심을 줄이고 대비는 유지
+   · 지문 16.5px / 1.68 / -0.018em — 한글 음절 블록이 한 덩어리로 읽히게
+   · 선지 15.5px / 1.6 / -0.015em, 해설 15px / 1.68 / -0.015em — 정보 청킹
+   · 형광펜은 색 + 밑줄 + title(분류 이름)로 함께 표시 (색만으로 구분하지 않음)
+   ============================================================ */
+body,button,input,textarea,select{
+  font-family:"Pretendard",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+
+/* --- 형광펜 3계층 --- */
+mark.hl-major,mark.hl-scholar,mark.hl-key,mark.hl-pdf{
+  border-radius:4px;padding:0 2px;font-weight:700;
+  border-bottom:1.5px solid transparent;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.hl-major{background:rgba(251,191,36,.16);color:#FDE68A;border-bottom-color:rgba(251,191,36,.55)}
+mark.hl-scholar{background:rgba(56,189,248,.16);color:#BAE6FD;border-bottom-color:rgba(56,189,248,.55);font-weight:800}
+mark.hl-key,mark.hl-pdf{background:rgba(52,211,153,.16);color:#A7F3D0;border-bottom-color:rgba(52,211,153,.5)}
+mark.hl-guilt{background:rgba(251,113,133,.16);color:#FECDD3;border-bottom-color:rgba(251,113,133,.6)}
+mark.hl-num{background:rgba(251,191,36,.13);color:#FDE68A;border-bottom-color:rgba(251,191,36,.45)}
+.fb-legend mark{padding:1px 6px;border-radius:5px;border-bottom-width:1px;font-weight:800}
+
+/* --- 지문·문제 본문 16.5 / 1.68 / -0.018em --- */
+.q-text,.q-bt,.q-box,.lr-body p,.pbb-i span,.pbb-p{
+  font-size:16.5px;line-height:1.68;letter-spacing:-.018em}
+.q-bt,.q-text,.lr-body p,.pbb-i span,.pbb-p{word-break:keep-all;overflow-wrap:anywhere}
+.q-bi{padding:10px 0}
+.q-bk{font-size:11.5px}
+.lr-body p{margin:0 0 9px}
+.pbb-i{margin-bottom:9px}
+
+/* --- 선지 15.5 / 1.6 / -0.015em --- */
+.opts:not(.mini-opts) .opt,.lr-opt,.lr-onebody .lr-opt{font-size:15.5px;line-height:1.6;letter-spacing:-.015em}
+.opts.mini-opts .opt{font-size:13.5px;line-height:1.6;letter-spacing:-.015em}
+
+/* --- 해설 15 / 1.68 / -0.015em --- */
+.lr-solb p,.lr-solb .lr-fill,.lr-sol li,.lr-solb li,.fb-text,.fb-sec-b,.fb-op,.ox-fb,.ox-ex{
+  font-size:15px;line-height:1.68;letter-spacing:-.015em}
+.lr-solb p,.lr-solb .lr-fill{margin:0 0 8px}
+.fb-p{margin:0 0 12px}
+.lr-item{padding:13px 14px;margin:0 0 11px}
+.lr-solb p.lr-tip-p{font-size:14.5px;line-height:1.66}
+.lr-body mark,.lr-solb mark,.fb-op mark,.ox-fb mark{line-height:inherit}
+
+/* --- 핵심표·메모 --- */
+.lr-tblwrap table.lrt{font-size:12.5px;line-height:1.55;letter-spacing:-.015em}
+.lr-tblwrap table.lrt th,.lr-tblwrap table.lrt td{padding:6px 7px}
+#lrMemoSheetIn{font-size:15px;line-height:1.65;letter-spacing:-.012em}
