@@ -951,7 +951,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 체크한 강의가 하나도 없는데 '다 했어요'가 뜨면 거짓 '다 됐다' 신호가 된다 */
       var anyCk = false;
       D.subjects.forEach(function (s) { s.courses.forEach(function (c) { if (checkedNums(c.id).length) anyCk = true; }); });
-      el.textContent = anyCk ? '오늘 몫을 다 했어요' : '강의를 체크하면 오늘 몫이 잡혀요';
+      /* 문제 목표와 헷갈리지 않게 '강의' 계획이라는 걸 글자로 밝힌다 (2026-12-06) */
+      el.textContent = anyCk ? '오늘 들을 강의는 끝 ✓' : '강의를 체크하면 오늘 몫이 잡혀요';
       syncGmPlan(); return;
     }
     el.textContent = groups.map(function (g) {
@@ -963,7 +964,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 지텔프 탭 1줄 요약의 오늘 계획 */
   function syncGmPlan() {
     var gm = $('#gmPlan'), s = $('#todayPlanTxt');
-    if (gm && s) gm.textContent = '오늘 ' + s.textContent + ' ›';
+    if (gm && s) gm.textContent = (/^오늘/.test(s.textContent) ? '' : '오늘 ') + s.textContent + ' ›';
   }
 
 
@@ -1787,22 +1788,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return n;
   }
+  /* 🎯 하루 문제 목표는 첫 화면 '오늘 목표' 막대의 S.dayGoal 하나만 쓴다 (2026-12-06)
+     · 예전엔 오리 말풍선·오늘의 목표 카드·결과 화면이 옛 기본값 S.goal.q(10문제)를 따로 봐서
+       막대는 11/30(37%)인데 오리는 '끝냈으면 쉬세요'라고 했다 */
+  function qGoal() { return S.dayGoal || 30; }
   function renderQuest() {
-    var d = dayRec(), goalQ = S.dayGoal || 30;
+    var d = dayRec();
     var pctXp = Math.min(100, Math.round((d.xp || 0) / S.goal.xp * 100));
-    var pctQ = Math.min(100, Math.round((d.ans || 0) / goalQ * 100));
+    var pctQ = Math.min(100, Math.round((d.ans || 0) / qGoal() * 100));
     $('#goalXpBar').style.width = pctXp + '%';
     $('#goalQBar').style.width = pctQ + '%';
     $('#goalXpTxt').textContent = (d.xp || 0) + ' / ' + S.goal.xp + ' P';
-    $('#goalQTxt').textContent = (d.ans || 0) + ' / ' + goalQ + '문제';
+    $('#goalQTxt').textContent = (d.ans || 0) + ' / ' + qGoal() + '문제';
     var lecN = todayLectureCount();
     $('#goalLecTxt').textContent = lecN + '강 (목표 1강)';
     $('#questLec').classList.toggle('done', lecN >= 1);
     $('#questXp').classList.toggle('done', (d.xp || 0) >= S.goal.xp);
-    $('#questQ').classList.toggle('done', (d.ans || 0) >= goalQ);
-    var qq = $('#questQ'); if (qq) qq.textContent = '✏️ ' + goalQ + '문제';
-    var all = lecN >= 1 && (d.xp || 0) >= S.goal.xp && (d.ans || 0) >= goalQ;
-    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= goalQ].filter(Boolean).length;
+    $('#questQ').classList.toggle('done', (d.ans || 0) >= qGoal());
+    var qq = $('#questQ'); if (qq) qq.textContent = '✏️ ' + qGoal() + '문제';
+    var all = lecN >= 1 && (d.xp || 0) >= S.goal.xp && (d.ans || 0) >= qGoal();
+    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= qGoal()].filter(Boolean).length;
     $('#questPct').textContent = done + '/3 완료';
     $('#questCard').classList.toggle('all-done', all);
     renderGoalBar();
@@ -1837,7 +1842,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#sheet').classList.remove('hidden');
     $$('#sheetIn .goal-opt').forEach(function (b) {
       b.onclick = function () {
-        S.dayGoal = Number(b.getAttribute('data-n')); S.goal.q = S.dayGoal; save(); closeSheet(); renderGoalBar(); renderQuest(); renderMascot(); renderPassRoutine(); sfx('tap');
+        S.dayGoal = Number(b.getAttribute('data-n')); S.goal.q = S.dayGoal; save(); closeSheet(); renderGoalBar(); renderQuest(); renderMascot(); renderDash(); renderPassRoutine(); sfx('tap');
         toast('오늘 목표를 ' + S.dayGoal + '문제로 바꿨어요');
       };
     });
@@ -1953,9 +1958,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 첫 화면 컴팩트 대시보드 ---------- */
   function renderDash() {
-    var d = dayRec(), goalQ = S.dayGoal || 30;
+    var d = dayRec();
     var lecN = todayLectureCount();
-    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= goalQ].filter(Boolean).length;
+    var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= qGoal()].filter(Boolean).length;
     var p = passGauge();
     var cd = 0;
     todayChallenges().forEach(function (c) { var pp = challengeProgress(c); if (pp.v >= pp.n) cd++; });
@@ -2002,7 +2007,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 날짜 + 푼 문제 수(5문제 단위)에 따라 문구가 바뀜 */
     var s = pool[seedOf(todayStr() + key + '-' + Math.floor((n || 0) / 5)) % pool.length];
     return s.replace('{po}', ddayLabel(S.dday || DTARGET))
-      .replace('{q}', String(S.dayGoal || 30));
+      .replace('{q}', String(qGoal()));
   }
   function renderMascot() {
     var d = dayRec();
@@ -2010,8 +2015,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (lead) {
       /* '다 했다' 신호는 오늘 목표(N/30) 하나로 — 예전엔 10문제+50P 기준이라
          30문제 목표인데도 '끌냈으면 쉬세요'가 일찍 떴다 (수진 님 12/06) */
-      var goalQ = S.dayGoal || 30;
-      var key = (d.ans || 0) >= goalQ ? 'done' : (!(d.ans || 0) ? 'none' : 'mid');
+      var key = (d.ans || 0) >= qGoal() ? 'done' : (!(d.ans || 0) ? 'none' : 'mid');
       lead.textContent = motLine(key, d.ans || 0);
     }
     var memo = $('#bubMemo');
@@ -2054,7 +2058,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (c.last) meta.push('최근 업로드 ' + c.last);
     if (!gp) meta.push('업로드 ' + c.lec.filter(function (L) { return L.up; }).length + '/' + c.total + '강');
     $('#heroMeta').textContent = meta.join(' · ');
-    var note = '';
+    var note = '', lecLbl = '';
     var btn = $('#ctaToday');
     if (done === 0) {
       btn.textContent = gp ? 'G-POINT 체크하고 시작하기' : '1강부터 체크하고 시작하기';
@@ -2062,14 +2066,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       note = gp ? '1번 노드를 눌러 “이 G-POINT 들었어요 ✓”를 누르면 그 포인트 문제가 바로 열려요.'
                 : '1번 노드를 눌러 “이 강의 들었어요 ✓”를 누르면 그 강의 문제가 바로 열려요.';
     } else if (tL.length) {
-      btn.textContent = '오늘 체크한 ' + fmtNums(tL, c) + ' 문제 풀기';
-      btn.onclick = function () { startSession('today'); };
+      lecLbl = '오늘 체크한 ' + fmtNums(tL, c);
       note = '오늘 체크한 ' + fmtNums(tL, c) + '에서 문제가 나옵니다.';
     } else {
       var lt = latestLectures(c.id);
-      btn.textContent = '최근 체크한 ' + (gp ? 'G-POINT' : '강의') + ' 문제 풀기';
-      btn.onclick = function () { startSession('today'); };
+      lecLbl = '최근 체크한 ' + (gp ? 'G-POINT' : '강의');
       note = '오늘은 아직 체크한 ' + (gp ? '포인트' : '강의') + '가 없어 ' + lt.date.slice(5).replace('-', '/') + '에 체크한 ' + fmtNums(lt.nums, c) + '(으)로 복습합니다.';
+    }
+    /* ▶ 오늘 공부 이어서 — 큰 버튼 하나로 ① 복습 묶음 → ② 오늘 강의 문제 → ③ 두문자 5장 (2026-12-06)
+       · 아래 '…문제만 바로 풀기'는 복습을 건너뛰고 오늘 강의 문제만 풀 때 (피클·수진 님 요청으로 남겨 둠) */
+    btn.classList.toggle('flow', !!lecLbl);
+    if (lecLbl) {
+      var fsx = flowSteps(), nx = flowNext();
+      btn.innerHTML = '<span class="ct-main">' + (nx ? '▶ 오늘 공부 이어서' : '✓ 오늘 공부 끝 · 누적 랜덤으로 더 풀기') + '</span>' +
+        '<span class="ct-steps">' + fsx.map(function (x, i) {
+          return '<i class="' + (x.done ? 'ok' : (nx && x.k === nx.k ? 'now' : '')) + '">' + (x.done ? '✓' : '①②③'.charAt(i)) + ' ' + esc(x.n) + '</i>';
+        }).join('<em>›</em>') + '</span>';
+      btn.onclick = function () { sfx('tap'); var n2 = flowNext(); flowGo(n2 ? n2.k : 'all'); };
+    }
+    var lecOnly = $('#ctaLecOnly');
+    if (lecOnly) {
+      lecOnly.classList.toggle('hidden', !lecLbl);
+      if (lecLbl) lecOnly.textContent = lecLbl + ' 문제만 바로 풀기 ›';
+      lecOnly.onclick = function () { sfx('tap'); startSession('today'); };
     }
     $('#heroNote').textContent = note;
     syncBookBadges();
@@ -2409,7 +2428,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#mTodayTxt').textContent = tN ? (isGP(c) ? tN + uw(c) : '오늘 체크한 ' + tN + uw(c)) : (isGP(c) ? 'G-POINT 없음 (최근 것으로)' : '오늘 체크한 강의 없음 (최근 것으로)');
     $('#mAllTxt').textContent = '지금까지 체크한 ' + allN + uw(c) + ' 누적';
     var dueN = D.questions.filter(function (q) { return S.wrong[q.i] && (S.mix || q.s === S.subj) && wrongDue(S.wrong[q.i]); }).length;
-    $('#mWrongTxt').textContent = wrongN ? '오늘 복습할 오답 ' + dueN + ' · 전체 ' + wrongN + '문제 (1·3·7일 간격으로 3번 맞히면 졸업)' : '오답 없음';
+    $('#mWrongTxt').textContent = wrongN ? rvText(true) : '오답 없음';
     $$('#lenChips .chip').forEach(function (b) {
       b.classList.toggle('on', Number(b.getAttribute('data-len')) === S.qlen);
     });
@@ -2683,21 +2702,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var rest = qs(pool.filter(function (q) { return !S.wrong[q.i]; }), n - ws.length);
       pick = ws.concat(rest).slice(0, n);
     } else if (mode === 'wrong') {
-      /* 🔁 복습일이 된 오답 → 오래된 순(첫로 틀린 날 d) → 같은 날이면 많이 틀린 순.
-         😮 확신 오답은 그중에서도 맨 앞 (2026-12-06) */
-      var wpri = function (w) { w = w || {}; return (w.conf ? 100 : 0) + (w.c || 0); };
-      var wd = pool.filter(function (q) { return wrongDue(S.wrong[q.i]); })
-        .sort(function (a, b) {
-          var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
-          if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
-          var da = wa.d || '', db = wb.d || '';
-          if (da !== db) return da < db ? -1 : 1;
-          return wpri(wb) - wpri(wa);
-        });
-      var wl = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); }));
-      pick = wd.concat(wl).slice(0, n);
-      var restN = Math.max(0, wd.length - pick.length);
-      title = '🩹 오늘 오답 ' + Math.min(wd.length, n) + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '');
+      var rs = rvStatus();
+      if (rs.left.length) pick = rs.left.slice(0, n);
+      else if (rs.over.length) { pick = rs.over.slice(0, n); toast('오늘 복습 묶음은 끝! 밀린 오답을 이어서 낼게요'); }
+      else pick = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); })).slice(0, n);
+      if (!pick.length) pick = shuffle(pool).slice(0, n);
+      var restN = Math.max(0, rs.left.length - pick.length);
+      title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '');
     } else pick = qs(pool, n);
     var items = pick.map(function (q) {
       /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
@@ -3615,11 +3626,122 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 복습일 전에 맞힌 건 단계에 넣지 않는다(바로 다시 보면 기억이 아니라 잔상이라서)
      · 🤔 헷갈려서 직접 담은 문제(mark)는 졸업해도 목록에 남기고 단계만 처음으로 돌린다 */
   var SRS_GAP = [1, 3, 7];   // st 0→1: 3일 뒤, 1→2: 7일 뒤, 2→3: 졸업
-  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return dstr(d); }
+  /* 🐞 2026-12-06: 예전엔 여기서 addDays(n)를 한 번 더 선언해서 학습 계획표의 addDays(iso, n)를 덮어썼다
+     (같은 함수 이름은 뒤에 선언한 쪽만 남는다) → 계획표가 날짜를 못 세서 841강 전부 '못 넣는 강의',
+     첫 화면 '오늘의 계획'은 늘 '오늘 몫을 다 했어요'였다. 오답 복습일은 이름을 따로 쓴다 */
+  function srsDay(n) { return addDays(todayStr(), n); }
   function wrongDue(w) { return !w || !w.due || w.due <= todayStr(); }
+  /* 📦 오답 복습 하루 상한 (2026-12-06 · 피클·수진 님 합의)
+     · 복습일이 된 오답이 한꺼번에 65개씩 뜨면 손대기 싫어진다 → 과목마다 하루 RV_CAP(20)개만 '오늘 복습'으로 묶는다
+     · 묶음은 그날 처음 셀 때 정하고 하루 동안 고정한다 (풀 때마다 뒤에서 새로 채워지면 끝이 안 보여서)
+     · 고르는 순서: 😮 확신 오답 → 오래된 순(복습일, 없으면 담은 날) → 많이 틀린 순
+     · 오늘 한 번이라도 답한 문제는 '푼 것'으로 친다(rvTouch) — 헷갈려서 담은 문제(mark)는 맞혀도 남아 있어서
+     · 묶음을 다 풀어도 오답 집중을 다시 누르면 밀린 것부터 이어서 낸다 (더 하고 싶은 날은 막지 않는다) */
+  var RV_CAP = 20;
+  function rvKey() { return S.mix ? 'mix' : String(S.subj); }
+  function wrongOrder(a, b) {
+    var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
+    if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
+    var da = String(wa.due || wa.d || ''), db = String(wb.due || wb.d || '');
+    if (da !== db) return da < db ? -1 : 1;
+    return (wb.c || 0) - (wa.c || 0);
+  }
+  function rvDayRec() {
+    var t = todayStr();
+    if (!S.rvDay || S.rvDay.d !== t) S.rvDay = { d: t, sets: {}, done: {} };
+    if (!S.rvDay.sets) S.rvDay.sets = {};
+    if (!S.rvDay.done) S.rvDay.done = {};
+    return S.rvDay;
+  }
+  function rvTouch(q) { if (q && q.i != null) rvDayRec().done[q.i] = 1; }
+  function rvStatus() {
+    var pool = poolWrong() || [], rd = rvDayRec(), k = rvKey();
+    var due = pool.filter(function (q) { return wrongDue(S.wrong[q.i]) && !rd.done[q.i]; }).sort(wrongOrder);
+    if (!rd.sets[k]) rd.sets[k] = due.slice(0, RV_CAP).map(function (q) { return q.i; });
+    var inSet = {};
+    rd.sets[k].forEach(function (i) { inSet[i] = 1; });
+    var byI = {};
+    pool.forEach(function (q) { byI[q.i] = q; });
+    var left = rd.sets[k].filter(function (i) { return byI[i] && !rd.done[i]; }).map(function (i) { return byI[i]; }).sort(wrongOrder);
+    var over = due.filter(function (q) { return !inSet[q.i]; });
+    return { left: left, over: over, total: pool.length, setN: rd.sets[k].length };
+  }
+  /* 첫 화면 타일·복습 탭 카드에 같은 문구를 쓴다 */
+  function rvText(long) {
+    var r = rvStatus();
+    if (!r.total) return '오답 없음';
+    var tail = long ? ' (1·3·7일 간격으로 3번 맞히면 졸업)' : '';
+    if (r.left.length) return '오늘 복습 ' + r.left.length + (r.over.length ? ' · 밀린 ' + r.over.length : '') + ' · 전체 ' + r.total + tail;
+    if (r.setN) return '오늘 복습 끝 ✓' + (r.over.length ? ' · 밀린 ' + r.over.length + '은 내일' : '') + ' · 전체 ' + r.total;
+    return '오답 ' + r.total + '문제' + tail;
+  }
+
+  /* ▶ 오늘 공부 이어서 (2026-12-06 · 피클·수진 님 합의)
+     · 첫 화면 큰 버튼 하나가 ① 오늘 복습 묶음 → ② 오늘 강의 문제 → ③ 두문자 5장(가리고 맞히기) 순서로 이어 준다
+       복습일이 된 것부터(간격 반복) → 새 내용 → 마지막에 짧은 인출 연습. 매번 '뭐부터 하지?'를 고르지 않게 한다
+     · 기록은 S.flow에 날짜와 함께 — 자정이 지나면 새로 시작
+       ①: 오늘 복습 묶음(rvStatus().left)이 비면 ✓ (오답이 없거나 오늘 복습할 게 없어도 ✓)
+       ②: '오늘 들은 강의'·강의 문제 세션을 끝까지 풀면 ✓ (흐름 밖에서 풀어도 인정)
+       ③: 가린 두문자를 5장 열어 보면 ✓ (두문자 탭에서 스스로 가리고 연 것도 인정)
+     · 복습을 건너뛰고 오늘 강의 문제만 풀고 싶을 때를 위해 바로 아래 '…문제만 바로 풀기' 버튼은 그대로 둔다 */
+  var FLOW_MN = 5;
+  function flowRec() {
+    var t = todayStr();
+    if (!S.flow || S.flow.d !== t) S.flow = { d: t, s2: 0, mn: 0 };
+    return S.flow;
+  }
+  /* ③ 두문자 흐름에서 지금 화면에 뜨는 카드 수 — 과목에 5장보다 적게 있으면
+     그 수만큼만 열면 끝낸다 (5장을 못 채워 ③에서 멈춰 서지 않게 · 2026-12-07) */
+  function mnFlowDeck() {
+    var all = mnList();
+    return MN.scope === 'progress' ? mnProgressItems(all) : all.filter(function (x) { return MN.f === 'all' || x.s === MN.f; });
+  }
+  function mnFlowNeed() { var n = mnFlowDeck().length; return n ? Math.min(FLOW_MN, n) : 0; }
+  function mnFlowNote() {
+    var need = mnFlowNeed(), n = Math.min(flowRec().mn || 0, need || FLOW_MN);
+    if (!need || n >= need) return '';
+    return '<div class="mn-flow">▶ 오늘 공부 ③ 두문자 <b>' + n + ' / ' + need + '장</b> — ' + need + '장을 떠올리고 열어 보면 오늘 몫 끝</div>';
+  }
+  function flowSteps() {
+    var f = flowRec(), rs = rvStatus(), need = mnFlowNeed(), mn = Math.min(f.mn || 0, need || FLOW_MN);
+    return [
+      { k: 'rv', n: '오답 복습' + (rs.left.length ? ' ' + rs.left.length : ''), done: !rs.left.length },
+      { k: 'lec', n: '오늘 강의 문제', done: !!f.s2 },
+      { k: 'mn', n: '두문자 ' + (mn ? mn + '/' : '') + (need || FLOW_MN) + '장', done: !need || mn >= need }
+    ];
+  }
+  function flowNext() { return flowSteps().filter(function (x) { return !x.done; })[0] || null; }
+  function flowGo(k) {
+    if (k === 'rv') return startSession('wrong', { flow: 1 });
+    if (k === 'lec') return startSession('today', { flow: 1 });
+    if (k === 'mn') {
+      /* 이번만 가리기 — 평소 설정(police-mn-hide)은 건드리지 않는다 */
+      MN.hide = true; MN.shown = {}; MN.edit = ''; MN.form = false;
+      openMemo('mn');
+      /* 가린 카드가 바로 보이게 안내 줄까지 내려 준다 — 위에 붙는 헤더·과목 탭·강좌 탭 높이만큼은 띄운다 */
+      setTimeout(function () {
+        var n = $('.mn-flow'); if (!n) return;
+        var top = 0;
+        ['header.top', '#subtabs', '.curritabs'].forEach(function (sel) {
+          var e = $(sel); if (e && e.offsetParent) top = Math.max(top, e.getBoundingClientRect().bottom);
+        });
+        window.scrollTo({ top: Math.max(0, n.getBoundingClientRect().top + window.scrollY - top - 8) });
+      }, 80);
+      return;
+    }
+    startSession('all');
+  }
+  function flowMnSeen() {
+    var f = flowRec(), need = mnFlowNeed() || FLOW_MN;
+    if ((f.mn || 0) >= need) return;
+    f.mn = (f.mn || 0) + 1; save();
+    if (f.mn >= need) { toast('🎉 오늘 공부 3단계 끝! 수고했어요'); confetti(50); }
+  }
+
   function addWrong(q) {
+    rvTouch(q);
     var w = S.wrong[q.i] || { c: 0 };
-    var o = { c: (w.c || 0) + 1, d: todayStr(), st: 0, due: addDays(SRS_GAP[0]) };
+    var o = { c: (w.c || 0) + 1, d: todayStr(), st: 0, due: srsDay(SRS_GAP[0]) };
     if (w.mark) o.mark = true;
     if (w.conf) o.conf = 1;   /* 😮 확신 오답 표시는 졸업할 때까지 남긴다 */
     S.wrong[q.i] = o;
@@ -3629,6 +3751,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 맞혔을 때 — 'grad'(졸업) / 'step'(한 단계 올라감) / 'wait'(아직 복습일 전) / ''(직접 담은 문제) */
   function clearWrongOnRight(q) {
+    rvTouch(q);
     var w = S.wrong[q.i];
     if (!w) return '';
     if (w.mark && !w.c) return '';     /* 헷갈려서 직접 담은 문제는 맞혀도 남긴다 */
@@ -3640,7 +3763,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       delete S.wrong[q.i];
       return 'grad';
     }
-    w.due = addDays(SRS_GAP[w.st]);
+    w.due = srsDay(SRS_GAP[w.st]);
     return 'step';
   }
   function mmdd(s) { return s ? String(s).slice(5).replace('-', '/') : ''; }
@@ -3701,7 +3824,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           if (snap && !snap.guess) S.wrong[q.i] = snap; else delete S.wrong[q.i];
           toast('찍은 문제 표시를 뺐어요');
         } else {
-          var o = { c: (w && w.c) || 0, d: todayStr(), st: 0, due: addDays(SRS_GAP[0]), guess: 1 };
+          var o = { c: (w && w.c) || 0, d: todayStr(), st: 0, due: srsDay(SRS_GAP[0]), guess: 1 };
           if (w && w.mark) o.mark = true;
           if (w && w.conf) o.conf = 1;
           S.wrong[q.i] = o;
@@ -5022,6 +5145,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var bonus = acc === 100 ? 20 : 10;
     S.xp += bonus;
     if (S.days[todayStr()]) S.days[todayStr()].xp = (S.days[todayStr()].xp || 0) + bonus;
+    /* ▶ 오늘 공부 ②: 오늘 강의 문제를 끝까지 풀었다 */
+    if (QS.mode === 'today' || QS.mode === 'lecture') flowRec().s2 = 1;
+    var fromFlow = !!(QS.opt && QS.opt.flow), fnx = fromFlow ? flowNext() : null;
     save();
     sfx('done'); confetti(70);
     var msg = acc === 100 ? '완벽해요! 오늘 몫 끝!' : acc >= 80 ? '아주 좋아요!' : acc >= 50 ? '조금만 더!' : '틀린 문제는 오답노트에 담아뒀어요';
@@ -5035,34 +5161,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="rows"><div class="row"><span>정답률</span><i>' + acc + '%</i></div>' +
       '<div class="row"><span>최고 콤보</span><i>🔥 ' + QS.maxCombo + '연속</i></div>' +
       '<div class="row"><span>얻은 P</span><i>+' + (QS.xp + bonus) + ' P</i></div>' +
-      '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + (S.dayGoal || 30) + '문제</i></div></div>' +
+      '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + qGoal() + '문제</i></div></div>' +
       recallHtml(QS.items.map(function (x) { return x.q; }).filter(function (q) {
         var w = S.wrong[q.i];
         return QS.wrongIds.indexOf(q.i) >= 0 || !!(w && w.guess && w.d === todayStr());
       })) +
-      (QS.opt && QS.opt.chain === 'routine'
-        ? '<button class="btn primary wide" id="qChain">' + (QS.mode === 'wrong' ? '▶ 다음: ② 오늘 강의 문제' : '▶ 다음: ③ 두문자 5장') + '</button>'
-        : '') +
+      (fnx ? '<button class="btn primary wide" id="qFlowNext">' +
+        (fnx.k === 'rv' ? '▶ 이어서 ① ' + esc(fnx.n) + '문제' : fnx.k === 'lec' ? '▶ 다음 ② 오늘 강의 문제' : '▶ 다음 ③ 두문자 ' + (mnFlowNeed() || FLOW_MN) + '장 가리고 맞히기') + '</button>' : '') +
       (QS.wrongIds.length ? '<button class="btn ghost wide" id="qRetryWrong">🩹 틀린 ' + QS.wrongIds.length + '문제 바로 복습</button>' : '') +
-      '<button class="btn primary wide" id="qAgain">한 번 더</button>' +
+      '<button class="btn ' + (fnx ? 'ghost' : 'primary') + ' wide" id="qAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
     $('#qFb').classList.add('hidden');
     var qFootEl = $('#qFoot'); if (qFootEl) qFootEl.style.display = 'none';
     var modeNow = QS.mode, optNow = QS.opt || {}, wrongNow = QS.wrongIds.slice();
-    /* 🔥 오늘의 합격 루틴으로 이어진 세션이면 → 다음 단계로 바로 */
-    var chainNext = (QS.opt && QS.opt.chain === 'routine') ? (QS.mode === 'wrong' ? 2 : 3) : 0;
     var again = $('#qAgain');
     if (again) again.onclick = function () { closeQuiz(); startSession(modeNow, optNow); };
     var home = $('#qHome');
     if (home) home.onclick = function () { closeQuiz(); renderAll(); };
-    var thn = $('#qChain');
-    if (thn) thn.onclick = function () {
-      sfx('tap');
-      closeQuiz();
-      routineStep(chainNext);
-    };
     var retry = $('#qRetryWrong');
     if (retry) retry.onclick = function () { closeQuiz(); startSession('ids', { ids: wrongNow, title: '틀린 문제 다시 풀기' }); };
+    var fnb = $('#qFlowNext');
+    if (fnb) fnb.onclick = function () { var k = fnx.k; closeQuiz(); renderAll(); flowGo(k); };
+    if (fromFlow && !fnx) toast('🎉 오늘 공부 3단계 끝! 수고했어요');
     renderHud(); renderReview(); renderStats(); renderQuest(); renderMascot(); renderChallenges(); renderPass(); renderDash();
     checkPromotion();
   }
@@ -5276,7 +5396,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ============================================================
-     🔥 오늘의 합격 루틴 (2026-12-06 · 수진 님 "뇌과학적으로 가장 합격할 수 있게")
+     ▶ 오늘 공부 이어서 — 첫 화면 큰 버튼 하나 (2026-12-06 · 피클·수진 님 합의)
      근거 — 효과 크기가 큰 순서대로:
        · 인출 연습(스스로 꺼내 보기)  Dunlosky·Rawson·Marsh·Nathan·Willingham 2013,
          Psychological Science in the Public Interest 14(1) — 재읽기·요약보다 훨씬 큰 효과
@@ -5285,165 +5405,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · 섞어 풀기(Interleaving)  Kornell & Bjork 2008, Psych. Science 19(6)
        · 바람직한 어려움  Bjork & Bjork 1994 (기억 강화는 '쉬울 때'가 아니라 '힘들게 꺼낼 때')
        · 망각 곡선  Ebbinghaus 1885 → 1·3·7일 간격(SRS_GAP)과 같은 설계
-     · 그래서 하루를 한 줄기로 묶는다: ① 복습 차례가 된 오답(오래된 순 20개)
-       → ② 오늘 체크한 강의 → ③ 두문자 가리기 5장. 시작 버튼 하나로 끝까지 이어진다.
+     · 흐름(① 오답 복습 → ② 오늘 강의 문제 → ③ 두문자 5장)은 위 flowSteps·flowNext·flowGo가 맡는다.
+     · 2026-12-07: 첫 화면에 루틴 버튼이 둘로 갈라져 있지 않게, 예전 '🔥 오늘의 합격 루틴' 엔진은 걷어냈다.
+       여기서는 큰 버튼 아래 한 줄 — 과목별 마지막 학습일만 그린다.
      ============================================================ */
   var WRONG_CAP = 20;          /* 하루 오답 복습 상한 — 쌓인 오답에 눌려 포기하지 않게 (Cepeda 2006의 간격 배분) */
-  var ROUTINE_STEPS = [
-    { k: 'w', n: '오답 복습' },
-    { k: 'l', n: '오늘 강의' },
-    { k: 'm', n: '두문자 5장' }
-  ];
-  function routineRun() {
-    if (!S.run || S.run.d !== todayStr()) S.run = { d: todayStr(), step: 0, cur: 0 };
-    if (S.run.cur == null) S.run.cur = 0;
-    return S.run;
-  }
-  /* 복습 차례가 된 오답을 '오래된 순'으로 — 😮 확신 오답은 그중에서도 맨 앞,
-     같은 날짜면 많이 틀린 문제 먼저. 남은 것은 내일로 넘긴다 */
-  function wrongQueue() {
-    var all = D.questions.filter(function (q) { return !!S.wrong[q.i]; });
-    var due = all.filter(function (q) { return wrongDue(S.wrong[q.i]); });
-    due.sort(function (a, b) {
-      var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
-      if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
-      var da = wa.d || '', db = wb.d || '';
-      if (da !== db) return da < db ? -1 : 1;
-      return (wb.c || 0) - (wa.c || 0);
-    });
-    return { due: due, today: due.slice(0, WRONG_CAP), rest: Math.max(0, due.length - WRONG_CAP), all: all.length };
-  }
-  /* 오늘 체크한(없으면 최근) 강의 문제 — 과목 3개를 합쳐 섞는다 */
-  function todayLectureIds() {
-    var ids = [], seen = {};
-    ['crim', 'pol', 'cri'].forEach(function (sid) {
-      (poolForSubject(sid, 'today') || []).forEach(function (q) {
-        if (!q || seen[q.i]) return;
-        seen[q.i] = 1; ids.push(q.i);
-      });
-    });
-    return ids;
-  }
-  /* ③ 두문자 5장 — 지금 과목의 체크한 진도에 매칭되는 카드 먼저, 아직 못 외운 카드 먼저 */
-  function mnRoutineDeck() {
-    var all = mnList(), sp = (subjectPool(S.subj) || {}).pool || [], st = mnState();
-    var hit = all.filter(function (it) {
-      if (it.s !== S.subj) return false;
-      if (it.custom) return true;
-      for (var i = 0; i < sp.length; i++) if (mnMatchesQ(it, sp[i])) return true;
-      return false;
-    });
-    var list = hit.length ? hit : all.filter(function (it) { return it.s === S.subj; });
-    return list.slice().sort(function (a, b) { return (st.done[a.id] ? 1 : 0) - (st.done[b.id] ? 1 : 0); });
-  }
   function renderPassRoutine() {
-    var btn = $('#routineStart');
-    if (!btn) return;
-    var run = routineRun(), wq = wrongQueue(), lecN = todayLectureIds().length, mnN = mnRoutineDeck().length;
-    var goal = S.dayGoal || 30, done = dayRec().ans || 0;
-    var pct = Math.min(100, Math.round(done / goal * 100));
-    var finished = run.step >= 3;
-    /* step = 끝난 단계 수, cur = 지금 하는 단계 (0이면 없음) */
-    var st = [
-      { t: '① 오답 ' + (wq.today.length ? wq.today.length + '개' : '없음'), d: '① 오답 복습', ok: run.step >= 1 || !wq.today.length, now: run.cur === 1 },
-      { t: '② 오늘 강의 ' + (lecN ? lecN + '문제' : '없음'), d: '② 오늘 강의', ok: run.step >= 2 || !lecN, now: run.cur === 2 },
-      { t: '③ 두문자 ' + (mnN ? Math.min(5, mnN) + '장' : '없음'), d: '③ 두문자', ok: run.step >= 3 || !mnN, now: run.cur === 3 }
-    ];
-    var sh = st.map(function (x) {
-      var txt = x.ok ? (x.d + (x.t.indexOf('없음') >= 0 ? ' 없음' : '')) : x.t;
-      return '<span class="st' + (x.ok ? ' done' : '') + (x.now ? ' now' : '') + '">' + (x.ok ? '✓ ' : '') + esc(txt) + '</span>';
-    }).join('<span class="ar"> → </span>');
-    var tm = $('#prTitle');
-    if (tm) tm.textContent = finished ? '🎉 오늘 루틴 완료' : (run.cur ? '🔥 이어서 ' + (run.cur === 3 ? '두문자 ' + Math.min(5, mnN) + '장' : ROUTINE_STEPS[run.cur - 1].n) + ' 하기' : '🔥 오늘의 합격 루틴 시작');
-    var stEl = $('#prSteps');
-    if (stEl) stEl.innerHTML = sh;
-    var pc = $('#prPct');
-    if (pc) pc.textContent = '오늘 ' + done + ' / ' + goal;
-    var fl = $('#prFill');
-    if (fl) fl.style.width = Math.max(pct, finished ? 100 : 0) + '%';
-    btn.classList.toggle('alldone', finished);
     /* 과목별 마지막 학습 — 한 과목만 파고 있을 때 다른 과목이 식는 걸 눈에 보이게 */
     var pl = $('#prLast');
-    if (pl) {
-      var t = todayStr(), parts = [];
-      ['crim', 'pol', 'cri'].forEach(function (sid) {
-        var d = (S.lastSubj || {})[sid] || '';
-        var nm = (SUBJ[sid] && SUBJ[sid].name) || sid;
-        if (!d) { parts.push('<b>' + esc(nm) + '</b> 기록 없음'); return; }
-        var gap = dayDiff(d, t);
-        parts.push('<b>' + esc(nm) + '</b> ' + (gap <= 0 ? '오늘' : gap + '일 전') + (gap >= 3 ? '<span class="stale"> ⚠️</span>' : ''));
-      });
-      pl.innerHTML = '마지막 학습 · ' + parts.join(' · ');
-    }
-  }
-  /* 버튼 하나로 ① → ② → ③ */
-  function startRoutine() {
-    var run = routineRun();
-    sfx('tap');
-    if (run.step >= 3) { toast('오늘 루틴은 끝냈어요 · 가법게 5문제 더 갈까요?'); startSession('all', {}); return; }
-    routineStep(run.step + 1);
-  }
-  function routineStep(n) {
-    var run = routineRun();
-    run.cur = n;
-    /* ③ 카드는 끝까지 넘겨야 '완료' — 카드를 보는 중에는 ②까지 끝난 상태로 둔다 */
-    run.step = Math.max(run.step || 0, n - 1);
-    save();
-    renderPassRoutine();
-    if (n === 1) {
-      if (!wrongQueue().today.length) { routineStep(2); return; }
-      startSession('wrong', { cap: WRONG_CAP, oldest: true, cross: true, chain: 'routine' });
-      return;
-    }
-    if (n === 2) {
-      var ids = todayLectureIds();
-      if (!ids.length) { routineStep(3); return; }
-      startSession('ids', { ids: ids, n: Math.min(ids.length, 10), title: '② 오늘 강의 문제', chain: 'routine' });
-      return;
-    }
-    openRoutineCards();
-  }
-  /* ③ 두문자 5장 — 두문자만 보고 풀이를 먼저 떠올린 뒤 눌러서 확인 (능동 인출) */
-  function openRoutineCards() {
-    var deck = mnRoutineDeck().slice(0, 5);
-    if (!deck.length) { toast('이 과목에 매칭된 두문자가 아직 없어요'); routineFinish(); return; }
-    var i = 0, fixed = {};
-    function paint() {
-      var it = deck[i], shown = !!fixed[it.id];
-      var h = '<button class="sheet-close" data-close="1">✕</button>' +
-        '<div class="sheet-num">③ 오늘의 두문자</div>' +
-        '<div class="sheet-title">' + (i + 1) + ' / ' + deck.length + '장 · 가리고 맞히기</div>' +
-        '<div class="rc2-card">' +
-        '<div class="rc2-topic">' + esc((MN_SUB && MN_SUB[it.s]) || '') + (it.t ? ' · ' + esc(it.t) : '') + '</div>' +
-        '<div class="rc2-key">' + esc(it.k) + '</div>' +
-        (shown
-          ? '<div class="rc2-body">' + (it.m ? '<b>' + esc(it.m) + '</b>' : '') + (it.d ? '<i>' + esc(it.d) + '</i>' : '') + '</div>'
-          : '<button class="rc2-cover" id="rc2Show" type="button">🙈 풀이를 먼저 소리 내어 떠올려 보세요<b>눌러서 확인</b></button>') +
-        '</div>' +
-        (shown ? '<button class="btn primary wide" id="rc2Next" type="button">' + (i + 1 < deck.length ? '다음 두문자 →' : '루틴 완료 🎉') + '</button>' : '');
-      $('#sheetIn').innerHTML = h;
-      $('#sheet').classList.remove('hidden');
-      var sb = $('#rc2Show');
-      if (sb) sb.onclick = function () { fixed[it.id] = 1; sfx('tap'); paint(); };
-      var nb = $('#rc2Next');
-      if (nb) nb.onclick = function () {
-        sfx('tap');
-        try { mnState().done[it.id] = 1; save(); } catch (e) {}
-        i++;
-        if (i >= deck.length) { closeSheet(); routineFinish(); return; }
-        paint();
-      };
-    }
-    paint();
-  }
-  function routineFinish() {
-    var run = routineRun();
-    run.step = 3;
-    run.cur = 0;
-    save();
-    renderPassRoutine();
-    try { sfx('done'); confetti(30); } catch (e) {}
-    toast('🎉 오늘의 합격 루틴 완료 · 30문제까지 ' + Math.max(0, (S.dayGoal || 30) - (dayRec().ans || 0)) + '개 남았어요');
+    if (!pl) return;
+    var t = todayStr(), parts = [];
+    ['crim', 'pol', 'cri'].forEach(function (sid) {
+      var d = (S.lastSubj || {})[sid] || '';
+      var nm = (SUBJ[sid] && SUBJ[sid].name) || sid;
+      if (!d) { parts.push('<b>' + esc(nm) + '</b> 기록 없음'); return; }
+      var gap = dayDiff(d, t);
+      parts.push('<b>' + esc(nm) + '</b> ' + (gap <= 0 ? '오늘' : gap + '일 전') + (gap >= 3 ? '<span class="stale"> ⚠️</span>' : ''));
+    });
+    pl.innerHTML = '마지막 학습 · ' + parts.join(' · ');
   }
   /* 🔀 가장 오래 안 본 과목 위주로 5문제 — 과목 간 망각 방지(interleaving) */
   function mixOtherSubject() {
@@ -5467,9 +5446,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- events ---------- */
-  /* 🔥 오늘의 합격 루틴 · 🔀 과목 섞기 · 🙈 오늘의 암기 펼치기 (2026-12-06) */
-  var _rs = $('#routineStart');
-  if (_rs) _rs.onclick = startRoutine;
+  /* ▶ 오늘 공부 이어서 · 🔀 과목 섞기 · 🙈 오늘의 암기 펼치기 (2026-12-06) */
   var _pmx = $('#prMix');
   if (_pmx) _pmx.onclick = mixOtherSubject;
   var _bmEl = $('#bubMemo');
@@ -8049,6 +8026,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.mn.fx1206 && MN_FIXED) {   /* 앱 시작 직후(아래 MN_FIXED 줄보다 먼저) 불리면 다음 호출 때 한다 */
       Object.keys(MN_FIXED).forEach(function (id) { if (MN_FIXED[id] && S.mn.done[id]) delete S.mn.done[id]; });
       S.mn.fx1206 = 1;
+      save();   /* 한 번만 도는 정리라 바로 저장 (예전엔 계획표가 매번 저장해 줘서 우연히 저장됐다) */
     }
     return S.mn;
   }
@@ -8176,7 +8154,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<button class="mn-chip' + (!isProg ? ' on' : '') + '" data-mnscope="all">🌐 전체 두문자<i>' + all.length + '</i></button>' +
       '<button class="mn-chip mnq' + (MN.hide ? ' on' : '') + '" data-mnhide="1" aria-pressed="' + (MN.hide ? 'true' : 'false') + '">🙈 가리고 맞히기</button>' +
       '<button class="mn-chip add" data-mnopen="1">＋ 추가</button></div>' +
-      (MN.hide ? '<div class="mn-note mnq">두문자만 보고 풀이를 먼저 떠올린 뒤 카드를 눌러 확인하세요. 읽기만 할 때보다 꺼내 보는 연습이 훨씬 오래 남아요.</div>' : '');
+      (MN.hide ? '<div class="mn-note mnq">두문자만 보고 풀이를 먼저 떠올린 뒤 카드를 눌러 확인하세요. 읽기만 할 때보다 꺼내 보는 연습이 훨씬 오래 남아요.</div>' : '') +
+      /* ▶ 오늘 공부 ③ 진행 표시 (5장 열면 끝) */
+      (MN.hide ? mnFlowNote() : '');
     if (!isProg) {
       var cnt = { all: all.length, crim: 0, pol: 0, cri: 0 };
       all.forEach(function (i) { cnt[i.s] = (cnt[i.s] || 0) + 1; });
@@ -8242,7 +8222,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       renderMn(); sfx('tap');
     };
     $$('[data-mnshow]', w).forEach(function (b) {
-      b.onclick = function () { MN.shown[b.getAttribute('data-mnshow')] = 1; renderMn(); sfx('tap'); };
+      b.onclick = function () { MN.shown[b.getAttribute('data-mnshow')] = 1; flowMnSeen(); renderMn(); sfx('tap'); };
     });
     $$('[data-mnreset]', w).forEach(function (b) {
       b.onclick = function () {
@@ -9769,7 +9749,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var wn = poolWrong().length;
     var wdue = wn ? poolWrong().filter(function (q) { return wrongDue(S.wrong[q.i]); }).length : 0;
-    var t2 = $('#tileWrongSub'); if (t2) t2.textContent = wn ? (wdue ? '오늘 복습 ' + wdue + ' · 전체 ' + wn : '오답 ' + wn + '문제') : '오답 없음';
+    var t2 = $('#tileWrongSub'); if (t2) t2.textContent = wn ? rvText(false) : '오답 없음';
     var cd = cardDeck().cards.length;
     var t3 = $('#tileCardSub'); if (t3) t3.textContent = cd ? '카드 ' + cd + '장' : '카드 준비 중';
     var bd = blankDeck().blanks.length;

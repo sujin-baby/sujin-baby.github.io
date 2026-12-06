@@ -2873,6 +2873,46 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
 .q-foot{padding:6px 16px calc(6px + var(--safe-b))}
 .q-foot .btn{padding:11px 10px;font-size:14px}
 
+/* ▶ 오늘 공부 이어서 (2026-12-06) — 큰 버튼 한 개 + 그 아래 '오늘 강의 문제만' 버튼
+   · 큰 버튼 안 둘째 줄: ① 복습 › ② 오늘 강의 › ③ 두문자 — 지금 할 단계에 밑줄, 끝난 단계는 ✓ */
+.hero #ctaToday.flow{flex-direction:column;gap:3px;padding:10px 12px 11px}
+#ctaToday .ct-main{font-size:15px;font-weight:900;letter-spacing:-.3px}
+#ctaToday .ct-steps{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:11.5px;font-weight:800}
+#ctaToday .ct-steps i{font-style:normal;opacity:.78;white-space:nowrap}
+#ctaToday .ct-steps i.now{opacity:1;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+#ctaToday .ct-steps i.ok{opacity:.62}
+#ctaToday .ct-steps em{font-style:normal;opacity:.5}
+.cta-lec{display:block;width:100%;margin:6px 0 0;padding:11px 12px;min-height:44px;border-radius:13px;
+  border:1px solid var(--line2);background:var(--card);color:var(--ink2);font-size:13px;font-weight:800;letter-spacing:-.3px}
+.cta-lec:active{transform:scale(.99)}
+.mn-flow{margin:6px 0 2px;padding:8px 11px;border-radius:11px;font-size:12px;font-weight:800;color:var(--ink2);
+  background:rgba(110,139,255,.1);border:1px solid rgba(110,139,255,.3)}
+.mn-flow b{color:#c7d4ff}
+
+/* 👆 작은 버튼은 모양 그대로, 눌리는 범위만 넓힌다 (2026-12-06 · 피클·수진 님 합의)
+   · 한 화면에 담느라 22~26px로 얇아진 버튼을 손가락이 자주 비껴간다 → 투명한 가상 요소로 누르는 판만 키운다
+     (색·글자·여백·자리는 1px도 안 바뀜 — 한 화면 맞춤 그대로)
+   · 이웃 버튼과 겹치지 않게 틈의 절반까지만 넓힌다: 가로로 붙은 칩·번호는 2px, 위아래는 그 바의 안쪽 여백까지
+   · 옆으로 밀리는 줄(칩 줄·답안 번호 줄)은 넘치는 부분이 잘리는 상자라서,
+     줄에 여백을 주고 같은 만큼 음수 margin으로 되돌려 자리는 그대로 두고 누르는 판만 그 여백까지 들어가게 한다
+   · 보기 방식 버튼(한 장씩/전체)은 둥근 테두리를 overflow:hidden으로 자르던 것을 버튼 모서리 둥글리기로 바꿨다
+   · 답안 번호(omr-b)는 아래 '그 밖의 작은 버튼' 블록에서 세로로만 44px (좌우로 넓히면 옆 번호를 먹는다)
+   · 문제 위 💡 힌트 버튼은 화면 위에 붙는 고정 바 안이라 그 바 밖으로는 못 넓힌다(아래 문제 글을 가리면 안 돼서) */
+.q-tags .hint-btn,.lr-top .lr-solbtn,.lr-chip,.lr-vseg button,.lr-nav button,.lr-foot button,.lr-foot a{position:relative}
+.q-tags .hint-btn::after,.lr-top .lr-solbtn::after,.lr-chip::after,.lr-vseg button::after,
+.lr-nav button::after,.lr-foot button::after,.lr-foot a::after{content:'';position:absolute}
+.q-tags .hint-btn::after{top:-3px;bottom:-3px;left:-8px;right:-8px}            /* 22 → 28 */
+.lr-top .lr-solbtn::after{top:-10px;bottom:-11px;left:-6px;right:-6px}        /* 23 → 44 */
+.lr-chiprow{padding:4px 0 5px;margin:-4px 0 -5px}
+.lr-chip::after{top:-4px;bottom:-5px;left:-2px;right:-2px}                   /* 25 → 34 */
+.lr-vseg{overflow:visible}
+.lr-vseg button:first-child{border-radius:8px 0 0 8px}
+.lr-vseg button:last-child{border-radius:0 8px 8px 0}
+.lr-vseg button::after{top:-6px;bottom:-6px;left:0;right:0}                 /* 22 → 34 */
+.lr-omr .omr-grid{padding:2px 2px 4px;margin:-2px -2px -4px}
+.lr-nav button::after{top:-4px;bottom:-4px;left:-3px;right:-3px}             /* 33 → 41 */
+.lr-foot button::after,.lr-foot a::after{top:-5px;bottom:-5px;left:-3px;right:-3px} /* 37 → 47 */
+
 /* ⚖️ 법 개정 알림 (2026-12-06) — 해설 맨 위 한 줄. 형광펜 색과 겹치지 않는 회색 띠 + 왼쪽 금색 선 */
 .fb-law{margin:0 0 9px;padding:8px 10px 8px 11px;border-left:3px solid #F5B942;border-radius:8px;
   background:rgba(245,185,66,.08);font-size:12.5px;line-height:1.6;color:var(--ink2);text-align:left}
@@ -2926,30 +2966,10 @@ mark.hq-rv{animation:hqpop .35s ease-out}
   font-size:13px;line-height:1.6;color:#FFF3D6;font-weight:600}
 
 /* ============================================================
-   🔥 오늘의 합격 루틴 — 첫 화면 최상단 단일 CTA (2026-12-06)
-   근거: Dunlosky 2013(인출·간격이 가장 효과적) · Cepeda 2006(간격) ·
-         Bjork 1994(바람직한 어려움) · Kornell & Bjork 2008(섞어 풀기)
-   · 선택지를 먼저 보여 주면 '무엇을 할까' 고르는 데 에너지가 새서 시작을 미루게 된다
-     (선택 과부하). 그래서 첫 화면 맨 위에 '오늘 할 한 줄기'를 하나만 둔다
+   ▶ 오늘 공부 이어서 — 첫 화면 큰 버튼 하나 + 아래 '다른 과목 5문제 섞기' (2026-12-06/07)
+   · 큰 버튼(#ctaToday.flow)의 3단계 표시는 위 '▶ 오늘 공부 이어서' 블록에 있다
+   · 여기는 그 아래 한 줄 — 과목별 마지막 학습일 + 섞기 버튼 (선택 과부하 없이 한 줄만)
    ============================================================ */
-.pass-routine{margin:10px 0 8px}
-.pr-cta{display:block;width:100%;text-align:left;padding:14px 16px 13px;border-radius:18px;
-  background:linear-gradient(135deg,#ff8f45,#ff5c2b);color:#fff;
-  box-shadow:0 5px 0 #c2400f,0 12px 22px -12px rgba(255,92,43,.75);transition:transform .07s,box-shadow .07s}
-.pr-cta:active{transform:translateY(3px);box-shadow:0 2px 0 #c2400f}
-.pr-top{display:flex;align-items:center;gap:8px}
-.pr-top b{font-size:16.5px;font-weight:900;letter-spacing:-.4px;line-height:1.25}
-.pr-pct{margin-left:auto;flex:0 0 auto;font-style:normal;font-size:11.5px;font-weight:900;
-  background:rgba(0,0,0,.22);padding:3px 8px;border-radius:99px;white-space:nowrap}
-.pr-steps{display:block;margin-top:7px;font-size:12.5px;font-weight:800;line-height:1.5;
-  color:#fff;opacity:.97;word-break:keep-all}
-.pr-steps .st{white-space:nowrap}
-.pr-steps .st.done{opacity:.78;text-decoration:none}
-.pr-steps .st.now{background:#fff;color:#c2400f;border-radius:6px;padding:0 4px;text-decoration:none;opacity:1}
-.pr-steps .ar{opacity:.55;margin:0 5px}
-.pr-track{display:block;margin-top:9px;height:5px;border-radius:99px;background:rgba(0,0,0,.2);overflow:hidden}
-.pr-track i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .35s}
-.pr-cta.alldone{background:linear-gradient(135deg,#2ecc8f,#16a34a);box-shadow:0 5px 0 #0e7a35,0 12px 22px -12px rgba(34,197,94,.7)}
 .pr-sub{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .pr-last{margin:0;flex:1 1 150px;font-size:11.5px;color:var(--ink3);line-height:1.4;word-break:keep-all}
 .pr-last b{color:var(--ink2);font-weight:800}
@@ -2981,14 +3001,18 @@ mark.hq-rv{animation:hqpop .35s ease-out}
 .rc2-cover b{display:block;margin-top:4px;color:#F5C76A;font-size:14px;font-weight:900}
 
 /* ============================================================
-   👆 작은 버튼 터치 영역 44px (Fitts's law · 모바일 인체공학, 2026-12-06)
+   👆 그 밖의 작은 버튼 터치 영역 44px (Fitts's law · 모바일 인체공학, 2026-12-06)
    · 보이는 크기·글자는 그대로 두고 투명 히트박스만 넓힌다
    · ::after 는 버튼 테두리 밖으로 나가도 클릭을 받는다
+   · 2026-12-07: 프린트(해설)·칩·보기 방식·답안 번호처럼 이웃과 붙은 버튼은
+     위 '작은 버튼은 모양 그대로, 눌리는 범위만' 블록이 실제 크기를 재서 따로 넓힌다(겹침 방지).
+     여기서는 그 블록에 없는 버튼만 다룬다 — 같은 버튼에 두 규칙이 겹치면 누르는 판이 어긋난다
    ============================================================ */
-.hint-btn,.lr-solbtn,.gb-set,.bm-next,.lr-omr-t,.lr-wbtn,.mn-tools button,
-.omr-b,.lr-pchips button,.lr-tools button,.lr-memo-btn,.lr-omr .lr-solbtn{position:relative}
-.hint-btn::after,.lr-solbtn::after,.gb-set::after,.bm-next::after,.lr-omr-t::after,
-.lr-wbtn::after,.mn-tools button::after,.lr-pchips button::after,.lr-tools button::after{
+.gb-set,.bm-next,.lr-omr-t,.lr-wbtn,.mn-tools button,.lr-pchips button,.lr-tools button,
+.lr-memo-btn,.lr-subrow .lr-solbtn,.lr-omr .lr-solbtn{position:relative}
+.gb-set::after,.bm-next::after,.lr-omr-t::after,.lr-wbtn::after,.mn-tools button::after,
+.lr-pchips button::after,.lr-tools button::after,.lr-memo-btn::after,
+.lr-subrow .lr-solbtn::after,.lr-omr .lr-solbtn::after{
   content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:max(100%,44px);height:max(100%,44px);border-radius:12px;background:transparent}
 /* 답안 번호(1~10)는 가로로 붙어 있어 좌우로 넓히면 옆 번호를 먹는다 — 세로로만 44px */
@@ -2996,7 +3020,7 @@ mark.hq-rv{animation:hqpop .35s ease-out}
   width:100%;height:max(100%,44px);background:transparent}
 @media(pointer:fine){
   /* 마우스로 쓰는 화면에서는 히트박스가 필요 없다(겹침 방지) */
-  .hint-btn::after,.lr-solbtn::after,.gb-set::after,.bm-next::after,.lr-omr-t::after,
-  .lr-wbtn::after,.mn-tools button::after,.lr-pchips button::after,.lr-tools button::after,
-  .omr-b::after{display:none}
+  .gb-set::after,.bm-next::after,.lr-omr-t::after,.lr-wbtn::after,.mn-tools button::after,
+  .lr-pchips button::after,.lr-tools button::after,.lr-memo-btn::after,
+  .lr-subrow .lr-solbtn::after,.lr-omr .lr-solbtn::after,.omr-b::after{display:none}
 }

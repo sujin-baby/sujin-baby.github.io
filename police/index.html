@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612070055">
+<link rel="stylesheet" href="style.css?v=202612070115">
 </head>
 <body>
 
@@ -33,19 +33,6 @@
 <nav class="curritabs" id="curriTabs" aria-label="커리큘럼 단계 선택"></nav>
 
 <main id="view-stage" class="view">
-  <!-- 🔥 오늘의 합격 루틴 — 고를 것 없이 이 버튼 하나로 ① 오답 복습 → ② 오늘 강의 → ③ 두문자 5장 (2026-12-06) -->
-  <section class="pass-routine" id="passRoutine" aria-label="오늘의 합격 루틴">
-    <button class="pr-cta" id="routineStart" type="button">
-      <span class="pr-top"><b id="prTitle">🔥 오늘의 합격 루틴 시작</b><i class="pr-pct" id="prPct">오늘 0 / 30</i></span>
-      <span class="pr-steps" id="prSteps">① 복습할 오답 0개 → ② 오늘 강의 → ③ 두문자 5장</span>
-      <span class="pr-track"><i id="prFill"></i></span>
-    </button>
-    <div class="pr-sub">
-      <p class="pr-last" id="prLast">과목별 마지막 학습 — 문제를 풀면 여기에 표시돼요</p>
-      <button class="pr-mix" id="prMix" type="button">🔀 다른 과목 5문제 섞기</button>
-    </div>
-  </section>
-
   <section class="goalbar" id="goalBar" aria-label="오늘의 학습 목표">
     <div class="gb-top">
       <span class="gb-label">오늘 목표</span>
@@ -69,7 +56,7 @@
     </div>
     <div class="dday-foot">
       <button class="today-plan" id="todayPlanRow">
-        <span class="tp-k">오늘의 계획</span>
+        <span class="tp-k">오늘 강의</span>
         <b class="tp-v" id="todayPlanTxt">계산 중…</b>
         <i class="tp-go">›</i>
       </button>
@@ -111,6 +98,12 @@
       <div class="prog-txt" id="progTxt">0 / 0강</div>
     </div>
     <button class="btn primary" id="ctaToday">오늘 들은 강의 문제 풀기</button>
+    <button class="cta-lec hidden" id="ctaLecOnly">오늘 강의 문제만 바로 풀기 ›</button>
+    <!-- 🔀 과목 섞기 + 과목별 마지막 학습 — 한 과목만 파고 있을 때 다른 과목이 식는 걸 눈에 보이게 (2026-12-06) -->
+    <div class="pr-sub">
+      <p class="pr-last" id="prLast">과목별 마지막 학습 — 문제를 풀면 여기에 표시해요</p>
+      <button class="pr-mix" id="prMix" type="button">🔀 다른 과목 5문제 섞기</button>
+    </div>
     <div class="tile-grid">
       <button class="tile" id="ctaAll"><span class="t-ico">🌀</span><b>누적 랜덤 복습</b><i id="tileAllSub">배운 진도까지</i></button>
       <button class="tile" id="ctaWrong"><span class="t-ico">🩹</span><b>오답 집중</b><i id="tileWrongSub">오답 없음</i></button>
@@ -169,12 +162,12 @@
     <div class="quest-line">
       <span class="ql-label">✏️ 문제</span>
       <div class="bar"><i id="goalQBar"></i></div>
-      <span class="ql-val" id="goalQTxt">0 / 10문제</span>
+      <span class="ql-val" id="goalQTxt">0 / 30문제</span>
     </div>
     <div class="quest-items">
       <span class="quest-item" id="questLec">📚 강의 체크 <b id="goalLecTxt">0 / 1강</b></span>
       <span class="quest-item" id="questXp">⚡ 50 P</span>
-      <span class="quest-item" id="questQ">✏️ 10문제</span>
+      <span class="quest-item" id="questQ">✏️ 30문제</span>
     </div>
   </section>
 
@@ -488,8 +481,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612070055"></script>
-<script src="data.js?v=202612070055"></script>
-<script src="app.js?v=202612070055"></script>
+<script src="lib.js?v=202612070115"></script>
+<script src="data.js?v=202612070115"></script>
+<script src="app.js?v=202612070115"></script>
 </body>
 </html>
