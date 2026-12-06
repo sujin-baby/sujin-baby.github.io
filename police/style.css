@@ -48,18 +48,18 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 .stab.on:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 
 /* views */
-.view{padding:8px 14px 24px;max-width:560px;margin:0 auto}
+.view{padding:6px 14px 24px;max-width:560px;margin:0 auto}
 .page-title{font-size:24px;font-weight:900;letter-spacing:-.6px;margin:14px 0 4px}
 .page-sub{color:var(--ink2);font-size:13.5px;margin:0 0 14px}
 .sec-title{font-size:14px;font-weight:800;color:var(--ink2);margin:22px 0 8px}
 
 /* hero */
-.hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:10px 0 6px;box-shadow:0 8px 24px -18px #101828}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:15px;margin:9px 0 6px;box-shadow:0 8px 24px -18px #101828}
 .hero-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .hero-sub{font-size:12.5px;font-weight:800;color:var(--c);letter-spacing:.1px}
 .hero-name{font-size:19px;font-weight:900;letter-spacing:-.5px;margin:3px 0 0;line-height:1.3}
 .course-btn{flex:0 0 auto;background:var(--c-soft);color:var(--c);font-weight:800;font-size:12.5px;padding:8px 11px;border-radius:12px}
-.hero-prog{display:flex;align-items:center;gap:9px;margin:14px 0 14px}
+.hero-prog{display:flex;align-items:center;gap:9px;margin:11px 0 12px}
 .bar{flex:1;height:10px;background:#eef1f7;border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c),#8ba6ff);border-radius:99px;transition:width .35s ease}
 .bar.thin{height:8px}
@@ -243,7 +243,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 /* ===== 2026-11-16 고도화: D-Day · 마스코트 · 오늘의 목표 · Unit 배너 · 콤보 · 결과 ===== */
 
 /* D-Day 카드 */
-.dday{margin:6px 0 10px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:13px 14px;box-shadow:0 10px 26px -22px #101828}
+.dday{margin:5px 0 8px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:13px 14px;box-shadow:0 10px 26px -22px #101828}
 .dday-main{display:flex;align-items:center;gap:11px}
 .dday-badge{flex:0 0 auto;display:flex;align-items:baseline;justify-content:center;gap:1px;min-width:62px;padding:8px 10px;border-radius:14px;background:linear-gradient(140deg,#101828,#334155);color:#fff;font-weight:900;font-size:11.5px;line-height:1}
 .dday-badge b{font-size:22px;letter-spacing:-.8px}
@@ -257,7 +257,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 .dday-chip b{color:#b91c1c;font-weight:900}
 
 /* 마스코트 + 말풍선 */
-.mascot-row{display:flex;align-items:center;gap:10px;margin:-2px 0 12px;min-width:0}
+.mascot-row{display:flex;align-items:center;gap:10px;margin:-2px 0 10px;min-width:0}
 /* 뱃지형 광 — 이미지가 늦게 떠도 자리가 비어 보이지 않게 (filter·클리핑 없이) */
 .mascot-box{flex:0 0 auto;width:68px;height:68px;position:relative;display:block;animation:bob 3.2s ease-in-out infinite}
 .mascot-box::before{content:"";position:absolute;left:-14%;top:-14%;width:128%;height:128%;border-radius:50%;z-index:0;
@@ -1710,7 +1710,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
    ============================================================ */
 
 /* --- 📊 내 약점 한눈에 --- */
-.insight{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:11px 12px 9px;margin:10px 0 0;box-shadow:var(--shadow)}
+.insight{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:11px 12px 9px;margin:8px 0 0;box-shadow:var(--shadow)}
 .ic-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
 .ic-head b{font-size:13.5px;font-weight:900;letter-spacing:-.3px;color:var(--ink);white-space:nowrap}
 .ic-head span{font-size:9.5px;font-weight:800;color:var(--ink3);text-align:right;line-height:1.25}
@@ -2007,7 +2007,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
    · 오늘 목표·D-day·약점 카드를 카드 3중첩 없이 한 겹으로
    ============================================================ */
 /* 오늘 목표: 카드 대신 1줄 + 얇은 트랙 */
-.goalbar{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 2px;margin:0 0 9px}
+.goalbar{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 2px;margin:0 0 6px}
 .goalbar.done{background:transparent;border:0}
 .gb-top{gap:7px}
 .gb-label{font-size:11.5px;font-weight:800;color:var(--ink3);letter-spacing:0}
@@ -2875,14 +2875,14 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
 
 /* ▶ 오늘 공부 이어서 (2026-12-06) — 큰 버튼 한 개 + 그 아래 '오늘 강의 문제만' 버튼
    · 큰 버튼 안 둘째 줄: ① 복습 › ② 오늘 강의 › ③ 두문자 — 지금 할 단계에 밑줄, 끝난 단계는 ✓ */
-.hero #ctaToday.flow{flex-direction:column;gap:3px;padding:10px 12px 11px}
+.hero #ctaToday.flow{flex-direction:column;gap:2px;padding:9px 12px 10px}
 #ctaToday .ct-main{font-size:15px;font-weight:900;letter-spacing:-.3px}
 #ctaToday .ct-steps{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:11.5px;font-weight:800}
 #ctaToday .ct-steps i{font-style:normal;opacity:.78;white-space:nowrap}
 #ctaToday .ct-steps i.now{opacity:1;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
 #ctaToday .ct-steps i.ok{opacity:.62}
 #ctaToday .ct-steps em{font-style:normal;opacity:.5}
-.cta-lec{display:block;width:100%;margin:6px 0 0;padding:11px 12px;min-height:44px;border-radius:13px;
+.cta-lec{display:block;width:100%;margin:5px 0 0;padding:11px 12px;min-height:44px;border-radius:13px;
   border:1px solid var(--line2);background:var(--card);color:var(--ink2);font-size:13px;font-weight:800;letter-spacing:-.3px}
 .cta-lec:active{transform:scale(.99)}
 .mn-flow{margin:6px 0 2px;padding:8px 11px;border-radius:11px;font-size:12px;font-weight:800;color:var(--ink2);
@@ -2970,7 +2970,7 @@ mark.hq-rv{animation:hqpop .35s ease-out}
    · 큰 버튼(#ctaToday.flow)의 3단계 표시는 위 '▶ 오늘 공부 이어서' 블록에 있다
    · 여기는 그 아래 한 줄 — 과목별 마지막 학습일 + 섞기 버튼 (선택 과부하 없이 한 줄만)
    ============================================================ */
-.pr-sub{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pr-sub{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
 .pr-last{margin:0;flex:1 1 150px;font-size:11.5px;color:var(--ink3);line-height:1.4;word-break:keep-all}
 .pr-last b{color:var(--ink2);font-weight:800}
 .pr-last .stale{color:#F5B942;font-weight:900}
