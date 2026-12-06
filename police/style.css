@@ -2828,7 +2828,7 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
 /* ② 프린트 한 장씩 — 아래쪽 바 (답안 표시 · 이전/다음 · 메모) */
 .lr-omr{padding:3px 12px 4px}
 .lr-omr .mo-head{margin-bottom:3px}
-.lr-omr .omr-b{height:26px;min-width:31px;font-size:11px;border-radius:8px}
+.lr-omr .omr-b{height:32px;min-width:40px;font-size:11px;border-radius:8px}
 .lr-omr .omr-grid{padding-bottom:0}
 .lr-omr .mo-legend{display:none}                 /* 기본 접힘 — 색 뜻은 펼쳤을 때만 */
 .lr-omr.full .mo-legend{display:flex;margin:0 0 5px}
