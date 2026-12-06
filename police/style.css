@@ -893,10 +893,40 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
   overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 1px}
 .fcard .fc-face{display:block;width:100%;word-break:keep-all;overflow-wrap:anywhere}
 .fcard .fc-front{font-size:15px;font-weight:900;line-height:1.55;color:var(--ink);letter-spacing:-.2px}
-.fcard .fc-back{display:none;font-size:14px;font-weight:900;line-height:1.6;color:var(--gold)}
-.fcard .fc-back .fc-note{display:block;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--ink3)}
+/* 뒷면 — 판정은 배지로 떼고 해설은 왼쪽 정렬로 읽는다 (수진 님 12/07 IMG_4227) */
+.fcard .fc-back{display:none;font-size:15.5px;font-weight:500;line-height:1.65;color:var(--ink);letter-spacing:-.1px;text-align:left}
 .fcard.flipped .fc-front{display:none}
 .fcard.flipped .fc-back{display:block;animation:fade .18s ease}
+.fcb{display:flex;flex-direction:column;align-items:flex-start;gap:9px;width:100%;text-align:left}
+.fcb.fcb-c{align-items:center;text-align:center;gap:7px}
+.fcb-v{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 9px;border-radius:99px;
+  font-size:12.5px;font-weight:900;line-height:1.3;letter-spacing:-.1px;border:1px solid transparent;white-space:nowrap}
+.fcb-v .fcb-mk{font-size:12px;font-weight:900}
+.fcb-v .fcb-t{font-size:13.5px;font-weight:900;letter-spacing:0}
+.fcb-v i{font-style:normal;font-size:11.5px;font-weight:700;opacity:.92}
+.fcb-v.o{color:#6EE7B7;background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.42)}
+.fcb-v.x{color:#FCA5A5;background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.42)}
+.fcb-v.ans{color:#AEC0FF;background:rgba(110,139,255,.16);border-color:rgba(110,139,255,.4);padding:4px 10px}
+.fcb-v.key{color:var(--ink3);background:transparent;border:1px dashed var(--line2);
+  font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 8px}
+/* 빈칸 카드의 답 — 짧은 낱말 하나는 크게 가운데로 */
+.fcb-key{font-size:22px;font-weight:900;line-height:1.35;color:#FFD98A;letter-spacing:-.4px;
+  word-break:keep-all;overflow-wrap:anywhere}
+.fcb-key.sm{font-size:18px;letter-spacing:-.2px}
+.fcb-head{margin:0;font-size:16px;font-weight:800;line-height:1.5;color:var(--ink);letter-spacing:-.2px;word-break:keep-all}
+.fcb-body{display:flex;flex-direction:column;gap:7px;width:100%}
+.fcb-l{margin:0;font-size:15.5px;font-weight:500;line-height:1.62;color:var(--ink);letter-spacing:-.1px;
+  word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+/* ①②③ 목록 — 번호만 파랗게, 줄바꿈은 번호 폭만큼 들여쓴다 */
+.fcb-li{padding-left:19px;text-indent:-19px}
+.fcb-li .fcb-n{display:inline-block;min-width:19px;text-indent:0;font-weight:900;font-size:15px;color:#9DB2FF}
+/* 핵심 구절에만 옅게 — 전체 노란 글씨 금지 */
+.fcb-hl{font-style:normal;font-weight:800;color:#FFE6AC;
+  background:linear-gradient(transparent 58%,rgba(251,191,36,.22) 0);border-radius:2px}
+.fcb-note{margin:0;padding-top:9px;border-top:1px solid var(--line);font-size:12.5px;font-weight:600;
+  line-height:1.55;color:var(--ink2);width:100%;text-align:left;letter-spacing:0}
+.fcard .fc-back .fc-note{display:block;margin-top:4px;padding-top:8px;border-top:1px solid var(--line);
+  font-size:11.5px;font-weight:700;line-height:1.5;color:var(--ink2);width:100%}
 .fcard .fc-hint{position:absolute;bottom:9px;left:0;right:0;font-size:9.5px;font-weight:800;color:var(--ink3);pointer-events:none}
 .fcard.flipped .fc-hint{opacity:0}
 /* 해설 영역에서만 G-POINT 번호·공식명 노출 */

@@ -6239,14 +6239,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (head.length >= 12) return head;
     return String(qq || '').replace(/\s+/g, ' ').trim();
   }
+  /* 카드 뒷면 해설에 남아 있는 [[ ]] 형광펜 위치를 살린 사본 (수진 님 12/07 IMG_4227)
+     표시를 지운 글자가 화면에 나갈 본문(plain)과 한 글자도 다르지 않을 때만 쓴다 —
+     다르면 버리고 형광펜 없이 그린다(본문이 바뀌지 않게). */
+  function backHl(e, plain, prefix) {
+    if (!plain) return '';
+    var src = String(e || '').split(/\n+/);
+    for (var i = 0; i < src.length; i++) {
+      var x = src[i].replace(/\s+/g, ' ').trim();
+      var cands = [x, x.replace(/^[OX]\s*[:：]\s*/, '').trim(), x.replace(/^(?:[OX]|해설)\s*[:：]\s*/, '').trim()];
+      for (var j = 0; j < cands.length; j++) {
+        var c = cands[j];
+        if (c.indexOf('[[') < 0) continue;
+        if (c.replace(/\[\[|\]\]/g, '') !== plain) continue;
+        return (prefix ? prefix + ' · ' : '') + c;
+      }
+    }
+    return '';
+  }
   function policeCards(q) {
     var out = [], tag = SUBJ[q.s].name + ' · ' + clip(unitName(q.c, q.u) || SUBJ[q.s].name, 14);
     var ans = String(q.o[q.a] || '').trim();
     if (q.o.length === 2) {           /* OX 판례·조문 문장 */
       var v = /^O/.test(ans) ? '⭕ O (옳다)' : /^X/.test(ans) ? '❌ X (옳지 않다)' : '';
       var st = clipSent(q.q, 104);
-      var ox = backLine(q.e);
-      if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: (v || '') + (ox ? (v ? ' · ' : '') + clipSent(ox, 120) : '') || clipSent(q.e, 96) });
+      var ox = clipSent(backLine(q.e), 120);
+      var ob = (v || '') + (ox ? (v ? ' · ' : '') + ox : '') || clipSent(q.e, 96);
+      if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: ob, bh: ox ? backHl(q.eh || q.e, ox, v) : '' });
       return out;
     }
     var items = stemItems(q.q);
@@ -6307,11 +6326,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        뒷면에 정답(=틀린 지문)이 그대로 나와 틀린 문장을 외우게 된다 (2026-12-06 리뷰)
        → 정답 선지가 문장이면 그 문장을 ⭕/❌ 카드로: 부정문 문항이면 ❌ X + 바로잡은 해설 첫 줄 */
     if (ans.length >= 12 && STMT_END.test(ans) && /(것은|것인가|인가|은가)\s*\?\s*$/.test(stripBoiler(q.q))) {
-      var isX = isNegQ(q), fl0 = backLine(q.e);
+      var isX = isNegQ(q), fl0 = clipSent(backLine(q.e), 120), vv0 = isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)';
       out.push({
         id: 'q-' + q.i, tag: tag,
         front: '⭕/❌ ' + withTopic(cardFront(clipSent(ans, 104)), stemTopic(q.q)),
-        back: (isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)') + (fl0 ? ' · ' + clipSent(fl0, 120) : '')
+        back: vv0 + (fl0 ? ' · ' + fl0 : ''),
+        bh: fl0 ? backHl(q.eh || q.e, fl0, vv0) : ''
       });
       return out;
     }
@@ -9648,6 +9668,153 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 🃏 10초 암기 카드 ---------- */
   var CF = { deck: [], i: 0, flipped: false, hard: [] };
+
+  /* ---------- 🃏 카드 뒷면 그리기 (수진 님 12/07 IMG_4227) ----------
+     card.back(문자열)은 예전 그대로 두고(QA·검증이 보는 값), 화면에서만
+     ① 판정 배지(⭕ O / ❌ X / 정답 ④ / 빈칸 정답) ② 해설 본문 으로 나눠 그린다.
+     · 판정과 본문을 '·'로 붙여 쓰지 않고 배지로 떼어 낸다(O 초록 / X 빨강)
+     · 본문은 왼쪽 정렬 · 오프화이트(--ink) · 500 굵기 · 15.5px / 1.62 로 긴 문장도 편하게
+     · 노란 글씨는 전체가 아니라 핵심 구절(카드의 [[ ]] 형광펜)에만 옅게 칠한다
+     · ①②③ 번호·' / ' 목록·문장 경계는 줄을 나눠 한눈에 들어오게 */
+  function cfStripM(s) { return String(s == null ? '' : s).replace(/\[\[|\]\]/g, ''); }
+  /* [[ ]] 형광펜을 떼어 내며 위치를 글자 번호로 남긴다 */
+  function cfMarks(s) {
+    var src = String(s == null ? '' : s), out = '', rs = [], open = -1, i = 0;
+    while (i < src.length) {
+      if (src.substr(i, 2) === '[[') { open = out.length; i += 2; continue; }
+      if (src.substr(i, 2) === ']]') {
+        if (open >= 0 && out.length > open) rs.push([open, out.length]);
+        open = -1; i += 2; continue;
+      }
+      out += src.charAt(i); i++;
+    }
+    return { plain: out, ranges: rs };
+  }
+  /* 형광펜이 없는 카드는 따옴표로 묶인 핵심어만 (최대 3군데) */
+  function cfQuoteRanges(s) {
+    var rs = [], re = /[‘「｢]([^’」｣]{2,26})[’」｣]/g, m;
+    while ((m = re.exec(s)) && rs.length < 3) rs.push([m.index, m.index + m[0].length]);
+    return rs;
+  }
+  /* 문장 경계에서 줄을 나눈다 — 숫자 뒤 마침표(2018. 7. 22.)는 자르지 않는다 */
+  function cfSent(s, force) {
+    s = String(s || '').trim();
+    if (!s) return [];
+    if (!force && s.length < 46) return [s];
+    var out = [], cur = '', i, ch, prev, rest;
+    for (i = 0; i < s.length; i++) {
+      ch = s.charAt(i); cur += ch;
+      if (ch === '.' || ch === '。' || ch === '?' || ch === '!') {
+        prev = s.charAt(i - 1); rest = s.slice(i + 1);
+        if (!/[0-9]/.test(prev) && /^\s+[가-힣A-Za-z0-9①-⑩㉠-㉯ⓐ-ⓩ‘’"'「｢(]/.test(rest)) { out.push(cur.trim()); cur = ''; }
+      }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.length ? out : [s];
+  }
+  /* ① ② ③ 이 둘 이상이면 번호마다 한 줄로 끊는다 */
+  function cfEnum(s) {
+    var idx = [], re = /[①-⑩]/g, m, out = [], i, seg, first;
+    while ((m = re.exec(s))) idx.push(m.index);
+    if (idx.length < 2) return null;
+    if (idx[0] > 0) { first = s.slice(0, idx[0]).trim(); if (first) out = out.concat(cfSent(first)); }
+    for (i = 0; i < idx.length; i++) {
+      seg = s.slice(idx[i], i + 1 < idx.length ? idx[i + 1] : s.length).trim();
+      out = out.concat(cfSent(seg, true));
+    }
+    return out;
+  }
+  function cfLines(s, d) {
+    s = String(s || '').trim();
+    if (!s) return [];
+    var parts = s.split(/\s+\/\s+/), out = [], i;
+    if (parts.length > 1 && (d || 0) < 2) {
+      for (i = 0; i < parts.length; i++) out = out.concat(cfLines(parts[i], (d || 0) + 1));
+      return out;
+    }
+    var en = cfEnum(s);
+    if (en) return en;
+    return cfSent(s);
+  }
+  /* 빈칸 카드의 답처럼 짧은 낱말인가 (해설 문장과 구분) */
+  function cfKeyish(s) {
+    s = String(s || '').trim();
+    if (!s || s.length > 28) return false;
+    if (/[.?!。…]/.test(s)) return false;
+    if (/(다|요|죠|니다|니까|는데|지만|면서|하며|하여)$/.test(s)) return false;
+    return true;
+  }
+  /* 한 줄 그리기 — 형광펜은 이 줄 안에서만 칠한다 */
+  function cfRowHtml(t) {
+    var mk = cfMarks(t), plain = mk.plain, rs = mk.ranges, i;
+    if (!rs.length) rs = cfQuoteRanges(plain);
+    var m = /^([①-⑩])\s*/.exec(plain), n = '', body = plain, h = '', p = 0, s, e;
+    if (m) { n = '<b class="fcb-n">' + esc(m[1]) + '</b>'; body = plain.slice(m[0].length); }
+    for (i = 0; i < rs.length; i++) {
+      s = rs[i][0] - (m ? m[0].length : 0); e = rs[i][1] - (m ? m[0].length : 0);
+      if (e <= Math.max(s, 0) || s >= body.length) continue;
+      s = Math.max(s, 0); e = Math.min(e, body.length);
+      if (s < p) s = p;
+      h += esc(body.slice(p, s)) + '<em class="fcb-hl">' + esc(body.slice(s, e)) + '</em>';
+      p = e;
+    }
+    h += esc(body.slice(p));
+    return '<p class="fcb-l' + (m ? ' fcb-li' : '') + '">' + n + h + '</p>';
+  }
+  /* back 문자열을 판정·정답·머리줄·본문으로 나눈다 (문자열은 건드리지 않음) */
+  function cfBackParts(card) {
+    var back = String((card && card.back) || '');
+    var src = (card && card.bh && cfStripM(card.bh) === back) ? card.bh : back;
+    var s = src.trim(), m;
+    var P = { verdict: '', vsub: '', chip: '', key: '', head: '', body: [], note: '' };
+    if ((m = /^([⭕❌])\s*([OX])\s*(?:[(（]([^)）]*)[)）])?\s*(?:·\s*)?([\s\S]*)$/.exec(s))) {
+      P.verdict = m[2];
+      P.vsub = m[3] || (m[2] === 'O' ? '옳다' : '옳지 않다');
+      s = m[4] || '';
+      /* 배지가 판정을 이미 말하므로 본문이 같은 말로 시작하면 지운다 */
+      s = s.replace(/^정답\s*[OX]\s*[.。]\s*/, '').replace(/^[OX]\s*(?:이에요|예요|이다|입니다)\s*[.。]\s*/, '');
+    } else if ((m = /^정답\s*([①-⑩])\s*([\s\S]*)$/.exec(s))) {
+      P.chip = '정답 ' + m[1]; s = m[2];
+    } else if ((m = /^(.+?)\s·\s정답\s·\s([\s\S]+)$/.exec(s))) {
+      P.key = m[1].trim(); P.note = m[2].trim(); s = '';
+    } else if ((m = /^(.+?)\s·\s([\s\S]+)$/.exec(s)) && cfKeyish(m[1])) {
+      P.key = m[1].trim(); s = m[2];
+    } else if (cfKeyish(s)) {
+      P.key = s; s = '';
+    }
+    s = String(s || '').trim();
+    /* '정답 ④ <보기 문장>' — 보기 문장은 머리줄로, 나머지는 본문으로 */
+    if (P.chip && s) {
+      var k = s.indexOf(' · '), head = k > 0 ? s.slice(0, k).trim() : s.trim();
+      if (head.length <= 52 && !/[.。]$/.test(head)) { P.head = cfStripM(head); s = k > 0 ? s.slice(k + 3).trim() : ''; }
+    }
+    if (s) P.body = cfLines(s);
+    P.key = cfStripM(P.key);
+    P.note = cfStripM(P.note);
+    return P;
+  }
+  function cfBackHtml(card) {
+    var P = cfBackParts(card), body = '', i, h = '';
+    for (i = 0; i < P.body.length; i++) body += cfRowHtml(P.body[i]);
+    if (body) body = '<div class="fcb-body">' + body + '</div>';
+    if (!P.verdict && !P.chip && !P.key && !P.head && !body) return esc(cfStripM(card && card.back));
+    /* 짧은 답 하나만 있는 카드만 가운데 — 해설·원문이 붙으면 왼쪽 정렬 */
+    var cls = 'fcb' + (!body && !P.head && !P.note ? ' fcb-c' : '');
+    if (P.verdict) {
+      h += '<span class="fcb-v ' + (P.verdict === 'O' ? 'o' : 'x') + '"><b class="fcb-mk">' +
+        (P.verdict === 'O' ? '✓' : '✕') + '</b><b class="fcb-t">' + P.verdict + '</b><i>' + esc(P.vsub) + '</i></span>';
+    } else if (P.chip) {
+      h += '<span class="fcb-v ans"><b class="fcb-t">' + esc(P.chip) + '</b></span>';
+    } else if (P.key) {
+      h += '<span class="fcb-v key">정답</span>';
+    }
+    if (P.key) h += '<div class="fcb-key' + (P.key.length > 14 ? ' sm' : '') + '">' + esc(P.key) + '</div>';
+    if (P.head) h += '<p class="fcb-head">' + esc(P.head) + '</p>';
+    h += body;
+    if (P.note) h += '<p class="fcb-note">' + esc(P.note) + '</p>';
+    if (card && card.note) h += '<span class="fc-note">' + esc(card.note) + '</span>';
+    return '<div class="' + cls + '">' + h + '</div>';
+  }
   function cfStart(deck) {
     if (!deck) {
       var d = cardDeck();
@@ -9679,7 +9846,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#cfMeta').textContent = (CF.i + 1) + ' / ' + CF.deck.length + '장';
     $('#fcTag').textContent = card.tag;
     $('#fcFront').textContent = card.front;
-    $('#fcBack').innerHTML = esc(card.back) + (card.note ? '<span class="fc-note">' + esc(card.note) + '</span>' : '');
+    $('#fcBack').innerHTML = cfBackHtml(card);
     $('#fcard').classList.toggle('flipped', CF.flipped);
   }
   function cfAnswer(known) {
