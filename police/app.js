@@ -7711,7 +7711,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     (p.x || []).forEach(function (it) { if (it.k === 'q') n.q++; else if (it.k === 's') n.s++; });
     return n;
   }
-  function itemKeyFor(p, it) { return 'lib:' + p.i + ':' + (it.k === 'q' ? 'q' : 's') + it.n; }
+  function itemKeyFor(p, it) {        /* uid: 같은 번호가 두 번 나오는 구역(박상민 04 보충정리)의 키 충돌 방지 */
+    return 'lib:' + p.i + ':' + (it.k === 'q' ? 'q' : 's') + (it.uid || it.n);
+  }
   function printMemoCount(id) {
     var pre = 'lib:' + id + ':', n = 0;
     Object.keys(S.memos || {}).forEach(function (k) { if (k.indexOf(pre) === 0) n++; });
@@ -8290,6 +8292,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.tb === 'after') { h += bodyHtml + tblHtml; } else { h += tblHtml + bodyHtml; }
     if (it.img) h += '<figure class="lr-fig"><img src="' + esc(it.img) + '" alt="' + esc(it.imc || '원본 PDF 표·도식') + '" loading="lazy" data-limg="1">' +
       (it.imc ? '<figcaption>' + esc(it.imc) + '</figcaption>' : '') + '</figure>';
+    /* 보충지문에도 쉬운 해설을 붙인다 (수진 님 12/06 "보충지문은 해설이 비어 있다") */
+    h += lrSolBlock(p, it, lrAnsState(p, it));
     h += '<div class="lr-tools">' + lrWrongBtn(p, it, true) + '</div>';
     h += lrInlineMemo(p, it);
     return h + '</div>';
