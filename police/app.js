@@ -6231,8 +6231,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (allOk) {
         rows.forEach(function (r) {
           /* 뒷면은 이 지문의 판정 + 이 지문 몫의 해설만 — 다른 지문(Ⓐ·㉢…)의 해설을 끌어오면
-             앞면(고전주의 지문)과 뒷면(실증주의 해설)이 어긋난다 (수진 님 12/07 IMG_4224) */
+             앞면(고전주의 지문)과 뒷면(실증주의 해설)이 어긋난다 (수진 님 12/07 IMG_4224)
+             지문 전용 해설이 없을 때도 문항 전체 첫 줄이 이 지문을 콕 집어 말한 줄일 때만 쓴다 */
           var own = itemSeg(segs, r.m);
+          if (!own) {
+            var shared = backLine(q.e);
+            if (shared && sharedMentions(shared, r.m)) own = shared;
+          }
           out.push({
             id: 'q-' + q.i + r.m, tag: tag,
             front: withTopic(cardFront(clipSent(r.front, 100)), topic),
@@ -6378,6 +6383,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (p.length > best.length) best = p;
     });
     return best;
+  }
+  /* 문항 전체 설명 첫 줄이 이 지문까지 함께 말한 줄인지 — '(㉠)'·'㉠㉡'처럼 묶어 말한 목록만
+     쓴다. '㉠ 범죄자로 …'처럼 다른 지문 설명으로 시작하는 줄은 쓰지 않는다 (수진 님 12/07) */
+  function sharedMentions(line, mk) {
+    var s = String(line || '');
+    if (!s || /^[㉠-㉩]/.test(s)) return false;
+    var at = s.indexOf(mk);
+    if (at < 0) return false;
+    var prev = at ? s.charAt(at - 1) : '';
+    return prev === '(' || prev === '[' || prev === '（' || /[㉠-㉩]/.test(prev);
   }
   /* 카드 뒷면용 해설 첫 줄 — 기호를 가리키는 줄도 쓸 수 있다(문항 전체 카드) */
   function backLine(e) {
