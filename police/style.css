@@ -2909,7 +2909,7 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
 .lr-vseg button:first-child{border-radius:8px 0 0 8px}
 .lr-vseg button:last-child{border-radius:0 8px 8px 0}
 .lr-vseg button::after{top:-6px;bottom:-6px;left:0;right:0}                 /* 22 → 34 */
-.lr-omr .omr-grid{padding:2px 2px 4px;margin:-2px -2px -4px}
+.lr-omr:not(.full) .omr-grid{padding:2px 2px 4px;margin:-2px -2px -4px}   /* 12/07: 펼친 답안표(.full)는 높이 상한이 있어 빼야 맨 아래 줄이 '이전' 버튼 판과 안 겹친다 */
 .lr-nav button::after{top:-4px;bottom:-4px;left:-3px;right:-3px}             /* 33 → 41 */
 .lr-foot button::after,.lr-foot a::after{top:-5px;bottom:-5px;left:-3px;right:-3px} /* 37 → 47 */
 
@@ -3024,3 +3024,23 @@ mark.hq-rv{animation:hqpop .35s ease-out}
   .lr-pchips button::after,.lr-tools button::after,.lr-memo-btn::after,
   .lr-subrow .lr-solbtn::after,.lr-omr .lr-solbtn::after,.omr-b::after{display:none}
 }
+/* 🚨 12/07: 위 position:relative 목록에서 .omr-b가 빠져서(0140), 미니 모의고사 답안표(.mini-omr)의 번호 판(::after)이
+   기준 상자를 잃고 문제 화면 전체(390×844)를 덮었다 → 폰에서 보기·닫기 어디를 눌러도 '10번'으로 이동. 12/06판처럼 되돌린다 */
+.omr-b{position:relative}
+/* 🟠 12/07: 답안 번호의 '헷갈림 점'(.wr)도 ::after를 써서, 폰에서는 위 .omr-b::after(left:0·transform)가 섞여
+   점이 오른쪽 위 → 왼쪽 위 가장자리로 밀리고 그 번호는 넓힌 판도 잃었다 → 점은 ::before로 옮기고 ::after는 판으로 되돌린다 */
+.lr-omr .omr-b.wr::after,.lr-omr .omr-b.on.wr::after{top:50%;right:auto;left:0;width:100%;height:max(100%,44px);
+  border-radius:0;background:transparent;box-shadow:none;transform:translateY(-50%)}
+.lr-omr .omr-b.wr::before{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;
+  background:#ff9f43;box-shadow:0 0 0 1px rgba(0,0,0,.55);z-index:1}
+.lr-omr .omr-b.on.wr::before{background:#4a2400;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+
+/* 🙈 오답노트 정답·해설은 먼저 떠올린 뒤에 펼친다 (다시 읽기보다 꺼내 보기가 기억에 남는다: Dunlosky 2013) */
+details.wi-e>summary{cursor:pointer;list-style:none;display:inline-block;font-weight:700;color:var(--ink2);
+  padding:6px 10px;margin:-2px 0;border:1px solid var(--line);border-radius:8px;min-height:32px;box-sizing:border-box}
+details.wi-e>summary::-webkit-details-marker{display:none}
+details.wi-e[open]>summary{display:none}
+
+/* 🎮 2026-12-07 포인트·계급·오리·콤보 숨김 (수진 님 요청) — 기록은 그대로 두고 화면에서만 뺀다 */
+#rankBadge,.hud-xp,#questXp,.quest-line:has(#goalXpBar),#qCombo,#comboBanner,.revenge-chip,
+.hero .mascot-row,.sum-mascot,.fb-mascot{display:none!important}

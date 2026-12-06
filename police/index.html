@@ -5,7 +5,7 @@
 <script>window.__qaErrs=[];window.addEventListener("error",function(e){window.__qaErrs.push(String(e.message||e.error))});window.addEventListener("unhandledrejection",function(e){window.__qaErrs.push("promise:"+String(e.reason))});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>인강 복습 · 형사법·경찰학·범죄학</title>
-<meta name="description" content="형사법(신광은)·경찰학(장정훈)·범죄학(박상민) 진도를 체크하고, 들은 강의만 골라 누적 랜덤 복습하는 듀오링고식 학습 앱">
+<meta name="description" content="형사법(신광은)·경찰학(장정훈)·범죄학(박상민) 진도를 체크하고, 들은 강의만 골라 오래된 것부터 누적 복습하는 학습 앱">
 <meta name="theme-color" content="#101828">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612070215">
+<link rel="stylesheet" href="style.css?v=202612070400">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
   <div class="hud">
     <button id="rankBadge" class="rank-badge" aria-label="내 계급">👮 순경</button>
     <div class="hud-chip" title="연속 학습일"><span>🔥</span><b id="streakN">0</b></div>
-    <div class="hud-chip" title="포인트"><span>⚡</span><b id="xpN">0</b></div>
+    <div class="hud-chip hud-xp" title="포인트"><span>⚡</span><b id="xpN">0</b></div>
     <button id="searchBtn" class="hud-btn" aria-label="키워드 검색">🔍</button>
     <button id="mute" class="hud-btn" aria-label="소리 켜기/끄기">🔊</button>
   </div>
@@ -105,7 +105,7 @@
       <button class="pr-mix" id="prMix" type="button">🔀 다른 과목 5문제 섞기</button>
     </div>
     <div class="tile-grid">
-      <button class="tile" id="ctaAll"><span class="t-ico">🌀</span><b>누적 랜덤 복습</b><i id="tileAllSub">배운 진도까지</i></button>
+      <button class="tile" id="ctaAll"><span class="t-ico">🌀</span><b>누적 복습</b><i id="tileAllSub">오래 안 본 것부터</i></button>
       <button class="tile" id="ctaWrong"><span class="t-ico">🩹</span><b>오답 집중</b><i id="tileWrongSub">오답 없음</i></button>
       <button class="tile" id="ctaCards"><span class="t-ico">🃏</span><b>10초 암기 카드</b><i id="tileCardSub">배운 진도</i></button>
       <button class="tile" id="ctaBlank"><span class="t-ico">🧩</span><b>빈칸 채우기</b><i id="tileBlankSub">배운 진도</i></button>
@@ -217,7 +217,7 @@
     </button>
     <button class="mode-card" id="mAll">
       <span class="mode-ico">🌀</span>
-      <span class="mode-body"><b>누적 랜덤 복습</b><i id="mAllTxt">-</i></span>
+      <span class="mode-body"><b>누적 복습 · 오래된 것부터</b><i id="mAllTxt">-</i></span>
       <span class="mode-go">›</span>
     </button>
     <button class="mode-card" id="mWrong">
@@ -481,8 +481,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612070215"></script>
-<script src="data.js?v=202612070215"></script>
-<script src="app.js?v=202612070215"></script>
+<script src="lib.js?v=202612070400"></script>
+<script src="data.js?v=202612070400"></script>
+<script src="app.js?v=202612070400"></script>
 </body>
 </html>

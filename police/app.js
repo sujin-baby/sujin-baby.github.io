@@ -140,6 +140,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 🔥 오늘의 합격 루틴 진행도 · 과목별 마지막 학습일 (12/06) */
     if (!S.run || typeof S.run !== 'object') S.run = { d: '', step: 0, cur: 0 };
     if (!S.lastSubj || typeof S.lastSubj !== 'object') S.lastSubj = {};
+    /* 🗓️ 문항별 풀이 기록 S.qd[id] = [마지막으로 푼 날, 푼 횟수, 마지막에 맞혔으면 1] (2026-12-07)
+       → 누적 복습·오늘 강의 문제가 '안 푼 것·가장 오래 안 본 것'부터 꺼내는 데 쓴다 */
+    if (!S.qd || typeof S.qd !== 'object') S.qd = {};
     /* 오늘 목표는 한 곳에서만 정한다 — 목표막대·오리 대사·오늘의 목표·결과창이 모두 같은 30문제를 본다 */
     if (!S.goal) S.goal = { xp: 50, q: 10 };
     S.goal.q = S.dayGoal;
@@ -268,6 +271,49 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return a;
   }
   function qs(pool, n) { return shuffle(pool.slice()).slice(0, n); }
+  /* 🗓️ 간격 반복을 오답만이 아니라 '배운 범위 전체'에 (2026-12-07 클로드)
+     · 예전 누적 랜덤 복습은 순수 랜덤 → 어제 본 문제가 또 나오고, 한 달 전에 맞힌 문제는 시험 날까지 다시 안 나올 수도 있었다
+     · 시험까지 남은 기간이 길수록 '복습 간격도 길어야' 오래 남는다 (Cepeda·Vul·Rohrer·Wixted·Pashler 2008, Psych. Science 19(11))
+       → 가장 오래 안 본 문제부터 꺼내고, 처음 보는 문제와 1:1로 번갈아 넣는다 (새 진도 인출 + 옛 진도 유지)
+     · 3일 안에 본 문제는 뒤로 (바로 다시 보면 기억이 아니라 잔상), 오답노트 문제는 맨 뒤로 (🩹 오답 복습이 복습일에 따로 낸다)
+     · 같은 조건이면 마지막에 틀렸던 문제 먼저, 마지막엔 10개 단위로 섞어서 과목·단원이 번갈아 나오게(섞어 풀기) */
+  function qdMark(q, right) {
+    if (!q || q.i == null) return;
+    if (!S.qd) S.qd = {};
+    var r = S.qd[q.i];
+    S.qd[q.i] = [todayStr(), ((r && r[1]) || 0) + 1, right ? 1 : 0];
+  }
+  function spacedPick(pool, n) {
+    var t = todayStr(), lim = addDays(t, -3), qd = S.qd || {};
+    var old = [], fresh = [], recent = [], dueW = [], later = [];
+    pool.forEach(function (q) {
+      var w = S.wrong[q.i], r = qd[q.i];
+      /* 오답노트에 있는 문제는 '🩹 오답 복습'이 자기 복습일에 따로 낸다 → 누적에서는 맨 뒤로 */
+      if (w && w.c) { (wrongDue(w) ? dueW : later).push(q); return; }
+      var seen = r || S.qok[q.i] || w;
+      if (!seen) { fresh.push(q); return; }
+      var d = r ? r[0] : '';           /* 기록 전(12/07 이전)에 푼 문제는 '아주 오래 전'으로 본다 */
+      var slip = r && !r[2] ? 0 : 1;   /* 마지막에 틀렸던 문제 먼저 */
+      var o = { q: q, d: d, k: slip, z: Math.random() };
+      if (d && d > lim) recent.push(o); else old.push(o);
+    });
+    var byAge = function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.k - b.k) || (a.z - b.z); };
+    old.sort(byAge); recent.sort(byAge);
+    fresh = shuffle(fresh); dueW = shuffle(dueW); later = shuffle(later);
+    var out = [], i = 0, j = 0;
+    while (out.length < n && (i < old.length || j < fresh.length)) {
+      if (i < old.length) out.push(old[i++].q);
+      if (out.length < n && j < fresh.length) out.push(fresh[j++]);
+    }
+    for (var k = 0; out.length < n && k < recent.length; k++) out.push(recent[k].q);
+    for (k = 0; out.length < n && k < dueW.length; k++) out.push(dueW[k]);
+    for (k = 0; out.length < n && k < later.length; k++) out.push(later[k]);
+    for (k = 0; k < out.length; k += 10) {
+      var blk = shuffle(out.slice(k, k + 10));
+      for (var m = 0; m < blk.length; m++) out[k + m] = blk[m];
+    }
+    return out;
+  }
   /* ---------- 보기 순서: 개수형·조합형은 섞지 않는다 ----------
      수진 님 12/03: "1개·2개·3개"처럼 개수로만 된 보기, "㉠㉡ / ㄱ, ㄴ"처럼 기호 조합으로 된 보기는
      순서를 섞으면 보기 자체가 뜻을 잃는다(1개↔4개가 뒤집히면 곧바로 틀린 보기가 된다).
@@ -1679,6 +1725,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#rankBadge').title = rk.next ? (rk.next.n + '까지 ' + (rk.next.xp - (S.xp || 0)) + ' P') : '최고 계급';
   }
   function checkPromotion() {
+    /* 🎮 2026-12-07: 포인트·계급·승진 팝업은 화면에서 뺀다 (수진 님 "포인트는 신경도 안 쓰이고 없어도 될 것 같아")
+       · 점수·배지 같은 외적 보상은 학습 성취에 효과가 작고(Sailer & Homner 2020, Educ. Psychol. Review 32),
+         문제를 푸는 도중 팝업은 해설을 읽을 주의만 뺏는다 → 기록(S.xp·rankIdx)은 남겨 두고 보이는 것만 끈다 */
+    S.rankIdx = rankOf(S.xp || 0).i; return;
     var now = rankOf(S.xp || 0);
     if (S.rankIdx === undefined) { S.rankIdx = now.i; return; }
     if (now.i > S.rankIdx) {
@@ -2078,7 +2128,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     btn.classList.toggle('flow', !!lecLbl);
     if (lecLbl) {
       var fsx = flowSteps(), nx = flowNext();
-      btn.innerHTML = '<span class="ct-main">' + (nx ? '▶ 오늘 공부 이어서' : '✓ 오늘 공부 끝 · 누적 랜덤으로 더 풀기') + '</span>' +
+      btn.innerHTML = '<span class="ct-main">' + (nx ? '▶ 오늘 공부 이어서' : '✓ 오늘 공부 끝 · 누적 복습으로 더 풀기') + '</span>' +
         '<span class="ct-steps">' + fsx.map(function (x, i) {
           return '<i class="' + (x.done ? 'ok' : (nx && x.k === nx.k ? 'now' : '')) + '">' + (x.done ? '✓' : '①②③'.charAt(i)) + ' ' + esc(x.n) + '</i>';
         }).join('<em>›</em>') + '</span>';
@@ -2588,7 +2638,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         d.innerHTML = '<div class="wi-head">' + tag +
           '<button class="wi-del" data-i="' + esc(k) + '" aria-label="오답노트에서 빼기">✕ 빼기</button></div>' +
           '<div class="wi-q">' + esc(String(qt).slice(0, 160)) + '</div>' +
-          '<div class="wi-e">정답: ' + esc(ansTxt) + '</div>';
+          '<details class="wi-e"><summary>먼저 떠올려 보고 → 정답 보기</summary>정답: ' + esc(ansTxt) + '</details>';
         wl.appendChild(d);
       });
     }
@@ -2608,7 +2658,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       d.innerHTML = '<div class="wi-head">' + tag +
         '<button class="wi-del" data-i="' + esc(String(q.i)) + '" aria-label="오답노트에서 빼기">✕ 빼기</button></div>' +
         '<div class="wi-q">' + stemFlat(q.q) + '</div>' +
-        '<div class="wi-e">정답: ' + esc(q.o[q.a]) + '<br>' + esc(expShort(q)) + '</div>';
+        '<details class="wi-e"><summary>먼저 떠올려 보고 → 정답 보기</summary>정답: ' + esc(q.o[q.a]) + '<br>' + esc(expShort(q)) + '</details>';
       wl.appendChild(d);
     });
     $$('#stWrong .wi-del').forEach(function (b) {
@@ -2667,10 +2717,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else if (mode === 'all' && S.qlen >= ENDLESS) {
       /* [끝까지]도 체크한 진도 범위는 그대로 — 개수 상한(99)만 없앤다 */
       pool = endlessPool();
-      title = '누적 랜덤 복습 · 끝까지';
+      title = '누적 복습 · 끝까지 · 오래된 것부터';
     } else {
       pool = S.mix ? D.subjects.reduce(function (a, s) { return a.concat(poolForSubject(s.id, mode)); }, []) : poolForSubject(S.subj, mode);
-      title = mode === 'today' ? '오늘 들은 강의' : '누적 랜덤 복습';
+      title = mode === 'today' ? '오늘 들은 강의' : '누적 복습 · 오래된 것부터';
     }
     /* 체크한 진도가 0인 과목은 미수강 단원을 섞지 않고 '1강 입문' 범위만 */
     if (!pool.length && (mode === 'all' || mode === 'speed' || mode === 'today')) {
@@ -2709,7 +2759,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!pick.length) pick = shuffle(pool).slice(0, n);
       var restN = Math.max(0, rs.left.length - pick.length);
       title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '');
-    } else pick = qs(pool, n);
+    } else if (mode === 'all' || mode === 'today') pick = spacedPick(pool, n);   /* 🗓️ 안 푼 것·오래된 것 먼저 */
+    else pick = qs(pool, n);
     var items = pick.map(function (q) {
       /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
       var order = opt.keepOrder ? q.o.map(function (_, i) { return i; }) : optOrder(q);
@@ -2717,7 +2768,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     QS = { items: items, i: 0, ok: 0, combo: 0, maxCombo: 0, xp: 0, mode: mode, title: title, locked: false, sel: -1, opt: opt, wrongIds: [] };
     // 👾 보스 문제: 이번 세션에 없는, 배운 범위의 어려운 문항
-    QS.bossPool = bossPool(items.map(function (it) { return it.q.i; }));
+    QS.bossPool = [];   /* 🎮 12/07 보스 문제 끔 — 고른 순서(오래된 것부터·복습일 순)를 흐트러뜨리지 않게 */
     QS.bossDone = false;
     QS.pendingBoss = null;
     // 🩹 오답 복수전은 P 2배, ⏱ 스피드는 60초 제한
@@ -2728,7 +2779,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#quiz').classList.remove('hidden');
     $('#qCombo').innerHTML = '🔥 0';
     setCombo(0, 0);
-    $('#qTitle').innerHTML = esc(title) + (QS.xpMult > 1 ? '<span class="revenge-chip">🩹 리벤지 P ×2</span>' : '');
+    $('#qTitle').innerHTML = esc(title);
     if (QS.speed) {
       $('#qTitle').innerHTML = esc(title) + '<span class="revenge-chip">60초</span>';
       speedStart();
@@ -3123,6 +3174,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var day = dayRec();
     S.ans++; day.ans = (day.ans || 0) + 1;
     if (q.s) S.lastSubj[q.s] = todayStr();
+    qdMark(q, right);
     var uk = q.c + ':' + q.u;
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
     u.a++;
@@ -3231,7 +3283,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#oxBody').innerHTML =
       '<div class="ox-result"><div class="oxr-emoji">' + (acc >= 80 ? '🎉' : acc >= 60 ? '💪' : '🌱') + '</div>' +
       '<div class="oxr-t">' + n + '문장 중 ' + ok + '개 정답</div>' +
-      '<div class="oxr-s">정답률 ' + acc + '% · +' + OX.xp + ' P' + (ok > 0 ? ' · 최고 기록 ' + Math.max(ok, 0) + '문장' : '') + '</div>' +
+      '<div class="oxr-s">정답률 ' + acc + '%' + (ok > 0 ? ' · 최고 기록 ' + Math.max(ok, 0) + '문장' : '') + '</div>' +
       '<p class="oxr-note">틀린 문장은 오답노트에 쌓여 약점 단원 TOP 3에 바로 반영돼요.</p>' +
       '<div class="oxr-btns"><button class="btn ghost" id="oxAgain">한 번 더</button>' +
       '<button class="btn primary" id="oxDone">닫기</button></div></div>';
@@ -3549,7 +3601,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '';
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
     h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') + '<span class="q-tag">' + esc(tag) + '</span>' +
-      '<button class="hint-btn" id="qHint">🎟️ 힌트 -' + HINT_COST + ' P</button></div>' +
+      '<button class="hint-btn" id="qHint">💡 힌트</button></div>' +
       '<div class="q-srcrow">' + srcChipHtml(q) + '</div>' +
       stemHtml(q.q) +
       '<div id="hintBox"></div><div class="opts">';
@@ -3622,10 +3674,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 🔁 오답 간격 반복 (2026-12-03 · 클로드 제안 병합)
      · 틀리면 st(졸업 단계)=0, 다음 복습일(due)=내일
      · 복습일이 된 뒤에 맞히면 한 단계 올라가고 다음 복습은 3일 → 7일 뒤
-     · 서로 다른 날 3번(1일·3일·7일 간격) 맞혀야 오답노트에서 '졸업' — 한 번 찍어 맞힌 걸로는 안 빠진다
+     · 서로 다른 날 4번(1일·3일·7일·21일 간격) 맞혀야 오답노트에서 '졸업' — 한 번 찍어 맞힌 걸로는 안 빠진다
      · 복습일 전에 맞힌 건 단계에 넣지 않는다(바로 다시 보면 기억이 아니라 잔상이라서)
      · 🤔 헷갈려서 직접 담은 문제(mark)는 졸업해도 목록에 남기고 단계만 처음으로 돌린다 */
-  var SRS_GAP = [1, 3, 7];   // st 0→1: 3일 뒤, 1→2: 7일 뒤, 2→3: 졸업
+  /* 2026-12-07: 21일 단계 추가 — 시험까지 8달이 남아 있어 7일 간격에서 졸업하면 너무 이르다
+     (최적 복습 간격은 기억해야 할 기간의 10~20%: Cepeda 2008). 졸업한 뒤에는 누적 복습이 '오래된 것부터' 다시 꺼낸다 */
+  var SRS_GAP = [1, 3, 7, 21];   // st 0→1: 3일 뒤, 1→2: 7일 뒤, 2→3: 21일 뒤, 3→4: 졸업
   /* 🐞 2026-12-06: 예전엔 여기서 addDays(n)를 한 번 더 선언해서 학습 계획표의 addDays(iso, n)를 덮어썼다
      (같은 함수 이름은 뒤에 선언한 쪽만 남는다) → 계획표가 날짜를 못 세서 841강 전부 '못 넣는 강의',
      첫 화면 '오늘의 계획'은 늘 '오늘 몫을 다 했어요'였다. 오답 복습일은 이름을 따로 쓴다 */
@@ -3644,6 +3698,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
     var da = String(wa.due || wa.d || ''), db = String(wb.due || wb.d || '');
     if (da !== db) return da < db ? -1 : 1;
+    /* 12/07: 졸업이 21일 단계까지 늘어서 — 같은 날이면 덜 익힌 단계(어제 틀린 것)부터 */
+    if ((wa.st || 0) !== (wb.st || 0)) return (wa.st || 0) - (wb.st || 0);
     return (wb.c || 0) - (wa.c || 0);
   }
   function rvDayRec() {
@@ -3670,7 +3726,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function rvText(long) {
     var r = rvStatus();
     if (!r.total) return '오답 없음';
-    var tail = long ? ' (1·3·7일 간격으로 3번 맞히면 졸업)' : '';
+    var tail = long ? ' (1·3·7·21일 간격으로 4번 맞히면 졸업)' : '';
     if (r.left.length) return '오늘 복습 ' + r.left.length + (r.over.length ? ' · 밀린 ' + r.over.length : '') + ' · 전체 ' + r.total + tail;
     if (r.setN) return '오늘 복습 끝 ✓' + (r.over.length ? ' · 밀린 ' + r.over.length + '은 내일' : '') + ' · 전체 ' + r.total;
     return '오답 ' + r.total + '문제' + tail;
@@ -3768,7 +3824,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmdd(s) { return s ? String(s).slice(5).replace('-', '/') : ''; }
   function srsNote(q, r) {
-    if (r === 'grad') return '🎓 오답 졸업! 서로 다른 날 3번 맞혔어요';
+    if (r === 'grad') return '🎓 오답 졸업! 서로 다른 날 ' + SRS_GAP.length + '번 맞혔어요';
     var w = S.wrong[q.i];
     /* 수진 님 12/04: 복습일 전에 맞히면 왜 안 세는지 화면에서 바로 알려 준다 */
     if (r === 'wait') {
@@ -3991,9 +4047,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function useHint() {
     if (!QS || QS.locked || QS.hintUsed) return;
     var it = QS.items[QS.i], q = it.q;
-    if (xpAvail() < HINT_COST) { toast('힌트권에는 ' + HINT_COST + ' P가 필요해요 · 지금 ' + xpAvail() + ' P'); return; }
-    if (!spendXp(HINT_COST)) return;
-    QS.hintUsed = true;
+    QS.hintUsed = true;   /* 🎮 12/07 포인트를 없애면서 힌트는 무료 — 대신 한 문제에 한 번 */
     showHintCard(it, q);
   }
 
@@ -4004,7 +4058,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var box = $('#hintBox');
     if (box) {
       box.innerHTML = '<div class="hint-card">' +
-        '<div class="hint-top"><span class="hint-ico">💡</span><b>' + esc(h.k) + '</b><i>−' + HINT_COST + ' P</i></div>' +
+        '<div class="hint-top"><span class="hint-ico">💡</span><b>' + esc(h.k) + '</b></div>' +
         (h.t ? '<p class="hint-main">' + esc(h.t) + '</p>' : '') +
         (h.s ? '<p class="hint-sub">' + esc(h.s) + '</p>' : '') +
         '</div>';
@@ -4021,7 +4075,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       }
     }
-    toast('힌트를 확인했어요 · −' + HINT_COST + ' P');
+    toast('힌트를 확인했어요');
     sfx('tap');
     var hb = $('#qHint');
     if (hb) { hb.disabled = true; hb.textContent = '💡 힌트 확인함'; }
@@ -4074,6 +4128,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     S.ans++; day.ans = (day.ans || 0) + 1;
     /* 🔥 과목별 마지막 학습일 — 한 과목만 파고들 때 다른 과목이 식는 걸 첫 화면에 보여 준다 */
     if (q.s) S.lastSubj[q.s] = todayStr();
+    qdMark(q, right);
     // 단원별 정답 집계
     var uk = q.c + ':' + q.u;
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
@@ -4099,28 +4154,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         it.wrongMsg = srsNote(q, srsRes);
         it.wrongMsgDone = (srsRes === 'grad');
       }
-      setCombo(QS.combo, bonus);
-      sfx(bonus >= 10 ? 'combo5' : bonus >= 5 ? 'combo3' : QS.combo > 1 ? 'combo' : 'ok');
-      if (QS.combo >= 3) {
-        document.body.classList.add('fever');
-        comboBanner('🔥 FEVER ' + QS.combo + '연속! +' + (bonus || 0) + ' P', true);
-        sfx('crown');
-      } else if (bonus) comboBanner(QS.combo + '연속 정답! +' + bonus + ' P', QS.combo >= 5);
-      if (it.boss) {
-        total += BOSS_BONUS; QS.xp += BOSS_BONUS; S.xp += BOSS_BONUS; day.xp = (day.xp || 0) + BOSS_BONUS;
-        S.bossWins = (S.bossWins || 0) + 1;
-        comboBanner('👾 보스 격파! +' + BOSS_BONUS + ' P', true);
-        sfx('crown'); if (!QS.speed) confetti(70);
-      } else if (QS.combo === 3 && !QS.bossDone && QS.bossPool && QS.bossPool.length) {
-        QS.bossDone = true;
-        QS.pendingBoss = QS.bossPool[0];
-        QS.pendingAt = QS.i;      /* 이 문제에서 '다음 →'을 눌렀을 때만 보스를 끼워 넣는다 */
-        comboBanner('👾 보스 등장!', true);
-      }
-      if (!QS.speed) confetti(bonus ? 34 : 22);
-      if (!QS.speed) fb(true, q, total, bonus);
-      var mk = isMastered(q.c, q.gp || 0);
-      if (mk && bonus) sfx('crown');
+      /* 🎮 12/07 콤보·FEVER·보스 연출은 끈다 (포인트는 안에서만 쌓이고 화면엔 안 보인다) */
+      sfx('ok');
+      if (!QS.speed) confetti(22);
+      if (!QS.speed) fb(true, q, total, 0);
     } else {
       QS.combo = 0;
       var lossP = idk ? 1 : 3;
@@ -4248,11 +4285,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var fbAi = Number(q.a) || 0;
     if (fbIt && fbIt.order && fbIt.order.indexOf) { var fk = fbIt.order.indexOf(q.a); if (fk >= 0) fbAi = fk; }
     var headTxt = ok
-      ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + (bonus ? ' 콤보 보너스 🎉' : ' 🎉'))
+      ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + ' 🎉')
       : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢');
-    el.querySelector('.fb-head').innerHTML = '<img class="fb-mascot" src="assets/' + (ok ? 'mascot-win.png' : 'mascot-happy.png') + '?v=' + MV + '" alt="">' +
-      '<span>' + headTxt + '</span>' +
-      '<span class="fb-xp">+' + gain + ' P</span>';
+    el.querySelector('.fb-head').innerHTML = '<span>' + headTxt + '</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok) + hlQuizBtnHtml();
     bindHlQuiz(el.querySelector('.fb-text'), el.querySelector('.fb-scroll'));
     /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
@@ -5159,8 +5194,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<h2>' + ok + ' / ' + tot + ' 정답</h2><p>' + msg + '</p>' +
       '<div class="streak-pop"><span>🔥</span><b>' + (S.streak.n || 0) + '일 연속</b><i>최고 ' + (S.streak.best || 0) + '일</i></div>' +
       '<div class="rows"><div class="row"><span>정답률</span><i>' + acc + '%</i></div>' +
-      '<div class="row"><span>최고 콤보</span><i>🔥 ' + QS.maxCombo + '연속</i></div>' +
-      '<div class="row"><span>얻은 P</span><i>+' + (QS.xp + bonus) + ' P</i></div>' +
       '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + qGoal() + '문제</i></div></div>' +
       recallHtml(QS.items.map(function (x) { return x.q; }).filter(function (q) {
         var w = S.wrong[q.i];
@@ -5404,7 +5437,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · 간격 반복  Cepeda·Pashler·Vul·Wixted·Rohrer 2006, Psych. Bulletin 132(3)
        · 섞어 풀기(Interleaving)  Kornell & Bjork 2008, Psych. Science 19(6)
        · 바람직한 어려움  Bjork & Bjork 1994 (기억 강화는 '쉬울 때'가 아니라 '힘들게 꺼낼 때')
-       · 망각 곡선  Ebbinghaus 1885 → 1·3·7일 간격(SRS_GAP)과 같은 설계
+       · 망각 곡선  Ebbinghaus 1885 → 1·3·7·21일 간격(SRS_GAP)과 같은 설계
      · 흐름(① 오답 복습 → ② 오늘 강의 문제 → ③ 두문자 5장)은 위 flowSteps·flowNext·flowGo가 맡는다.
      · 2026-12-07: 첫 화면에 루틴 버튼이 둘로 갈라져 있지 않게, 예전 '🔥 오늘의 합격 루틴' 엔진은 걷어냈다.
        여기서는 큰 버튼 아래 한 줄 — 과목별 마지막 학습일만 그린다.
@@ -5431,7 +5464,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var pool = [];
     subs.forEach(function (sid) { pool = pool.concat(scopeQPool(sid)); });
     if (!pool.length) { toast('아직 체크한 진도가 없어요. 스테이지에서 1강부터 체크해 주세요.'); return; }
-    var ids = qs(pool, 5).map(function (q) { return q.i; });
+    var ids = spacedPick(pool, 5).map(function (q) { return q.i; });
     sfx('tap');
     startSession('ids', { ids: ids, n: ids.length, title: '🔀 ' + ((SUBJ[subs[0]] && SUBJ[subs[0]].name) || '') + ' 등 섞어 5문제' });
   }
@@ -8372,7 +8405,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var groups = libGroups();
     var h = '<a class="lib-all" href="' + LIB_FOLDER + '" target="_blank" rel="noopener">' +
       '<b>📂 구글 드라이브 폴더 전체 열기</b><i>미래인재경찰 자료실 ↗</i></a>' +
-      '<p class="lib-sub">내 드라이브(jinleeda1@gmail.com)에만 있는 파일이라, 폰의 구글 계정이 같아야 바로 열려요. ' +
+      '<p class="lib-sub">자료실 주인의 구글 드라이브에만 있는 파일이라, 폰에서 같은 구글 계정으로 로그인해야 바로 열려요. ' +
       '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.</p>';
     if (!groups.length) {
       h += printRowsHtml('crim') + printRowsHtml('park');
@@ -9778,7 +9811,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#bBar').style.width = '100%';
     $('#bBody').innerHTML = '<div class="summary"><div class="big">🧩</div>' +
       '<h2>' + ok + ' / ' + tot + ' 정답</h2><p>빈칸으로 꺼내 보면 훨씬 오래 남아요</p>' +
-      '<div class="rows"><div class="row"><span>얻은 P</span><i>+' + xp + ' ' + XP_LABEL + '</i></div></div>' +
       '<button class="btn primary wide" id="bAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="bHome">닫기</button></div>';
     $('#bAgain').onclick = function () { closeBlank(); startBlank(); };
@@ -10110,7 +10142,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function openMiniSheet() {
     var h = '<button class="sheet-close" data-close="1">✕</button>' +
       '<div class="sheet-num">실전 감각</div><div class="sheet-title">🎯 미니 모의고사</div>' +
-      '<div class="sheet-meta">타이머가 돌아가고, 푸는 동안에는 정답·해설이 뜨지 않아요. 힌트는 문항마다 <b>🎟️ 힌트 −30 P</b>로 볼 수 있어요. 끝나고 <b>제출 및 일괄 채점</b>을 누르면 총점·소요 시간·오답·문항별 해설을 한 번에 볼 수 있어요.</div>' +
+      '<div class="sheet-meta">타이머가 돌아가고, 푸는 동안에는 정답·해설이 뜨지 않아요. 실제 시험처럼 힌트는 없어요. 끝나고 <b>제출 및 일괄 채점</b>을 누르면 총점·소요 시간·오답·문항별 해설을 한 번에 볼 수 있어요.</div>' +
       '<div class="mini-pick">';
     miniCfgs().forEach(function (c) {
       var best = (S.miniBest || {})[c.id];
@@ -10256,9 +10288,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!MINI || MINI.over) return;
     var it = MINI.items[MINI.i], q = it.q;
     if (it.hintUsed) return;
-    if (xpAvail() < HINT_COST) { toast('힌트권에는 ' + HINT_COST + ' P가 필요해요 · 지금 ' + xpAvail() + ' P'); return; }
-    if (!spendXp(HINT_COST)) return;
-    showHintCard(it, q);
+    return;   /* 🎯 12/07 모의고사는 실제 시험처럼 힌트 없이 (시험과 같은 조건에서 꺼내 봐야 실전에서 나온다) */
   }
   function miniPick(i) {
     if (!MINI || MINI.over) return;
@@ -10282,7 +10312,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var done = MINI.items.filter(function (x) { return x.pick != null; }).length;
     var h = '<div class="q-tags"><span class="q-tag">' + esc(qTag(q)) + '</span>' +
       '<span class="q-src ' + badge.k + '">' + esc(badge.t) + '</span>' +
-      '<button class="hint-btn" id="qHint">🎟️ 힌트 -' + HINT_COST + ' P</button></div>' +
+      '<button class="hint-btn hidden" id="qHint" aria-hidden="true">힌트</button></div>' +
       stemHtml(q.q) + '<div id="hintBox"></div><div class="opts mini-opts">';
     q.o.forEach(function (o, i) {
       h += '<button class="opt' + (it.pick === i ? ' picked' : '') + '" data-i="' + i + '">' +
@@ -10347,6 +10377,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       var right = it.pick === q.a;
       S.ans++; day.ans = (day.ans || 0) + 1;
+      qdMark(q, right);
       var uk = q.c + ':' + q.u;
       var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
       u.a++;
@@ -10423,7 +10454,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="rows">' +
       '<div class="row"><span>소요 시간</span><i>' + fmtDur(r.elapsed) + ' / ' + fmtDur(MINI.sec) + '</i></div>' +
       '<div class="row"><span>틀린 문항</span><i>' + r.wrongIds.length + '개 (오답노트 저장)</i></div>' +
-      '<div class="row"><span>얻은 P</span><i>+' + r.earned + ' P</i></div>' +
       '<div class="row"><span>이 조건 최고</span><i>' + Math.max(r.prevBest, ok) + ' / ' + tot + '</i></div>' +
       '</div>' +
       (r.wrongIds.length ? '<button class="btn ghost wide" id="mRetryWrong">🩹 틀린 ' + r.wrongIds.length + '문항 다시 풀기</button>' : '') +
