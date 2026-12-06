@@ -6121,6 +6121,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function expStarts(s) {
     var idx = [];
     mkStarts(s).forEach(function (p) {
+      if (p === 0) { idx.push(p); return; }             /* 해설이 기호로 시작하는 경우 */
       var before = s.slice(Math.max(0, p - 3), p);
       if (/\n/.test(before)) { idx.push(p); return; }
       var mm = /(^|[.?!])\s+$/.exec(before);
@@ -6138,6 +6139,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       body = body.replace(/^\s*[:：\-–—\s]+/, '').replace(/^[OX]\s*[:：]\s*/, '').replace(/\s*[OX]\s*[:：]\s*$/, '').replace(/\s+/g, ' ').trim();
       body = body.split(/\s+[OX]\s*[:：]\s*/)[0].trim();      /* 중간에 낀 'O :' 'X :' 머리말은 잘라 낸다 */
       body = body.split(/\s*[①-⑩]\s*(?=[\(（])/)[0].trim();     /* 이어지는 선지별 풀이(① (X) …)는 조각에서 뺀다 */
+      /* '정답 ② / ㉢ … / 해설 : ㉢ …'처럼 해설이 같은 말을 다시 시작하면 앞부분만 쓴다 (수진 님 12/07) */
+      var hs = /\s*해설\s*[:：]\s*/.exec(body);
+      if (hs && hs.index > 0) body = body.slice(0, hs.index).trim();
       if (body.length < 6) return;
       var m = s.charAt(p);
       if (!map[m] || map[m].t.length < body.length) map[m] = { v: v, t: body };
@@ -6167,7 +6171,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var q0 = String(qq || '');
     var head = q0.split(/[㉠-㉩]/)[0];
     var m = /^([가-힣A-Za-z甲-鿿]{2,14})의\s/.exec(head);
-    return m ? m[1] : '';
+    if (!m) return '';
+    var w = m[1];
+    /* '고전주의'·'죄형법정주의'·'실증주의'처럼 낱말 자체가 '의'로 끝나는 말(…主義)은
+       그 '의'를 조사로 떼면 '고전주'처럼 잘린다 — 낱말을 온전히 살린다 (수진 님 12/07 IMG_4223) */
+    if (/주$/.test(w)) return w + '의';
+    /* '강간죄에서의 태도' → '강간죄'처럼 조사가 붙은 꼬리는 뗀다 */
+    var cut = w.replace(/(에서|에게|으로|께|에|로)$/, '');
+    if (cut.length >= 2) w = cut;
+    return w;
   }
   function withTopic(text, topic) {
     var t = String(text || '');
@@ -6206,22 +6218,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var items = stemItems(q.q);
     if (items.length >= 2) {          /* ㉠, ㉡ … 지문별 카드 — 앞뒤 짝이 1:1로 맞을 때만 쪼갠다 */
-      var segs = expSegments(q.e), judge = comboJudge(q), topic = stemTopic(q.q);
+      var segs = expSegments(itemExplain(q.e)), judge = comboJudge(q), topic = stemTopic(q.q);
       var rows = [], allOk = true;
       items.forEach(function (it) {
         var sg = segs[it.m] || null;
         var v = (sg && sg.v) || (judge ? judge(it.m) : '');
-        /* 판정(O/X)만 확실하면 쪼갠다 — 해설 조각이 없으면 뒷면은 판정 + 해설 첫 줄 (2026-12-06 리뷰:
+        /* 판정(O/X)만 확실하면 쪼갠다 — 해설 조각은 그 지문 몫만 쓴다 (2026-12-06 리뷰:
            '옳은 설명으로만 짝지어진 것은?' 같은 머리말 앞면은 떠올릴 단서가 없다) */
         if (!v) allOk = false;
         rows.push({ m: it.m, v: v, t: sg ? sg.t : '', front: it.t });
       });
       if (allOk) {
         rows.forEach(function (r) {
+          /* 뒷면은 이 지문의 판정 + 이 지문 몫의 해설만 — 다른 지문(Ⓐ·㉢…)의 해설을 끌어오면
+             앞면(고전주의 지문)과 뒷면(실증주의 해설)이 어긋난다 (수진 님 12/07 IMG_4224) */
+          var own = itemSeg(segs, r.m);
           out.push({
             id: 'q-' + q.i + r.m, tag: tag,
             front: withTopic(cardFront(clipSent(r.front, 100)), topic),
-            back: (r.v === 'O' ? '⭕ O' : '❌ X') + (r.t ? ' · ' + clipSent(r.t, 120) : (backLine(q.e) ? ' · ' + clipSent(backLine(q.e), 100) : ''))
+            back: (r.v === 'O' ? '⭕ O' : '❌ X') + (own ? ' · ' + clipSent(own, 120) : '')
           });
         });
         return out;
@@ -6331,6 +6346,39 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return '';
   }
+  /* 지문별 카드에 쓸 해설 — '① (X) … ④ (O) …' 선지 평가줄은 이 지문(㉠㉡) 설명이 아니라
+     선지 설명이므로, 기호별 해설이 따로 있을 때는 그 줄을 뺀다 (수진 님 12/07) */
+  function itemExplain(e) {
+    var lines = String(e || '').split(/\n+/);
+    var isOpt = function (l) { return /^\s*[①-④]\s*[\(（]/.test(l); };
+    var rest = lines.filter(function (l) { return !isOpt(l); });
+    if (rest.some(function (l) { return /[㉠-㉩]/.test(l); })) return rest.join('\n');
+    return String(e || '');
+  }
+  /* 이 지문(㉠…) 몫의 해설만 골라 낸다 — 다른 지문 해설은 끌어오지 않는다 (수진 님 12/07 IMG_4224)
+     지문 전용 해설이 없으면 '㉠은 … , ㉡은 …'처럼 한 줄에 묶인 설명에서 이 지문 몫만 떼고,
+     그것도 없으면 빈 값(뒷면은 판정만 나간다) */
+  function tidyPart(s, mk) {
+    s = String(s || '').replace(/^[\)）.,:：\-–—\s]+/, '').trim();
+    s = s.replace(/^\((?:O|X|o|x)\)\s*/, '');
+    s = s.replace(/[\s·,;:\-–—\/]+$/, '').trim();
+    if (!s) return '';
+    if (/^(은|는|이|가|을|를|과|와|도|만|에|의|께)\s/.test(s)) s = mk + s;
+    return s.length >= 6 ? s : '';
+  }
+  function itemSeg(segs, mk) {
+    var own = (segs[mk] && segs[mk].t) || '';
+    if (own && own.indexOf(mk) < 0 && !/[㉠-㉩]/.test(own)) return tidyPart(own, mk);
+    var best = own ? tidyPart(own.split(/[㉠-㉩]/)[0], mk) : '';
+    Object.keys(segs).forEach(function (k) {
+      if (k === mk) return;
+      var at = segs[k].t.indexOf(mk);
+      if (at < 0) return;
+      var p = tidyPart(segs[k].t.slice(at + 1).split(/[㉠-㉩]/)[0], mk);
+      if (p.length > best.length) best = p;
+    });
+    return best;
+  }
   /* 카드 뒷면용 해설 첫 줄 — 기호를 가리키는 줄도 쓸 수 있다(문항 전체 카드) */
   function backLine(e) {
     var lines = String(e || '').replace(/\[\[|\]\]/g, '').split(/\n+/);
@@ -6339,7 +6387,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (x.length < 12) continue;
       if (/^(정답|답)\s*[0-9①-④①-⑳]/.test(x)) continue;
       if (/^[①-⑳]/.test(x)) continue;
-      var x2 = x.replace(/^[OX]\s*[:：]\s*/, '').trim();      /* 'X : …' 머리말만 떼고 내용은 쓴다 */
+      var x2 = x.replace(/^[OX]\s*[:：]\s*/, '').replace(/^해설\s*[:：]\s*/, '').trim();   /* 'X : …' '해설 : …' 머리말만 떼고 내용은 쓴다 */
       if (x2 !== x) { if (x2.length < 12) continue; x = x2; }
       if (/^[·:：\-–—[]/.test(x)) continue;
       return x;
@@ -6482,8 +6530,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         txt2 = '[' + sb + '] ' + txt2;
       }
       var triv = /^[OX]\s*[(（]/.test(ans) || ans.length < 8;
-      /* '정답 · 정답 선지' 메모는 긍정문에서만 — 부정문의 정답 선지는 틀린 지문이라 카드에 남기지 않는다 */
-      return { id: q.i, key: b2.key, text: txt2, tag: tag, full: blankClean(ss[i]), note: (triv || isNegQ(q)) ? '' : ('정답 · ' + blankClean(ans)), from: '해설' };
+      /* '정답 · 정답 선지' 메모는 긍정문에서만 — 부정문의 정답 선지는 틀린 지문이라 카드에 남기지 않는다.
+         해설 문장에서 만든 빈칸은 그 문장이 정답 선지가 아닐 수 있으므로, 정답 선지가 정말 그 빈칸을
+         답하는지(키가 들어 있는지) 확인된 때만 메모를 붙인다 (수진 님 12/07 — 앞뒤 주체 엇갈림) */
+      var noteTxt = blankClean(ans);
+      var noteOk = !triv && !isNegQ(q) && noteTxt.length >= 8 && noteTxt.indexOf(b2.key) >= 0;
+      return { id: q.i, key: b2.key, text: txt2, tag: tag, full: blankClean(ss[i]), note: noteOk ? ('정답 · ' + noteTxt) : '', from: '해설' };
     }
     return null;
   }
