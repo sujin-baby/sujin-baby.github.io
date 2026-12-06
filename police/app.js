@@ -6050,7 +6050,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function blankOf(q) {
     var tag = SUBJ[q.s].name + ' · ' + clip(unitName(q.c, q.u) || '', 14);
     var ans = String(q.o[q.a] || '');
-    var b = blankFromText(ans);
+    /* 부정문('…옳지 않은 것은?')의 정답 선지는 틀린 지문이다 — 그 문장으로 빈칸 카드를 만들면
+       틀린 문장을 카드 앞면에 외우게 되므로 해설(바로잡은 문장)에서만 만든다 (2026-12-06) */
+    var b = isNegQ(q) ? null : blankFromText(ans);
     if (b) {
       var bt = b.text;
       if (PRON_START.test(bt)) {
@@ -6071,7 +6073,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         txt2 = '[' + sb + '] ' + txt2;
       }
       var triv = /^[OX]\s*[(（]/.test(ans) || ans.length < 8;
-      return { id: q.i, key: b2.key, text: txt2, tag: tag, full: blankClean(ss[i]), note: triv ? '' : ('정답 · ' + blankClean(ans)), from: '해설' };
+      /* '정답 · 정답 선지' 메모는 긍정문에서만 — 부정문의 정답 선지는 틀린 지문이라 카드에 남기지 않는다 */
+      return { id: q.i, key: b2.key, text: txt2, tag: tag, full: blankClean(ss[i]), note: (triv || isNegQ(q)) ? '' : ('정답 · ' + blankClean(ans)), from: '해설' };
     }
     return null;
   }
