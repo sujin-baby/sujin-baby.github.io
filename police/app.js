@@ -138,7 +138,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.planLog) S.planLog = {};
     if (!S.dayGoal) S.dayGoal = 30;   /* 오늘 목표 문제 수 (기본 30) */
     /* 🔥 오늘의 합격 루틴 진행도 · 과목별 마지막 학습일 (12/06) */
-    if (!S.run || typeof S.run !== 'object') S.run = { d: '', step: 0 };
+    if (!S.run || typeof S.run !== 'object') S.run = { d: '', step: 0, cur: 0 };
     if (!S.lastSubj || typeof S.lastSubj !== 'object') S.lastSubj = {};
     /* 오늘 목표는 한 곳에서만 정한다 — 목표막대·오리 대사·오늘의 목표·결과창이 모두 같은 30문제를 본다 */
     if (!S.goal) S.goal = { xp: 50, q: 10 };
@@ -5058,7 +5058,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var thn = $('#qChain');
     if (thn) thn.onclick = function () {
       sfx('tap');
-      if (chainNext >= 3) routineRun().step = Math.max(routineRun().step || 0, 2);
       closeQuiz();
       routineStep(chainNext);
     };
@@ -5296,7 +5295,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { k: 'm', n: '두문자 5장' }
   ];
   function routineRun() {
-    if (!S.run || S.run.d !== todayStr()) S.run = { d: todayStr(), step: 0 };
+    if (!S.run || S.run.d !== todayStr()) S.run = { d: todayStr(), step: 0, cur: 0 };
+    if (S.run.cur == null) S.run.cur = 0;
     return S.run;
   }
   /* 복습 차례가 된 오답을 '오래된 순'으로 — 😮 확신 오답은 그중에서도 맨 앞,
@@ -5342,24 +5342,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var run = routineRun(), wq = wrongQueue(), lecN = todayLectureIds().length, mnN = mnRoutineDeck().length;
     var goal = S.dayGoal || 30, done = dayRec().ans || 0;
     var pct = Math.min(100, Math.round(done / goal * 100));
-    var allDone = run.step >= 3;
+    var finished = run.step >= 3;
+    /* step = 끝난 단계 수, cur = 지금 하는 단계 (0이면 없음) */
     var st = [
-      { t: '① 오답 ' + (wq.today.length ? wq.today.length + '개' : '없음'), ok: run.step >= 1 || !wq.today.length, now: run.step === 1 },
-      { t: '② 오늘 강의 ' + (lecN ? lecN + '문제' : '없음'), ok: run.step >= 2 || !lecN, now: run.step === 2 },
-      { t: '③ 두문자 ' + (mnN ? Math.min(5, mnN) + '장' : '없음'), ok: run.step >= 3 || !mnN, now: run.step === 3 }
+      { t: '① 오답 ' + (wq.today.length ? wq.today.length + '개' : '없음'), d: '① 오답 복습', ok: run.step >= 1 || !wq.today.length, now: run.cur === 1 },
+      { t: '② 오늘 강의 ' + (lecN ? lecN + '문제' : '없음'), d: '② 오늘 강의', ok: run.step >= 2 || !lecN, now: run.cur === 2 },
+      { t: '③ 두문자 ' + (mnN ? Math.min(5, mnN) + '장' : '없음'), d: '③ 두문자', ok: run.step >= 3 || !mnN, now: run.cur === 3 }
     ];
     var sh = st.map(function (x) {
-      return '<span class="st' + (x.ok ? ' done' : '') + (x.now ? ' now' : '') + '">' + (x.ok ? '✓ ' : '') + esc(x.t) + '</span>';
+      var txt = x.ok ? (x.d + (x.t.indexOf('없음') >= 0 ? ' 없음' : '')) : x.t;
+      return '<span class="st' + (x.ok ? ' done' : '') + (x.now ? ' now' : '') + '">' + (x.ok ? '✓ ' : '') + esc(txt) + '</span>';
     }).join('<span class="ar"> → </span>');
     var tm = $('#prTitle');
-    if (tm) tm.textContent = allDone ? '🎉 오늘 루틴 완료' : (run.step ? '🔥 이어서 ' + ROUTINE_STEPS[run.step - 1].n + ' 하기' : '🔥 오늘의 합격 루틴 시작');
+    if (tm) tm.textContent = finished ? '🎉 오늘 루틴 완료' : (run.cur ? '🔥 이어서 ' + (run.cur === 3 ? '두문자 ' + Math.min(5, mnN) + '장' : ROUTINE_STEPS[run.cur - 1].n) + ' 하기' : '🔥 오늘의 합격 루틴 시작');
     var stEl = $('#prSteps');
     if (stEl) stEl.innerHTML = sh;
     var pc = $('#prPct');
     if (pc) pc.textContent = '오늘 ' + done + ' / ' + goal;
     var fl = $('#prFill');
-    if (fl) fl.style.width = Math.max(pct, allDone ? 100 : 0) + '%';
-    btn.classList.toggle('alldone', allDone);
+    if (fl) fl.style.width = Math.max(pct, finished ? 100 : 0) + '%';
+    btn.classList.toggle('alldone', finished);
     /* 과목별 마지막 학습 — 한 과목만 파고 있을 때 다른 과목이 식는 걸 눈에 보이게 */
     var pl = $('#prLast');
     if (pl) {
@@ -5379,12 +5381,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var run = routineRun();
     sfx('tap');
     if (run.step >= 3) { toast('오늘 루틴은 끝냈어요 · 가법게 5문제 더 갈까요?'); startSession('all', {}); return; }
-    routineStep(run.step >= 1 ? run.step + 1 : 1);
+    routineStep(run.step + 1);
   }
   function routineStep(n) {
     var run = routineRun();
+    run.cur = n;
     /* ③ 카드는 끝까지 넘겨야 '완료' — 카드를 보는 중에는 ②까지 끝난 상태로 둔다 */
-    if (n < 3) run.step = Math.max(run.step || 0, n);
+    run.step = Math.max(run.step || 0, n - 1);
     save();
     renderPassRoutine();
     if (n === 1) {
@@ -5434,7 +5437,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     paint();
   }
   function routineFinish() {
-    routineRun().step = 3;
+    var run = routineRun();
+    run.step = 3;
+    run.cur = 0;
     save();
     renderPassRoutine();
     try { sfx('done'); confetti(30); } catch (e) {}
