@@ -4190,6 +4190,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return !!t && STMT_END.test(String(t).trim());
   }
 
+  /* 형광펜 범례 — 색 뜻은 style.css 끝 '🎨 형광펜 색 사전'과 똑같이 적는다.
+     처음 LEGEND_OPEN_N번만 펼쳐 보이고, 그 뒤로는 '🎨 형광펜 색 뜻' 한 줄로 접는다
+     (2026-12-06 암기 리뷰: 해설마다 2줄씩 반복돼 본문을 밀어냄) */
+  var LEGEND_KEY = 'police-legend-seen', LEGEND_OPEN_N = 5;
+  function legendHtml() {
+    var n = 0;
+    try { n = Number(localStorage.getItem(LEGEND_KEY) || 0) || 0; localStorage.setItem(LEGEND_KEY, String(n + 1)); } catch (e) { n = 0; }
+    var body = '<span class="cx-ic pos">⭕</span>판례 긍정 · <span class="cx-ic neg">▲</span>판례 부정·무죄<br>' +
+      '<mark class="hl-major">큰 틀·학파</mark> <mark class="hl-scholar">학자명</mark> ' +
+      '<mark class="hl-key">핵심 키워드</mark> <mark class="hl-num">숫자·조문</mark>';
+    if (n < LEGEND_OPEN_N) return '<div class="fb-legend">' + body + '</div>';
+    return '<details class="fb-legend fb-legend-d"><summary>🎨 형광펜 색 뜻</summary><div>' + body + '</div></details>';
+  }
   function expHtml(q, it, wrong) {
     var raw = String(q.eh || q.e || '').replace(/\r/g, '').trim();
     /* 💡 정답은 N번. — 위에 '정답 A'가 이미 뜨므로 아래 해설에서는 지운다 (수진 님: 정답이 A인데 밑에 정답은 4번. 이 뜸) */
@@ -4261,11 +4274,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
     }
     var T = function (s) { var x = isPol ? revChoiceTxt(s) : s; return isPol ? hlText(x) : esc(x); };
+    /* 해설 한 개 안에서는 같은 낱말을 처음 한 번만 칠한다 (형광펜은 드물어야 튄다 — 폰 레스토프 효과) */
+    HL_SEEN = isPol ? {} : null;
     var tip = isConQ(q) ? conTipHtml() : '', tipDone = false;
     var h = '';
     if (chip) h += '<div class="fb-gp">📘 ' + esc(chip) + '</div>';
-    if (isPol) h += '<div class="fb-legend">⭕ 판례 긍정 · <span class="cx-ic neg">▲</span> 판례 부정<br>' +
-      '<mark class="hl-major">큰 틀·학파</mark> <mark class="hl-scholar">학자명</mark> <mark class="hl-key">핵심 키워드</mark> <mark class="hl-guilt">주의</mark></div>';
+    if (isPol) h += legendHtml();
     var ansTxt = q.o && q.o[q.a] ? String(q.o[q.a]) : '';
     var hasAns = !!ansTxt;
     var norm = function (x) { return String(x).replace(/[\s.,·"'“”‘’(){}\[\]]/g, ''); };
@@ -4275,7 +4289,34 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var letter = 'ABCD'.charAt(ai);
     var jh = judgeHtml(q, wrong, it);
     var neg = negStmt(q);
+    /* ✅ 부정문 정답(틀린 지문)은 '바르게 고친 문장'을 먼저 크게, 틀린 원문은 아래에 작게 (2026-12-06 암기 리뷰)
+       · 틀린 문장을 크게 여러 번 보면 익숙해져서 맞는 문장처럼 기억된다 (착각적 진실 효과)
+       · 고친 문장 = 해설 첫 문장(핵심 한 줄). 그게 문장 꼴이 아니면 정답 선지(④ (X) …)의 해설 줄 */
+    var fixTxt = '', fixFirst = false;
     if (hasAns && neg) {
+      var f0 = sents.length ? String(sents[0]).trim() : '';
+      var f0p = f0.replace(/\[\[|\]\]/g, '');
+      if (f0 && !OPT_LINE.test(f0) && !SEC_LINE.test(f0) && !DEF_LINE.test(f0) && !/^\[/.test(f0) &&
+          f0p.length >= 12 && /(다|요)\.?(\s*\([^()]*\))?\.?$/.test(f0p)) { fixTxt = f0; fixFirst = true; }
+      else {
+        var fsym = '①②③④'.charAt(Number(q.a) || 0);
+        for (var fi = 0; fi < sents.length; fi++) {
+          var fx = String(sents[fi]).trim();
+          if (fx.charAt(0) !== fsym) continue;
+          var fb0 = fx.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').trim();
+          if (fb0.replace(/\[\[|\]\]/g, '').length >= 12) fixTxt = fb0;
+          break;
+        }
+      }
+    }
+    if (hasAns && neg && fixTxt) {
+      h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
+        '<em class="fb-neg-badge">❌ 틀린 지문</em></div>' +
+        '<div class="fb-fix"><span class="fb-fix-k">✅ 바르게 고친 문장 — 이걸 외워요</span>' +
+        '<div class="fb-fix-t">' + T(fixTxt) + '</div></div>' +
+        '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
+        '<div class="fb-answrong-t">' + esc(ansTxt) + '</div></div>';
+    } else if (hasAns && neg) {
       /* 부정문: 정답 = 틀린 지문 → 노란 큰 글씨 대신 '틀린 문장' 표시 + 취소선 */
       h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
         '<em class="fb-neg-badge">❌ 틀린 지문</em></div>' +
@@ -4368,7 +4409,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : (revMap[Number(q.a) || 0] || '①②③④'.charAt(Number(q.a) || 0));
     if (q.cmp && q.cmp.length) h += cmpBlockHtml(q);
     if (neg && hasAns) h += '<div class="fb-whywrong">🔎 왜 틀린 문장인지 — 아래 해설</div>';
+    if (fixFirst && blocks.length && blocks[0].t && String(blocks[0].t).trim() === String(sents[0]).trim()) blocks[0].skip = true;
     blocks.forEach(function (bk, i) {
+      if (bk.skip) return;
       if (bk.def) {
         h += defBlockHtml('', bk.def.map(function (r) { return defRow(r[0], T(r[1])); }));
         return;
@@ -4423,6 +4466,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         (isPol ? hlText(revChoiceTxt(exBody)) : esc(exBody)) + '</div>';
     }
     if (src) h += '<div class="fb-src">' + esc(src) + '</div>';
+    HL_SEEN = null;
     return h;
   }
 
@@ -4455,7 +4499,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* 경찰 과목 해설 하이라이트 (수진 님: 중요한 부분만 빨간 밑줄)
      · 빨간 밑줄 = data.js 해설에 직접 넣어 둔 [[핵심구문]] (문맥상 진짜 핵심만 골라 표시)
-     · 파란색 = 죄 안 됨(무죄·성립하지 않음·위법성 조각), 노란색 = 숫자·조문
+     · 파란색 = 죄 안 됨(무죄·성립하지 않음·위법성 조각) — 판례 부정 ▲와 같은 색, 주황 점선 = 숫자·조문
+     · 실제 색은 style.css 끝 '🎨 형광펜 색 사전' 한 곳에서만 정한다
      · 단어를 기계적으로 훑어 첫/끝 어절에 밑줄을 치던 규칙은 엉뚱한 곳에 찍혀서 걷어 냈다 */
   var TRAP_PATTERNS = [
     /* 1. 파란색 (죄 안 됨 / 무죄 / 조각됨) - 부정형을 먼저 매칭해 긍정형에 먹히지 않게 함 */
@@ -4467,7 +4512,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     [/(?:위법성(?:이|\s*자체가)?\s*조각된다|책임이\s*조각된다|고의가\s*조각된다)/g, 'guilt'],
     [/무죄/g, 'guilt'],
 
-    /* 2. 노란색 (숫자·조문·기간) */
+    /* 2. 주황 점선 (숫자·조문·기간) */
     [/제\s?\d+조(?:의\s?\d+)?/g, 'num'],
     [/\d+(?:년|개월|일|시간|분|초|%|퍼센트|회|명|개|cm|kg)/g, 'num']
   ];
@@ -4475,7 +4520,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      "판례 부정은 파란색 세모, 긍정은 빨간색 동그라미, 그 외 중요한 건 노란색 형광펜"
      · 판례 문장에서 결론이 긍정(성립·인정·적법·가능·타당)이면 ⭕ 빨강
      · 결론이 부정(불성립·무죄·위법·해당 없음)이면 ▲ 파랑
-     · 판례가 아닌 핵심 구문은 노란 형광펜(.hl-pdf)으로 통일한다 */
+     · 판례가 아닌 핵심 구문은 핵심 키워드 민트(.hl-key/.hl-pdf)로 통일한다 (12/06 형광펜 3계층 이후) */
   var CASE_SIG = /(판례|대법원|대판|전원합의체|선고\s*\d{4}[도다그]|\d{4}\s*[도다그]\s*\d+|결정\s*\d{4}|판결)/;
   var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아|요)?|인정되지\s*않(?:는다|습니다|음|고|아|요)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아|요)?|되지\s*않(?:는다|습니다|음|고|아|요)?|지\s*않(?:는다|습니다|음|고|아|요)?|아니(?:다|된다|합니다|하다|함|에요|예요|고)|없(?:다|습니다|음)|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함))/;
   var CASE_POS = /(성립(?:한다|됩니다|함|된다)|인정(?:된다|됩니다|함|한다)|적법(?:하다|이다|함)|가능(?:하다|함)|타당(?:하다|함)|해당(?:한다|됩니다|함)|정당(?:하다|함)|허용(?:된다|합니다|함)|유효(?:하다|함)|긍정(?:된다|한다|함))/;
@@ -4518,7 +4563,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ---------- 🎨 형광펜 3계층 (수진 님 12/06 IMG_4187~4192) ----------
      한 가지 노란색으로 다 칠하니 대분류·학자·세부 키워드가 뒤섞여 보였다.
      · 대분류 / 학파·큰 이론 틀   → 금색   (.hl-major)
-     · 학자명 (중분류)            → 하늘색 (.hl-scholar)
+     · 학자명 (중분류)            → 보라색 (.hl-scholar) — 하늘색은 판례 부정 ▲와 겹쳐서 바꿈 (12/06 리뷰)
      · 세부 핵심 키워드·법률 용어 → 민트색 (.hl-key)
      색만으로 구분하지 않는다 — 범례와 title 속성에 분류 이름을 함께 적는다. */
   /* 학자명 — 범죄학·경찰학·형사법 교재에 나오는 사람 이름 (표기 흔들림까지 함께) */
@@ -4606,6 +4651,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '결정이론': 1, '경제이론': 1, '노출이론': 1, '기대이론': 1 };
   var HL_KEY_RE = hlRe(HL_KEY);
   var HL_TIER_NAME = { 'hl-major': '대분류·학파', 'hl-scholar': '학자명', 'hl-key': '핵심 키워드' };
+  /* 해설 하나를 그리는 동안(expHtml)만 켜지는 '이미 칠한 낱말' 목록 — 같은 말은 처음 한 번만 칠한다.
+     판례 결론(⭕/▲)은 문장마다 뜻이 달라서 이 목록과 상관없이 매번 칠한다. */
+  var HL_SEEN = null;
+  function hlSeen(w) {
+    if (!HL_SEEN) return false;
+    var k = String(w).replace(/\s+/g, '');
+    if (!k) return false;
+    if (HL_SEEN[k]) return true;
+    HL_SEEN[k] = 1;
+    return false;
+  }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
     /* [[핵심구문]] → 핵심 키워드(민트). 대괄호는 화면에 남기지 않는다 */
@@ -4657,7 +4713,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     taken.forEach(function (r) {
       if (r[0] < pos) return;
       out += esc(raw.slice(pos, r[0]));
-      out += '<mark class="' + r[2] + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(raw.slice(r[0], r[1])) + '</mark>';
+      var w = raw.slice(r[0], r[1]);
+      out += hlSeen(w) ? esc(w) : '<mark class="' + r[2] + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
       pos = r[1];
     });
     out += esc(raw.slice(pos));
@@ -4667,7 +4724,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     TRAP_PATTERNS.forEach(function (p) {
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
-        return seg.replace(p[0], function (m2) { return '<mark class="hl-' + p[1] + '">' + m2 + '</mark>'; });
+        return seg.replace(p[0], function (m2) { return hlSeen(m2) ? m2 : '<mark class="hl-' + p[1] + '">' + m2 + '</mark>'; });
       }).join('');
     });
     return out;
@@ -5745,7 +5802,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       items.forEach(function (it) {
         var sg = segs[it.m] || null;
         var v = (sg && sg.v) || (judge ? judge(it.m) : '');
-        if (!sg || !v) allOk = false;
+        /* 판정(O/X)만 확실하면 쪼갠다 — 해설 조각이 없으면 뒷면은 판정 + 해설 첫 줄 (2026-12-06 리뷰:
+           '옳은 설명으로만 짝지어진 것은?' 같은 머리말 앞면은 떠올릴 단서가 없다) */
+        if (!v) allOk = false;
         rows.push({ m: it.m, v: v, t: sg ? sg.t : '', front: it.t });
       });
       if (allOk) {
@@ -5753,7 +5812,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           out.push({
             id: 'q-' + q.i + r.m, tag: tag,
             front: withTopic(cardFront(clipSent(r.front, 100)), topic),
-            back: (r.v === 'O' ? '⭕ O · ' : '❌ X · ') + clipSent(r.t, 120)
+            back: (r.v === 'O' ? '⭕ O' : '❌ X') + (r.t ? ' · ' + clipSent(r.t, 120) : (backLine(q.e) ? ' · ' + clipSent(backLine(q.e), 100) : ''))
           });
         });
         return out;
@@ -5780,6 +5839,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b = blankOf(q);              /* 판례·조문 핵심문장 빈칸 카드 */
     if (b) {
       out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(clipSent(b.text, 104)), back: (b.key || '') + (b.note ? ' · ' + clipSent(b.note, 80) : '') });
+      return out;
+    }
+    /* 4지선다인데 앞면이 '…가장 적절하지 않은 것은?' 머리말뿐이면 떠올릴 단서가 없고,
+       뒷면에 정답(=틀린 지문)이 그대로 나와 틀린 문장을 외우게 된다 (2026-12-06 리뷰)
+       → 정답 선지가 문장이면 그 문장을 ⭕/❌ 카드로: 부정문 문항이면 ❌ X + 바로잡은 해설 첫 줄 */
+    if (ans.length >= 12 && STMT_END.test(ans) && /(것은|것인가|인가|은가)\s*\?\s*$/.test(stripBoiler(q.q))) {
+      var isX = isNegQ(q), fl0 = backLine(q.e);
+      out.push({
+        id: 'q-' + q.i, tag: tag,
+        front: '⭕/❌ ' + withTopic(cardFront(clipSent(ans, 104)), stemTopic(q.q)),
+        back: (isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)') + (fl0 ? ' · ' + clipSent(fl0, 120) : '')
+      });
       return out;
     }
     out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(clipSent(q.q, 104)), back: clipSent(ans || q.e, 96) });
