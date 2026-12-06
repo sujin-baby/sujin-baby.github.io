@@ -2805,3 +2805,55 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
 .stab b{letter-spacing:-.01em}
 /* 선지별 판정표: 🔺(옳지 않은 지문) 줄의 문장은 흐리게 — 틀린 문장이 또 크게 눈에 박히지 않게 */
 .fb-jrow.x>span{color:#9AA4B5}
+
+/* ⚖️ 법 개정 알림 (2026-12-06) — 해설 맨 위 한 줄. 형광펜 색과 겹치지 않는 회색 띠 + 왼쪽 금색 선 */
+.fb-law{margin:0 0 9px;padding:8px 10px 8px 11px;border-left:3px solid #F5B942;border-radius:8px;
+  background:rgba(245,185,66,.08);font-size:12.5px;line-height:1.6;color:var(--ink2);text-align:left}
+.fb-law b{display:block;color:#F5C76A;font-weight:800;margin-bottom:2px}
+.ox-fb .fb-law{margin:8px 0 0}
+
+/* 🎲 찍어서 맞힘 · 😮 확신 오답 버튼 (2026-12-06) — 오답노트 버튼과 반반 */
+.fb-foot.has-self #fbMark{flex:1 1 0;width:auto;min-width:0}
+.fb-foot #fbSelf{flex:1 1 0;min-width:0;padding:12px 6px;border-radius:12px;font-size:13px;font-weight:900;
+  white-space:nowrap;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis}
+.ox-fb-actions.has-self .fb-mark{flex:1 1 0;width:auto;min-width:0;padding:12px 6px;white-space:nowrap;letter-spacing:-.3px;
+  overflow:hidden;text-overflow:ellipsis}
+.self-chip.on{background:rgba(245,185,66,.14)!important;border-color:rgba(245,185,66,.55)!important;color:#F5C76A!important}
+
+/* 🙈 키워드 가리고 다시 떠올리기 (2026-12-06) — 형광펜 낱말을 빈칸 띠로 가리고 눌러서 확인 */
+.hlq-row{margin:16px 0 4px;text-align:center}
+.hlq-btn{padding:10px 16px;border-radius:99px;border:1px dashed rgba(255,255,255,.25);background:transparent;
+  color:var(--ink2);font-size:13px;font-weight:800;letter-spacing:-.2px}
+.hlq-btn.on{border-style:solid;border-color:rgba(245,185,66,.55);color:#F5C76A;background:rgba(245,185,66,.08)}
+mark.hq{color:transparent!important;background:#2B3346!important;background-image:none!important;
+  text-decoration:none!important;border-bottom-color:transparent!important;border-radius:5px;cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+mark.hq *{color:transparent!important}
+mark.hq-rv{animation:hqpop .35s ease-out}
+@keyframes hqpop{from{box-shadow:0 0 0 3px rgba(245,185,66,.55)}to{box-shadow:0 0 0 0 rgba(245,185,66,0)}}
+
+/* 🙈 두문자 가리고 맞히기 · 🛠 정정 표시 (2026-12-06) */
+.mn-chip.mnq.on{background:rgba(245,185,66,.12);border-color:rgba(245,185,66,.5);color:#F5C76A}
+.mn-note.mnq{border-color:rgba(245,185,66,.35)}
+.mn-cover{display:block;width:100%;text-align:left;margin:0 0 9px;padding:14px 12px;border-radius:10px;
+  border:1px dashed rgba(245,185,66,.45);background:rgba(245,185,66,.06);color:var(--ink2);font-size:13.5px;
+  font-weight:700;line-height:1.5}
+.mn-cover b{color:#FFF3D6;font-weight:900}
+.mn-cover i{display:block;font-style:normal;font-size:12px;color:#F5C76A;margin-top:4px;font-weight:800}
+.mn-fix{font-size:11px;font-weight:900;color:#F5C76A;background:rgba(245,185,66,.12);border-radius:6px;padding:2px 7px}
+.mn-fixnote{margin:0 0 9px;padding:8px 10px;border-radius:9px;background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.3);
+  font-size:12px;line-height:1.55;color:var(--ink2)}
+.mn-fixnote button{margin-left:4px;padding:3px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.25);
+  background:var(--card3);color:var(--ink);font-size:12px;font-weight:800}
+
+/* 🧠 1분 되짚기 (결과 화면, 2026-12-06) */
+.rc-box{margin:0 0 16px;padding:12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);text-align:left}
+.rc-h{font-size:14px;font-weight:900;color:var(--ink);margin:0 0 8px}
+.rc-h i{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--ink2);margin-top:2px}
+.rc-item{border-top:1px solid var(--line);padding:9px 2px}
+.rc-item summary{list-style:none;cursor:pointer;font-size:13px;line-height:1.55;color:var(--ink2);font-weight:700}
+.rc-item summary::-webkit-details-marker{display:none}
+.rc-item summary::after{content:' 👀';font-size:12px}
+.rc-item[open] summary::after{content:''}
+.rc-a{margin-top:6px;padding:8px 10px;border-radius:9px;background:rgba(245,185,66,.08);border-left:3px solid #F5B942;
+  font-size:13px;line-height:1.6;color:#FFF3D6;font-weight:600}

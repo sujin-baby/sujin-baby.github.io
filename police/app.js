@@ -2368,12 +2368,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function endlessPool() {
     return S.mix ? allScopePool() : scopeQPool(S.subj);
   }
+  /* 오답은 진도 체크와 상관없이 모두 복습에 낸다 (2026-12-06 재점검)
+     · 예전엔 체크한 강의 범위(inScope)만 골라서, 기출 세트·모의고사에서 틀린 문제는
+       '오늘 복습할 오답 N'으로 세면서도 눌러 보면 '아직 오답이 없어요'가 떴다
+     · 이미 한 번 풀어 본 문제라 진도 밖이어도 복습하는 게 맞다 */
   function poolWrong() {
     var ids = Object.keys(S.wrong);
     if (!ids.length) return false;
     return D.questions.filter(function (q) {
       if (!S.wrong[q.i]) return false;
-      if (!inScope(q)) return false;
       if (S.mix) return true;
       return q.s === S.subj;
     });
@@ -2561,8 +2564,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var w = S.wrong[q.i], cN = w.c || 0;
       /* 직접 담은 문제(mark)와 틀린 횟수(c)를 구분해서 보여 준다 */
       var tag = (w.mark && !cN)
-        ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🤔 헷갈려서 담음</span>'
-        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + '</span>';
+        ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🤔 헷갈려서 담음' + (w.guess ? ' · 🎲 찍음' : '') + '</span>'
+        : (w.guess && !cN)
+        ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🎲 찍어서 맞힘' + srsTag(w) + '</span>'
+        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.conf ? ' · 😮 확신 오답' : '') + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + '</span>';
       var d = document.createElement('div');
       d.className = 'wrong-item';
       d.innerHTML = '<div class="wi-head">' + tag +
@@ -2660,9 +2665,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var rest = qs(pool.filter(function (q) { return !S.wrong[q.i]; }), n - ws.length);
       pick = ws.concat(rest).slice(0, n);
     } else if (mode === 'wrong') {
-      /* 🔁 오늘 복습일이 된 오답 → 많이 틀린 순 → 나머지(아직 복습일 전) 순으로 */
+      /* 🔁 오늘 복습일이 된 오답 → (확신 오답) → 많이 틀린 순 → 나머지(아직 복습일 전) 순으로 */
+      /* 😮 확신 오답은 같은 날 복습 중에서도 맨 앞 (2026-12-06) */
+      var wpri = function (w) { w = w || {}; return (w.conf ? 100 : 0) + (w.c || 0); };
       var wd = shuffle(pool.filter(function (q) { return wrongDue(S.wrong[q.i]); }))
-        .sort(function (a, b) { return ((S.wrong[b.i] || {}).c || 0) - ((S.wrong[a.i] || {}).c || 0); });
+        .sort(function (a, b) { return wpri(S.wrong[b.i]) - wpri(S.wrong[a.i]); });
       var wl = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); }));
       pick = wd.concat(wl).slice(0, n);
     } else pick = qs(pool, n);
@@ -3139,6 +3146,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + head + '</b>' +
         '<span>' + whyHtml + '</span>' +
+        lawNoteHtml(q, it.optExp ? (String(it.stmt || it.st || '') + ' ' + String(why || '')) : '') +
         (oxSrs ? '<div class="fb-wrongprog' + (oxSrs.indexOf('🎓') === 0 ? ' done' : '') + '">' + esc(oxSrs) + '</div>' : '') +
         exHtml +
         (function () {
@@ -3151,6 +3159,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         mnHtml +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
+        '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
         '</div>';
       syncOxMark(q);
       var mkBtn = $('#oxMark');
@@ -3162,8 +3171,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           S.wrong[q.i] = { c: 0, d: todayStr(), mark: true };
           toast('오답노트에 담았어요 · 헷갈린 문제는 맞혀도 다시 볼 수 있어요');
         }
-        save(); syncOxMark(q); renderStats(); renderReview(); renderDash(); sfx('tap');
+        save(); syncOxMark(q); paintSelfChip($('#oxSelf'), q); renderStats(); renderReview(); renderDash(); sfx('tap');
       };
+      setupSelfChip($('#oxSelf'), q, right, isIdk, function () { syncOxMark(q); });
     }
     touchStreak(); save();
     renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass();
@@ -3584,6 +3594,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var w = S.wrong[q.i] || { c: 0 };
     var o = { c: (w.c || 0) + 1, d: todayStr(), st: 0, due: addDays(SRS_GAP[0]) };
     if (w.mark) o.mark = true;
+    if (w.conf) o.conf = 1;   /* 😮 확신 오답 표시는 졸업할 때까지 남긴다 */
     S.wrong[q.i] = o;
     /* 🩹 지텔프 문항을 틀리면 그 문항의 💡 3초 컷 공식이 암기장 맨 위에 쌓인다 (미니 모의고사도 같은 길) */
     if (q.s === 'gtelp' && gbookAdd(q)) gbNotify();
@@ -3633,6 +3644,54 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.setAttribute('data-i', String(q.i));
   }
+  /* 🎲 찍어서 맞힘 · 😮 확신했는데 틀림 — 답한 뒤 한 번 눌러 '기억 상태'를 알려 주는 버튼 (2026-12-06 암기 재점검)
+     · 찍어서 맞힌 문제: 맞힌 걸로 치지 않고 오답노트에 넣어 내일 다시 낸다 (운으로 맞힌 건 기억이 아니라서)
+     · 확신했는데 틀린 문제: 오답 복습에서 맨 앞에 낸다. 확신 오답은 해설을 보면 바로는 잘 고쳐지지만
+       며칠 지나면 원래 오답이 되살아나기 쉽다 (Butterfield·Metcalfe 2001 · Butler·Fazio·Marsh 2011)
+     · 누른 걸 다시 누르면 처음 상태로 되돌린다 */
+  function paintSelfChip(b, q) {
+    if (!b || !q) return;
+    var ok = b.getAttribute('data-ok') === '1', w = S.wrong[q.i];
+    var on = ok ? !!(w && w.guess) : !!(w && w.conf);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = ok ? (on ? '🎲 찍은 문제 · 내일 다시' : '🎲 찍어서 맞혔어요')
+      : (on ? '😮 확신 오답 · 먼저 복습' : '😮 확신했는데 틀림');
+  }
+  function setupSelfChip(b, q, ok, idk, after) {
+    if (!b) return;
+    var par = b.parentNode;
+    if (!q || idk || String(q.s) === 'gtelp') { b.classList.add('hidden'); b.onclick = null; if (par) par.classList.remove('has-self'); return; }
+    b.classList.remove('hidden');
+    if (par) par.classList.add('has-self');
+    b.setAttribute('data-ok', ok ? '1' : '0');
+    var snap = S.wrong[q.i] ? JSON.parse(JSON.stringify(S.wrong[q.i])) : null;
+    paintSelfChip(b, q);
+    b.onclick = function () {
+      var w = S.wrong[q.i];
+      if (ok) {
+        if (w && w.guess) {
+          if (snap && !snap.guess) S.wrong[q.i] = snap; else delete S.wrong[q.i];
+          toast('찍은 문제 표시를 뺐어요');
+        } else {
+          var o = { c: (w && w.c) || 0, d: todayStr(), st: 0, due: addDays(SRS_GAP[0]), guess: 1 };
+          if (w && w.mark) o.mark = true;
+          if (w && w.conf) o.conf = 1;
+          S.wrong[q.i] = o;
+          toast('🎲 운으로 맞힌 건 기억이 아니라서 내일 다시 낼게요');
+        }
+      } else {
+        if (!w) { w = addWrong(q); }
+        if (w.conf) { delete w.conf; toast('확신 오답 표시를 뺐어요'); }
+        else { w.conf = 1; toast('😮 확신 오답은 며칠 뒤 되살아나기 쉬워요 · 복습 때 먼저 낼게요'); }
+      }
+      save();
+      paintSelfChip(b, q);
+      if (after) after();
+      renderStats(); renderReview(); renderDash();
+      sfx('tap');
+    };
+  }
   function toggleFbMark() {
     if (!QS || !QS.items) return;
     var it = QS.items[QS.i], q = it && it.q;
@@ -3646,6 +3705,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     save();
     syncFbMark(q);
+    paintSelfChip($('#fbSelf'), q);
     renderStats(); renderReview(); renderDash();
     sfx('tap');
   }
@@ -3975,6 +4035,56 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     window.addEventListener('mouseup', end);
   }
 
+  /* 🙈 키워드 가리고 다시 떠올리기 (2026-12-06 암기 재점검)
+     · 해설을 다 읽은 뒤 형광펜 낱말만 가려 놓고, 하나씩 떠올린 다음 눌러서 확인한다 (인출 연습 — 다시 읽기보다 오래 남는다)
+     · 처음 볼 때부터 가리면 모르는 걸 추측하게 되니 기본은 꺼 두고, 해설 맨 아래 버튼으로만 켠다
+     · 범례 안 견본 글자는 가리지 않는다 */
+  function hlQuizBtnHtml() {
+    return '<div class="hlq-row"><button type="button" class="hlq-btn"></button></div>';
+  }
+  function bindHlQuiz(root, scroller) {
+    if (!root) return;
+    var b = root.querySelector('.hlq-btn');
+    if (!b) return;
+    var marks = $$('mark', root).filter(function (m) { return !m.closest('.fb-legend'); });
+    if (marks.length < 2) { b.parentNode.style.display = 'none'; return; }
+    var on = false;
+    function paint() {
+      var left = marks.filter(function (m) { return m.classList.contains('hq'); }).length;
+      b.textContent = !on ? ('🙈 키워드 ' + marks.length + '개 가리고 다시 떠올리기')
+        : (left ? ('👀 ' + left + '개 남음 · 눌러서 모두 보기') : '✅ 다 떠올렸어요 · 가리기 끄기');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    marks.forEach(function (m) {
+      m.onclick = function () {
+        if (!m.classList.contains('hq')) return;
+        m.classList.toggle('hq', false); m.classList.add('hq-rv');
+        paint();
+      };
+    });
+    b.onclick = function () {
+      on = !on;
+      marks.forEach(function (m) { m.classList.toggle('hq', on); m.classList.toggle('hq-rv', false); });
+      if (on && scroller) scroller.scrollTop = 0;
+      paint(); sfx('tap');
+    };
+    paint();
+  }
+
+  /* 해설 시트 아래 '🎲/😮' 버튼 — index.html을 안 건드리고 오답노트 버튼 옆에 한 번만 만든다 */
+  function ensureFbSelf() {
+    var b = $('#fbSelf');
+    if (b) return b;
+    var foot = $('#qFb .fb-foot');
+    if (!foot) return null;
+    b = document.createElement('button');
+    b.className = 'btn ghost self-chip hidden';
+    b.id = 'fbSelf';
+    b.type = 'button';
+    foot.appendChild(b);
+    return b;
+  }
   function fb(ok, q, gain, bonus, idk) {
     initFbDrag();
     var el = $('#qFb');
@@ -3991,7 +4101,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el.querySelector('.fb-head').innerHTML = '<img class="fb-mascot" src="assets/' + (ok ? 'mascot-win.png' : 'mascot-happy.png') + '?v=' + MV + '" alt="">' +
       '<span>' + headTxt + '</span>' +
       '<span class="fb-xp">+' + gain + ' P</span>';
-    el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok);
+    el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok) + hlQuizBtnHtml();
+    bindHlQuiz(el.querySelector('.fb-text'), el.querySelector('.fb-scroll'));
     /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
     var wp = $('#fbWrongProg');
     if (wp) {
@@ -4003,6 +4114,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b = $('#fbNext');
     if (b) b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
     syncFbMark(q);
+    setupSelfChip(ensureFbSelf(), q, ok, idk, function () {
+      syncFbMark(q);
+      /* 찍은 문제로 표시하면 위의 '정복 1/3' 안내도 바로 바꾼다 */
+      var wp2 = $('#fbWrongProg'), w2 = S.wrong[q.i];
+      if (!wp2 || !ok) return;
+      var wm2 = (QS && QS.items[QS.i] && QS.items[QS.i].wrongMsg) || '';
+      if (w2 && w2.guess) wm2 = '🎲 찍은 문제라 정복 횟수에 안 넣었어요 · 내일 다시 나와요';
+      wp2.textContent = wm2;
+      wp2.classList.toggle('hidden', !wm2);
+      wp2.classList.toggle('done', !(w2 && w2.guess) && !!(QS && QS.items[QS.i] && QS.items[QS.i].wrongMsgDone));
+    });
     syncQNav();
     /* 해설이 패널에 다 안 들어가면 스크롤 안내(아래 흐림) 표시 */
     requestAnimationFrame(function () {
@@ -4190,6 +4312,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return !!t && STMT_END.test(String(t).trim());
   }
 
+  /* ⚖️ 법이 바뀐 주제 — 문제·보기·해설에 걸리면 해설 맨 위에 한 줄로 알려 준다 (2026-12-06 두문자 재점검)
+     · 문항 원문은 출제 당시 법 기준이라 그대로 두고, 바뀐 점만 덧붙인다
+     · 새 개정이 생기면 여기 한 줄만 추가하면 된다 { s: 과목, re: 찾을 말, t: 제목, b: 본문 } */
+  var LAW_NOTES = [
+    { s: 'crim', re: /친족상도례|친족\s?간의?\s?범행|제328조|§\s?328/,
+      t: '2025.12 형법 개정',
+      b: '헌재 2024. 6. 27. 2020헌마468 헌법불합치에 따라 ‘형을 면제한다’가 없어지고, 친족 간 재산범죄는 모두 고소가 있어야 공소제기(친고죄)로 바뀌었어요. 적용 범죄(권리행사방해·절도·사기·공갈·횡령·배임·장물 / 강도·손괴 X)와 친족관계 판례는 그대로예요. ‘형 면제’ 보기·해설은 개정 전 기준이에요.' }
+  ];
+  function lawNoteHtml(q, scopeTxt) {
+    if (!q) return '';
+    var txt = scopeTxt != null && scopeTxt !== ''
+      ? String(scopeTxt)
+      : [q.q, (q.o || []).join(' '), q.e || '', q.hint || ''].join(' ');
+    var out = '';
+    LAW_NOTES.forEach(function (n) {
+      if (n.s && n.s !== q.s) return;
+      if (n.re.test(txt)) out += '<div class="fb-law"><b>⚖️ ' + esc(n.t) + '</b>' + esc(n.b) + '</div>';
+    });
+    return out;
+  }
+
   /* 형광펜 범례 — 색 뜻은 style.css 끝 '🎨 형광펜 색 사전'과 똑같이 적는다.
      처음 LEGEND_OPEN_N번만 펼쳐 보이고, 그 뒤로는 '🎨 형광펜 색 뜻' 한 줄로 접는다
      (2026-12-06 암기 리뷰: 해설마다 2줄씩 반복돼 본문을 밀어냄) */
@@ -4267,6 +4410,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return String(s).replace(/([①-④])(이|은|을|과|는|가|를|와|도|의|에|에서|에게|으로)?/g, function (m0, ch, pa, off, whole) {
         var L = revMap['①②③④'.indexOf(ch)];
         if (!L) return m0;
+        /* '§47③'·'제47조③'·'③항'은 조문의 항 번호라 A~D로 바꾸지 않는다 (2026-12-06: '§47C'로 보이던 문제) */
+        var prev = whole.charAt(off - 1), prev2 = whole.slice(Math.max(0, off - 2), off);
+        if (/[0-9조§]/.test(prev) || /[0-9조]\s$/.test(prev2) || whole.charAt(off + 1) === '항') return m0;
         if (pa) return L + (PART[pa] || pa);
         var end = off + m0.length;
         var nx = whole.charAt(end);
@@ -4279,6 +4425,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tip = isConQ(q) ? conTipHtml() : '', tipDone = false;
     var h = '';
     if (chip) h += '<div class="fb-gp">📘 ' + esc(chip) + '</div>';
+    h += lawNoteHtml(q);
     if (isPol) h += legendHtml();
     var ansTxt = q.o && q.o[q.a] ? String(q.o[q.a]) : '';
     var hasAns = !!ansTxt;
@@ -4804,6 +4951,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     QS.i++; renderQ();
   }
 
+  /* 🧠 1분 되짚기 (2026-12-06 암기 재점검) — 세션이 끝나면 방금 틀린·찍은 문제의 핵심 한 줄을
+     가려 둔 채 보여 주고, 먼저 떠올린 다음 눌러서 확인하게 한다 (피드백 직후 한 번 더 꺼내 보기 = 기억 굳히기) */
+  function recallHtml(list) {
+    var rows = [];
+    (list || []).forEach(function (q) {
+      if (!q || String(q.s) === 'gtelp' || rows.length >= 5) return;
+      var key = backLine(q.e);
+      if (!key) return;
+      rows.push('<details class="rc-item"><summary>' + esc(clipSent(q.q, 70)) + '</summary>' +
+        '<div class="rc-a">💡 ' + esc(clipSent(key, 150)) + '</div></details>');
+    });
+    if (!rows.length) return '';
+    return '<div class="rc-box"><div class="rc-h">🧠 1분 되짚기<i>핵심을 먼저 소리 내어 말해 보고, 눌러서 확인하세요</i></div>' +
+      rows.join('') + '</div>';
+  }
+
   function finish() {
     if (!QS || QS.finished) return;
     QS.finished = true;
@@ -4828,6 +4991,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="row"><span>최고 콤보</span><i>🔥 ' + QS.maxCombo + '연속</i></div>' +
       '<div class="row"><span>얻은 P</span><i>+' + (QS.xp + bonus) + ' P</i></div>' +
       '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + S.goal.q + '문제</i></div></div>' +
+      recallHtml(QS.items.map(function (x) { return x.q; }).filter(function (q) {
+        var w = S.wrong[q.i];
+        return QS.wrongIds.indexOf(q.i) >= 0 || !!(w && w.guess && w.d === todayStr());
+      })) +
       (QS.wrongIds.length ? '<button class="btn ghost wide" id="qRetryWrong">🩹 틀린 ' + QS.wrongIds.length + '문제 바로 복습</button>' : '') +
       '<button class="btn primary wide" id="qAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
@@ -7408,16 +7575,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       d: '경정 이하 신규채용은 1년 시보인데, 이 네 가지 기간은 시보기간에 넣지 않는다.',
       src: '장정훈 올인원 빈칸자료 10회 (26.10.12)', hit: ['시보', '승진소요'] },
     { id: 'mn-pol-5', s: 'pol', k: '밀 · 이 · 경 · 지', t: '군중정리 원칙',
-      m: '밀어내기 · 이끌기 · 경고 · 지시',
-      d: '다중범죄 진압 때 쓰는 군중정리 네 가지. 장정훈 빈칸자료는 글자만 적어 두었다.',
+      m: '밀도의 희박화 · 이동의 일정화 · 경쟁적 사태의 해소 · 지시의 철저',
+      d: '군중을 한곳에 몰리지 않게 나누고(밀), 한 방향으로 움직이게 하고(이), 먼저 가려는 경쟁을 없애고(경), 지시를 철저히 전달해(지) 사고를 막는다는 네 원칙.',
       src: '장정훈 올인원 빈칸자료 27회 (26.08.10)', hit: ['군중정리', '다중범죄'] },
     { id: 'mn-pol-6', s: 'pol', k: '하 · 자 · 담 · 보', t: '경호경비 4대원칙',
-      m: '네 글자 순서로 외우는 경호경비 4원칙',
-      d: '빈칸자료에 ‘경호경비 4대원칙 – 하, 자, 담, 보’로만 적혀 있다. 글자 순서를 먼저 외우고 수업 필기로 각 뜻을 채워 넣어요.',
+      m: '하나의 통제된 지점을 통한 접근 · 자기희생 · 자기담당구역 책임 · 목표물 보존',
+      d: '경호대상자에게는 통제된 한 곳으로만 접근하게 하고(하), 경호원은 자신을 희생해서라도 대상자를 지키며(자), 맡은 구역은 끝까지 책임지고(담), 대상자를 위해 가능성이 있는 사람·장소로부터 떼어 놓고 노출을 줄인다(보). 경호의 일반원칙(3중경호·두뇌경호·방어경호·은밀경호)과 구별.',
       src: '장정훈 올인원 빈칸자료 27회 (26.08.10)', hit: ['경호경비', '4대원칙'] },
     { id: 'mn-pol-7', s: 'pol', k: '부 · 비 · 확 · 조', t: '다중범죄의 특성',
-      m: '네 글자 순서로 외우는 다중범죄의 특성',
-      d: '빈칸자료에 ‘다중범죄의 특성 – 부, 비, 확, 조’로만 적혀 있다. 글자 순서를 먼저 외우고 수업 필기로 각 뜻을 채워 넣어요.',
+      m: '부화뇌동적 파급성 · 비이성적 단순성 · 확신적 행동성 · 조직적 연계성',
+      d: '남을 따라 순식간에 번지고(부), 이성보다 감정으로 단순하게 움직이며(비), 자기 행동이 옳다고 확신하고(확), 배후 조직과 이어져 있다(조)는 네 특성.',
       src: '장정훈 올인원 빈칸자료 27회 (26.08.10)', hit: ['다중범죄', '특성'] },
     { id: 'mn-pol-8', s: 'pol', k: '찬 · 불 · 특 · 무', t: '｢국가보안법｣ 구속기간 연장 불가 4죄',
       m: '찬양고무 · 불고지 · 특수직무유기 · 무고날조',
@@ -7509,10 +7676,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* ── 신규 문항 두문자 40건 추가 ── */
     {"id": "mnadd-crim-201", "s": "crim", "k": "폭·공", "t": "강제추행의 ‘폭행·협박’ (2023 전원합의체)", "m": "불법한 유형력 행사(폭행) 또는 공포심을 일으킬 정도의 해악 고지(협박)", "d": "2023. 9. 21. 선고 2018도13877 전원합의체가 ‘항거를 곤란하게 할 정도’ 요건을 폐기했어요. 이제는 폭행이면 불법한 유형력 행사, 협박이면 공포심을 일으킬 정도면 충분해요. ‘항거 곤란’이 나오면 옛 법리예요.", "hit": ["강제추행"], "src": "신광은 형사법 각론 정리 · 직접 만든 두문자"},
     {"id": "mnadd-crim-202", "s": "crim", "k": "미·상 → 치상 기수", "t": "강간치상죄 — 강간이 미수여도 기수", "m": "강간 미수 + 상해 = 강간치상 기수 (중지미수·장애미수 안 가림)", "d": "강간이 미수에 그쳐도 그 과정의 폭행으로 상해가 생기면 강간치상죄의 기수가 돼요. ‘미수죄 + 과실치상 상상적 경합’으로 만들면 함정이에요.", "hit": ["강간치상"], "src": "신광은 형사법 각론 정리 · 직접 만든 두문자"},
-    {"id": "mnadd-crim-203", "s": "crim", "k": "절·사·공·횡·배·손", "t": "친족상도례가 적용되는 죄", "m": "절도 · 사기 · 공갈 · 횡령 · 배임 · 손괴 (+ 준강도·특수절도 등 포함)", "d": "근거는 ‘친족간의 범행’ 규정(§328)이고 §344가 재산죄에 준용해요. 특경법으로 가중된 사기죄에도 적용되고, 사기에서 피기망자와 피해자가 다르면 피해자와의 관계를 봐요.", "hit": ["친족상도례"], "src": "신광은 형사법 각론 정리 · 직접 만든 두문자"},
+    {"id": "mnadd-crim-203", "s": "crim", "k": "권·절·사·공·횡·배·장", "t": "친족상도례가 적용되는 죄", "m": "권리행사방해 · 절도 · 사기 · 공갈 · 횡령 · 배임 · 장물 (강도·손괴는 X)", "d": "근거는 ‘친족간의 범행’ 규정(§328)이고 §344(절도)·§354(사기·공갈)·§361(횡령·배임)·§365(장물)가 준용해요. 강도·손괴는 빠져 있다는 게 단골 함정이에요(‘손괴’를 넣은 지문은 X). ⚖️ 2025.12 형법 개정: 헌재 2024.6.27. 2020헌마468 헌법불합치에 따라 ‘형을 면제한다’가 없어지고 친족 간 재산범죄는 모두 고소가 있어야 공소제기(친고죄)로 바뀌었어요. 특경법으로 가중된 사기에도 적용되고, 피기망자와 피해자가 다르면 피해자와의 관계를 봐요.", "hit": ["친족상도례"], "src": "신광은 형사법 각론 정리 · 직접 만든 두문자"},
     {"id": "mnadd-crim-204", "s": "crim", "k": "체포 48 · 인도 48", "t": "체포 후 구속영장 청구 시한", "m": "체포한 때부터 48시간, 다만 검사·사법경찰관이 아닌 자가 체포한 경우엔 인도받은 때부터", "d": "기산점을 ‘체포시’로만 외우면 함정. 비수사기관이 현행범을 체포해 인도하면 ‘인도받은 때’부터 48시간이에요.", "hit": ["48시간"], "src": "신광은 형사법 수사 정리 · 직접 만든 두문자"},
     {"id": "mnadd-crim-205", "s": "crim", "k": "3년 이상", "t": "긴급체포 대상 범죄", "m": "사형·무기 또는 장기 3년 이상의 징역에 해당하는 죄", "d": "도박·폭행처럼 가벼운 죄는 긴급체포 대상이 아니에요. 요건은 ‘상당한 이유 + 도망·증거인멸 염려 + 3년 이상 + 긴급성’ 네 가지예요.", "hit": ["긴급체포"], "src": "신광은 형사법 수사 정리 · 직접 만든 두문자"},
-    {"id": "mnadd-crim-206", "s": "crim", "k": "목록 O · 사본 X", "t": "압수영장 집행 — 교부하는 것과 아닌 것", "m": "영장은 제시, 압수목록은 교부(압수물 없으면 수색증명서) / 영장 사본 교부 의무는 없음", "d": "‘영장 사본까지 교부한다’고 바꿔 놓는 게 단골 함정이에요. 처분받는 사람에게 주는 건 압수목록이에요.", "hit": ["압수목록"], "src": "신광은 형사소송법 정리 · 직접 만든 두문자"},
+    {"id": "mnadd-crim-206", "s": "crim", "k": "영장 제시 + 피의자 사본", "t": "압수영장 집행 — 교부하는 것과 아닌 것", "m": "영장은 제시 + 처분받는 사람이 피의자(피고인)면 사본 교부(2022 개정) / 압수목록 교부(압수물 없으면 수색증명서)", "d": "2022. 2. 3. 형사소송법 개정(§118, 수사는 §219 준용)으로 처분받는 사람이 피의자(피고인)이면 영장 사본까지 줘야 해요. 참고인·제3자에게는 제시만 하면 되고 사본 교부 의무는 없어요. ‘피의자에게도 사본 교부 의무 없음’은 개정 전 기준이라 X. 압수했으면 목록을, 압수물이 없으면 수색증명서를 줘요.", "hit": ["압수목록"], "src": "신광은 형사소송법 정리 · 직접 만든 두문자"},
     {"id": "mnadd-crim-207", "s": "crim", "k": "308의2", "t": "위법수집증거배제법칙 근거 조문", "m": "형사소송법 §308의2 (적법절차 위반 → 증거능력 부정)", "d": "‘영미법 판례에서 생겨 우리 법에 명문 규정이 없다’는 지문은 틀린 거예요. 2007년 개정으로 명문이 생겼어요.", "hit": ["위법수집증거"], "src": "신광은 형사소송법 정리 · 직접 만든 두문자"},
     {"id": "mnadd-crim-208", "s": "crim", "k": "특신 = 증거능력", "t": "특신상태(특히 신빙할 수 있는 상태)", "m": "허위 개입 여지 없음 + 신빙성·임의성을 담보할 외부적 정황 → 증거능력 요건 = 검사가 입증", "d": "특신상태를 ‘증명력’ 문제로 보거나 입증책임을 피고인에게 돌리면 함정이에요.", "hit": ["특신상태"], "src": "신광은 형사소송법 정리 · 직접 만든 두문자"},
     {"id": "mnadd-crim-209", "s": "crim", "k": "본래 ↔ 전문", "t": "본래증거와 전문증거의 갈림길", "m": "진술 내용의 진실성을 다투면 전문증거 / 진술이 있었다는 사실 자체가 요증사실이면 본래증거", "d": "‘그런 말을 들었다’가 범죄사실의 구성요소면 전문증거가 아니라 본래증거예요. 예: 알선수재에서 사례비 요구 발언.", "hit": ["전문증거"], "src": "신광은 형사소송법 정리 · 직접 만든 두문자"},
@@ -7531,18 +7698,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnadd-pol-207", "s": "pol", "k": "총경 = 실·능·태", "t": "총경의 근무성적평정", "m": "매년 평정, 근무실적·직무수행능력·직무수행태도로만", "d": "총경은 승진후보자 명부 작성을 위한 평정 대상이라 항목이 세 가지로 줄어 있어요.", "hit": ["근무성적평정"], "src": "경찰공무원 승진임용 규정 정리 · 직접 만든 두문자"},
     {"id": "mnadd-pol-208", "s": "pol", "k": "불심검문 = 정지+질문", "t": "불심검문의 요건과 한계", "m": "합리적 판단(체포·구속 수준 혐의 불필요) · 필요한 최소한도 · 흉기 소지 조사 가능", "d": "‘최대한의 범위’로 바꾸거나 ‘체포 수준의 혐의가 필요하다’고 하면 오답이에요. 신분증 제시는 상대가 이미 알고 있으면 생략될 수 있어요.", "hit": ["불심검문"], "src": "경찰관 직무집행법 정리 · 직접 만든 두문자"},
     {"id": "mnadd-pol-209", "s": "pol", "k": "고·중 = 구상 O / 경과실 = 구상 X", "t": "국가배상 뒤 공무원 구상", "m": "국가가 배상한 뒤 공무원에게 구상하려면 고의 또는 중과실이 필요", "d": "경과실 공무원이 피해자에게 직접 배상했다면 그 공무원이 국가에 구상할 수 있어요. 방향을 헷갈리지 마세요.", "hit": ["구상권"], "src": "국가배상법 정리 · 직접 만든 두문자"},
-    {"id": "mnadd-pol-213", "s": "pol", "k": "칠이공·사팔", "t": "「집시법」 신고·통고 시간", "m": "신고는 720시간 전~48시간 전 / 보완통고 12시간 내·24시간 보완 / 금지통고 48시간 전", "d": "시험에 나오는 숫자만 모았어요. ① 신고는 720시간 전부터 48시간 전까지 ② 기재사항 보완 통고는 접수증 교부 때부터 12시간 이내에 하되 주최자에게 24시간을 기한으로 ③ 금지 통고는 집회일시 48시간 전까지예요. 720·48·12·24 네 숫자만 구분하면 됩니다.", "src": "집시법 §6·§8 · 직접 만든 두문자", "hit": ["시위 신고", "금지통고"]},
+    {"id": "mnadd-pol-213", "s": "pol", "k": "칠이공·사팔", "t": "「집시법」 신고·통고 시간", "m": "신고는 720시간 전~48시간 전 / 보완통고 12시간 내·24시간 보완 / 금지통고는 신고서 접수 후 48시간 이내", "d": "시험에 나오는 숫자만 모았어요. ① 신고는 집회 720시간 전부터 48시간 전까지 ② 기재사항 보완 통고는 접수증 교부 때부터 12시간 이내에 하되 주최자에게 24시간을 기한으로 ③ 금지 통고는 신고서를 접수한 때부터 48시간 이내예요(집회일시 기준이 아님). 직접적 위험이 명백하면 48시간이 지나도 통고할 수 있어요(§8① 단서). 720·48·12·24 네 숫자를 구분하세요.", "src": "집시법 §6·§8 · 직접 만든 두문자", "hit": ["시위 신고", "금지통고"]},
     {"id": "mnadd-pol-214", "s": "pol", "k": "십(+십)·삼·삼십·칠(+칠)", "t": "「정보공개법」 처리 기간", "m": "공개 결정 10일(+10) / 제3자 통지 3일 / 이의신청 30일 / 이의결정 7일(+7)", "d": "헷갈리는 기간을 한 줄로 묶었어요. 청구를 받으면 10일 이내 결정(10일 연장), 제3자에게 통지하면 제3자는 3일 이내 비공개 요청, 청구인 이의신청은 30일 이내, 기관은 이의신청을 받으면 7일 이내 결정(7일 연장)이에요.", "src": "정보공개법 §9~§21 · 직접 만든 두문자", "hit": ["이의신청"]},
     {"id": "mnadd-pol-215", "s": "pol", "k": "구십·백팔십·십사·삼십", "t": "「행정심판법」 기간", "m": "90일(안 날) / 180일(있은 날) / 14일(불가항력, 국외 30일) / 30일(사정·보정)", "d": "처분이 있음을 안 날부터 90일, 있은 날부터 180일이 원칙이에요. 천재지변 등으로 못 했으면 그 사유가 없어진 날부터 14일(국외는 30일)이고, 무효등확인·부작위 의무이행심판에는 이 기간 규정이 적용되지 않아요.", "src": "행정심판법 §27 · 직접 만든 두문자", "hit": ["행정심판", "심판청구"]},
     {"id": "mnadd-pol-216", "s": "pol", "k": "구십·일년", "t": "「행정소송법」 제소기간", "m": "안 날 90일 / 있은 날 1년", "d": "취소소송은 처분이 있음을 안 날부터 90일, 있은 날부터 1년 안에 제기해야 해요. 행정심판을 거치면 재결서 정본을 받은 날부터 90일로 기산이 바뀌어요.", "src": "행정소송법 §20 · 직접 만든 두문자", "hit": ["취소소송", "제소기간"]},
     {"id": "mnadd-pol-217", "s": "pol", "k": "사·오·육반·팔", "t": "경찰공무원 근속승진 기간", "m": "순경→경장 4년 / 경장→경사 5년 / 경사→경위 6년6개월 / 경위→경감 8년", "d": "계급이 올라갈수록 기간이 길어져요. 4·5·6.5·8로 외우면 시험에서 숫자만 바꿔 함정을 만들어요.", "src": "경찰공무원법 §15② · 직접 만든 두문자", "hit": ["근속승진"]},
-    {"id": "mnadd-pol-218", "s": "pol", "k": "시보 이 년", "t": "경찰공무원 시보임용 기간", "m": "경정 이하 신규채용은 2년 시보 (휴직·직위해제·정직·감봉 기간은 산입 X)", "d": "1년으로 바꿔 내는 게 대표 함정이에요. 정규 임용은 시보기간이 만료된 날에 이뤄지고, 휴직기간·직위해제기간·정직·감봉 기간은 시보기간에 넣지 않아요.", "src": "경찰공무원법 §13 · 직접 만든 두문자", "hit": ["시보임용", "시보임용기간"]},
+    {"id": "mnadd-pol-218", "s": "pol", "k": "시보 일 년", "t": "경찰공무원 시보임용 기간", "m": "경정 이하 신규채용은 1년 시보 (휴직·직위해제·정직·감봉 기간은 산입 X)", "d": "‘2년’으로 바꿔 내는 게 함정이에요. 경정 이하로 신규채용하면 1년간 시보로 임용하고, 시보기간이 끝난 다음 날 정규 경찰공무원이 돼요(‘끝난 날’로 바꾸면 X). 휴직·직위해제·징계(정직·감봉) 기간은 시보기간에 넣지 않아요(두문자 ‘휴·직·정·감’).", "src": "경찰공무원법 §13 · 직접 만든 두문자", "hit": ["시보임용", "시보임용기간"]},
     {"id": "mnadd-pol-219", "s": "pol", "k": "명부 이 년 플러스 일 년", "t": "채용후보자 명부 유효기간", "m": "2년(대통령령 범위) + 1년 범위 연장, 연장 시 공고", "d": "유효기간은 2년 범위에서 대통령령으로 정하고, 필요하면 1년 범위에서 연장할 수 있어요. 연장을 결정하면 그 사실을 공고해야 하고요.", "src": "경찰공무원법 §16 · 직접 만든 두문자", "hit": ["채용후보자 명부", "채용후보자"]},
     {"id": "mnadd-pol-220", "s": "pol", "k": "짧은 건 십오·삼십", "t": "경찰 징계 집행·의결 기간", "m": "경징계 집행 15일 이내 / 징계 의결 30일 이내(+30일) / 중징계는 지체없이 제청", "d": "경징계는 의결 통지를 받은 날부터 15일 이내에 집행하고, 징계위원회는 요구서를 받은 날부터 30일 이내에 의결해요(30일 범위 연장). 중징계는 15일이 아니라 지체없이 임용권자에게 제청하는 게 포인트예요.", "src": "경찰공무원 징계령 · 직접 만든 두문자", "hit": ["징계", "징계위원회"]},
-    {"id": "mnadd-crim-216", "s": "crim", "k": "십·이십·사십팔", "t": "체포·구속 관련 숫자", "m": "체포 후 48시간 내 구속영장 청구 / 구속기간 10일(+10일) / 사후영장 48시간", "d": "체포하면 48시간 안에 구속영장을 청구하고, 구속되면 10일(연장 10일)이 기본이에요. 긴급체포·사후압수수색 영장도 48시간 안에 받아야 하고요.", "src": "형사소송법 §200의2·§202·§205·§217 · 직접 만든 두문자", "hit": ["체포", "구속영장"]},
+    {"id": "mnadd-crim-216", "s": "crim", "k": "십·이십·사십팔", "t": "체포·구속 관련 숫자", "m": "체포 후 48시간 내 구속영장 청구 / 구속기간 사경 10일 → 검사 10일(+10일 1회) / 긴급체포 압수물 영장 48시간", "d": "체포하면 48시간 안에 구속영장을 청구해요. 구속기간은 사법경찰관 10일, 검사 10일이고 검사만 10일 한 번 더 연장할 수 있어요(최대 30일). 긴급체포한 사람에게서 압수한 물건을 계속 압수하려면 체포한 때부터 48시간 안에 영장을 청구해요.", "src": "형사소송법 §200의2·§202·§205·§217 · 직접 만든 두문자", "hit": ["체포", "구속영장"]},
     {"id": "mnadd-crim-217", "s": "crim", "k": "육 개월", "t": "친고죄 고소기간", "m": "범인을 안 날부터 6개월 (친고죄)", "d": "친고죄는 범인을 안 날부터 6개월이 지나면 고소할 수 없어요. 반의사불벌죄는 이 기간 제한이 없다는 점이 비교 포인트예요.", "src": "형사소송법 §230 · 직접 만든 두문자", "hit": ["고소장", "친고죄", "고소기간"]},
-    {"id": "mnadd-crim-218", "s": "crim", "k": "칠 일", "t": "상소 제기기간", "m": "항소·상고는 판결 선고일(고지받은 날)부터 7일", "d": "항소와 상고 모두 7일이에요. 형 확정 전 20일 이내에 상소권 회복 청구가 가능하다는 점도 같이 외워두세요.", "src": "형사소송법 §358·§374 · 직접 만든 두문자", "hit": ["항소", "상소"]},
-    {"id": "mnadd-pol-224", "s": "pol", "k": "삼 개월·일 개월", "t": "스토킹 잠정조치 기간", "m": "접근금지·전기통신 접근금지·전자장치 부착 3개월 / 유치 1개월 / 연장 2개월", "d": "잠정조치 중 유치만 1개월로 짧아요. 접근금지 계열은 3개월이고, 연장은 2개월 범위에서 가능해요. 긴급응급조치는 별도로 1개월이에요.", "src": "스토킹처벌법 §9 · 직접 만든 두문자", "hit": ["스토킹", "잠정조치"]},
+    {"id": "mnadd-crim-218", "s": "crim", "k": "칠 일", "t": "상소 제기기간", "m": "항소·상고는 판결 선고일부터 7일 (첫날은 빼고 셈)", "d": "항소와 상고 모두 7일이에요. 책임질 수 없는 사유로 기간을 놓쳤다면 그 사유가 없어진 날부터 상소 제기기간에 상당한 기간(7일) 안에 상소권 회복을 청구할 수 있어요(§346).", "src": "형사소송법 §358·§374 · 직접 만든 두문자", "hit": ["항소", "상소"]},
+    {"id": "mnadd-pol-224", "s": "pol", "k": "삼 개월·일 개월", "t": "스토킹 잠정조치 기간", "m": "접근금지·전기통신 접근금지·전자장치 부착 3개월(두 번 연장, 각 3개월) / 유치 1개월(연장 X)", "d": "잠정조치 중 유치만 1개월이고 연장도 안 돼요. 접근금지 계열(2·3·3의2호)은 3개월이고 두 차례만 각 3개월 범위에서 연장할 수 있어요(최대 9개월). 긴급응급조치는 1개월 이내예요.", "src": "스토킹처벌법 §9 · 직접 만든 두문자", "hit": ["스토킹", "잠정조치"]},
     {"id": "mnadd-pol-225", "s": "pol", "k": "코드 영이 최우선", "t": "112 신고 코드 분류", "m": "코드0(최우선) → 코드1(긴급) → 코드2 → 코드3 → 코드4(출동 없이 종결·통보)", "d": "생명·신체에 대한 잠재적 위험이 있는 신고는 최우선 코드로 분류해요. 코드4는 출동 없이 자체 종결하거나 관계 기관에 통보하는 유형이라는 점을 기억하세요.", "src": "112신고 처리 규칙 · 직접 만든 두문자", "hit": ["112"]},
     {"id": "mnadd-pol-226", "s": "pol", "k": "십 분·오 분, 삼 회·이 회", "t": "집회 확성기 소음 측정", "m": "등가소음도 10분(주거·학교·병원·도서관 5분) / 최고소음도 초과 3회(주거지역 등 2회)", "d": "일반 지역은 10분 측정에 3회 초과, 주거지역·학교·종합병원·공공도서관은 5분 측정에 2회 초과면 기준 위반이에요. 시간과 횟수를 세트로 외우세요.", "src": "집시법 시행령 별표 2 · 직접 만든 두문자", "hit": ["소음", "확성기"]},
     {"id": "mnadd-pol-227", "s": "pol", "k": "십사 일", "t": "이해충돌방지법 신고 기간", "m": "금전 차용·부동산 거래 등 사전 안 날부터 14일 이내 서면 신고", "d": "이해충돌방지법의 신고 기간은 대부분 14일이에요. 고위공직자 민간활동 내역은 임용일부터 30일 이내라는 점만 따로 구분하면 됩니다.", "src": "이해충돌방지법 §5·§6 · 직접 만든 두문자", "hit": ["이해충돌", "신고하여야"]},
@@ -7569,22 +7736,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnpr-crim-005", "s": "crim", "k": "교 = 결의 / 방 = 촉진", "t": "자살교사·자살방조", "m": "교사=자살 결의를 일으킴 / 방조=이미 생긴 결의를 촉진", "d": "자살을 결의한 사람에게 방법만 알려 준 것은 방조. 결의를 새로 일으켰으면 교사다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["자살교사", "자살방조"]},
     {"id": "mnpr-crim-006", "s": "crim", "k": "상해 = 생리기능 침해", "t": "상해와 폭행의 구별", "m": "상해=생리적 기능의 훼손 / 폭행=생리기능 침해 없이 유형력을 행사", "d": "때려서 멍이 들어도 생리기능 침해가 없으면 폭행. 상해에는 생리기능 침해가 있어야 한다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["상해죄", "폭행죄"]},
     {"id": "mnpr-crim-007", "s": "crim", "k": "순간폭행 + 예견", "t": "폭행치사죄", "m": "폭행 + 사망 + 인과관계 + 예견가능성", "d": "싸움 과정의 순간적 폭행으로 사망하면 폭행치사. 살인의 고의가 없으면 살인죄가 아니다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["폭행치사"]},
-    {"id": "mnpr-crim-008", "s": "crim", "k": "항거곤란 폐기", "t": "강간죄의 폭행·협박 (2023 전원합의체)", "m": "폭행=불법한 유형력 행사 / 협박=공포심을 일으킬 정도의 해악 고지", "d": "2018도13877 전원합의체가 '항거를 곤란하게 할 정도' 요건을 폐기했다. '항거 곤란'이 나오면 옛 법리.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["강간죄", "항거"]},
+    {"id": "mnpr-crim-008", "s": "crim", "k": "강간 최협의 · 추행 폐기", "t": "강간 vs 강제추행 — 폭행·협박의 정도", "m": "강간: 항거를 불가능하게 하거나 현저히 곤란하게 할 정도 / 강제추행: 불법한 유형력 행사·공포심을 일으킬 해악 고지면 충분 (2023 전합)", "d": "대법원 2023.9.21. 2018도13877 전원합의체가 ‘항거 곤란’ 요건을 폐기한 건 강제추행죄예요. 강간죄는 그대로라서 ‘강간죄도 항거 곤란 요건이 폐기됐다’는 지문은 X.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["강간죄", "항거"]},
     {"id": "mnpr-crim-009", "s": "crim", "k": "미수여도 치상은 기수", "t": "강간치상죄", "m": "강간이 미수여도 과정의 폭행으로 상해가 생기면 강간치상 기수", "d": "'강간 미수 + 과실치상 상상적 경합'으로 만들면 함정. 중지미수·장애미수를 가리지 않는다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["강간치상"]},
-    {"id": "mnpr-crim-010", "s": "crim", "k": "13세 미만", "t": "미성년자 의제강간", "m": "13세 미만이면 폭행·협박 없이도 강간죄 성립", "d": "13세 이상 16세 미만은 '위계·위력' 요건이 붙는 개정과 구별한다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["의제강간", "13세"]},
+    {"id": "mnpr-crim-010", "s": "crim", "k": "13세 미만", "t": "미성년자 의제강간", "m": "13세 미만이면 폭행·협박 없이도 강간죄 성립", "d": "13세 이상 16세 미만 사람에게 19세 이상인 자가 간음·추행하면 폭행·협박·위계가 없어도 처벌해요(§305②, 2020.5.19. 신설). ‘위계·위력이 있어야 한다’는 지문은 X.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["의제강간", "13세"]},
     {"id": "mnpr-crim-011", "s": "crim", "k": "공연성 + 특정성", "t": "명예훼손죄의 성립 요건", "m": "공연성(불특정·다수에게 전파 가능) + 특정성 + 사실의 적시", "d": "전파 가능성만 있으면 공연성 인정. 상대방이 듣고 있어도 전파 가능성이 없으면 공연성 X.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["명예훼손죄"]},
-    {"id": "mnpr-crim-012", "s": "crim", "k": "모욕 = 경멸적 표현", "t": "모욕죄", "m": "사실을 적시하지 않고 경멸적 감정을 표현", "d": "'학교폭력범' 같은 표현만으로는 특정성·사실 적시가 없으면 모욕죄. 명예훼손죄와 구별.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["모욕죄"]},
-    {"id": "mnpr-crim-013", "s": "crim", "k": "비방 목적", "t": "출판물에 의한 명예훼손", "m": "출판물·방송 등으로 사실을 적시 + 비방할 목적", "d": "비방 목적은 출판물 명예훼손에만 필요. 위법성 조각은 공공의 이익 + 진실성.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["출판물", "비방"]},
-    {"id": "mnpr-crim-014", "s": "crim", "k": "공익 + 진실", "t": "명예훼손 위법성 조각", "m": "공공의 이익에 관한 것 + 진실한 사실 + 비방 목적 없음", "d": "공익성·진실성·비방목적을 모두 갖춰야 조각. 하나라도 빠지면 위법.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["공공의 이익", "위법성이 조각"]},
+    {"id": "mnpr-crim-012", "s": "crim", "k": "모욕 = 경멸적 표현", "t": "모욕죄", "m": "사실을 적시하지 않고 경멸적 감정을 표현", "d": "구체적 사실을 적시하지 않고 추상적 판단·경멸적 감정을 표현하면 모욕죄, 사실을 적시해 사회적 평가를 떨어뜨리면 명예훼손죄. 둘 다 공연성이 필요해요.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["모욕죄"]},
+    {"id": "mnpr-crim-013", "s": "crim", "k": "비방 목적", "t": "출판물에 의한 명예훼손", "m": "출판물·방송 등으로 사실을 적시 + 비방할 목적", "d": "비방 목적은 출판물 명예훼손(§309)의 요건이에요. §310 위법성 조각(진실 + 공공의 이익)은 §307① 사실적시 명예훼손에만 적용되고, 비방 목적이 있는 출판물 명예훼손에는 적용되지 않아요.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["출판물", "비방"]},
+    {"id": "mnpr-crim-014", "s": "crim", "k": "공익 + 진실", "t": "명예훼손 위법성 조각", "m": "진실한 사실 + 오로지 공공의 이익 (형법 §310)", "d": "§310은 §307① 사실적시 명예훼손에만 적용돼요. 허위사실 명예훼손(§307②)·출판물 명예훼손(§309)에는 적용 X. 공공의 이익이 주된 동기면 사적 이익이 조금 섞여도 돼요.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["공공의 이익", "위법성이 조각"]},
     {"id": "mnpr-crim-015", "s": "crim", "k": "사실상 평온", "t": "주거침입죄의 보호법익", "m": "거주·간수할 법률상 권한이 아니라 사실상의 평온", "d": "권한이 없어도 평온은 보호된다. 공동주택의 엘리베이터·계단·복도도 주거에 포함.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["주거침입"]},
     {"id": "mnpr-crim-016", "s": "crim", "k": "점유 침탈", "t": "절도죄", "m": "타인이 점유하는 재물을 점유자의 의사에 반해 자기 점유로 옮김", "d": "절도는 점유 침탈, 횡령은 보관물의 불법영득, 사기는 처분행위 필요. 셋을 바꿔 내는 게 단골.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["절도죄"]},
-    {"id": "mnpr-crim-017", "s": "crim", "k": "반항 억압", "t": "강도죄", "m": "폭행·협박으로 반항을 억압한 뒤 재물 탈취·이득", "d": "반항 억압이 없으면 절도(준강도는 절도 기수 후 폭행·협박).", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["강도죄"]},
-    {"id": "mnpr-crim-018", "s": "crim", "k": "절도 기수 후", "t": "준강도죄", "m": "절도가 기수에 이른 뒤 폭행·협박", "d": "절도 미수 상태에서 폭행하면 준강도가 아니라 절도미수 + 폭행.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["준강도"]},
+    {"id": "mnpr-crim-017", "s": "crim", "k": "반항 억압", "t": "강도죄", "m": "폭행·협박으로 반항을 억압한 뒤 재물 탈취·이득", "d": "폭행·협박이 반항을 억압할 정도가 아니면 강도가 아니에요(재물을 받았다면 공갈이 문제). 준강도는 절도범(미수 포함)이 탈환 항거·체포 면탈·죄적 인멸을 위해 폭행·협박한 경우.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["강도죄"]},
+    {"id": "mnpr-crim-018", "s": "crim", "k": "절도 기수·미수 → 준강도 기수·미수", "t": "준강도죄", "m": "절도범이 재물 탈환 항거·체포 면탈·죄적 인멸 목적으로 폭행·협박 (절도 미수범도 주체)", "d": "절도 미수 상태에서 폭행·협박해도 준강도는 성립하고, 그때는 준강도 ‘미수’예요. 준강도의 기수·미수는 폭행·협박이 아니라 절도(재물 취득)의 기수·미수로 가른다(대법원 2004.11.18. 2004도5074 전원합의체).", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["준강도"]},
     {"id": "mnpr-crim-019", "s": "crim", "k": "보관물 + 불법영득", "t": "횡령죄", "m": "보관하고 있는 타인의 재물을 불법영득의사로 처분", "d": "보관 자체가 위탁관계에서 생겨야 한다. 점유가 없으면 횡령이 아니라 절도.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["횡령죄"]},
     {"id": "mnpr-crim-020", "s": "crim", "k": "임무위배 + 손해", "t": "배임죄", "m": "타인의 사무를 처리하는 자가 임무에 위배해 재산상 손해", "d": "배임은 재산상 손해(또는 손해 위험)까지 필요. '이득'만 보고 성립을 판단하면 함정.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["배임죄"]},
     {"id": "mnpr-crim-021", "s": "crim", "k": "기 · 착 · 처 · 이 · 인", "t": "사기죄 성립 5요소", "m": "기망 → 착오 → 처분행위 → 재산상 이익 → 인과관계", "d": "다섯 고리가 다 이어져야 성립. 하나라도 끊기면(예: 대표자가 기망을 알고 있었다) 사기죄가 안 된다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["사기죄", "기망"]},
     {"id": "mnpr-crim-022", "s": "crim", "k": "공포심 + 처분", "t": "공갈죄", "m": "폭행·협박으로 공포심을 일으켜 재물·이익을 교부받음", "d": "공갈은 처분행위(피해자의 임의적 교부)가 필요. 협박만 있고 교부가 없으면 협박죄.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["공갈죄"]},
-    {"id": "mnpr-crim-023", "s": "crim", "k": "절 · 사 · 공 · 횡 · 배 · 손", "t": "친족상도례가 적용되는 죄", "m": "절도 · 사기 · 공갈 · 횡령 · 배임 · 손괴", "d": "근거는 §328·§344. 특경법으로 가중된 사기죄에도 적용되고, 피기망자와 피해자가 다르면 피해자와의 관계를 본다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["친족상도례"]},
+    {"id": "mnpr-crim-023", "s": "crim", "k": "권 · 절 · 사 · 공 · 횡 · 배 · 장", "t": "친족상도례가 적용되는 죄", "m": "권리행사방해 · 절도 · 사기 · 공갈 · 횡령 · 배임 · 장물 (강도·손괴는 X)", "d": "근거는 ‘친족간의 범행’ 규정(§328)이고 §344(절도)·§354(사기·공갈)·§361(횡령·배임)·§365(장물)가 준용해요. 강도·손괴는 빠져 있다는 게 단골 함정이에요(‘손괴’를 넣은 지문은 X). ⚖️ 2025.12 형법 개정: 헌재 2024.6.27. 2020헌마468 헌법불합치에 따라 ‘형을 면제한다’가 없어지고 친족 간 재산범죄는 모두 고소가 있어야 공소제기(친고죄)로 바뀌었어요. 특경법으로 가중된 사기에도 적용되고, 피기망자와 피해자가 다르면 피해자와의 관계를 봐요.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["친족상도례"]},
     {"id": "mnpr-crim-024", "s": "crim", "k": "위계 = 사람 속이기", "t": "업무방해죄의 위계·위력", "m": "위계=담당자를 오인·착오에 빠뜨림 / 위력=사람의 자유의사를 제압할 만한 세력", "d": "업무방해는 결과 발생이나 업무 중단까지 필요 없고 방해될 위험만 있으면 족하다. 정당한 파업은 위력이 아니다.", "src": "직접 만든 두문자 · 신광은 형사법 각론 정리", "hit": ["업무방해"]},
     {"id": "mnpr-crim-025", "s": "crim", "k": "308의2", "t": "위법수집증거배제법칙 근거", "m": "형사소송법 §308의2 — 적법절차 위반이면 증거능력 부정", "d": "'명문 규정이 없다'는 지문은 틀린 것. 2007년 개정으로 명문이 생겼다.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["위법수집증거"]},
     {"id": "mnpr-crim-026", "s": "crim", "k": "원진술자 반대신문", "t": "전문법칙", "m": "전문증거는 원칙적으로 증거능력 없음(원진술자의 반대신문권 보장)", "d": "전문법칙의 예외(§311~§316)에 해당해야 증거능력이 생긴다.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["전문법칙", "전문증거"]},
@@ -7593,10 +7760,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnpr-crim-029", "s": "crim", "k": "공판조서 = 자유심증", "t": "공판조서의 증명력", "m": "공판조서는 증거능력은 인정되고 증명력은 법관의 자유심증", "d": "공판조서에 기재된 진술의 증명력은 자유심증. '절대적 증명력'이라고 하면 오답.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["공판조서"]},
     {"id": "mnpr-crim-030", "s": "crim", "k": "증거능력 O + 자유심증", "t": "자유심증주의", "m": "증거능력 있는 증거만으로 사실인정, 증명력은 법관의 자유심증", "d": "자유심증에도 증거능력이라는 울타리가 있다. 위법수집증거는 판단 대상이 아니다.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["자유심증"]},
     {"id": "mnpr-crim-031", "s": "crim", "k": "검사가 입증", "t": "거증책임", "m": "범죄사실의 증명은 검사가 합리적 의심을 배제할 정도로", "d": "피고인에게 거증책임을 지우면 무죄추정 위반.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["거증책임"]},
-    {"id": "mnpr-crim-032", "s": "crim", "k": "§184 증거보전", "t": "증거보전", "m": "미리 증거를 보전해 두는 절차 — 검사·피고인·변호인이 청구", "d": "보전된 증거도 증거능력 요건은 따로 갖춰야 한다.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["증거보전"]},
+    {"id": "mnpr-crim-032", "s": "crim", "k": "§184 증거보전", "t": "증거보전", "m": "미리 증거를 보전해 두는 절차 — 검사·피고인·피의자·변호인이 제1회 공판기일 전에 청구", "d": "보전된 증거도 증거능력 요건은 따로 갖춰야 해요. 청구 기각 결정에는 3일 이내 항고할 수 있어요.", "src": "직접 만든 두문자 · 신광은 형사소송법 정리", "hit": ["증거보전"]},
   ];
   var MN_SUB = { crim: '형사법 · 신광은', pol: '경찰학 · 장정훈', cri: '범죄학 · 박상민' };
-  var MN = { f: 'all', edit: '', form: false, scope: 'progress' };
+  var MN = { f: 'all', edit: '', form: false, scope: 'progress', hide: false, shown: {} };
+  try { MN.hide = localStorage.getItem('police-mn-hide') === '1'; } catch (e) { MN.hide = false; }
+  /* 🛠 2026-12-06 법령·판례 대조로 바로잡은 두문자 (인수인계서 '두문자 정정표' 참고)
+     · 값 1: 내용이 틀렸던 카드 → 예전에 '외웠음'을 눌렀어도 한 번 풀어서 다시 외우게 한다
+     · 값 0: 설명만 다듬은 카드 → 표시만 */
+  var MN_FIXED = {
+    'mnadd-crim-203': 1, 'mnpr-crim-023': 1, 'mnadd-pol-218': 1, 'mnpr-crim-018': 1, 'mnpr-crim-008': 1,
+    'mnpr-crim-010': 1, 'mnadd-crim-206': 1, 'mnadd-pol-213': 1, 'mnadd-pol-224': 1, 'mn-pol-5': 1,
+    'mn-pol-6': 1, 'mn-pol-7': 1, 'mnpr-crim-013': 1, 'mnpr-crim-014': 1, 'mnadd-crim-216': 1, 'mnadd-crim-218': 1,
+    'mnpr-crim-012': 0, 'mnpr-crim-017': 0, 'mnpr-crim-032': 0
+  };
   function escA(s) { return esc(s).replace(/"/g, '&quot;'); }
   function mnState() {
     if (!S.mn || typeof S.mn !== 'object') S.mn = { done: {}, edit: {}, add: [], del: {} };
@@ -7604,6 +7781,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.mn.edit) S.mn.edit = {};
     if (!S.mn.del) S.mn.del = {};
     if (!Array.isArray(S.mn.add)) S.mn.add = [];
+    if (!S.mn.fx1206 && MN_FIXED) {   /* 앱 시작 직후(아래 MN_FIXED 줄보다 먼저) 불리면 다음 호출 때 한다 */
+      Object.keys(MN_FIXED).forEach(function (id) { if (MN_FIXED[id] && S.mn.done[id]) delete S.mn.done[id]; });
+      S.mn.fx1206 = 1;
+    }
     return S.mn;
   }
   function mnList() {
@@ -7684,17 +7865,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="mn-top"><span class="mn-sub">' + esc(MN_SUB[it.s] || '') + '</span>' +
       (it.t ? '<span class="mn-topic">' + esc(it.t) + '</span>' : '') +
       (done ? '<span class="mn-ok">✓ 외웠어요</span>' : '') +
+      ((MN_FIXED && MN_FIXED[it.id] != null) ? '<span class="mn-fix">🛠 12/06 정정</span>' : '') +
       '<span class="mn-tools"><button data-mnedit="' + escA(it.id) + '" aria-label="수정">✏️</button>' +
       '<button data-mndel="' + escA(it.id) + '" aria-label="삭제">🗑</button></span></div>' +
       '<div class="mn-k-row"><span class="mn-k-badge">' + esc(it.k) + '</span></div>' +
-      (it.m ? (function () {
+      ((MN_FIXED && MN_FIXED[it.id] != null) && mnState().edit[it.id]
+        ? '<div class="mn-fixnote">⚠️ 이 카드의 기본 내용이 법령 대조로 바로잡혔는데, 내가 고친 내용이 보이는 중이에요. ' +
+          '<button type="button" data-mnreset="' + escA(it.id) + '">바로잡힌 기본으로</button></div>' : '') +
+      ((MN.hide && !MN.shown[it.id] && (it.m || it.d))
+        ? '<button type="button" class="mn-cover" data-mnshow="' + escA(it.id) + '">🙈 <b>' + esc(it.k) + '</b> — 풀이를 먼저 소리 내어 떠올려 보세요<i>눌러서 확인</i></button>'
+        : (it.m ? (function () {
         var lines = String(it.m).split(/\s*\/\s*/);
         if (lines.length > 1) {
           return '<div class="mn-m-box">' + lines.map(function (l) { return '<div class="mn-m-line">' + esc(l) + '</div>'; }).join('') + '</div>';
         }
         return '<div class="mn-m-box"><div class="mn-m-line">' + esc(it.m) + '</div></div>';
       })() : '') +
-      (it.d ? '<div class="mn-d-box"><span class="mn-d-icon">💡</span><div class="mn-d">' + esc(it.d) + '</div></div>' : '') +
+      (it.d ? '<div class="mn-d-box"><span class="mn-d-icon">💡</span><div class="mn-d">' + esc(it.d) + '</div></div>' : '')) +
       '<div class="mn-foot"><span>' + esc(it.src) + '</span>' +
       '<button class="mn-done' + (done ? ' on' : '') + '" data-mndone="' + escA(it.id) + '">' +
       (done ? '✓ 외웠음' : '외웠음') + '</button></div></article>';
@@ -7722,7 +7909,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<div class="mn-chips">' +
       '<button class="mn-chip' + (isProg ? ' on' : '') + '" data-mnscope="progress">📌 체크한 진도만<i>' + progItems.length + '</i></button>' +
       '<button class="mn-chip' + (!isProg ? ' on' : '') + '" data-mnscope="all">🌐 전체 두문자<i>' + all.length + '</i></button>' +
-      '<button class="mn-chip add" data-mnopen="1">＋ 추가</button></div>';
+      '<button class="mn-chip mnq' + (MN.hide ? ' on' : '') + '" data-mnhide="1" aria-pressed="' + (MN.hide ? 'true' : 'false') + '">🙈 가리고 맞히기</button>' +
+      '<button class="mn-chip add" data-mnopen="1">＋ 추가</button></div>' +
+      (MN.hide ? '<div class="mn-note mnq">두문자만 보고 풀이를 먼저 떠올린 뒤 카드를 눌러 확인하세요. 읽기만 할 때보다 꺼내 보는 연습이 훨씬 오래 남아요.</div>' : '');
     if (!isProg) {
       var cnt = { all: all.length, crim: 0, pol: 0, cri: 0 };
       all.forEach(function (i) { cnt[i.s] = (cnt[i.s] || 0) + 1; });
@@ -7781,6 +7970,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var open = $('.mn-chip[data-mnopen]', w);
     if (open) open.onclick = function () { MN.form = !MN.form; MN.edit = ''; renderMn(); };
+    var hideB = $('.mn-chip[data-mnhide]', w);
+    if (hideB) hideB.onclick = function () {
+      MN.hide = !MN.hide; MN.shown = {};
+      try { localStorage.setItem('police-mn-hide', MN.hide ? '1' : '0'); } catch (e) {}
+      renderMn(); sfx('tap');
+    };
+    $$('[data-mnshow]', w).forEach(function (b) {
+      b.onclick = function () { MN.shown[b.getAttribute('data-mnshow')] = 1; renderMn(); sfx('tap'); };
+    });
+    $$('[data-mnreset]', w).forEach(function (b) {
+      b.onclick = function () {
+        var st = mnState(), id = b.getAttribute('data-mnreset');
+        delete st.edit[id];
+        save(); renderMn(); toast('바로잡힌 기본 내용으로 돌렸어요');
+      };
+    });
     $$('[data-mnedit]', w).forEach(function (b) {
       b.onclick = function () { MN.edit = b.getAttribute('data-mnedit'); MN.form = false; renderMn(); };
     });
