@@ -142,5 +142,24 @@ function setCamp(head, g, date, extra) {
   ok(info.wk === false && info.dates.join(',') === '2026-12-04,2026-12-07,2026-12-08', '점 표기 계획은 평일: ' + info.dates.join(','));
 }
 
+// ⑦ 그날만 다른 건수 표기 여러 가지 — '3일만 진행 5건씩'같은 일수 표현은 안 읽음
+{
+  const mk = d => `#입금대행 택대 9900
+
+1. 검색 키워드 : 손톱깎이
+3. 총 결제하신 건수 : 15
+4. 하루 진행 건수 : ${d}
+5. 상품주소(URL) : https://www.coupang.com/vp/products/9812345678
+6. 구매옵션 : 블랙
+9. 입금하실 입금자명 : 로이시마켓
+
+12.1~12.3일까지 진행`;
+  ok(!(P.parseAll(mk('3일만 진행 5건씩')).guides[0].dayFix), "'3일만 진행'은 그날만 다른 건수가 아님");
+  const a = P.parseAll(mk('2일에만 9건')).guides[0];
+  ok(a.dayFix && a.dayFix[2] === 9 && (a.days || []).map(x => x.n).join(',') === '3,9,3', "'2일에만 9건' → 3·9·3: " + JSON.stringify((a.days || []).map(x => x.n)));
+  const b = P.parseAll(mk('하루 2개, 3일(수)만 9건')).guides[0];
+  ok(b.dayFix && b.dayFix[3] === 9 && (b.days || []).map(x => x.n).join(',') === '2,4,9', "'3일(수)만 9건' → 2·4·9: " + JSON.stringify((b.days || []).map(x => x.n)));
+}
+
 console.log(fails.length ? 'XX 주말 진행 시험 실패:\n- ' + fails.join('\n- ') : '✓ 주말 진행(의뢰서 날짜가 토·일·공휴일이면 그대로) 시험 통과');
 process.exit(fails.length ? 1 : 0);
