@@ -13134,7 +13134,9 @@ function savePlan_(d) {
   // 다음 일차 공지 틀에는 오늘 살 사람 이름을 빼고 저장 (화이트 (2명) 김민희 → 화이트 (2명))
   const tpl = stripNames_(d.desc);
   const cfg = JSON.stringify({ type: d.type, takdae: !!d.takdae, realship: !!d.realship, platform: d.platform, prices: d.prices,
-    croom: d.croom, shop: d.shop, photo: d.photo, opts: d.opts, desc: tpl, slot2: d.slot2 || '자정 ~ 오전 8시 20분 구매', total: d.total, camp: camp, base: d.n });
+    croom: d.croom, shop: d.shop, photo: d.photo, opts: d.opts, desc: tpl, slot2: d.slot2 || '자정 ~ 오전 8시 20분 구매', total: d.total, camp: camp, base: d.n,
+    // 생성기가 주말 진행(의뢰서 기간·일차 날짜에 토·일·공휴일)이라고 보내면 다음 일차를 주말에 그대로 만든다 (12/7 피클 생성기 요청 — planWk_·makeDueDays_가 읽음)
+    weekend: !!d.weekend });
   const sh = planSheet_();
   plan.forEach(function (x) {
     // 다음 일차 방제·명단 제목은 1일차 실제 방제(생성기에서 고친 것, '실' 붙인 것)에서 날짜·끝 숫자만 바꿈 (11/16: 1일차를 '#11.16 앨비나프레시 황금향 10'으로
