@@ -66,6 +66,10 @@ function setCamp(head, g, date, extra) {
   const want = [['2026-12-02', 2], ['2026-12-03', 2], ['2026-12-04', 2], ['2026-12-05', 2], ['2026-12-06', 5], ['2026-12-07', 2]];
   want.forEach((w, i) => ok(plan[i] && plan[i].date === w[0] && plan[i].n === w[1], (i + 2) + '일차 ' + w[0] + ' ' + w[1] + '건: ' + JSON.stringify(plan[i] && { d: plan[i].date, n: plan[i].n })));
   ok(plan[4] && /전기면도기5$/.test(plan[4].room), '6일차 방제 끝 숫자 5: ' + (plan[4] && plan[4].room));
+  // 새 진행 만들기 링크에도 weekend=1을 실어 보밈 (서버 savePlan_이 일정 설정에 넣음)
+  let rerr = ''; try { P.render(); } catch (e) { rerr = String(e.message || e); }
+  ok(!rerr, 'render 오류: ' + rerr);
+  ok(/[?&]weekend=1(&|$)/.test(String(el('make-run').href || '')), '만들기 링크에 weekend=1: ' + String(el('make-run').href || '').slice(-80));
 }
 
 // ③ 날짜가 없는 '총 10, 하루 2'는 예전처럼 평일만 — 주말 건너뜀 (금요일 12/4 다음은 월요일 12/7)
@@ -84,6 +88,8 @@ function setCamp(head, g, date, extra) {
   const info = P.planDaysInfo();
   ok(info.wk === false, '주말 진행 아님');
   ok(info.dates.join(',') === '2026-12-04,2026-12-07,2026-12-08,2026-12-09,2026-12-10', '평일만: ' + info.dates.join(','));
+  let rerr = ''; try { P.render(); } catch (e) { rerr = String(e.message || e); }
+  ok(!rerr && !/[?&]weekend=1/.test(String(el('make-run').href || '')), '주말 아난 의뢰는 weekend 안 보냄: ' + rerr + ' ' + String(el('make-run').href || '').slice(-60));
 }
 
 // ④ 의뢰서 기간이 토요일부터면 1일차도 그대로 (12.5~12.7, 총 6, 하루 2)
