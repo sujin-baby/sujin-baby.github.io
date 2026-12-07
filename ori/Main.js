@@ -1931,6 +1931,13 @@ function diag_(p) {
       o.vals = rg.getValues().map(function (r) { return r.map(function (v) { return (v instanceof Date ? 'D:' + Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd') : typeof v + ':' + String(v).slice(0, 30)); }).join(' | '); });
       o.fmt = rg.getNumberFormats().map(function (r) { return r.join(' | '); });
       o.fw = rg.getFontWeights().map(function (r) { return r.join(','); });
+      // 지역(날짜 글자를 날짜로 읽는 규칙)·시간대, &feerows=20-27: 그 줄 B~I 값 종류·B 서식·보이는 글자 (12/7 붙여넣은 주문 날짜가 글자로 들어가 빨간 표시, 읽기만)
+      try { o.locale = fs.getSpreadsheetLocale(); o.tz = fs.getSpreadsheetTimeZone(); o.myLocale = adminSs_().getSpreadsheetLocale(); o.myTz = adminSs_().getSpreadsheetTimeZone(); } catch (e) { o.localeErr = String(e); }
+      const fr0 = String(p.feerows || '').match(/^(\d+)-(\d+)$/);
+      if (fr0) {
+        const ra = Math.max(1, Number(fr0[1])), rb = Math.min(Number(fr0[2]), ra + 40, sh0.getMaxRows()), rg2 = sh0.getRange(ra, 2, rb - ra + 1, 8), f2 = rg2.getNumberFormats(), d2 = rg2.getDisplayValues();
+        o.rows = rg2.getValues().map(function (r, i) { return (ra + i) + ': ' + r.map(function (v) { return v instanceof Date ? 'D:' + Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm') : typeof v + ':' + String(v).slice(0, 20); }).join(' | ') + ' ‖ B서식 ' + f2[i][0] + ' ‖ B보임 ' + d2[i][0] + ' ‖ D ' + d2[i][2]; });
+      }
       o.dv = ['B4', 'C4', 'D4', 'E4', 'F4', 'H4', 'B11', 'D11'].map(function (a1) { const dv = sh0.getRange(a1).getDataValidation(); return a1 + ' ' + (dv ? dv.getCriteriaType() + ' ' + JSON.stringify(dv.getCriteriaValues().map(function (x) { return x && x.getA1Notation ? x.getA1Notation() : x; })).slice(0, 300) + ' allowInvalid=' + dv.getAllowInvalid() : '없음'); });
       out.feesheet.push(o);
     }
@@ -12743,8 +12750,8 @@ function photoTabRows_(runs) {
     const k = photoKey_(r); if (seen[k]) return; seen[k] = 1;
     const got = String(all['PHOTOGOT_' + k] || ''), sent = String(all['RVSENT_' + k] || '');
     const sentAt = /^\d{2}\/\d{2}/.test(sent) ? sent : (sent ? '(포토 가이드 보냄)' : '');
-    // 전달 끝난 지 이틀 지나면 안 보임 (날짜를 모르는 예전 표시는 진행일 7일 뒤부터)
-    if (sent) { const m = sent.match(/^(\d{2})\/(\d{2})/); const sd = m ? new Date(today_().getFullYear(), Number(m[1]) - 1, Number(m[2])).getTime() : dayStart_(r['진행일']) + 5 * D; if (t0 - sd > 2 * D) return; }
+    // 전달 끝난 지 이틀 지나면 안 보임 (날짜를 모르는 예전 표시는 진행일 7일 뒤부터). 'MM/dd'의 해는 payYear_ (1월에 12/30 전달이 내년 12/30으로 보여 안 사라지던 것, 12/7)
+    if (sent) { const m = sent.match(/^(\d{2})\/(\d{2})/); const sd = m ? new Date(payYear_(Number(m[1])), Number(m[1]) - 1, Number(m[2])).getTime() : dayStart_(r['진행일']) + 5 * D; if (t0 - sd > 2 * D) return; }
     const room = String(r['카톡방'] || bareTitle_(r['명단 제목']));
     out.push({ k: k, sid: String(r['시트ID'] || ''), day: r['진행일'], room: bareTitle_(r['명단 제목']), camp: campOf_(r['명단 제목']), shop: String(r['업체'] || ''), need: photoNeed_(room, ob) || '', got: got, sent: sentAt, age: age,
       st: sent ? 2 : got ? 1 : 0 });
@@ -15197,13 +15204,14 @@ function pruneOutboxInner_() {
   const v = ob.getRange(2, 1, last - 1, 6).getValues();
   let n = 0;
   // 방 날짜가 오늘 이후인 메시지(앞으로 진행할 방 공지)는 보냈어도 안 지움 (10/24 #10.26 공지가 안 보였던 것)
-  const roomDay = function (x) { const t = dateTok_(x[3]); if (!t) return 0; const p = t.split('.'), now = new Date(); return new Date(now.getFullYear(), Number(p[0]) - 1, Number(p[1])).getTime(); };
+  //  방제 날짜(월.일)의 해는 payYear_로 (1월에 보는 12월 방제는 작년. 예전엔 올해로 봐서 1월이 되면 11·12월 방의 보낸 메시지가 '앞으로 할 방'으로 안 지워지고 쌓였음, 12/7)
+  const roomDay = function (x) { const t = dateTok_(x[3]); if (!t) return 0; const p = t.split('.'), m = Number(p[0]); return new Date(payYear_(m), m - 1, Number(p[1])).getTime(); };
   const parseSendTime = function (x) {
     if (x[1] instanceof Date) return x[1].getTime();
     const t = dateTok_(x[1]) || dateTok_(x[3]);
     if (!t) return 0;
-    const p = t.split('.'), now = new Date();
-    return new Date(now.getFullYear(), Number(p[0]) - 1, Number(p[1])).getTime();
+    const p = t.split('.'), m = Number(p[0]);
+    return new Date(payYear_(m), m - 1, Number(p[1])).getTime();
   };
   const t0 = today_().getTime(), sentAt = msgvSentAt_();
   for (let i = v.length - 1; i >= 0; i--) {
