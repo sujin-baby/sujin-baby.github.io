@@ -3525,7 +3525,8 @@ details.help-box summary {
           if (/진행|동안|기간|입니다/.test(seg)) continue;
           if (fixAt < 0) fixAt = dm2.index;
           dfix[Number(dm2[1])] = Number(dm2[3]);
-          dcond[Number(dm2[1])] = dm2[1] + "일 " + seg.replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
+          const segT = String(dm2[2] || "").replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
+          if (segT) dcond[Number(dm2[1])] = dm2[1] + "일 " + segT;   // '2일에만 9건'처럼 조건 말이 없으면 조건 줄은 안 만듦
         }
       }
       const dks = Object.keys(dfix).map(Number).filter(n => n >= 1 && n <= 31);
@@ -5928,11 +5929,11 @@ details.help-box summary {
         if (cyc(d) !== Number(fix[d])) bad.push(d + "일 " + fix[d] + "건 != 만든 " + cyc(d) + "건");
       });
       if (fk.length && !bad.length) {
-        // 그날만 다른 건수가 그날에 들어갔으면, 나머지 날은 '하루 N개'인지도 본다 (마지막 날 남은 건수는 빼고)
+        // 그날만 다른 건수가 그날에 들어갔으면, 나머지 날은 '하루 N개'인지도 본다 (마지막 날은 남은 건수라 넘어감)
         for (let k = 1; k <= nDays; k++) {
-          if (fix[k] != null || base === "") continue;
-          const n0 = cyc(k), last = k === nDays;
-          if (n0 !== Number(base) && !(last && n0 > 0 && n0 <= Number(base))) bad.push(dayMk(k) + " " + n0 + "건 != 하루 " + base + "개");
+          if (fix[k] != null || base === "" || k === nDays) continue;
+          const n0 = cyc(k);
+          if (n0 !== Number(base)) bad.push(dayMk(k) + " " + n0 + "건 != 하루 " + base + "개");
         }
       }
       rows.push({ ok: bad.length === 0, label: "하루 건수", orig: orig, made: shown, hint: bad.join(" / ") });

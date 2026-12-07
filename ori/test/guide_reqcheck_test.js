@@ -104,5 +104,24 @@ function setup(req, date, gPatch) {
   ok(r0.ok === false && /가격 넣기/.test(r0.hint), '가격 빈칸 표시: ' + JSON.stringify(r0));
 }
 
+// ⑥ 마지막 날 남은 건수는 빨간 줄이 아님 · '2일에만 9건'은 조건 줄을 안 만듦
+{
+  const REQ = `#입금대행 택대 9900
+
+1. 검색 키워드 : 손톱깍이
+3. 총 결제하신 건수 : 15
+4. 하루 진행 건수 : 2개 /2일에만 9건
+5. 상품주소(URL) : https://www.coupang.com/vp/products/9812345678
+6. 구매옵션 : 블랙
+9. 입금하실 입금자명 : 로이시마켓
+
+12.1~12.3일까지 진행`;
+  setup(REQ, '2026-12-01', { keyword: '손톱깍이', guide: '손톱깍이', price: '9900' });
+  const rows = P.reqCheckRows();
+  ok(row(rows, '하루 건수').ok === true, '2·9·4에서 마지막 날 4건은 빨간 줄 아님: ' + JSON.stringify(row(rows, '하루 건수')));
+  ok(row(rows, '그날만의 조건').ok === null, "'2일에만 9건'은 그날만 조건 없음: " + JSON.stringify(row(rows, '그날만의 조건')));
+  ok(P.reqCheckIssues().length === 0, '다 맞으면 이슈 없음: ' + JSON.stringify(P.reqCheckIssues()));
+}
+
 console.log(fails.length ? 'XX 의뢰서 확인 칸 시험 실패:\n- ' + fails.join('\n- ') : "✓ '의뢰서 확인' 칸(원문 ↔ 만든 것) 시험 통과");
 process.exit(fails.length ? 1 : 0);
