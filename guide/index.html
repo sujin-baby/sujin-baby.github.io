@@ -3506,31 +3506,49 @@ details.help-box summary {
        그날만의 조건('오후 3시부터', '골드박스')은 '의뢰서 확인' 칸이 공지·구매 시간과 대조한다 */
     if (!r.days.length) {
       const dfix = {}, dcond = {};
-      let dm2;
+      let dm2, fixAt = -1;
       // ① '6일(일) …' — 요일을 괄호에 적은 날. 조건 말(오후·시·부터·골드박스·페이지)이 사이에 있어야 그날 조건으로 봄
       const da = /(\d{1,2})\s*일\s*[\(（]\s*([일월화수목금토])\s*[\)）]\s*([^\n]{0,40}?)(\d+)\s*[건개명]/g;
       while ((dm2 = da.exec(dv))) {
         const seg = dm2[3] || "";
         if (!/오전|오후|저녁|아침|부터|시|골드|박스|페이지|유입|까지만|하루/.test(seg)) continue;
+        if (fixAt < 0) fixAt = dm2.index;
         dfix[Number(dm2[1])] = Number(dm2[4]);
         dcond[Number(dm2[1])] = (dm2[2] ? dm2[1] + "일(" + dm2[2] + ") " : dm2[1] + "일 ") + seg.replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
       }
       // ② '6일에만 5건' · '6일 하루만 5건' · '6일만 5건'
       if (!Object.keys(dfix).length) {
-        const db = /(\d{1,2})\s*일\s*(?:하루만|하루는|한\s*하루|에만|만은|만)\s*[:：]?\s*([^\n]{0,24}?)(\d+)\s*[건개명]/g;
+        const db = /(\d{1,2})\s*일\s*(?:[\(（]\s*[일월화수목금토]\s*[\)）]\s*)?(?:하루만|하루는|한\s*하루|에만|만은|만)\s*[:：]?\s*([^\n]{0,24}?)(\d+)\s*[건개명]/g;
         while ((dm2 = db.exec(dv))) {
+          const seg = dm2[2] || "";
+          // '3일만 진행 5건씩'처럼 일수·기간을 말하는 글은 그날만 다른 건수가 아님
+          if (/진행|동안|기간|입니다/.test(seg)) continue;
+          if (fixAt < 0) fixAt = dm2.index;
           dfix[Number(dm2[1])] = Number(dm2[3]);
-          dcond[Number(dm2[1])] = dm2[1] + "일 " + String(dm2[2] || "").replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
+          dcond[Number(dm2[1])] = dm2[1] + "일 " + seg.replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
         }
       }
       const dks = Object.keys(dfix).map(Number).filter(n => n >= 1 && n <= 31);
       if (dks.length) {
         const per = head && head.period;
-        const base = Number((String(dv).match(/(\d+)\s*(?:개|건|명)/) || [])[1]) || 0;
+        // '하루 N개'는 그날만 다른 건수 앞에 적힌 수 — 뒤의 수(그날 건수)를 기본값으로 쓰지 않음
+        const bt = String(dv).match(/(\d+)\s*(?:개|건|명)/);
+        const base = bt && (fixAt < 0 || bt.index < fixAt) ? Number(bt[1]) : 0;
         const last = per && per.days ? per.days : Math.max.apply(null, dks);
         const arr = [];
-        for (let k = 1; k <= last; k++) arr.push({ n: String(dfix[k] != null ? dfix[k] : (base || "")), br: [] });
-        const tot = Number(r.total) || 0, sum = arr.reduce((a, x) => a + (Number(x.n) || 0), 0);
+        for (let k = 1; k <= last; k++) arr.push({ n: dfix[k] != null ? String(dfix[k]) : (base ? String(base) : ""), br: [] });
+        const tot = Number(r.total) || 0;
+        // 기본값('하루 N개')이 없으면 남는 건수를 그날 말고 다른 날들에 고르게
+        if (!base && tot) {
+          const empt = [];
+          for (let k = 1; k <= last; k++) if (dfix[k] == null) empt.push(k);
+          const rest = tot - dks.reduce((a, d) => a + (d <= last ? Number(dfix[d]) || 0 : 0), 0);
+          if (empt.length && rest > 0) {
+            const each = Math.floor(rest / empt.length), rem = rest % empt.length;
+            empt.forEach((k, i) => { arr[k - 1].n = String(each + (i === empt.length - 1 ? rem : 0)); });
+          }
+        }
+        const sum = arr.reduce((a, x) => a + (Number(x.n) || 0), 0);
         // 총건수와 차이가 나면 마지막 날에서 맞춤 (그날만 다른 건수는 그대로)
         if (tot && sum !== tot) {
           let d = last, guard = 0;
