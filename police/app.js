@@ -9015,7 +9015,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var inner = g.items.map(function (x) {
         var t0 = String(x).replace(/\u0001/g, '');
         /* 문제 지문에는 판례 ⭕/▲ 배지를 달지 않는다 — 지문 자체의 참·거짓과 판례 결론이 섞여 보인다 */
-        return '<p>' + (noCase ? hlBody(t0, bid, true) : hlText(t0, bid)) + '</p>';
+        return '<p' + (ORIG_NOTE.test(t0) ? ' class="lr-orig-note"' : '') + '>' +
+          (noCase ? hlBody(t0, bid, true) : hlText(t0, bid)) + '</p>';
       }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
@@ -9143,10 +9144,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     lines.forEach(function (t) {
       var x = String(t || '').trim();
       if (!x) return;
-      h += '<p' + (/^[💡⭐]/.test(x) ? ' class="lr-tip-p"' : '') + '>' + hlText(x, bid) + '</p>';
+      /* 원문 교정 안내("원문 '일곱가지'는 '일곱 가지'로 띄어 썼어요.")는 해설 본문이 아니라
+         작은 회색 주석으로 따로 — 본문과 같은 흰 글씨라 구분이 안 됐다 (수진 님 12/07 IMG_4300) */
+      var cls = /^[💡⭐]/.test(x) ? ' class="lr-tip-p"' : (ORIG_NOTE.test(x) ? ' class="lr-orig-note"' : '');
+      h += '<p' + cls + '>' + hlText(x, bid) + '</p>';
     });
     return h;
   }
+  /* 해설 끝에 붙는 '원문 …' 교정 안내 줄 — 본문과 섞이지 않게 작은 회색 주석으로 그린다 */
+  var ORIG_NOTE = /^원문\s*['‘"“]/;
   function lrHasExp(it) {
     var e = it.e;
     return !!(e && String(Array.isArray(e) ? e.join('') : e).trim());

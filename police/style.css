@@ -2547,6 +2547,10 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-sol>summary::-webkit-details-marker{display:none}
 .lr-sol[open]>summary{color:var(--c-dark);margin-bottom:6px}
 .lr-solb p{font-size:14px;line-height:1.66;color:var(--ink);margin:0 0 6px;word-break:keep-all;overflow-wrap:anywhere}
+/* 해설 끝 '원문 …' 교정 안내 — 해설 본문과 같은 흰 글씨라 구분이 안 됐다 (수진 님 12/07 IMG_4300)
+   작은 회색 글씨 + 위 점선으로 "이건 보충 설명"이라는 티를 낸다 */
+.lr-solb p.lr-orig-note,.lr-body p.lr-orig-note{margin:12px 0 0;padding-top:8px;border-top:1px dashed var(--line2);
+  font-size:12px;line-height:1.6;font-weight:600;color:var(--ink3);letter-spacing:-.1px}
 .lr-end{text-align:center;font-size:11px;font-weight:800;color:var(--ink3);margin:14px 0 4px}
 /* 표·도식 항목: 칸 구조가 글자로 살아나지 않아 원본 PDF 안내를 먼저 보여준다 */
 .lr-item.s.tbl{border-left-color:rgba(167,176,190,.45)}
