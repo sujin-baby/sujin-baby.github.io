@@ -3,7 +3,7 @@ const H = require('./harness'); const vm = require('vm'); const fs = require('fs
 const env = H.makeEnv({ main: process.argv[2], props: { OUTBOX_SORTED: '1', OUTBOX_FMT2: '1' } }); const G = k => vm.runInContext(k, env);
 const fails = [], ok = (c, m) => { if (!c) fails.push(m); };
 const src = fs.readFileSync(process.argv[2], 'utf8');
-ok(/,pname:window\.__PNAME\|\|'',kwfix:window\.__KWFIX\|\|''\}/.test(src), '창이 pname·kwfix를 createRun으로 보냄');
+ok(/,pname:window\.__PNAME\|\|'',kwfix:window\.__KWFIX\|\|''[,}]/.test(src), '창이 pname·kwfix를 createRun으로 보냄');   // 뒤에 칸이 더 붙어도 됨 (12/7 weekend)
 ok(/window\.__PNAME=' \+ JSON\.stringify\(String\(p\.pname/.test(src) && /window\.__KWFIX=' \+ JSON\.stringify\(String\(p\.kwfix/.test(src), '주소 값을 창에 넣음');
 ok(/try \{ kwLog_\(d\); \}/.test(src), 'createRun 뒤 기록');
 const tab = () => env.__ss.sheets['키워드기록'];
