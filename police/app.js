@@ -8885,6 +8885,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function lrSplitInline(t) {
     var parts = brkText(t).split('\u0002').map(function (x) { return x.trim(); }).filter(Boolean);
+    /* '㉠ ㉡ ㉢ ㉣' 처럼 기호만 늘어선 줄(보기 머리)은 쪼개지 않고 한 줄로 둔다 */
+    if (parts.length > 1 && parts.every(function (x) { return /^[㉠-㉯ⓐ-ⓩ\s]+$/.test(x); })) {
+      return [parts.join(' ').replace(/\s+/g, '\u00a0')];
+    }
     return parts.length ? parts : [t];
   }
   /* 마커만 있는 줄 묶기: ㉠ / ㉡ / ㉢은 … → ㉠, ㉡, ㉢은 …  ·  "O :" 뒤에 붙은 마커 → "O : ㉠, ㉡" */
@@ -8937,8 +8941,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     lrPrep(lines).forEach(function (l) {
       var parts = lrSplitInline(l);
       parts.forEach(function (one, idx) {
-        if (/^[·•⦁]/.test(one)) {
-          one.replace(/^[·•⦁]\s*/, '').split(/\s*[·•⦁]\s*/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });
+        if (/^[·•⦁∙]/.test(one)) {
+          one.replace(/^[·•⦁∙]\s*/, '').split(/\s*[·•⦁∙]\s*/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });
           return;
         }
         add(one, false);
@@ -9181,7 +9185,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (open ? ' open' : '') + '>' + lrSumHtml(it, open) +
       '<div class="lr-solb">';
     h += lrOxAnsBox(it);
-    if (ans) h += '<div class="lr-fill"><b>정답</b><span>' + hlHtml(ans.join(' '), p.i) + '</span></div>';
+    if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + lrLinesHtml(ans, true, p.i) + '</div></div>';
     h += lrExpHtml(it, p.i);
     h += lrEthHtml(it);
     h += lrMnHtml(p, it);
