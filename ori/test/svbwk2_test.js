@@ -7,6 +7,8 @@ const SLOT = '★★★자정 ~ 오전 8시 20분 구매★★★';
 function setup(o) {
   o = o || {};
   const env = H.makeEnv({ main: process.argv[2], props: { OUTBOX_SORTED: '1', OUTBOX_FMT2: '1' } }); const G = k => vm.runInContext(k, env);
+  // 스크립트 안의 new Date()(인자 없음)도 가짜 시각(Date.now)을 보게 — 예전엔 Date.now만 바꿔 sendDate_·today_가 실제 오늘을 봐서 12/4에만 통과 (12/7 피클 제보)
+  env.Date = new Proxy(Date, { construct: (T, a) => a.length ? new T(...a) : new T(Date.now()) });
   const LH = G('LIST_HEADER'), mk = x => LH.map(h => x[h] !== undefined ? x[h] : '');
   const run = (k, d, n, got) => mk({ '진행일': new Date(2026, 11, d), '명단 제목': '#12.' + d + ' 실 실버반석 전기면도기' + n + ' (뽀짝오리)', '카톡방': '#12.' + d + ' 실 실버반석 전기면도기' + n,
     '시트ID': 'SB', '폼ID': 'FB', '폼 링크': 'https://forms.gle/AAA', '요청ID': 'n7llc331' + (k > 1 ? '-' + k : ''), '목표인원': n, '인원': got || 0, '총건수': 17, '일차': k,
