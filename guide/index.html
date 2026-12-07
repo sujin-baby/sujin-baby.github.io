@@ -234,7 +234,7 @@ details.help-box summary {
 <body ontouchstart="">
 <div class="wrap">
   <header>
-    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v217 (주소 3줄 이름표·링크마다 가격)</span></h1>
+    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v218 (의뢰서 확인·주말 진행)</span></h1>
     <p>의뢰서를 붙여넣으면 방제, 명단 제목, 공지, 상품 안내가 한 번에 만들어집니다.</p>
   </header>
 
@@ -433,7 +433,7 @@ details.help-box summary {
             <span style="font-weight: 900; font-size: 14px; color: var(--pink-deep, #ff5fa8); display:flex; align-items:center; gap:5px;">
               <span>💬 AI 다이렉트 대화 · 공지 수정 요청</span>
             </span>
-            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v217</span>
+            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v218</span>
           </div>
           <div style="font-size: 12px; line-height: 1.5; color: #495057; margin-bottom: 10px;">
             공지가 이상하게 나왔거나 수정이 필요한가요? 여기서 메시지를 보내면 <b>피클(생성기)</b>과 <b>클로드(시트)</b>에게 실시간으로 전달돼요!
@@ -519,6 +519,12 @@ details.help-box summary {
           <div style="font-weight: 900; font-size: 13px; color: #1c6fb8; margin-bottom: 6px;">📝 리뷰 가이드 직접 입력 <span style="font-weight:600; color:#666; font-size:12px;">(비워 두면 의뢰서에서 자동)</span></div>
           <textarea id="rv-manual" rows="5" style="width:100%; box-sizing:border-box; font-size:13px; line-height:1.5; padding:8px; border:1.5px solid #c9d6e3; border-radius:8px;" placeholder="여기 적으면 관리 시트 리뷰 가이드(📸포토가이드 탭 '🐥리뷰내용 가이드🐥')에 이 글이 그대로 들어가요.&#10;예) 향이 은은하고 오래가는 점 언급해 주세요&#10;     사용 전후 비교 사진 1장 꼭 넣어 주세요&#10;상품이 여럿이면 줄마다  상품명 : 가이드"></textarea>
           <div class="note" id="rv-manual-note" style="font-size:12px; margin-top:4px; color:#555;">줄마다 한 줄씩 들어가요. 상품이 여럿이면 줄 앞에 <b>상품명 :</b> 을 붙이면 상품마다 나눠요.</div>
+        </div>
+
+        <div class="card-out" id="reqchk-box" style="margin: 12px 0; background: #fbf9ff; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 14px;">
+          <div style="font-weight: 900; font-size: 13px; color: #4a3a8a; margin-bottom: 4px;">🔍 의뢰서 확인 <span style="font-weight:600; color:#666; font-size:11.5px;">(원문 ↔ 만든 것)</span></div>
+          <div id="reqchk-rows" style="font-size:12.5px; line-height:1.5;"></div>
+          <div id="reqchk-sum" style="font-size:12.5px; margin-top:6px;"></div>
         </div>
 
         <a class="btn primary" id="make-run" href="#" target="_blank" rel="noopener" style="display:block; text-align:center; padding:15px; font-size:15px; font-weight:900; margin-bottom:10px; border-radius:12px; box-shadow: 2px 2px 0 var(--ink); line-height: 1.4;">
@@ -2572,6 +2578,7 @@ details.help-box summary {
   const GF = ["keyword","guide","daily","total","price","ship","platform","seller","option","pname","url","pno","short","page","pageM","similar","photo","thumb"];
   let guides = [{}], cur = 0;
   let lastHead = null;
+  let reqChkSig = "";   // '의뢰서 확인' 칸이 마지막으로 분석한 의뢰서 글 (글이 바뀌면 다시 분석하라고 알림)
   function saveCur() { const g = {}; GF.forEach(k => { g[k] = $(k).value; }); guides[cur] = Object.assign({}, guides[cur], g); }
   function loadGuide(i) {
     cur = i; const g = guides[i] || {};
@@ -2629,6 +2636,48 @@ details.help-box summary {
     for (let i = 0; i < 7; i++) { if (dowOf(x) === want) return x; x = addDays(x, 1); }
     return "";
   }
+  // 의뢰서의 진행 기간: '12.1~7일까지 진행', '12.1~12.7', '12월 1일~7일', '12/1~12/7'
+  //  → {start:'2026-12-01', end:'2026-12-07', days:7, text:'12.1~7일까지'}. 기간이 없으면 null (12/7 클로드 요청)
+  function reqPeriodOf(text) {
+    const t = String(text || "");
+    const res = [];
+    // ① 12.1~7 · 12.1~12.7 · 12/1~12/7
+    const r1 = /(\d{1,2})\s*[.\/]\s*(\d{1,2})\s*일?\s*(?:부터|~|∼|-|–|—)\s*(?:(\d{1,2})\s*[.\/]\s*)?(\d{1,2})\s*일?/g;
+    let m;
+    while ((m = r1.exec(t))) res.push({ at: m.index, len: m[0].length, mo1: m[1], d1: m[2], mo2: m[3] || m[1], d2: m[4], text: m[0] });
+    // ② 12월 1일~7일
+    const r2 = /(\d{1,2})\s*월\s*(\d{1,2})\s*일?\s*(?:부터|~|∼|-|–|—)\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일?/g;
+    while ((m = r2.exec(t))) res.push({ at: m.index, len: m[0].length, mo1: m[1], d1: m[2], mo2: m[3] || m[1], d2: m[4], text: m[0] });
+    // 기간이라고 볼 수 있는 말('진행'·'까지'·'매일'·'부터')이 가까이에 있어야 함 — 가격 범위 같은 숫자를 기간으로 안 읽음
+    const near = x => t.slice(Math.max(0, x.at - 12), x.at + x.len + 14);
+    for (const x of res) {
+      if (!/진행|까지|매일|부터|입니다|건입니다/.test(near(x))) continue;
+      const mo1 = Number(x.mo1), d1 = Number(x.d1), mo2 = Number(x.mo2), d2 = Number(x.d2);
+      if (!(mo1 >= 1 && mo1 <= 12 && mo2 >= 1 && mo2 <= 12 && d1 >= 1 && d1 <= 31 && d2 >= 1 && d2 <= 31)) continue;
+      const t0 = todayKST();
+      let y = Number(t0.slice(0, 4)), mo = mo1, d = d1;
+      // 오늘보다 한참 지난 날짜면 다음 달·해로 (예: 1/2~6을 12월에 적었을 때)
+      const cand = Date.UTC(y, mo - 1, d);
+      const now = Date.UTC(Number(t0.slice(0, 4)), Number(t0.slice(5, 7)) - 1, Number(t0.slice(8, 10)));
+      if (cand < now - 40 * 864e5) {
+        y = mo1 < 12 ? y : y + 1;
+        mo = mo1 < 12 ? mo1 + 1 : 1;
+      }
+      const start = y + "-" + String(mo).padStart(2, "0") + "-" + String(d1).padStart(2, "0");
+      let ey = y, emo = mo2, ed = d2;
+      if (mo2 < mo) { ey++; emo = mo2; }
+      if (mo2 === mo && d2 < d1) { emo = mo + 1; if (emo > 12) { emo = 1; ey++; } }
+      const lastDay = new Date(Date.UTC(ey, emo, 0)).getUTCDate();
+      if (ed > lastDay) continue;
+      const end = ey + "-" + String(emo).padStart(2, "0") + "-" + String(ed).padStart(2, "0");
+      const days = Math.round((Date.UTC(ey, emo - 1, ed) - Date.UTC(y, mo - 1, d1)) / 864e5) + 1;
+      if (days < 2 || days > 62) continue;
+      return { start: start, end: end, days: days, text: String(x.text || "").trim() };
+    }
+    return null;
+  }
+  // 기간 안에 토·일·공휴일이 들어 있나 (그러면 주말도 그대로 진행, 12/7 클로드 요청)
+  const periodHasRest = p => !!p && !!p.start && !!p.days && Array.from({ length: p.days }, (_, i) => addDays(p.start, i)).some(d => !isWorkday(d));
 
   const WEBAPP = "https://script.google.com/macros/s/AKfycbwTiBWERe1-NhFMLn29m_BtI5JLmTPuLFC4mjJttvEunCljQX1C-xV3AH9O5nrq-Da1Mw/exec";
   const TEAM_URL = "https://script.google.com/macros/s/AKfycby9QFtSENA7f3HHpScnZYNZ9InP0EAI0cDFtlLpIf907W8HPxbMWNMzPsiu0Hn22FBOvg/exec";
@@ -2839,6 +2888,8 @@ details.help-box summary {
       pre.push(t);
     }
     const head = parseHead(headLine);
+    // 진행 기간(12.1~7일까지 진행) — 주말이 들었는지·며칠짜리인지 buildPlan과 '의뢰서 확인' 칸이 쓴다 (12/7 클로드 요청)
+    head.period = reqPeriodOf(text0);
     const chunks = splitGuides(body);
     const prices = head.headPrices;
     head.isCoupangNaver = chunks.some(x => /coupang\.com/i.test(x)) && chunks.some(x => /smartstore\.naver|brand\.naver|shopping\.naver/i.test(x));
@@ -3448,6 +3499,45 @@ details.help-box summary {
         const t = todayKST(); const [ty, tm, td] = ymd(t); let mo = tm, yy = ty;
         if (Number(m[1]) < td - 7) { mo++; if (mo > 12) { mo = 1; yy++; } }
         r.days.push({ n: m[2], br: [], date: yy + "-" + String(mo).padStart(2, "0") + "-" + String(Number(m[1])).padStart(2, "0") });
+      }
+    }
+    /* '6일(일) 하루만 오후 3시부터는 골드박스로 구매:5건' — 그날만 다른 건수 (12/7 클로드·수진 님)
+       기간('12.1~7일까지 진행')이 있으면 그 일수만큼, 없으면 그날까지만 일차를 만들고 나머지 날은 '하루 N개'로.
+       그날만의 조건('오후 3시부터', '골드박스')은 '의뢰서 확인' 칸이 공지·구매 시간과 대조한다 */
+    if (!r.days.length) {
+      const dfix = {}, dcond = {};
+      let dm2;
+      // ① '6일(일) …' — 요일을 괄호에 적은 날. 조건 말(오후·시·부터·골드박스·페이지)이 사이에 있어야 그날 조건으로 봄
+      const da = /(\d{1,2})\s*일\s*[\(（]\s*([일월화수목금토])\s*[\)）]\s*([^\n]{0,40}?)(\d+)\s*[건개명]/g;
+      while ((dm2 = da.exec(dv))) {
+        const seg = dm2[3] || "";
+        if (!/오전|오후|저녁|아침|부터|시|골드|박스|페이지|유입|까지만|하루/.test(seg)) continue;
+        dfix[Number(dm2[1])] = Number(dm2[4]);
+        dcond[Number(dm2[1])] = (dm2[2] ? dm2[1] + "일(" + dm2[2] + ") " : dm2[1] + "일 ") + seg.replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
+      }
+      // ② '6일에만 5건' · '6일 하루만 5건' · '6일만 5건'
+      if (!Object.keys(dfix).length) {
+        const db = /(\d{1,2})\s*일\s*(?:하루만|하루는|한\s*하루|에만|만은|만)\s*[:：]?\s*([^\n]{0,24}?)(\d+)\s*[건개명]/g;
+        while ((dm2 = db.exec(dv))) {
+          dfix[Number(dm2[1])] = Number(dm2[3]);
+          dcond[Number(dm2[1])] = dm2[1] + "일 " + String(dm2[2] || "").replace(/^[\s:：/]+|[\s:：/]+$/g, "").trim();
+        }
+      }
+      const dks = Object.keys(dfix).map(Number).filter(n => n >= 1 && n <= 31);
+      if (dks.length) {
+        const per = head && head.period;
+        const base = Number((String(dv).match(/(\d+)\s*(?:개|건|명)/) || [])[1]) || 0;
+        const last = per && per.days ? per.days : Math.max.apply(null, dks);
+        const arr = [];
+        for (let k = 1; k <= last; k++) arr.push({ n: String(dfix[k] != null ? dfix[k] : (base || "")), br: [] });
+        const tot = Number(r.total) || 0, sum = arr.reduce((a, x) => a + (Number(x.n) || 0), 0);
+        // 총건수와 차이가 나면 마지막 날에서 맞춤 (그날만 다른 건수는 그대로)
+        if (tot && sum !== tot) {
+          let d = last, guard = 0;
+          while (d > 0 && guard++ < 62) { if (dfix[d] == null) { const v0 = Number(arr[d - 1].n) || 0; const nv = v0 + (tot - sum); if (nv >= 0) { arr[d - 1].n = String(nv); break; } } d--; }
+        }
+        r.days = arr.filter(x => x.n !== "");
+        r.dayFix = dfix; r.dayCond = dcond;
       }
     }
     if (!r.days.length && /^\s*\d+\s*[건개명]?\s*\/\s*\d+/.test(dv)) dv.split("/").map(x => (x.match(/^\s*(\d+)/) || x.match(/(\d+)/) || ["", ""])[1]).filter(Boolean).forEach(n => r.days.push({ n: n, br: [] }));
@@ -4414,6 +4504,7 @@ details.help-box summary {
   function autoDate() { const t = todayKST(); return v("slot") === "midnight" ? nextWorkday(t) : workdayOnOrAfter(t); }
   function fill(r) {
     lastHead = r;
+    reqChkSig = String(($("req") || {}).value || "");
     takConfirmed = false;   // 새 의뢰서를 넣었으면 택대 확인을 다시 받음 (11/17)
     // 다른 의뢰서를 넣었으면 직접 적은 리뷰 가이드를 비움 (같은 의뢰서를 다시 분석할 때는 그대로)
     try { const rq = String($("req").value || "").trim(); if ($("rv-manual") && rq !== (window.__rvManReq || "")) { if (window.__rvManReq !== undefined) $("rv-manual").value = ""; window.__rvManReq = rq; } } catch (e) {}
@@ -4441,15 +4532,23 @@ details.help-box summary {
       const curSlot = v("slot");
       $("slot").value = r.urgent ? "urgent" : (curSlot || "");
     }
-    dateFromReq = !!r.date;
-    if (r.date) { const d = workdayOnOrAfter(r.date); $("date").value = d; if (d !== r.date) reqNote = "의뢰서 날짜(" + shortDate(r.date) + ")가 쉬는 날이라 " + shortDate(d) + "로 잡았어요. 그날 하면 진행 날짜를 직접 바꾸세요."; }
-    else $("date").value = autoDate();
+    dateFromReq = !!(r.date || (r.period && r.period.start));
+    // 의뢰서에 적힌 날짜는 주말·공휴일이어도 그대로 (12/7 클로드 요청: 주말 진행으로 확인됨)
+    //  · '12.1~7일까지 진행' 같은 기간만 있으면 그 시작일을 1일차로
+    //  · 오늘·내일 같은 말만 있으면 예전처럼 쉬는 날을 건너뛰어 잡는다
+    if (r.date) {
+      $("date").value = r.date;
+      if (!isWorkday(r.date)) reqNote = "의뢰서 날짜(" + shortDate(r.date) + ")가 주말·공휴일이에요. 의뢰서에 그 날짜로 적혀 있어 그대로 잡았어요 (주말 진행).";
+    } else if (r.period && r.period.start) {
+      $("date").value = r.period.start;
+      if (!isWorkday(r.period.start)) reqNote = "의뢰서 기간이 " + shortDate(r.period.start) + "부터예요. 쉬는 날이지만 의뢰서에 적힌 날짜라 그대로 잡았어요 (주말 진행).";
+    } else $("date").value = autoDate();
     if (r.takdae && (r.realship || r.rocket)) reqNote += (reqNote ? " " : "") + "의뢰서에 택배대행 Y라고 돼 있지만 " + (r.rocket ? "로켓그로스·로켓배송" : "실배송") + " 상품이라 #택을 안 붙였어요.";
     if (r.conflictTakdae) {
       reqNote = "⛔ [택배대행 표기 충돌 오류] 의뢰서 첫 줄에는 [택대]가 적혀 있으나 10번 항목에는 [N(실배송)]으로 적혀 있습니다! 실배송인지 택대인지 의뢰서를 확인하고 [택배대행] 체크를 직접 지정해 주세요. " + reqNote;
     }
     const keepDay = Number($("day").value) || 1;   // 2일차를 먼저 골라 두고 붙여넣어도 유지
-    guides = (r.guides || [r]).map(g => Object.assign({}, g, { guide: shortName(g.keyword || "") }));
+    guides = (r.guides || [r]).map(g => Object.assign({}, g, { guide: shortName(g.keyword || ""), period: r.period || null }));
     guides.forEach(autoKeyword);
     const recalled = recallProducts();
     $("fruit").checked = guides.some(g => isFruit(g.keyword || "") || isFruit(g.pname || ""));
@@ -5214,21 +5313,44 @@ details.help-box summary {
 
   // 여러 날 진행 계획: 의뢰서의 1일차, 2일차... 또는 총 건수 / 일 건수로 남은 일차를 계산
   // 서버가 전날(또는 앞 일차 명단이 다 차면) 다음 일차 폼, 시트, 공지를 자동으로 만듦
-  function buildPlan() {
+  // 진행 날짜·일수: 의뢰서 기간(예: 12.1~7일까지 진행)이 진행 일수와 같고 그 안에 토·일·공휴일이 있으면
+  //  달력 날짜 그대로(주말 진행), 아니면 예전처럼 평일만. 일차 날짜('12.5 …')가 적혀 있으면 그 날짜는 주말이어도 그대로 (12/7 클로드 요청)
+  function planWeekend() {
+    const g0 = guides[0] || {};
+    const per = g0.period;
+    const dayDates = [];
+    guides.forEach(g => (g.days || []).forEach(d => { if (d.date) dayDates.push(d.date); }));
+    if (per && periodHasRest(per)) return true;
+    return dayDates.some(d => !isWorkday(d));
+  }
+  function planDaysInfo() {
     const tot = guides.map(g => Number(g.total) || 0), dly = guides.map(g => Number(g.daily) || 0);
     const daysOf = (g, i) => (g.days && g.days.length) ? g.days.length : numDays(tot[i], dly[i]);
     const nDays = Math.max(1, ...guides.map(daysOf));
-    const start = Number($("day").value) || 1;
+    const per = (guides[0] || {}).period || null;
+    // 기간이 있는데 일수와 안 맞으면(총·하루로 계산한 일수가 다름) 예전처럼 평일만 — 기간을 맹신하지 않음
+    const wk = planWeekend() && (!per || (!!per.days && per.days === nDays));
     const iso = v("date");
+    const dates = [];
     let prev = iso;
+    for (let k = 1; k <= nDays; k++) {
+      if (k === 1) { dates.push(iso); continue; }
+      const dd = ((guides[0] || {}).days || [])[k - 1];
+      if (dd && dd.date && dd.date > prev) prev = dd.date;
+      else prev = (wk && /^\d{4}-\d{2}-\d{2}$/.test(prev)) ? addDays(prev, 1) : nextWorkday(prev);
+      dates.push(prev);
+    }
+    return { nDays: nDays, wk: wk, per: per, dates: dates, tot: tot, dly: dly, daysOf: daysOf };
+  }
+  function buildPlan() {
+    const info = planDaysInfo(), nDays = info.nDays;
+    const start = Number($("day").value) || 1;
     const plan = [];
     for (let k = start + 1; k <= nDays; k++) {
       // 옵션 이름도 같이 (서버가 그날 0명 옵션은 빼고, 앞 날 빠졌던 옵션은 다시 넣어 옵션 줄을 새로 씀, 10/21)
       const counts = guides.map(g => [dayCount(g, k), allocDay(g, k) || [], mixText(dayMix(g, k)), (g.optBase || []).length > 1 ? g.optBase.map(o => o.label) : null]);
-      // 날짜: 의뢰서에 그 일차 날짜(20일)가 있으면 그 날, 아니면 앞 진행일 다음 진행일 (주말·공휴일 건너뜀)
-      const dd = ((guides[0] || {}).days || [])[k - 1];
-      prev = dd && dd.date && dd.date > prev ? workdayOnOrAfter(dd.date) : nextWorkday(prev);
-      const di = prev;
+      // 날짜: 의뢰서에 그 일차 날짜(20일)가 있으면 그 날, 아니면 앞 진행일 다음 날 (주말 진행이면 달력 날짜, 아니면 평일)
+      const di = info.dates[k - 1];
       const n = counts.reduce((a, c) => a + c[0], 0);
       const ciP = cartInfo(), np = ciP ? Math.max(...counts.map(c => c[0])) : n;
       // 방제는 1일차 방제(직접 고친 것 포함)에서 날짜·끝 숫자만 바꿔 형식을 그대로 따름 (11/17 다중 상품도 1일차와 같은 모양)
@@ -5730,8 +5852,152 @@ details.help-box summary {
     const iss = rvIssues();
     if ($("rvc-warn")) $("rvc-warn").textContent = iss.length ? "⚠ " + iss.join(" / ") : "";
   }
+  /* ── 🔍 의뢰서 확인: 저장 전에 원문과 만든 것을 나란히 (12/7 수진 님 "의뢰서 잘못 읽을 때가 많으니 생성기에 체크도 가능하면 좋겠어")
+     · 총 건수(원문 숫자 ↔ 일차 인원 합) · 기간·일차(원문 12.1~7 ↔ 만든 첫날~끝날) · 하루 건수(그날만 다른 건수 포함)
+     · 그날만의 조건(오후 3시부터·골드박스)이 구매 시간·공지에 들어갔는지 · 상품(링크 수·가격 빈칸·옵션)
+     다르면 빨간 줄, 다 맞으면 초록 ✓. 빨간 줄이 있으면 [새 진행 만들기] 전에 한 번 더 물어본다 */
+  const rqEsc = s => String(s == null ? "" : s).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]);
+  function reqCheckRows() {
+    const rows = [];
+    const h = lastHead || {};
+    const info = planDaysInfo();
+    const nDays = info.nDays;
+    const cyc = k => guides.reduce((a, g) => a + dayCount(g, k), 0);
+    const dayMk = (k) => (info.dates[k - 1] ? shortDate(info.dates[k - 1]) : k + "일차");
+
+    // ① 총 건수: 원문 숫자 ↔ 일차 인원 합
+    {
+      const orig = guides.map(g => Number(g.total) || 0).reduce((a, b) => a + b, 0);
+      const made = Array.from({ length: nDays }, (_, i) => cyc(i + 1)).reduce((a, b) => a + b, 0);
+      const part = nDays <= 10 ? " (" + Array.from({ length: nDays }, (_, i) => cyc(i + 1)).join("+") + ")" : "";
+      if (!orig) rows.push({ ok: null, label: "총 건수", orig: "의뢰서에 총 건수 없음", made: made + "건" + part });
+      else rows.push({ ok: orig === made, label: "총 건수", orig: orig + "건", made: made + "건" + part,
+        hint: orig === made ? "" : "일차 인원을 더하면 " + made + "건이에요. 총 " + orig + "건과 " + (made < orig ? (orig - made) + "건 모자람" : (made - orig) + "건 넘음") + "" });
+    }
+
+    // ② 기간·일차: 원문 날짜 범위·일수 ↔ 만든 첫날~끝날 (빠지거나 밀린 날 표시)
+    {
+      const per = info.per;
+      const first = info.dates[0], last = info.dates[nDays - 1];
+      const madeTxt = (first ? shortDate(first) : "?") + "~" + (last ? shortDate(last) : "?") + " (" + nDays + "일)";
+      if (!per) {
+        rows.push({ ok: null, label: "기간·일차", orig: "의뢰서에 기간 없음 (총·하루로 계산)", made: madeTxt,
+          hint: info.wk ? "주말도 진행으로 잡았어요" : "주말·공휴일은 건너뛰고 평일로 잡았어요" });
+      } else {
+        const bad = [];
+        if (per.days !== nDays) bad.push("일수가 " + per.days + "일 != 만든 " + nDays + "일");
+        const madeSet = info.dates.filter(Boolean);
+        const exp = Array.from({ length: per.days }, (_, i) => addDays(per.start, i));
+        exp.forEach(d => { if (madeSet.indexOf(d) < 0) bad.push(shortDate(d) + "(" + "일월화수목금토"[dowOf(d)] + ") 빠짐"); });
+        if (first && first !== per.start) bad.push("첫날 " + shortDate(per.start) + " != " + shortDate(first));
+        if (info.wk && last && last !== per.end) bad.push("끝날 " + shortDate(per.end) + " != " + shortDate(last));
+        rows.push({ ok: bad.length === 0, label: "기간·일차", orig: shortDate(per.start) + "~" + shortDate(per.end) + " (" + per.days + "일)", made: madeTxt + (info.wk ? " · 주말 포함" : ""), hint: bad.join(" / ") });
+      }
+    }
+
+    // ③ 하루 건수: '하루 N개'와 그날만 다른 건수('6일(일) 5건')가 그날 인원에 들어갔는지
+    {
+      const g0 = guides[0] || {};
+      const fix = g0.dayFix || {};
+      const fk = Object.keys(fix).map(Number).sort((a, b) => a - b);
+      const base = String(g0.daily || "");
+      const wd = d => h.period && h.period.start ? "일월화수목금토"[dowOf(addDays(h.period.start, d - 1))] : "";
+      const orig = fk.length ? "하루 " + (base || "?") + " · " + fk.map(d => d + "일" + (wd(d) ? "(" + wd(d) + ")" : "") + " " + fix[d] + "건").join(" · ") : (base ? "하루 " + base + "개" : "하루 건수 없음");
+      const shown = info.dates.slice(0, 9).map((d, i) => shortDate(d) + " " + cyc(i + 1) + "건").join(" · ") + (nDays > 9 ? " …" : "");
+      const bad = [];
+      fk.forEach(d => {
+        if (d > nDays) { bad.push(d + "일차 " + fix[d] + "건이 계획에 없음 (" + nDays + "일까지만 잡힘)"); return; }
+        if (cyc(d) !== Number(fix[d])) bad.push(d + "일 " + fix[d] + "건 != 만든 " + cyc(d) + "건");
+      });
+      if (fk.length && !bad.length) {
+        // 그날만 다른 건수가 그날에 들어갔으면, 나머지 날은 '하루 N개'인지도 본다 (마지막 날 남은 건수는 빼고)
+        for (let k = 1; k <= nDays; k++) {
+          if (fix[k] != null || base === "") continue;
+          const n0 = cyc(k), last = k === nDays;
+          if (n0 !== Number(base) && !(last && n0 > 0 && n0 <= Number(base))) bad.push(dayMk(k) + " " + n0 + "건 != 하루 " + base + "개");
+        }
+      }
+      rows.push({ ok: bad.length === 0, label: "하루 건수", orig: orig, made: shown, hint: bad.join(" / ") });
+    }
+
+    // ④ 그날만의 조건: '오후 3시부터', '골드박스' 같은 말이 그날 구매 시간·공지에 들어갔는지
+    {
+      const conds = [];
+      guides.forEach(g => Object.keys(g.dayCond || {}).forEach(k => { if (String(g.dayCond[k] || "").trim()) conds.push({ day: Number(k), text: String(g.dayCond[k]).trim() }); }));
+      if (!conds.length) rows.push({ ok: null, label: "그날만의 조건", orig: "없음", made: "" });
+      else {
+        const hay = String(slotLine() || "") + "\n" + String(($("o-notice") || {}).value || "");
+        const norm = s => String(s || "").replace(/\s+/g, "");
+        const bad = [];
+        conds.forEach(c => {
+          const miss = [];
+          const tm = c.text.match(/(오전|오후|저녁|아침)?\s*(\d{1,2})\s*시/);
+          if (tm) {
+            const hh = Number(tm[2]) % 12 + (/오후|저녁/.test(tm[1] || "") ? 12 : 0);
+            const cand = [norm(tm[0]), norm((/오후|저녁/.test(tm[1] || "") ? "오후" : (tm[1] || "")) + tm[2] + "시"), String(hh) + ":00", String(hh) + "시"];
+            if (!cand.some(x => x && norm(hay).indexOf(x) >= 0)) miss.push(tm[0].trim());
+          }
+          if (/골드\s*박스/.test(c.text) && !/골드\s*박스/.test(hay)) miss.push("골드박스");
+          if (!/골드\s*박스/.test(c.text) && /페이지/.test(c.text) && !/페이지/.test(hay)) miss.push("페이지 유입");
+          if (miss.length) bad.push(c.day + "일 " + miss.join("·"));
+        });
+        rows.push({ ok: bad.length === 0, label: "그날만의 조건", orig: conds.map(c => c.text).join(" / "),
+          made: bad.length ? "구매 시간·공지에 없음: " + bad.join(", ") : "구매 시간·공지에 있음",
+          hint: bad.length ? "그날만 조건은 지금 공지 틀 하나로는 그날만 바꿀 수 없어요. 공지를 직접 고치거나 그날 몫을 따로 준비하세요." : "" });
+      }
+    }
+
+    // ⑤ 상품: 링크 수 ↔ 상품 수, 가격 빈칸(❗가격 넣기), 옵션
+    {
+      const reqTxt = String(($("req") || {}).value || "");
+      const links = (reqTxt.match(/https?:\/\/\S+/g) || []).filter(u => !isImgUrl(u));
+      const linkN = links.length, prodN = guides.length;
+      const missP = [];
+      guides.forEach((g, i) => { const m = priceMissing(g); if (m.length) missP.push((prodN > 1 ? "가이드 " + (i + 1) + " " : "") + "❗가격 넣기" + (m.length > 1 ? " (" + m.join(", ") + ")" : "")); });
+      const optTxt = guides.map(g => lines((($("option") || {}).value) || g.option || "").length ? String((($("option") || {}).value) || g.option).replace(/\n/g, ", ") : "옵션 없음").join(" / ");
+      const bad = [];
+      if (linkN && linkN !== prodN) bad.push("링크 " + linkN + "개 != 상품 " + prodN + "개");
+      if (missP.length) bad.push(missP.join(" / "));
+      rows.push({ ok: bad.length === 0, label: "상품", orig: (linkN ? "링크 " + linkN + "개" : "링크 없음") + " · 옵션 " + (optTxt || "?"),
+        made: "상품 " + prodN + "개 · 옵션 " + (optTxt || "?"), hint: bad.join(" / ") });
+    }
+    return rows;
+  }
+  function reqCheckIssues() {
+    return reqCheckRows().filter(r => r.ok === false).map(r => r.label + ": 원문 " + r.orig + " / 만든 것 " + r.made + (r.hint ? " (" + r.hint + ")" : ""));
+  }
+  function renderReqCheck() {
+    const box = $("reqchk-rows"); if (!box) return;
+    const wrap = $("reqchk-box");
+    const rq = String(($("req") || {}).value || "");
+    // 의뢰서를 아직 안 넣었으면 이 칸은 숨김
+    if (!lastHead && !rq.trim()) { if (wrap) wrap.hidden = true; return; }
+    if (wrap) wrap.hidden = false;
+    const rows = reqCheckRows();
+    const bad = rows.filter(r => r.ok === false);
+    box.innerHTML = rows.map(r => {
+      const red = r.ok === false;
+      const mark = red ? "✗" : (r.ok === true ? "✓" : "·");
+      const col = red ? "#c62828" : (r.ok === true ? "#2e7d32" : "#6c757d");
+      const bg = red ? "#fff5f5" : (r.ok === true ? "#f5fbf5" : "#fafafa");
+      return '<div style="display:flex;gap:6px;align-items:flex-start;padding:5px 8px;margin:4px 0;border-left:3px solid ' + col + ';background:' + bg + ';border-radius:6px;">' +
+        '<b style="color:' + col + ';white-space:nowrap;">' + mark + ' ' + rqEsc(r.label) + '</b>' +
+        '<span style="flex:1;color:' + (red ? "#c62828" : "#333") + ';line-height:1.45;">' +
+        (red ? '원문 <b>' + rqEsc(r.orig) + '</b> / 만든 것 <b>' + rqEsc(r.made) + '</b>' + (r.hint ? '<br><span style="font-size:11.5px;">' + rqEsc(r.hint) + '</span>' : '') : rqEsc(r.made || r.orig) + (r.orig && r.made && r.orig !== r.made ? ' <span style="color:#888;">(원문 ' + rqEsc(r.orig) + ')</span>' : '') + (r.hint ? ' <span style="color:#888;font-size:11.5px;">' + rqEsc(r.hint) + '</span>' : '')) +
+        '</span></div>';
+    }).join("");
+    const sum = $("reqchk-sum");
+    if (sum) {
+      const stale = lastHead && reqChkSig !== rq;
+      sum.innerHTML = (stale ? '<span style="color:#8a5a00;font-weight:700;">의뢰서 글이 바뀌었어요. [의뢰서 분석]을 다시 누르면 맞춰 볼게요.</span><br>' : "")
+        + (bad.length
+        ? '<span style="color:#c62828;font-weight:800;">❗ 다른 것 ' + bad.length + '개</span> — 빨간 줄을 확인하세요. 이대로 만들려면 [새 진행 만들기]를 누를 때 한 번 더 물어요.'
+        : '<span style="color:#2e7d32;font-weight:800;">✓ 의뢰서와 만든 것이 같아요</span>');
+    }
+  }
   function updateMakeRun() {
     try { renderRvConfirm(); } catch (e) {}
+    try { renderReqCheck(); } catch (e) {}
     const t = type(), tk = $("takdae").checked, real = $("realship").checked;
     const kw = guides.map(g => (g.keyword || "").trim()).filter((k, i, arr) => k && arr.indexOf(k) === i).join(" / ") || "(키워드)";
     const plat = (guides[0] || {}).platform || "쿠팡";
@@ -5796,6 +6062,9 @@ details.help-box summary {
     // 상품 페이지 주소 (관리 시트 한눈에 탭 '상품' 칸 링크)
     Object.assign(base, { urls: guides.map(g => (String(g.url || "").match(/https?:\/\/\S+/) || [""])[0]).filter(Boolean).join("\n") });
     const plan = buildPlan();
+    const pinfo = planDaysInfo();
+    // 주말 진행이면 일정 설정에 weekend를 달라고 서버에 함께 보낸다 (12/7 클로드 요청 — 다음 일차를 주말에 그대로)
+    if (pinfo.wk) Object.assign(base, { weekend: "1" });
     // 장바구니건은 사람 수 (서버가 상품 수를 곱해 방 제목·월급시트 건수로)
     const tot = ciM ? Math.max(...guides.map(g => Number(g.total) || 0)) : guides.reduce((a, g) => a + (Number(g.total) || 0), 0);
     Object.assign(base, { day: $("day").value || "1", total: String(tot || dsum) });
@@ -5824,7 +6093,7 @@ details.help-box summary {
     $("make-note").innerHTML = tooLong
       ? "공지가 길어서 폼 설명은 비워 두고 열려요. <b>복사</b>로 공지를 복사해 폼 설명 칸에 붙여넣은 뒤 <b>만들기</b>를 누르세요."
       : "누르면 폼, 시트, 폴더가 바로 만들어지고 폼 링크가 들어간 공지가 나와요. <b>공지 복사</b>만 누르세요. 두 번 눌러도 한 번만 만들어져요."
-        + (plan.length ? "<br><b>" + (plan.length + Number($("day").value || 1)) + "일 진행</b>이라 다음 일차는 자동으로 만들어져요: " + plan.map(x => x.k + "일차 " + shortDate(x.date) + " " + x.n + "건").join(", ") + ". 만들어지면 메일과 보낼 메시지함으로 공지가 와요." : "");
+        + (plan.length ? "<br><b>" + (plan.length + Number($("day").value || 1)) + "일 진행</b>" + (pinfo.wk ? " (주말 포함)" : "") + "이라 다음 일차는 자동으로 만들어져요: " + plan.map(x => x.k + "일차 " + shortDate(x.date) + " " + x.n + "건").join(", ") + ". 만들어지면 메일과 보낼 메시지함으로 공지가 와요." : "");
   }
 
   function renderRest() {
@@ -5939,6 +6208,14 @@ details.help-box summary {
       return;
     }
     { const iss = rvIssues(); if (iss.length && !confirm("리뷰 구성에 확인할 게 있어요:\n\n" + iss.join("\n") + "\n\n그래도 이대로 만들까요?")) { ev.preventDefault(); toast("멈췄어요. 리뷰 구성 칸을 확인해 주세요."); return; } }
+    // 의뢰서 확인: 원문과 만든 것이 다르면(빨간 줄) 한 번 더 묻는다 (12/7 수진 님·클로드 요청)
+    { const iss = reqCheckIssues();
+      if (iss.length && !confirm("의뢰서와 만든 것이 달라요:\n\n" + iss.join("\n") + "\n\n그래도 이대로 만들까요?")) {
+        ev.preventDefault();
+        toast("멈췄어요. '의뢰서 확인' 칸의 빨간 줄을 보세요.");
+        try { $("reqchk-box").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+        return;
+      } }
     // 실·빈 혼합 + 헤더 택대 + 10번 N: 택대로 두되 만들기 직전에 한 번 확인 (#81, 11/18 수진 님 "폼생성전 나한테 주의 혹은 확인해주세요")
     { const q = silbinTakNAsk();
       if (q && !confirm(q)) {
@@ -6096,7 +6373,7 @@ details.help-box summary {
 
       const mention = aiTarget === "claude" ? "@claude" : aiTarget === "all" ? "@모두" : "@피클";
       const lines = [
-        mention + " [생성기 v217 제보]",
+        mention + " [생성기 v218 제보]",
         "• 내용: " + desc,
         "• 가이드 번호: " + curG + " / " + totalG + " (" + (g.platform || "쿠팡") + ")"
       ];
@@ -6158,7 +6435,7 @@ details.help-box summary {
       const g = (typeof guides !== "undefined" && guides[cur]) ? guides[cur] : {};
 
       const lines = [
-        "🚨 [가이드 생성기 v217 공지 오류 제보]",
+        "🚨 [가이드 생성기 v218 공지 오류 제보]",
         "• 문제 내용: " + (desc || "공지 확인 및 서식 수정 요청"),
         "• 가이드 번호: " + curG + " / " + totalG + "번째 (" + (g.platform || "쿠팡") + ")",
         "",
@@ -6589,7 +6866,8 @@ details.help-box summary {
   if (typeof globalThis !== "undefined") {
     globalThis.__PARSER__ = {
       parseAll, parseHead, setGuides: gs => { guides = gs; }, kwMemFind, kwMemSave, kwMemList, kwMemKeyOf, KW_MEM_KEY, fieldsOf, parseOptions, parse, parseCoupang, optionText, optForGuide, colorHintOf, baseName, makeRoom, shortName, syncGuideFromKeyword, suggestKeywords, sugKw, kwList, reviewMix, rvDefaults, rvIssues, reviewKind, reviewTotals, photoWait, isBlockedText, posText, okSeller, maskItem,
-      buildPlan, planRoomFrom, dayTotalOf, roomHasTak, takFixRoom, sheetBaseName, takAskNeeded, silbinTakNNote, silbinTakNAsk, SILBIN_TAKN_TEXT, render, isSilbin, totalCount, platCountOf, routePaste, fillCoupang, autoKeyword, shareSameProd, isImgUrl, infoAsReq, beonReq, setHead: h => { lastHead = h; }, setCur: i => { cur = i; }
+      buildPlan, planRoomFrom, dayTotalOf, roomHasTak, takFixRoom, sheetBaseName, takAskNeeded, silbinTakNNote, silbinTakNAsk, SILBIN_TAKN_TEXT, render, isSilbin, totalCount, platCountOf, routePaste, fillCoupang, autoKeyword, shareSameProd, isImgUrl, infoAsReq, beonReq, setHead: h => { lastHead = h; }, setCur: i => { cur = i; },
+      reqPeriodOf, periodHasRest, planWeekend, planDaysInfo, reqCheckRows, reqCheckIssues, renderReqCheck
     };
   }
 })();
