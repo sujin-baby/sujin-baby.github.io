@@ -2590,6 +2590,10 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   background:rgba(255,194,75,.1);border:1px solid rgba(255,194,75,.28)}
 .lr-fill b{flex:0 0 auto;font-size:11px;font-weight:900;color:#ffd28a}
 .lr-fill span{font-size:13px;color:var(--ink);line-height:1.55;letter-spacing:-.2px}
+.lr-fill .lr-ansbody{flex:1 1 auto;min-width:0;font-size:13px;color:var(--ink);line-height:1.62;letter-spacing:-.2px}
+.lr-fill .lr-ansbody p{margin:0 0 6px}
+.lr-fill .lr-ansbody p:last-child{margin:0}
+.lr-fill .lr-ansbody .lr-box{display:block;margin:6px 0 0}
 .lr-fillbtn{margin:8px 0 0;font-size:11.5px;font-weight:900;color:var(--gold);padding:6px 9px;
   border:1px dashed rgba(255,194,75,.4);border-radius:9px;background:rgba(255,194,75,.06)}
 .lr-tools{display:flex;justify-content:flex-end;margin:8px 0 0}
