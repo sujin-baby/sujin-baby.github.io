@@ -4724,8 +4724,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var n = 0;
     try { n = Number(localStorage.getItem(LEGEND_KEY) || 0) || 0; localStorage.setItem(LEGEND_KEY, String(n + 1)); } catch (e) { n = 0; }
     var body = '<span class="cx-ic pos">⭕</span>판례 긍정 · <span class="cx-ic neg">▲</span>판례 부정·무죄<br>' +
-      '<mark class="hl-major">큰 틀·학파</mark> <mark class="hl-scholar">학자명</mark> ' +
-      '<mark class="hl-key">핵심 키워드</mark> <mark class="hl-num">숫자·조문</mark>';
+      '<mark class="hl-major">이론·학파</mark> <mark class="hl-scholar">학자명</mark> ' +
+      '<mark class="hl-key">시험 포인트</mark> <mark class="hl-num">숫자·조문</mark>';
     if (n < LEGEND_OPEN_N) return '<div class="fb-legend">' + body + '</div>';
     return '<details class="fb-legend fb-legend-d"><summary>🎨 형광펜 색 뜻</summary><div>' + body + '</div></details>';
   }
@@ -4820,7 +4820,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var T = function (s) { var x = isPol ? revChoiceTxt(s) : s; return isPol ? hlText(x) : esc(x); };
     /* 해설 한 개 안에서는 같은 낱말을 처음 한 번만 칠한다 (형광펜은 드물어야 튄다 — 폰 레스토프 효과) */
-    HL_SEEN = isPol ? {} : null;
+    HL_SEEN = null;   /* 같은 말은 나올 때마다 같은 색 — '처음 한 번만'은 들쭉날쭉해 보였다 (12/07 IMG_4278) */
     var tip = isConQ(q) ? conTipHtml() : '', tipDone = false;
     var h = '';
     if (chip) h += '<div class="fb-gp">📘 ' + esc(chip) + '</div>';
@@ -5196,7 +5196,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '양육이론': 1, '본성이론': 1, '예방이론': 1, '하위이론': 1, '구조이론': 1, '목적이론': 1,
     '결정이론': 1, '경제이론': 1, '노출이론': 1, '기대이론': 1 };
   var HL_KEY_RE = hlRe(HL_KEY);
-  var HL_TIER_NAME = { 'hl-major': '대분류·학파', 'hl-scholar': '학자명', 'hl-key': '핵심 키워드' };
+  var HL_TIER_NAME = { 'hl-major': '이론·학파', 'hl-scholar': '학자명', 'hl-key': '시험 포인트' };
+  var HL_KEY_AUTO = false;
   /* 해설 하나를 그리는 동안(expHtml)만 켜지는 '이미 칠한 낱말' 목록 — 같은 말은 처음 한 번만 칠한다.
      판례 결론(⭕/▲)은 문장마다 뜻이 달라서 이 목록과 상관없이 매번 칠한다. */
   var HL_SEEN = null;
@@ -5230,7 +5231,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     scan(HL_MAJOR_PAT, 'hl-major', 2, function (s) { return !HL_MAJOR_BAD[s]; });
     /* '비행하다·비행기·비행장'은 범죄학의 비행이 아니다 */
-    scan(HL_KEY_RE, 'hl-key', 3, function (s, a, b) {
+    /* 민트(시험 포인트)는 해설 [[ ]]·PDF 굵은 글씨만 — 낱말 목록(일탈·비행·피해자…) 자동 칠하기는 끔.
+       목록에 든 말만 칠해져 정작 중요한 말은 안 칠해지는 '있다 없다'의 원인이었다 (수진 님 12/07 IMG_4278) */
+    if (HL_KEY_AUTO) scan(HL_KEY_RE, 'hl-key', 3, function (s, a, b) {
       return !(s === '비행' && /[가-힣]/.test(raw.charAt(b)) && /[기장하한했]/.test(raw.charAt(b)));
     });
     scan(HL_MAJOR_RE, 'hl-major', 4);
@@ -6457,6 +6460,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (m && m[0].trim().length >= n * 0.45) return m[0].trim();
     return cut.replace(/[\s,·ㆍ.!?\-]+$/, '') + '…';
   }
+  /* 카드 앞면은 자르지 않는다 — OX 문장은 끝까지 읽어야 참·거짓을 가릴 수 있다 (수진 님 12/07 IMG_4276)
+     머리말 '(다툼이 있는 경우 판례에 의함)'만 떼고 문장은 통째로. 긴 문장은 cfPaint 가 글씨를 줄인다 */
+  function fullSent(s) { return stripBoiler(s); }
   function cardFront(s) { return String(s || '').replace(/^…\s*/, '').replace(/\s+/g, ' ').trim().replace(/[\s,·ㆍ:：.\-]+$/, '').replace(/[㉠-㉩]$/, '').replace(/[\s,·ㆍ:：.\-]+$/, ''); }
   /* 기호 1개짜리 짧은 조각(㉡이 틀렸어요)은 카드 재료가 아니다 */
   function cardAskHead(qq) {
@@ -6482,15 +6488,64 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return '';
   }
+  /* 카드 뒷면 해설 — 이 문장 몫의 해설 한 줄을 [[ ]] 형광펜째 돌려준다 (수진 님 12/07 IMG_4277)
+     ① 선지 문장 카드: 해설에서 그 선지 번호로 시작하는 줄 (④ (X) 모피트가 … [[언어성 지능]] …)
+     ② 없으면 해설 첫 줄 (정답·선지 번호 줄 제외 — backLine 과 같은 규칙)
+     ③ 그래도 없으면 선지별 쉬운 해설(oxEx) → 힌트 → 예시 */
+  function cardWhy(q, oi) {
+    var lines = String(q.eh || q.e || '').replace(/\r/g, '').split(/\n+/), i, x, p;
+    if (oi >= 0) {
+      var sym = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(oi);
+      for (i = 0; i < lines.length; i++) {
+        x = lines[i].replace(/\s+/g, ' ').trim();
+        if (x.charAt(0) !== sym) continue;
+        x = x.slice(1).replace(/^\s*[(（]\s*[OX]\s*[)）]\s*/, '').replace(/^[:：\-–—\s]+/, '').trim();
+        if (cfStripM(x).length >= 8) return x;
+      }
+    }
+    for (i = 0; i < lines.length; i++) {
+      x = lines[i].replace(/\s+/g, ' ').trim();
+      p = cfStripM(x);
+      if (p.length < 12 || /^(정답|답)\s*[0-9①-⑳]/.test(p) || /^[①-⑳]/.test(p)) continue;
+      var x2 = x.replace(/^[OX]\s*[:：]\s*/, '').replace(/^해설\s*[:：]\s*/, '').trim();
+      if (x2 !== x) { if (cfStripM(x2).length < 12) continue; x = x2; }
+      if (/^[·:：\-–—[]/.test(cfStripM(x))) continue;
+      return x;
+    }
+    var alt = (q.oxEx && oi >= 0 && q.oxEx[oi]) || q.hint || q.ex || '';
+    return String(alt).replace(/^예\)\s*/, '').replace(/\s+/g, ' ').trim();
+  }
+  /* ㉠ 지문 카드 해설 찾기 (v6) — 해설 속 '㉢ …'을 다음 기호(㉣)·줄바꿈·'O :'·'정답' 앞까지 떼어 온다.
+     '(㉠)'·'㉠㉡'처럼 묶어 말한 곳, '정답은 ㉢이에요', 조합 설명(들어가·빠졌·답이 될),
+     앞면을 그대로 되풀이한 말, 표를 긁어 온 글(<…>·──)은 쓰지 않는다 */
+  function itemLoose(e, mk, front) {
+    var t = String(e || '').replace(/\r/g, ''), best = '', i = -1;
+    while ((i = t.indexOf(mk, i + 1)) >= 0) {
+      var pre = t.charAt(i - 1), nx = t.charAt(i + 1);
+      if (pre === '(' || /[㉠-㉩,·)）]/.test(nx) || /[㉠-㉩]/.test(pre) || /답은\s*$/.test(t.slice(Math.max(0, i - 5), i))) continue;
+      var seg = t.slice(i + 1).split(/[㉠-㉩\n➤]|\s[OX]\s*[:：]|정답/)[0];
+      if (/^\s*(이에요|예요|이다|입니다)/.test(seg)) continue;
+      var ss = seg.split(/(?<=[.])\s+/);
+      seg = (ss[0].length < 40 && ss[1] ? ss[0] + ' ' + ss[1] : ss[0]).replace(/[\s,·;:：(（\-–—\/]+$/, '').trim();
+      if (/[<>…]|──/.test(seg)) continue;
+      if ((seg.split('[[').length) !== (seg.split(']]').length)) seg = cfStripM(seg);
+      var p = cfStripM(seg).replace(/^(은|는|이|가|도)?\s*(틀렸어요|맞아요|옳아요|옳지 않아요|틀린 설명이에요|옳은 설명이에요)\.?\s*/, '');
+      if (p.length < 10 || /조합|답이 될|들어가|빠졌|빠져|정답/.test(p)) continue;
+      if (front && String(front).indexOf(p.replace(/[.\s]+$/, '')) >= 0) continue;
+      var x = mk + (/^(은|는|이|가|을|를|과|와|도|만|에|의)[\s.]/.test(seg) ? '' : ' ') + seg;
+      if (cfStripM(x).length > cfStripM(best).length) best = x;
+    }
+    return best;
+  }
   function policeCards(q) {
     var out = [], tag = SUBJ[q.s].name + ' · ' + clip(qUnitName(q) || SUBJ[q.s].name, 14);
     var ans = String(q.o[q.a] || '').trim();
     if (q.o.length === 2) {           /* OX 판례·조문 문장 */
       var v = /^O/.test(ans) ? '⭕ O (옳다)' : /^X/.test(ans) ? '❌ X (옳지 않다)' : '';
-      var st = clipSent(q.q, 104);
-      var ox = clipSent(backLine(q.e), 120);
-      var ob = (v || '') + (ox ? (v ? ' · ' : '') + ox : '') || clipSent(q.e, 96);
-      if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: ob, bh: ox ? backHl(q.eh || q.e, ox, v) : '' });
+      var st = fullSent(q.q);
+      var oxw = cardWhy(q, -1), ox = cfStripM(oxw);
+      var ob = (v || '') + (ox ? (v ? ' · ' : '') + ox : '') || fullSent(cfStripM(q.e));
+      if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: ob, bh: (v && oxw) ? v + ' · ' + oxw : '' });
       return out;
     }
     var items = stemItems(q.q);
@@ -6515,10 +6570,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
             var shared = backLine(q.e);
             if (shared && sharedMentions(shared, r.m)) own = shared;
           }
+          /* 그래도 없으면 해설 속 '㉢ 촉법소년·우범소년이 있을 때에는 … 소년부에 송치하여야 한다'처럼
+             이 지문 기호로 시작하는 설명만 떼어 온다 (다음 기호 앞에서 끊으니 다른 지문 해설은 안 섞인다) */
+          var ownH = '';
+          if (!own) { ownH = itemLoose(q.eh || q.e, r.m, r.front); own = cfStripM(ownH); }
+          var rv = r.v === 'O' ? '⭕ O' : '❌ X';
           out.push({
             id: 'q-' + q.i + r.m, tag: tag,
-            front: withTopic(cardFront(clipSent(r.front, 100)), topic),
-            back: (r.v === 'O' ? '⭕ O' : '❌ X') + (own ? ' · ' + clipSent(own, 120) : '')
+            front: withTopic(cardFront(fullSent(r.front)), topic),
+            back: rv + (own ? ' · ' + own : ''),
+            bh: ownH ? rv + ' · ' + ownH : ''
           });
         });
         return out;
@@ -6537,30 +6598,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!detTxt) { var fl = backLine(q.e); if (fl) detTxt = clipSent(fl, 120); }
       out.push({
         id: 'q-' + q.i, tag: tag,
-        front: cardFront(clipSent(cardAskHead(q.q), 100)),
+        front: cardFront(fullSent(cardAskHead(q.q))),
         back: '정답 ' + (label || '') + (ans && !/^[OX]$/.test(ans) ? ' ' + ans : '') + (detTxt ? ' · ' + detTxt : '')
       });
       return out;
     }
     var b = blankOf(q);              /* 판례·조문 핵심문장 빈칸 카드 */
     if (b) {
-      out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(clipSent(b.text, 104)), back: (b.key || '') + (b.note ? ' · ' + clipSent(b.note, 80) : '') });
+      out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(b.text)), back: (b.key || '') + (b.note ? ' · ' + fullSent(b.note) : '') });
       return out;
     }
     /* 4지선다인데 앞면이 '…가장 적절하지 않은 것은?' 머리말뿐이면 떠올릴 단서가 없고,
        뒷면에 정답(=틀린 지문)이 그대로 나와 틀린 문장을 외우게 된다 (2026-12-06 리뷰)
        → 정답 선지가 문장이면 그 문장을 ⭕/❌ 카드로: 부정문 문항이면 ❌ X + 바로잡은 해설 첫 줄 */
     if (ans.length >= 12 && STMT_END.test(ans) && /(것은|것인가|인가|은가)\s*\?\s*$/.test(stripBoiler(q.q))) {
-      var isX = isNegQ(q), fl0 = clipSent(backLine(q.e), 120), vv0 = isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)';
+      /* 뒷면 = 그 선지 몫의 해설(④ (X) … 줄) — 해설이 선지별 줄로만 돼 있으면 예전엔 판정만 나왔다 (IMG_4277) */
+      var isX = isNegQ(q), fw0 = cardWhy(q, Number(q.a) || 0), fl0 = cfStripM(fw0), vv0 = isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)';
       out.push({
         id: 'q-' + q.i, tag: tag,
-        front: '⭕/❌ ' + withTopic(cardFront(clipSent(ans, 104)), stemTopic(q.q)),
+        front: '⭕/❌ ' + withTopic(cardFront(fullSent(ans)), stemTopic(q.q)),
         back: vv0 + (fl0 ? ' · ' + fl0 : ''),
-        bh: fl0 ? backHl(q.eh || q.e, fl0, vv0) : ''
+        bh: fw0 ? vv0 + ' · ' + fw0 : ''
       });
       return out;
     }
-    out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(clipSent(q.q, 104)), back: clipSent(ans || q.e, 96) });
+    out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(q.q)), back: fullSent(cfStripM(ans || q.e)) });
     return out;
   }
   function cardDeck() {
@@ -10029,13 +10091,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function cfBackHtml(card) {
     var P = cfBackParts(card), body = '', i, h = '';
     for (i = 0; i < P.body.length; i++) body += cfRowHtml(P.body[i]);
-    if (body) body = '<div class="fcb-body">' + body + '</div>';
+    /* 틀린 문장(X)은 '바로잡기'(바른 내용)를 외운다 — 틀린 문장을 여러 번 보면 맞는 말처럼 익숙해진다 */
+    if (body) body = '<div class="fcb-body">' + (P.verdict === 'X' ? '<span class="fcb-fixk">✅ 바로잡기</span>' : '') + body + '</div>';
     if (!P.verdict && !P.chip && !P.key && !P.head && !body) return esc(cfStripM(card && card.back));
     /* 짧은 답 하나만 있는 카드만 가운데 — 해설·원문이 붙으면 왼쪽 정렬 */
     var cls = 'fcb' + (!body && !P.head && !P.note ? ' fcb-c' : '');
     if (P.verdict) {
-      h += '<span class="fcb-v ' + (P.verdict === 'O' ? 'o' : 'x') + '"><b class="fcb-mk">' +
-        (P.verdict === 'O' ? '✓' : '✕') + '</b><b class="fcb-t">' + P.verdict + '</b><i>' + esc(P.vsub) + '</i></span>';
+      /* ✕ 기호와 X 글자가 같이 나와 X가 두 번 보였다 (수진 님 12/07 IMG_4277) → 글자 하나만 */
+      h += '<span class="fcb-v ' + (P.verdict === 'O' ? 'o' : 'x') + '"><b class="fcb-t">' + P.verdict + '</b><i>' + esc(P.vsub) + '</i></span>';
     } else if (P.chip) {
       h += '<span class="fcb-v ans"><b class="fcb-t">' + esc(P.chip) + '</b></span>';
     } else if (P.key) {
@@ -10079,6 +10142,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#cfMeta').textContent = (CF.i + 1) + ' / ' + CF.deck.length + '장';
     $('#fcTag').textContent = card.tag;
     $('#fcFront').textContent = card.front;
+    var fLen = String(card.front || '').length;
+    $('#fcFront').className = 'fc-face fc-front' + (fLen > 200 ? ' fc-xlong' : fLen > 110 ? ' fc-long' : '');
     $('#fcBack').innerHTML = cfBackHtml(card);
     $('#fcard').classList.toggle('flipped', CF.flipped);
   }

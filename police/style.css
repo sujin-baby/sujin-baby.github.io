@@ -893,6 +893,12 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
   overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 1px}
 .fcard .fc-face{display:block;width:100%;word-break:keep-all;overflow-wrap:anywhere}
 .fcard .fc-front{font-size:15px;font-weight:900;line-height:1.55;color:var(--ink);letter-spacing:-.2px}
+/* v6: 앞면을 자르지 않으니 긴 문장은 한 단계 작게 + 위에서부터 스크롤 (가운데 정렬이면 윗부분이 잘려 안 보인다) */
+.fcard .fc-scroll{align-items:flex-start}
+.fcard .fc-face{margin:auto 0}
+.fcard .fc-front.fc-long{font-size:14px;font-weight:800;line-height:1.6}
+.fcard .fc-front.fc-xlong{font-size:13.5px;font-weight:700;line-height:1.62;text-align:left}
+.fcb-fixk{display:block;font-size:11.5px;font-weight:900;color:#34D399;margin:0 0 3px;letter-spacing:-.1px}
 /* 뒷면 — 판정은 배지로 떼고 해설은 왼쪽 정렬로 읽는다 (수진 님 12/07 IMG_4227) */
 .fcard .fc-back{display:none;font-size:15.5px;font-weight:500;line-height:1.65;color:var(--ink);letter-spacing:-.1px;text-align:left}
 .fcard.flipped .fc-front{display:none}
