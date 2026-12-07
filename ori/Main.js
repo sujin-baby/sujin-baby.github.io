@@ -2211,6 +2211,12 @@ function diag_(p) {
   // 한눈에 O열 메모 점검 (11/16 메모 지워짐): 저장된 메모 전부 + 지금 한눈에 B·O
   if (p.memos) try { out.memos = JSON.parse(PropertiesService.getScriptProperties().getProperty('DASH_MEMOS') || '{}'); const d = adminSs_().getSheetByName(DASH_TAB); out.memoRows = d.getRange(2, 2, Math.min(d.getLastRow() - 1, 120), 14).getValues().map(function (v, i) { return (i + 2) + ' ' + v[0] + ' | ' + v[13]; }).filter(function (x) { return !/^\d+ \| $/.test(x); }); } catch (e) { out.memosErr = String(e); }
   // &dtab=글자: 한눈에 탭에서 그 글자가 든 줄 A~F (읽기만, 11/20 방제 바뀐 것 확인)
+  // &mypay=1: 우리 💰리뷰비 탭 위 10줄 B~K 보이는 글자와 E칸(주문 날짜) 값 종류·서식 (읽기만, 12/7 리뷰비 시트에 붙일 날짜 모양 확인)
+  if (p.mypay) try {
+    const ft = adminSs_().getSheets().filter(function (t) { return /^💰리뷰비/.test(t.getName()); })[0];
+    if (ft) { const n = Math.min(10, Math.max(1, ft.getLastRow())), dv = ft.getRange(1, 2, n, 10).getDisplayValues(), ev = ft.getRange(1, 5, n, 1).getValues(), ef = ft.getRange(1, 5, n, 1).getNumberFormats();
+      out.mypay = dv.map(function (x, i) { return (i + 1) + ': ' + x.join(' | ').slice(0, 160) + ' ‖ E ' + (ev[i][0] instanceof Date ? '날짜' : typeof ev[i][0]) + ' ' + ef[i][0]; }); }
+  } catch (e) { out.mypayErr = String(e); }
   if (p.dtab) try { const d = adminSs_().getSheetByName(DASH_TAB); if (d) out.dtab = d.getRange(1, 1, Math.max(d.getLastRow(), 1), 6).getDisplayValues().map(function (x, i) { return (i + 1) + ': ' + x.join(' | '); }).filter(function (x) { return x.indexOf(String(p.dtab)) >= 0; }).slice(0, 40); } catch (e) { out.dtabErr = String(e); }
   try { const d = adminSs_().getSheetByName(DASH_TAB); if (d) out.dashQ = d.getRange(1, 17, 13, 1).getValues().map(function (x) { return String(x[0]); }).filter(Boolean); } catch (e) {}
   return out;
@@ -5786,7 +5792,7 @@ function msgvLinks_(x, ctx) {
  *  - 보낼메시지가 바뀌면 실행이 끝날 때 바뀐 탭만 다시 그림. 다시 그린 지 20초 안에 누른 칸이 다른 메시지로 밀렸으면 체크를 되돌리고 알림
  */
 const MSGV_CHWAN_COL = 3, MSGV_PAIR_GCOL = 7, MSGV_PAIR_IDCOL = 10;   // 리뷰비 탭 취완 체크칸 (C), 명단전달·가이드 탭 가이드 보냄(G)·가이드ID(J)
-const MSGV_OLD_TAB = '메시지 모아보기', MSGV_VER = '17', MSGV_COLS = 5;   // 17: 명단전달·가이드 D열 방제 표시·열 너비·행 높이 고정 (11/24)   // 16: 명단전달+리뷰가이드 양옆 합침 (11/24)   // 11: 리뷰비 탭 취완 체크 C칸으로, L칸 리뷰이미지 (11/16)   // 10: 리뷰독촉 탭 리뷰이미지 링크 칸, 페이백 글 한 줄 띄움·줄 높이 (11/15)   // 9: 리뷰비 탭 L칸에 걸린 취완은 취완 탭에서 뺌, 페이백 줄 E~K 합침 (11/15)   // 8: 명단전달 F열 '비고'(가격 틀리게 산 사람) 및 할일 탭 중복 제외 (11/11)   // 6: 1행(제목 줄) 없앰·머리글 짧게·독촉은 이름만 (11/8)   // 5: 리뷰비 총합 칸·명단/리뷰이미지 링크 (11/8)   // 3: F칸 의뢰서 (11/8), 4: 리뷰비 탭 칸 나눔·1행 안내 뺌 (11/8)
+const MSGV_OLD_TAB = '메시지 모아보기', MSGV_VER = '18', MSGV_COLS = 5;   // 18: 리뷰비 탭 주문 날짜 '2026. 12. 3' (요일 빼서 리뷰비 시트에 붙여도 날짜, 12/7)   // 17: 명단전달·가이드 D열 방제 표시·열 너비·행 높이 고정 (11/24)   // 16: 명단전달+리뷰가이드 양옆 합침 (11/24)   // 11: 리뷰비 탭 취완 체크 C칸으로, L칸 리뷰이미지 (11/16)   // 10: 리뷰독촉 탭 리뷰이미지 링크 칸, 페이백 글 한 줄 띄움·줄 높이 (11/15)   // 9: 리뷰비 탭 L칸에 걸린 취완은 취완 탭에서 뺌, 페이백 줄 E~K 합침 (11/15)   // 8: 명단전달 F열 '비고'(가격 틀리게 산 사람) 및 할일 탭 중복 제외 (11/11)   // 6: 1행(제목 줄) 없앰·머리글 짧게·독촉은 이름만 (11/8)   // 5: 리뷰비 총합 칸·명단/리뷰이미지 링크 (11/8)   // 3: F칸 의뢰서 (11/8), 4: 리뷰비 탭 칸 나눔·1행 안내 뺌 (11/8)
 const MSGV_GROUPS = [
   { key: 'notice', base: '🐥방공지', t: '🐥 방 공 지 (카톡방에 보낼 것)', k: ['방 공지'], bg: '#eee6f7', tab: '#b48fd9' },
   { key: 'list', base: '📋명단전달·가이드', t: '📋 명단 전달 · 리뷰 가이드', k: ['명단 전달', '업체 명단'], bg: '#d9ead2', tab: '#7fbf6a', pair: true },
@@ -6156,7 +6162,10 @@ function msgViewModel_(rows, sentAt, reqOf, linkOf, chwanOf) {
 }
 // 리뷰비 요청 글('M/d<탭>방제<탭>N건<탭>링크') → 리뷰비 시트(B 주문 날짜, C 진행명, D 진행자, E 구확건수, F 리뷰작성건수 / H 진행링크)에 붙여넣을 칸 (11/8 사용자 요청)
 // 리뷰비 시트 진행자 칸 목록 값 그대로 (목록에 없는 '뽀짝오리'를 붙이면 빨간 표시, 11/17)
-const MSGV_FEE_WHO = '🫶뽀짝오리', MSGV_FEE_DATE_FMT = 'yyyy"."mm"."dd"."ddd';
+// 리뷰비 탭 주문 날짜 칸 모양 = 한국 시트가 날짜로 읽는 글자 '2026. 12. 3' (12/7 사용자: 리뷰비 시트에 붙이면 자꾸 날짜 오류).
+//  붙여넣기는 보이는 글자가 들어가서(diag feerows: 붙인 20줄 모두 글자 '2026.12.03.목'·서식 자동, 손으로 넣은 날라리오리 줄만 날짜) 요일 '.목'이 붙으면 날짜로 못 읽어 '유효한 날짜' 규칙에 빨간 표시.
+//  두 시트 다 ko_KR·Asia/Seoul. 값은 그대로 날짜라 서식째 붙여도 날짜
+const MSGV_FEE_WHO = '🫶뽀짝오리', MSGV_FEE_DATE_FMT = 'yyyy". "m". "d';
 function msgvFeeCells_(x) {
   const p = String(x[4]).split('\t'), m = String(p[0] || '').match(/(\d{1,2})\/(\d{1,2})/);
   let date = String(p[0] || '');
@@ -6164,7 +6173,7 @@ function msgvFeeCells_(x) {
     const base = x[1] instanceof Date ? x[1] : new Date();
     const d = new Date(base.getFullYear(), Number(m[1]) - 1, Number(m[2]));
     if (d.getTime() - base.getTime() > 60 * 86400000) d.setFullYear(d.getFullYear() - 1);
-    date = d;   // 날짜 값 그대로 (리뷰비 시트 주문 날짜 칸은 '유효한 날짜' 규칙이라 글자를 붙이면 빨간 표시, 11/17). 탭에서는 yyyy.mm.dd.요일로 보이게
+    date = d;   // 날짜 값 그대로 (리뷰비 시트 주문 날짜 칸은 '유효한 날짜' 규칙이라 글자를 붙이면 빨간 표시, 11/17). 탭에서는 '2026. 12. 3'으로 보이게 (요일을 붙이면 붙여넣을 때 글자가 됨, 12/7)
   }
   const n = Number((String(p[2] || '').match(/\d+/) || [''])[0]);
   // [E 주문 날짜, F 진행명, G 진행자, H 구확건수, I 리뷰작성건수, J 리뷰비 총합(수식, 쓸 때 넣음), K 진행링크]
@@ -6364,7 +6373,7 @@ function msgvWriteTab_(sh, gi, g, fresh, props) {
     try { sh.getRange(1, 6, n, 3).setNumberFormat('@'); sh.getRange(1, 9, n, 1).setNumberFormat('0'); sh.getRange(1, 10, n, 1).setNumberFormat('#,##0'); sh.getRange(1, 11, n, 1).setNumberFormat('@'); } catch (e) {}
     const gr = sh.getRange(1, 6, n, 6);
     gr.setValues(gv); gr.setBackgrounds(gb);
-    // 리뷰비 요청 줄 E~K: 리뷰비 시트와 같은 모양으로 (주문 날짜는 날짜 값·yyyy.mm.dd.요일, 글씨 보통·검정, 안 보낸 줄 바탕 흰색) → 복사해 붙여도 빨간 표시·굵은 글씨가 안 따라감 (11/17)
+    // 리뷰비 요청 줄 E~K: 리뷰비 시트와 같은 모양으로 (주문 날짜는 날짜 값·'2026. 12. 3'(12/7 요일 뺌), 글씨 보통·검정, 안 보낸 줄 바탕 흰색) → 복사해 붙여도 빨간 표시·굵은 글씨가 안 따라감 (11/17)
     try {
       for (let i = 0; i < n; i++) {
         const l = lines[i] || {};
