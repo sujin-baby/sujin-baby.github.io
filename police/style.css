@@ -3073,4 +3073,39 @@ details.wi-e[open]>summary{display:none}
 
 /* 🎮 2026-12-07 포인트·계급·오리·콤보 숨김 (수진 님 요청) — 기록은 그대로 두고 화면에서만 뺀다 */
 #rankBadge,.hud-xp,#questXp,.quest-line:has(#goalXpBar),#qCombo,#comboBanner,.revenge-chip,
-.hero .mascot-row,.sum-mascot,.fb-mascot{display:none!important}
+.sum-mascot,.fb-mascot{display:none!important}
+/* v5: 오리 그림은 지우고(미리받기 433KB·첫 화면 base64 10KB) 같은 줄에 있던 '오늘의 암기'는 되살린다 */
+.hero .mascot-row .bubble{flex:1 1 auto;min-width:0}
+.hero .mascot-row .bubble::before{display:none}
+
+/* 🔁 다시 풀기 · 🔮 예습 머리말 (v5) */
+.rq-head{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:12px;
+  background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.28)}
+.rq-head .rq-ico{font-size:20px;line-height:1}
+.rq-head b{display:block;font-size:13px;font-weight:900;color:var(--ink)}
+.rq-head i{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink2);margin-top:1px;word-break:keep-all}
+.rq-head.pre{background:rgba(110,139,255,.12);border-color:rgba(110,139,255,.32)}
+.sh-pre small{font-size:11px;font-weight:700;color:var(--ink3);margin-left:4px}
+.pre-sum .pre-list{text-align:left;margin:12px 0 6px;padding:12px 14px 12px 32px;border-radius:12px;background:var(--card2);
+  font-size:13px;font-weight:700;line-height:1.55;color:var(--ink)}
+.pre-sum .pre-list li{margin:0 0 6px;word-break:keep-all}
+.pre-sum .pre-note{font-size:11.5px;font-weight:700;color:var(--ink3);margin:6px 0 12px}
+
+/* 🧠 기억 창고 (v5) */
+.mem-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0 0 6px}
+.mem-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
+.mem-big b{display:block;font-size:26px;font-weight:900;letter-spacing:-.5px;color:var(--green);line-height:1.1}
+.mem-big span{font-size:11.5px;font-weight:800;color:var(--ink3)}
+.mem-delta{font-size:12px;font-weight:800;color:var(--ink2);text-align:right;word-break:keep-all}
+.mem-delta b{color:var(--green);font-size:15px}
+.mem-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:11.5px;font-weight:800;color:var(--ink2)}
+.mem-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.mem-row{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:8px;margin:0 0 8px}
+.mem-row .mr-n{font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem-row .mr-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line)}
+.mem-row .mr-bar i{display:block;height:100%}
+.mem-row .mr-v{font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap}
+.mem-row .mr-v small{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.mem-card .t3{background:#34D399}.mem-card .t2{background:#A7E8BD}.mem-card .t1{background:#FBBF24}.mem-card .t0{background:var(--line2)}
+.mem-note{font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.55;margin:8px 0 10px;word-break:keep-all}
+.mem-note b{color:var(--ink2)}
