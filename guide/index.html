@@ -234,7 +234,7 @@ details.help-box summary {
 <body ontouchstart="">
 <div class="wrap">
   <header>
-    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v215 (점 표기 일차 인원 1.2.2)</span></h1>
+    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v217 (주소 3줄 이름표·링크마다 가격)</span></h1>
     <p>의뢰서를 붙여넣으면 방제, 명단 제목, 공지, 상품 안내가 한 번에 만들어집니다.</p>
   </header>
 
@@ -433,7 +433,7 @@ details.help-box summary {
             <span style="font-weight: 900; font-size: 14px; color: var(--pink-deep, #ff5fa8); display:flex; align-items:center; gap:5px;">
               <span>💬 AI 다이렉트 대화 · 공지 수정 요청</span>
             </span>
-            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v215</span>
+            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v217</span>
           </div>
           <div style="font-size: 12px; line-height: 1.5; color: #495057; margin-bottom: 10px;">
             공지가 이상하게 나왔거나 수정이 필요한가요? 여기서 메시지를 보내면 <b>피클(생성기)</b>과 <b>클로드(시트)</b>에게 실시간으로 전달돼요!
@@ -2713,9 +2713,8 @@ details.help-box summary {
   function shortDate(iso) {
     if (!iso) return "";
     const [, m, d] = iso.split("-");
-    const dayNum = Number(d);
-    const dayStr = (dayNum >= 1 && dayNum <= 3) ? String(dayNum).padStart(2, "0") : String(dayNum);
-    return Number(m) + "." + dayStr;
+    // 앞 0 없이 12.1 12.2 12.3 … (12/3 사용자 "그냥 01 02 03 말고 1 2 3으로 다 바꿔줘", 서버 titleMd_와 같음. 11/5~12/3엔 1·2·3일만 01·02·03)
+    return Number(m) + "." + Number(d);
   }
   function pick(text, re) { const m = text.match(re); return m ? m[1].trim() : ""; }
 
@@ -2941,10 +2940,12 @@ details.help-box summary {
           //  이름표가 없을 때 옵션 이름('라지')을 상품명·키워드로 쓰면 키워드가 '라지'가 된다 (#81, 11/18)
           const tagName = s => String(s || "")
             .replace(/https?:\/\/\S+/g, " ")
+            .replace(/^\s*[①-⑳]\s*/, "").replace(/^\s*\(\d+\)\s*/, "").replace(/^\s*\d+\s*[).]\s*/, "")   // ①·(1)·1) 같은 차례 표시는 상품 이름이 아님 (#117 주소 앞 이름표를 살리면서)
             .replace(/^\s*\d+\s*(?:건|명|개)\s*/, "").replace(/\s*\d+\s*(?:건|명|개)\s*$/, "")
             .trim()
             .replace(/^(?:실배송|실배|실|빈박스|빈|박스|구확|구매\s*확정)$/, "")
             .replace(/^(?:쿠팡|네이버|토스|스스|스마트스토어|올웨이즈|카카오톡딜|카카오)$/, "")
+            .replace(/^(?:쿠팡|네이버|토스|스스|스마트\s*스토어|올웨이즈|카카오톡딜|카카오)\s+/i, "")
             .replace(/^[:：\s]+|[:：\s]+$/g, "").trim();
           const sharedOpt = (g.optBase || []).length === 1 ? String(g.optBase[0].label || "").trim() : "";
           urls.forEach((u, idx) => {
@@ -3206,8 +3207,15 @@ details.help-box summary {
       if (key) {
         curKey = key;
         const ci = findLabelColon(l), hi = l.search(/https?:\/\//);
-        if (key === "url" && hi > 0 && (ci === -1 || ci > hi)) {
-          f[curKey] = l.slice(hi).trim();
+        // 주소 줄에 칸 이름 뒤로 이름표를 붙여 쓴 의뢰서: 칸 이름(상품주소(URL))만 떼고 이름표는 남긴다
+        //  ('5. 상품주소(URL) 로켓:https://…'에서 '로켓'이 사라져 첫 상품이 '상품1'로 나가던 것, #117 12/7)
+        if (key === "url" && hi > 0) {
+          let pre = l.slice(0, hi);
+          const urlLab = LABELS.find(x => x[0] === "url");
+          const lm = urlLab && pre.match(urlLab[1]);
+          if (lm) pre = pre.slice(lm.index + lm[0].length);
+          pre = pre.replace(/^\s*(?:\([^)]*\))?\s*[:：]?\s*/, "").replace(/[:：\s]+$/, "").trim();
+          f[curKey] = (pre ? pre + " " : "") + l.slice(hi).trim();
           waitColon = false;
           return;
         }
@@ -3641,7 +3649,12 @@ details.help-box summary {
     r.option = optionText(r, 1);
     if (!r.option && r.hasColorHint) { r.option = r.colorHint; r.colorHintOnly = true; }
     // 상품번호: 상품이 여럿이면 옵션(없으면 주소 라벨) 이름을 앞에 붙임
-    const names = urls.length > 1 ? (r.optBase.length === urls.length ? r.optBase.map(o => o.label) : urls.map((u, i) => u.label || ("상품" + (i + 1)))) : [];
+    const names = urls.length > 1 ? (r.optBase.length === urls.length ? r.optBase.map(o => o.label) : urls.map((u, i) => {
+      // 주소 앞 이름표가 차례 표시(①)·건수·플랫폼·배송 표기뿐이면 상품 이름으로 안 씀 (#117 12/7)
+      const raw = String(u.label || "").replace(/^\s*[①-⑳]\s*/, "").replace(/^\s*\(\d+\)\s*/, "").replace(/^\s*\d+\s*[).]\s*/, "").trim();
+      const onlyMark = !raw || /^(?:(?:쿠팡|네이버|토스|스스|스마트\s*스토어|올웨이즈|카카오톡딜|카카오)\s*)?(?:\d+\s*(?:건|명|개))?$/.test(raw);
+      return onlyMark ? ("상품 " + (i + 1)) : raw;
+    })) : [];
     r.pno = urls.map((u, i) => (names[i] ? names[i] + " : " : "") + urlInfo(u.url)).join("\n");
     // 판매처: 의뢰서에 명시된 '판매처/판매자/스토어/브랜드' 라벨만 읽고, 입금자명이나 키워드로 절대 유추하지 않음
     // (10/31 수진 님 지시: 입금자명과 판매처는 다른 경우가 많으니 입금자명으로 가져오지 말고, 무조건 상품한번에가져오기나 상품페이지열기로 가져온 상품페이지 판매처로만 사용)
@@ -4645,7 +4658,24 @@ details.help-box summary {
     r.slot = ai;
     if (r.pno) {
       const ls = $("pno").value.split("\n");
+      // 상품번호 줄마다 붙은 이름표(로켓·윙 등)를 떼고 상품번호만 비교용으로 봄
+      const barePno = l => String(l || "").replace(/^.*?[:：]\s*/, "").trim();
+      const pidOfPno = s => (String(s || "").match(/^\s*(\d{6,})/) || [])[1] || "";
       let idx = ls.length > 1 && ai >= 0 && ai < ls.length ? ai : ls.findIndex(l => !/\d{6,}/.test(l));
+      /* 자동 버튼을 안 누르고 상품 정보를 붙여넣은 경우(아이폰 북마크 등): 주소마다 상품번호 줄이 이미 다 차 있어도
+         같은 상품번호(같은 상품의 다른 판매자 링크) 줄 중 가격이 비어 있는 줄에 넣는다
+         — 전에는 '상품번호 줄이 다 차 있어요'로 막혀서 두 번째·세 번째 링크의 가격이 ❗가격 넣기로 남았다 (#117 12/7) */
+      if (idx === -1 && ls.length > 1) {
+        const pid9 = pidOfPno(r.pno);
+        const same = ls.map((_, i) => i).filter(i => pid9 && pidOfPno(barePno(ls[i])) === pid9);
+        if (same.length) {
+          const P9 = String($("price").value || "").split("\n");
+          const noPrice = same.filter(i => !/\d/.test(P9[i] || ""));
+          const exact = same.filter(i => barePno(ls[i]) === String(r.pno).trim());
+          const noItem = same.filter(i => !/\s-\s/.test(barePno(ls[i])));
+          idx = noPrice.length ? noPrice[0] : exact.length ? exact[0] : noItem.length ? noItem[0] : same[0];
+        }
+      }
       if (idx === -1) idx = ls.length > 1 ? -1 : 0;
       r.slot = idx;
       if (idx >= 0) {
@@ -6066,7 +6096,7 @@ details.help-box summary {
 
       const mention = aiTarget === "claude" ? "@claude" : aiTarget === "all" ? "@모두" : "@피클";
       const lines = [
-        mention + " [생성기 v215 제보]",
+        mention + " [생성기 v217 제보]",
         "• 내용: " + desc,
         "• 가이드 번호: " + curG + " / " + totalG + " (" + (g.platform || "쿠팡") + ")"
       ];
@@ -6128,7 +6158,7 @@ details.help-box summary {
       const g = (typeof guides !== "undefined" && guides[cur]) ? guides[cur] : {};
 
       const lines = [
-        "🚨 [가이드 생성기 v215 공지 오류 제보]",
+        "🚨 [가이드 생성기 v217 공지 오류 제보]",
         "• 문제 내용: " + (desc || "공지 확인 및 서식 수정 요청"),
         "• 가이드 번호: " + curG + " / " + totalG + "번째 (" + (g.platform || "쿠팡") + ")",
         "",

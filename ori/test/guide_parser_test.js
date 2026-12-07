@@ -34,7 +34,10 @@ function getElem(id) {
       dispatchEvent: () => {},
       appendChild: () => {},
       setAttribute: () => {},
-      removeAttribute: () => {}
+      removeAttribute: () => {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false }
     };
   }
   return domElements[id];
@@ -2785,8 +2788,55 @@ console.log('\n[Test 55] 링크마다 가격이 다를 때 화면에 남는 경�
   console.log('✓ Test 55: 12,900 칸 유지 + 화면 경고 · 11,900으로 고치면 경고 걷힘');
 }
 
-console.log('✓ 모든 가이드 생성기 파서 단위 시험 통과 (46개 샘플 전원 일치)');
-process.exit(0);
+// 56. 12/7 팀룸 #117 피커드 순면 쁘띠스카프: 주소 3줄(로켓·반품-상·윙)
+//  ① 첫 주소 앞 이름표('로켓')가 주소 칸 이름에 먹혀 사라져 공지가 '상품1'로 나가던 것
+//  ② 상품번호 줄이 다 차 있으면 붙여넣은 상품 정보를 막아 두 번째·세 번째 링크 가격이 ❗가격 넣기로 남던 것
+console.log('\n[Test 56] 주소 3줄(로켓·반품-상·윙) — 첫 주소 이름표 유지 + 붙여넣은 상품마다 가격이 그 줄에 (#117)');
+{
+  const req56 = `#입금대행 실배
+
+1. 검색 키워드(미노출시 저희가 키워드땁니다): 순면 쁘띠스카프
+2. 키워드 검색 시 현재 순위 :
+3. 총 결제하신 건수 : 5
+4. 하루 구매하는건수 : 2
+5. 상품주소(URL) 로켓:https://www.coupang.com/vp/products/9777579293?vendorItemId=96187528551
+순면 쁘띠스카프 로켓(반품-상) :https://www.coupang.com/vp/products/9777579293?itemId=29270347396&vendorItemId=96425429008&landingType=USED_DETAIL&sourceType=OFFER_LIST
+순면 쁘띠스카프 윙: https://www.coupang.com/vp/products/9777579293?vendorItemId=96222510144
+6. 구매옵션 : 클래식
+7. 포토제공 (몇명)  /포토없음  선택: 포토제공 3건(로켓2건, 로켓(반품-상)1건), 포토없음 윙2건
+8. 리뷰 가이드 : 스카프 착용샷
+9. 입금하실 입금자명 : 이경진
+10.택배대행 Y/N: N`;
+  const h56 = P.parseAll(req56);
+  if (h56.guides.length !== 1) throw new Error('Test 56 가이드는 1개여야(같은 상품번호): ' + h56.guides.length);
+  const g56 = h56.guides[0];
+  if (!/^로켓 : 9777579293/.test(g56.pno)) throw new Error("Test 56 첫 상품번호 줄 이름표가 '로켓'이어야(상품1 아님): " + JSON.stringify(g56.pno));
+  if (!/^로켓 https:\/\//.test(g56.url)) throw new Error('Test 56 첫 주소 줄에 이름표가 남아야: ' + JSON.stringify(g56.url));
+  if (String(g56.total) !== '5' || String(g56.daily) !== '2') throw new Error('Test 56 총 5·하루 2: ' + g56.total + '/' + g56.daily);
+  // 붙여넣기 흐름: 상품번호 칸·가격 칸을 실제 화면처럼 채워 두고 링크마다 상품 정보를 넣는다
+  P.setGuides([g56]);
+  P.setHead(h56);
+  P.setCur(0);
+  getElem('req').value = req56;
+  getElem('keyword').value = g56.keyword;
+  getElem('option').value = g56.option;
+  getElem('url').value = g56.url;
+  getElem('pno').value = g56.pno;
+  getElem('price').value = '';
+  const base = { pname: '[국산 순면 고급 쁘띠스카프 4종 세트] 피커드 등산 손수건', seller: '피커드', pno: '9777579293 - 2927***7396', option: '클래식', ship: 0 };
+  P.fillCoupang(Object.assign({}, base, { price: 16900 }));
+  P.fillCoupang(Object.assign({}, base, { price: 12900 }));
+  P.fillCoupang(Object.assign({}, base, { price: 14900 }));
+  const p56 = String(getElem('price').value).split('\n').map(x => x.replace(/[^0-9]/g, '')).filter(Boolean);
+  if (p56.join('/') !== '16900/12900/14900') throw new Error('Test 56 링크마다 가격이 그 줄에 들어가야(16900/12900/14900): ' + p56.join('/'));
+  P.render();
+  const nt56 = String(getElem('o-notice').value || '');
+  ['로켓 16,900', '순면 쁘띠스카프 로켓(반품-상) 12,900', '순면 쁘띠스카프 윙 14,900'].forEach(x => { if (nt56.indexOf(x) < 0) throw new Error('Test 56 공지 가격 줄이 어긋남(없음: ' + x + '): ' + nt56); });
+  if (nt56.indexOf('상품 1') >= 0 || nt56.indexOf('상품1') >= 0) throw new Error('Test 56 공지에 상품1이 남음: ' + nt56);
+  console.log('✓ Test 56: 첫 이름표 로켓 · 총 5/하루 2 · 링크마다 가격 16,900/12,900/14,900 · 공지 가격 줄 이름표 일치');
+}
+
+console.log('✓ 모든 가이드 생성기 파서 단위 시험 통과 (46개 샘플 전원 일치)');process.exit(0);
 
 
 
