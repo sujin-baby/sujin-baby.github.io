@@ -10723,7 +10723,8 @@ function pkd129_() {
       if (!x) return fail('12.10 일정 없음');
       if (x[8] !== '대기' || !(x[3] instanceof Date) || dayStart_(x[3]) !== D(12, 10) || Number(x[6]) !== 1) return fail('12.10 일정이 예상과 다름 (' + x[8] + ' · ' + x[6] + '명)');
       let cc = null; try { cc = JSON.parse(x[7]); } catch (e) {}
-      if (!Array.isArray(cc) || cc.length !== 1 || !Array.isArray(cc[0]) || Number(cc[0][0]) !== 1 || (cc[0][1] && (!Array.isArray(cc[0][1]) || cc[0][1].length !== 1))) return fail('12.10 일정 상품·옵션 인원이 예상과 다름 (' + String(x[7]).slice(0, 80) + ')');
+      // 칸 모양 [[인원, [옵션별 인원], '리뷰 종류 안내', 옵션 이름]] — 실제는 [[1,[],"텍스트리뷰",null]] (옵션 없음). 리뷰 종류는 그날 사람으로 다시 배정돼서 그대로
+      if (!Array.isArray(cc) || cc.length !== 1 || !Array.isArray(cc[0]) || Number(cc[0][0]) !== 1 || (cc[0][1] && (!Array.isArray(cc[0][1]) || cc[0][1].length > 1))) return fail('12.10 일정 상품·옵션 인원이 예상과 다름 (' + String(x[7]).slice(0, 80) + ')');
       plan = { row: pi + 2, x: x, cc: cc };
     }
     // 12.9 (그리고 이미 만들어진 12.10): 방제 그대로 목표만 + TARGET_KEEP
@@ -10737,7 +10738,7 @@ function pkd129_() {
       out.push('12.10 진행 목표 2 (방제 ' + bareTitle_(r10['명단 제목']) + ' 그대로)');
     } else {
       const x = plan.x, tc = titleCount_(r9, 2), cnt = function (t, c) { return String(t).replace(/\d+(\s*(\([^)]*\))?\s*)$/, c + '$1'); };
-      const cc = plan.cc.map(function (g) { g = g.slice(); g[0] = 2; if (g[1]) g[1] = [2]; return g; });
+      const cc = plan.cc.map(function (g) { g = g.slice(); g[0] = 2; if (g[1] && g[1].length === 1) g[1] = [2]; return g; });
       ps.getRange(plan.row, 5, 1, 4).setValues([[cnt(x[4], tc), cnt(x[5], tc), 2, JSON.stringify(cc)]]);
       out.push('(일정) ' + bareTitle_(x[5]) + ' → ' + bareTitle_(cnt(x[5], tc)) + ' 2명');
     }
