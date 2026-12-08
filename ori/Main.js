@@ -387,6 +387,12 @@ function titleDiv_(r) { return titlePeople_(r) ? 1 : cartN_(r); }
 function takTitle_(t) { const b = bareTitle_(String(t || '')); return /^\s*[#업)]*\s*택/.test(b) || /^[#업)\s]*\d{1,2}\.\d{1,2}택(\s|$)/.test(b); }
 // 방제 앞에 '택'이 없어도 택대로 두는 캠페인 (11/16 사용자: 방제·명단 시트는 한 번 만들면 바꾸면 안 됨 → 김상사 케이블타이는 이름 그대로 택대). 속성 TAK_KEEP = 캠페인 키 목록
 function takKeep_(t) { let a = []; try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty('TAK_KEEP') || '[]') || []; } catch (e) {} return a.indexOf(campKey_(t)) >= 0; }
+// 방제 끝 숫자와 다른 목표인원을 지킬 진행 (요청ID 목록 TARGET_KEEP). 방제는 한 번 만들면 안 바꿔서(11/16) 하루 인원만 바뀐 진행
+//  (12/8 피커드 쁘띠스카프 12.9: 방제 '…2' 그대로 1명) → 진행목록 정리·방제 바꿈이 목표를 방제 숫자로 되돌리지 않고, 새벽 점검도 안 알림. 실행마다 한 번 읽음
+function targetKeep_(r) {
+  if (!globalThis.__TKEEP) { let a = []; try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty('TARGET_KEEP') || '[]') || []; } catch (e) {} globalThis.__TKEEP = Array.isArray(a) ? a.map(String) : []; }
+  return !!(r && String(r['요청ID'] || '') && globalThis.__TKEEP.indexOf(String(r['요청ID'])) >= 0);
+}
 function renameRun_(r, title, why) {
   title = bareTitle_(title);
   if (!title || title === bareTitle_(r['명단 제목'])) return false;
@@ -403,7 +409,7 @@ function renameRun_(r, title, why) {
   // 방제 앞 '택'을 넣거나 빼면 택대도 같이 (11/3: '#11.04 엔라지맨 밀크텐정 5'가 택배건이 아닌데 한눈에 '택배 옮김' 체크칸이 떠 있었음)
   { const tk = takTitle_(title) || takKeep_(title) ? 'Y' : ''; if ((r['택대'] === 'Y' ? 'Y' : '') !== tk) { setRun_(r.row, '택대', tk); r['택대'] = tk; note_('택대 ' + (tk ? '켬' : '끔') + '(방제 앞 택 ' + (tk ? '있음' : '없음') + '): ' + title); } }
   const cm = title.match(/(\d+)\s*$/);
-  if (cm && Number(cm[1]) > 0 && !isExpect_(r)) { const g = Math.round(Number(cm[1]) / titleDiv_(r)); setRun_(r.row, '목표인원', g); r['목표인원'] = g; }   // 장바구니건은 방제 끝이 물건 수(사람 × 상품 수)   // 기대평은 방제 끝이 건수(사람 × 27)
+  if (cm && Number(cm[1]) > 0 && !isExpect_(r) && !targetKeep_(r)) { const g = Math.round(Number(cm[1]) / titleDiv_(r)); setRun_(r.row, '목표인원', g); r['목표인원'] = g; }   // 장바구니건은 방제 끝이 물건 수(사람 × 상품 수)   // 기대평은 방제 끝이 건수(사람 × 27)
   const nick = (String(r['명단 제목']).match(/\s*\([^)]*\)\s*$/) || [''])[0];
   const oldRoom = String(r['카톡방'] || bareTitle_(r['명단 제목']));
   const oldTitle = String(r['명단 제목']);
@@ -1411,7 +1417,7 @@ function normalizeRuns_() {
     // 방제 끝 숫자 = 그날 목표 인원 (끝 숫자를 고치면 목표도 같이. 다 찼으면 조용히 마감 표시)
     const tm = bareTitle_(r['명단 제목']).match(/(\d+)\s*$/);
     const tmN = tm ? Math.round(Number(tm[1]) / titleDiv_(r)) : 0;   // 장바구니건은 방제 끝이 물건 수 → 사람 수로 (TITLE_PEOPLE 진행은 사람 수 그대로)
-    if (tm && tmN > 0 && Number(r['목표인원']) !== tmN && r['진행 상태'] !== '종료' && !isExpect_(r)) {   // 기대평은 방제 끝이 건수
+    if (tm && tmN > 0 && Number(r['목표인원']) !== tmN && r['진행 상태'] !== '종료' && !isExpect_(r) && !targetKeep_(r)) {   // 기대평은 방제 끝이 건수. TARGET_KEEP은 목표 그대로
       r['목표인원'] = tmN; setRun_(r.row, '목표인원', r['목표인원']);
       if (!r['마감 시각'] && Number(r['인원']) >= r['목표인원'] && pastEnd_(r)) setRun_(r.row, '마감 시각', new Date());
     }
@@ -1734,7 +1740,7 @@ function diag_(p) {
   try {
     const ps = planSheet_(), pl = ps.getLastRow();
     out.plans = pl >= 2 ? ps.getRange(2, 1, pl - 1, PLAN_HEAD.length).getValues().filter(function (x) { return p.all || x[8] === '대기' || (x[3] instanceof Date && x[3].getTime() >= cut); })
-      .map(function (x) { return { id: x[0], camp: x[1], k: x[2], day: f(x[3]), room: x[4], title: x[5], n: x[6], st: x[8] }; }) : [];
+      .map(function (x) { return { id: x[0], camp: x[1], k: x[2], day: f(x[3]), room: x[4], title: x[5], n: x[6], cnt: String(x[7]).slice(0, 120), st: x[8] }; }) : [];
   } catch (e) { out.plansErr = String(e); }
   try {
     const ob = outboxSheet_(), ol = ob.getLastRow();
@@ -2152,7 +2158,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3975,6 +3981,7 @@ function checkFullInner_() {
     try { dashRedo1_(); } catch (e) {}
     try { svbWk2_(); } catch (e) {}
     try { svbWk2b_(); } catch (e) {}
+    try { pkd129_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -6912,6 +6919,9 @@ function msgViewEdit_(e, gi) {
     if (on && MSGV_GROUPS[gi].fee) {
       let pend = [];
       try { if (!feeRuns) feeRuns = readRuns_(); list.forEach(function (id) { const y = orows[at[id]]; if (y[5] !== '보냄') pend = pend.concat(feeChwanPend_(y, orows, feeRuns)); }); } catch (err) {}
+      // C칸(취완)을 누르고 바로 B칸을 누르면 C칸 처리(따로 도는 실행)가 보낼메시지에 아직 안 적었을 수 있음 → 이 줄 C칸이 체크돼 있으면 여기서 같이 적음
+      //  (12/8 사용자: '취완 체크 했는데도 계속 보냄 체크가 안됨', '취완 누르고 바로 보냄 누르면 보냄 체크 풀림')
+      if (pend.length) { try { pend = msgvChwanCatchUp_(sh, row, ob, orows, at, pend, props, feeRuns); } catch (err) {} }
       if (pend.length) { sh.getRange(row, 2).setValue(false); chwanFirst.push(row); continue; }
     }
     let x = null;
@@ -6936,6 +6946,22 @@ function msgViewEdit_(e, gi) {
   if (chwanFirst.length) toast(chwanFirst.join(', ') + '행은 취완을 아직 안 보냈어요 → 방에 취완 보내고 C칸(취완)을 먼저 체크한 뒤 B칸(보냄)을 체크해 주세요', 15);
   if (moved.length) toast('목록이 방금 다시 그려져서 ' + moved.join(', ') + '행 체크는 되돌렸어요. 메시지를 다시 확인하고 체크해 주세요', 12);
   else if (gone.length) toast(gone.join(', ') + '행 메시지는 이미 지워진 거예요 (곧 목록에서 빠져요)', 10);
+}
+
+// 리뷰비 탭 B칸(보냄) 체크 때 막을 취완(pend)이 남았어도, 그 줄 C칸(취완)이 시트에 체크돼 있고 남은 취완이 전부 그 줄 M칸 번호면
+//  C칸 처리와 똑같이 보냄으로 적고 [] (막지 않음). C칸이 안 체크됐거나 M칸에 없는 취완(다른 방)이 남았으면 그대로 돌려줌 → 막음
+function msgvChwanCatchUp_(sh, row, ob, orows, at, pend, props, runs) {
+  const c = sh.getRange(row, MSGV_CHWAN_COL).getValue();
+  if (!(c === true || String(c).toUpperCase() === 'TRUE')) return pend;
+  const mine = String(sh.getRange(row, 13).getValue() || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  if (!pend.every(function (id) { return mine.indexOf(id) >= 0 && at[id] != null; })) return pend;
+  pend.filter(function (id, i, a) { return a.indexOf(id) === i; }).forEach(function (id) {
+    const z = orows[at[id]];
+    if (z[5] !== '보냄') { obSet_(ob, id, 6, '보냄'); z[5] = '보냄'; }
+    try { props.setProperty('MSGV_S_' + id, String(Date.now())); } catch (err) {}
+    try { rvSetColl_(z, true, null, runs); } catch (err) {}
+  });
+  return [];
 }
 
 // 방공지·가이드 탭 F칸 '가이드 보냄' 체크 → I칸 가이드 메시지 번호만 보냄/대기 (방공지 B칸과 따로)
@@ -10668,6 +10694,57 @@ function svbWk2_() {
     props.deleteProperty('DASH_SIG');
     props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ')).slice(0, 1200));
   } catch (e) { props.setProperty(FK, (st + ' 실패(' + (e && e.message || e) + ') ' + out.join(', ')).slice(-400)); }
+}
+// (12/8 한 번, 사용자 "#12.9 실 피커드 쁘띠스카프 2 이거 내일 1명 12.10에 2명 할게") 의뢰 o7oayzhg 총 5 = 12.8 2명(끝) · 12.9 2명 · 12.10 1명
+//  → 12.9 1명 · 12.10 2명. 12.9 진행(이미 만들어짐)은 방제 '…2'·명단 시트 이름 그대로(11/16 규칙) 목표인원만 1, TARGET_KEEP에 넣어 방제 숫자로 안 되돌림.
+//  12.10 일정(대기, 아직 안 만듦)은 2명·방제 끝 숫자 2 (nail122_처럼). 12.10 진행이 이미 만들어졌으면 그것도 이름 그대로 목표만 2.
+//  12.9가 아직 안 지났고 12.9 응답이 1명 이하일 때만. 방 공지·폼 설명엔 인원 숫자가 없어서 안 건드림
+function pkd129_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'PKD129', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const fail = function (m) { props.setProperty(FK, (st + ' 실패(' + m + ')').trim().slice(-400)); };
+  const out = [];
+  try {
+    const D = function (m, d) { return new Date(2026, m - 1, d).getTime(); };
+    if (today_().getTime() > D(12, 9)) return fail('12.9가 지남');
+    const runs = readRuns_(), byId = function (id) { return runs.filter(function (y) { return String(y['요청ID']) === id; })[0]; };
+    const r8 = byId('o7oayzhg'), r9 = byId('o7oayzhg-2'), r10 = byId('o7oayzhg-3');
+    if (!r9) return fail('12.9 진행 없음');
+    if (!/피커드\s*쁘띠스카프/.test(String(r9['명단 제목'])) || !(r9['진행일'] instanceof Date) || dayStart_(r9['진행일']) !== D(12, 9) || r9['진행 상태'] === '종료') return fail('12.9 진행이 예상과 다름');
+    if (Number(r9['총건수']) !== 5 || !r8 || Number(r8['인원']) !== 2) return fail('총건수 ' + r9['총건수'] + ' · 12.8 인원 ' + (r8 ? r8['인원'] : '?'));
+    if (Number(r9['인원']) > 1) return fail('12.9 응답 ' + r9['인원'] + '명');
+    // 12.10: 아직 일정이면 일정 줄을 2명으로, 이미 진행이면 목표만
+    const ps = planSheet_(), pl = ps.getLastRow(), prow = pl >= 2 ? ps.getRange(2, 1, pl - 1, PLAN_HEAD.length).getValues() : [];
+    let plan = null;
+    if (r10) {
+      if (r10['진행 상태'] === '종료' || !(r10['진행일'] instanceof Date) || dayStart_(r10['진행일']) !== D(12, 10) || Number(r10['인원']) > 2) return fail('12.10 진행이 예상과 다름');
+    } else {
+      const pi = prow.findIndex(function (x) { return String(x[0]) === 'o7oayzhg-3'; }), x = pi >= 0 ? prow[pi] : null;
+      if (!x) return fail('12.10 일정 없음');
+      if (x[8] !== '대기' || !(x[3] instanceof Date) || dayStart_(x[3]) !== D(12, 10) || Number(x[6]) !== 1) return fail('12.10 일정이 예상과 다름 (' + x[8] + ' · ' + x[6] + '명)');
+      let cc = null; try { cc = JSON.parse(x[7]); } catch (e) {}
+      if (!Array.isArray(cc) || cc.length !== 1 || !Array.isArray(cc[0]) || Number(cc[0][0]) !== 1 || (cc[0][1] && (!Array.isArray(cc[0][1]) || cc[0][1].length !== 1))) return fail('12.10 일정 상품·옵션 인원이 예상과 다름 (' + String(x[7]).slice(0, 80) + ')');
+      plan = { row: pi + 2, x: x, cc: cc };
+    }
+    // 12.9 (그리고 이미 만들어진 12.10): 방제 그대로 목표만 + TARGET_KEEP
+    let keep = []; try { keep = JSON.parse(props.getProperty('TARGET_KEEP') || '[]') || []; } catch (e) {}
+    ['o7oayzhg-2'].concat(r10 ? ['o7oayzhg-3'] : []).forEach(function (id) { if (keep.indexOf(id) < 0) keep.push(id); });
+    props.setProperty('TARGET_KEEP', JSON.stringify(keep)); globalThis.__TKEEP = null;
+    if (Number(r9['목표인원']) !== 1) { out.push('12.9 목표 ' + r9['목표인원'] + '→1'); setRun_(r9.row, '목표인원', 1); } else out.push('12.9 이미 목표 1');
+    out[out.length - 1] += ' (방제 ' + bareTitle_(r9['명단 제목']) + ' 그대로)';
+    if (r10) {
+      if (Number(r10['목표인원']) !== 2) setRun_(r10.row, '목표인원', 2);
+      out.push('12.10 진행 목표 2 (방제 ' + bareTitle_(r10['명단 제목']) + ' 그대로)');
+    } else {
+      const x = plan.x, tc = titleCount_(r9, 2), cnt = function (t, c) { return String(t).replace(/\d+(\s*(\([^)]*\))?\s*)$/, c + '$1'); };
+      const cc = plan.cc.map(function (g) { g = g.slice(); g[0] = 2; if (g[1]) g[1] = [2]; return g; });
+      ps.getRange(plan.row, 5, 1, 4).setValues([[cnt(x[4], tc), cnt(x[5], tc), 2, JSON.stringify(cc)]]);
+      out.push('(일정) ' + bareTitle_(x[5]) + ' → ' + bareTitle_(cnt(x[5], tc)) + ' 2명');
+    }
+    props.deleteProperty('DASH_SIG');
+    props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ')).slice(0, 800));
+    note_('✓ 실 피커드 쁘띠스카프 하루 인원 12.9 1명 · 12.10 2명: ' + out.join(', '));
+  } catch (e) { fail(String(e && e.message || e) + (out.length ? ' / ' + out.join(', ') : '')); }
 }
 // (12/4 한 번) svbWk2_가 넣은 할 일의 보낼 날짜가 글 첫 날짜 '12.1~12.7'을 따라 12/1(지난 날)이 됨 → 오늘로 (할 일 탭에서 옛날 줄 사이에 묻히지 않게)
 function svbWk2b_() {
@@ -15419,7 +15496,7 @@ function selfCheck_(runs, t0) {
   // 8. 방제 끝 숫자 ≠ 목표인원 (장바구니는 × 상품 수). 기대평은 사람마다 건수가 달라 뺌
   const badTitle = runs.filter(function (r) {
     const d = dayStart_(r['진행일']);
-    if (d < t0 || d > t0 + 7 * D || isExpect_(r) || !Number(r['목표인원'])) return false;   // 지난 진행은 고칠 수 없어 뺌 (11/19: 끝난 11.17 지니네 돌게외가 매일 뜸)
+    if (d < t0 || d > t0 + 7 * D || isExpect_(r) || !Number(r['목표인원']) || targetKeep_(r)) return false;   // TARGET_KEEP = 방제 그대로 하루 인원만 바꾼 진행   // 지난 진행은 고칠 수 없어 뺌 (11/19: 끝난 11.17 지니네 돌게외가 매일 뜸)
     const m = bareTitle_(r['명단 제목']).match(/(\d+)\s*$/);
     return m && Number(m[1]) !== titleCount_(r, Number(r['목표인원']));
   }).map(function (r) { return bareTitle_(r['명단 제목']) + ' (목표인원 ' + r['목표인원'] + ')'; });
