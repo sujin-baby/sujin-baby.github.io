@@ -83,6 +83,33 @@ try {
     G('pkd129_()');
     ok(/^✓ /.test(env.__props.get('PKD129') || '') && env.__ss.sheets['일정'].rows[2][6] === 2, '한 번 실패 뒤 다시 됨 ' + env.__props.get('PKD129'));
   }
+  // 5) (12/8 사용자 '방제끝숫자도1로바꿔야지') pkd129b_: 방제 끝 숫자도 1, 명단 시트 파일 이름 그대로, KEEP 뺌, 카톡방 이름 할 일
+  {
+    const { env, G } = setup();
+    const OBH = ['ID', '보낼 날짜', '종류', '카톡방', '메시지', '보냄 체크'];
+    env.__ss.sheets['보낼메시지'] = new H.Sheet('보낼메시지', [OBH, ['n9', new Date(2026, 11, 8), '방 공지', T9, '공지 https://forms.gle/x', '대기'], ['n8', new Date(2026, 11, 8), '방 공지', T8, '공지8', '대기']]);
+    const files = []; env.__FILES = files; G("renameRunFiles_ = function () { __FILES.push([].slice.call(arguments).join('|')); return []; };");
+    G('pkd129b_()');
+    ok(!env.__props.get('PKD129B'), 'pkd129_ 전에는 안 함 ' + env.__props.get('PKD129B'));
+    G('pkd129_()'); G('pkd129b_()');
+    const r9 = () => G("readRuns_().filter(function (y) { return y['요청ID'] === 'o7oayzhg-2'; })[0]");
+    const T1 = '#12.9 실 가짜상점 피커드 쁘띠스카프 1';
+    ok(r9()['명단 제목'] === T1 + ' (뽀짝오리)' && r9()['카톡방'] === T1 && Number(r9()['목표인원']) === 1, '방제 1·목표 1 ' + r9()['명단 제목'] + ' / ' + r9()['카톡방'] + ' / ' + r9()['목표인원']);
+    ok(!files.length, '명단 시트·폼 파일 이름 안 바꿈 ' + files.join(','));
+    ok(!env.__props.get('TARGET_KEEP'), 'KEEP 뺌 ' + env.__props.get('TARGET_KEEP'));
+    const ob = env.__ss.sheets['보낼메시지'].rows.slice(1);
+    ok(ob.some(r => r[0] === 'n9' && r[3] === T1) && ob.some(r => r[0] === 'n8' && r[3] === T8), '대기 방 공지 방 이름 1로 (12.8은 그대로) ' + JSON.stringify(ob.map(r => r[3])));
+    ok(ob.some(r => /^\[방제 바뀜\] #12\.9 실 가짜상점 피커드 쁘띠스카프 2 → #12\.9 실 가짜상점 피커드 쁘띠스카프 1\n1\. 카톡방 이름을/.test(String(r[4]))), '카톡방 이름 바꾸기 할 일');
+    ok(/^✓ .*쁘띠스카프 2 → .*쁘띠스카프 1 · 목표 1/.test(env.__props.get('PKD129B') || ''), '기록 ' + env.__props.get('PKD129B'));
+    G('globalThis.__TKEEP = null'); try { G('normalizeRuns_()'); } catch (x) {}
+    ok(Number(r9()['목표인원']) === 1, '정리 뒤에도 1');
+    ok(!/쁘띠스카프/.test(JSON.stringify(G('selfCheck_(readRuns_(), today_().getTime())'))), '새벽 점검 안 알림');
+    const n = env.__ss.sheets['보낼메시지'].rows.length; G('pkd129b_()');
+    ok(env.__ss.sheets['보낼메시지'].rows.length === n, '두 번째는 안 함');
+    // 12.9에 응답 2명이면 안 바꿈
+    const b = setup(); b.G('pkd129_()'); b.G("setRun_(readRuns_().filter(function (y) { return y['요청ID'] === 'o7oayzhg-2'; })[0].row, '인원', 2)"); b.G('pkd129b_()');
+    ok(/실패\(12\.9 응답 2/.test(b.env.__props.get('PKD129B') || ''), '응답 2명이면 안 함 ' + b.env.__props.get('PKD129B'));
+  }
   // 4) 안 바꾸는 경우: 12.9 응답 2명 · 12.9 지남 · 12.10 옵션 인원이 여러 개
   {
     const a = setup({ got9: 2 }); a.G('pkd129_()');

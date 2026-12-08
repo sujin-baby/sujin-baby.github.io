@@ -2158,7 +2158,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3982,6 +3982,7 @@ function checkFullInner_() {
     try { svbWk2_(); } catch (e) {}
     try { svbWk2b_(); } catch (e) {}
     try { pkd129_(); } catch (e) {}
+    try { pkd129b_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10746,6 +10747,38 @@ function pkd129_() {
     props.setProperty(FK, ('✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ')).slice(0, 800));
     note_('✓ 실 피커드 쁘띠스카프 하루 인원 12.9 1명 · 12.10 2명: ' + out.join(', '));
   } catch (e) { fail(String(e && e.message || e) + (out.length ? ' / ' + out.join(', ') : '')); }
+}
+// (12/8 한 번 더, 사용자 "방제끝숫자도1로바꿔야지당연히?왜안바꿔?") pkd129_는 12.9 목표만 1로 하고 방제를 '…2'로 뒀음 → 방제 끝 숫자도 1.
+//  renameRun_(진행목록 명단 제목·카톡방, 보낼메시지 대기 방, 월급시트 캠페인명, 배정 탭). 명단 시트·폼·폴더 파일 이름은 그대로(원래 인원 숫자 없음, 11/21).
+//  바꾼 뒤 TARGET_KEEP에서 o7oayzhg-2를 뺌(이제 방제 숫자 = 목표). 카톡방을 이미 만들었으면 이름 바꾸기 할 일. pkd129_가 끝났고 12.9 전·응답 1명 이하일 때만
+function pkd129b_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'PKD129B', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3 || !/^✓/.test(String(props.getProperty('PKD129') || ''))) return;
+  const fail = function (m) { props.setProperty(FK, (st + ' 실패(' + m + ')').trim().slice(-400)); };
+  try {
+    if (today_().getTime() > new Date(2026, 11, 9).getTime()) return fail('12.9가 지남');
+    const find = function () { return readRuns_().filter(function (y) { return String(y['요청ID']) === 'o7oayzhg-2'; })[0]; };
+    const r9 = find();
+    if (!r9) return fail('12.9 진행 없음');
+    if (!(r9['진행일'] instanceof Date) || dayStart_(r9['진행일']) !== new Date(2026, 11, 9).getTime() || r9['진행 상태'] === '종료') return fail('12.9 진행이 예상과 다름');
+    if (Number(r9['인원']) > 1 || Number(r9['목표인원']) !== 1) return fail('12.9 응답 ' + r9['인원'] + ' · 목표 ' + r9['목표인원']);
+    const old = bareTitle_(r9['명단 제목']);
+    if (!/피커드\s*쁘띠스카프\s*[12]\s*$/.test(old)) return fail('방제가 예상과 다름 (' + old + ')');
+    const want = old.replace(/\d+\s*$/, '1');
+    let done = old === want;
+    if (!done) { globalThis.__NO_FILE_RENAME = true; try { done = renameRun_(r9, want, '사용자 12/8: 12.9 1명'); } finally { globalThis.__NO_FILE_RENAME = false; } }
+    const r = find();
+    if (!done || !r || bareTitle_(r['명단 제목']) !== want) return fail('방제 안 바뀜 (' + (r ? bareTitle_(r['명단 제목']) : '?') + ')');
+    if (Number(r['목표인원']) !== 1) setRun_(r.row, '목표인원', 1);
+    // 이제 방제 숫자 = 목표라 지킬 필요 없음
+    let keep = []; try { keep = JSON.parse(props.getProperty('TARGET_KEEP') || '[]') || []; } catch (e) {}
+    keep = keep.filter(function (id) { return String(id) !== 'o7oayzhg-2'; });
+    if (keep.length) props.setProperty('TARGET_KEEP', JSON.stringify(keep)); else props.deleteProperty('TARGET_KEEP');
+    globalThis.__TKEEP = null;
+    if (old !== want) { try { renameTodo_(r, old, want); } catch (e) {} }
+    props.deleteProperty('DASH_SIG');
+    props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + old + ' → ' + want + ' · 목표 1 (명단 시트 이름 그대로)');
+  } catch (e) { fail(String(e && e.message || e)); }
 }
 // (12/4 한 번) svbWk2_가 넣은 할 일의 보낼 날짜가 글 첫 날짜 '12.1~12.7'을 따라 12/1(지난 날)이 됨 → 오늘로 (할 일 탭에서 옛날 줄 사이에 묻히지 않게)
 function svbWk2b_() {
