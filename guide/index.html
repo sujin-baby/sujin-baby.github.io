@@ -234,7 +234,7 @@ details.help-box summary {
 <body ontouchstart="">
 <div class="wrap">
   <header>
-    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v218 (의뢰서 확인·주말 진행)</span></h1>
+    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v219 (진행 날짜 고르기)</span></h1>
     <p>의뢰서를 붙여넣으면 방제, 명단 제목, 공지, 상품 안내가 한 번에 만들어집니다.</p>
   </header>
 
@@ -264,6 +264,12 @@ details.help-box summary {
           <option value="urgent">긴급건 (바로구매)</option>
           <option value="time">긴급, 시간 지정 (바로 사지 말고 텀 두기)</option>
         </select>
+        <div class="full" id="date-box" style="margin-top:8px;">
+          <label for="date" style="display:inline;margin:0;"><b>진행 날짜 (1일차)</b></label>
+          <input type="date" id="date" style="max-width:190px;margin-left:6px;">
+          <span class="note" id="date-dow" role="status" style="margin-left:6px;"></span>
+          <div class="note" id="date-hint">자정건은 다음 진행일, 긴급건은 오늘, 의뢰서에 날짜('14~18일')가 있으면 그 날. 다른 날이면 직접 고르세요 (고른 날은 버튼을 눌러도 그대로).</div>
+        </div>
         <label id="slottime-l" hidden>구매 시작 시각<input type="time" id="slottime" value="12:00"></label>
         <label id="slotend-l" hidden>구매 마감 시각<input type="time" id="slotend" value=""></label>
       </div>
@@ -345,7 +351,6 @@ details.help-box summary {
         <label title="과일은 같은 상품을 하는 업체가 많아서 방제에 업체명을 붙이고"><input type="checkbox" id="fruit"> 과일 (방제에 업체명)</label>
       </div>
       <div class="fields">
-        <label>진행 날짜<input type="date" id="date"></label>
         <label>진행 일차 (의뢰서에 1일차, 2일차가 있을 때)
           <select id="day"><option value="1">1일차</option><option value="2">2일차</option><option value="3">3일차</option><option value="4">4일차</option><option value="5">5일차</option></select>
         </label>
@@ -433,7 +438,7 @@ details.help-box summary {
             <span style="font-weight: 900; font-size: 14px; color: var(--pink-deep, #ff5fa8); display:flex; align-items:center; gap:5px;">
               <span>💬 AI 다이렉트 대화 · 공지 수정 요청</span>
             </span>
-            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v218</span>
+            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v219</span>
           </div>
           <div style="font-size: 12px; line-height: 1.5; color: #495057; margin-bottom: 10px;">
             공지가 이상하게 나왔거나 수정이 필요한가요? 여기서 메시지를 보내면 <b>피클(생성기)</b>과 <b>클로드(시트)</b>에게 실시간으로 전달돼요!
@@ -2648,18 +2653,34 @@ details.help-box summary {
     // ② 12월 1일~7일
     const r2 = /(\d{1,2})\s*월\s*(\d{1,2})\s*일?\s*(?:부터|~|∼|-|–|—)\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일?/g;
     while ((m = r2.exec(t))) res.push({ at: m.index, len: m[0].length, mo1: m[1], d1: m[2], mo2: m[3] || m[1], d2: m[4], text: m[0] });
+    // ③ 달 없이 '14~18일까지', '14일~18일 진행', '14일부터 18일까지' (12/9 실버반석 전기면도기 "14~18일까지 5일간 2건씩")
+    //  · 끝 날 뒤 '일'이 꼭 있고, 바로 뒤가 '까지·진행·동안·N일간'이거나 '부터'로 이어 쓴 것만 (하루 2~3건, 1~2일 소요 같은 말은 안 읽음)
+    //  · 앞에 달(12.·12/·12월)이 붙은 건 ①② 몫이라 빼고, 달은 오늘 기준: 시작 날이 오늘보다 사흘 넘게 지났으면 다음 달
+    const r3 = /(\d{1,2})\s*일?\s*(부터|~|∼|-|–|—)\s*(\d{1,2})\s*일(?!\s*(?:소요|이내|안에|후|뒤|전))/g;
+    while ((m = r3.exec(t))) {
+      const before = t.slice(0, m.index).replace(/\s+$/, ""), after = t.slice(m.index + m[0].length);
+      if (/[\d.\/월]$/.test(before)) continue;
+      if (!(m[2] === "부터" || /^\s*(까지|진행|동안|\d{1,2}\s*일\s*간)/.test(after))) continue;
+      res.push({ at: m.index, len: m[0].length, noMonth: true, d1: m[1], d2: m[3], text: m[0] + ((after.match(/^\s*까지/) || [""])[0]) });
+    }
     // 기간이라고 볼 수 있는 말('진행'·'까지'·'매일'·'부터')이 가까이에 있어야 함 — 가격 범위 같은 숫자를 기간으로 안 읽음
     const near = x => t.slice(Math.max(0, x.at - 12), x.at + x.len + 14);
     for (const x of res) {
-      if (!/진행|까지|매일|부터|입니다|건입니다/.test(near(x))) continue;
+      if (!/진행|까지|매일|부터|입니다|건입니다|동안|일간/.test(near(x))) continue;
+      if (x.noMonth) {
+        const t0 = todayKST(), ty = Number(t0.slice(0, 4)), tm = Number(t0.slice(5, 7)), td = Number(t0.slice(8, 10));
+        const nx = Number(x.d1) < td - 3;
+        x.mo1 = String(nx ? (tm % 12) + 1 : tm); x.mo2 = x.mo1; x.yNoMonth = nx && tm === 12 ? ty + 1 : ty;
+      }
       const mo1 = Number(x.mo1), d1 = Number(x.d1), mo2 = Number(x.mo2), d2 = Number(x.d2);
       if (!(mo1 >= 1 && mo1 <= 12 && mo2 >= 1 && mo2 <= 12 && d1 >= 1 && d1 <= 31 && d2 >= 1 && d2 <= 31)) continue;
       const t0 = todayKST();
-      let y = Number(t0.slice(0, 4)), mo = mo1, d = d1;
+      let y = x.yNoMonth || Number(t0.slice(0, 4)), mo = mo1, d = d1;
+      if (d1 > new Date(Date.UTC(y, mo, 0)).getUTCDate()) continue;   // 그 달에 없는 날 (31일이 없는 달)
       // 오늘보다 한참 지난 날짜면 다음 달·해로 (예: 1/2~6을 12월에 적었을 때)
       const cand = Date.UTC(y, mo - 1, d);
       const now = Date.UTC(Number(t0.slice(0, 4)), Number(t0.slice(5, 7)) - 1, Number(t0.slice(8, 10)));
-      if (cand < now - 40 * 864e5) {
+      if (!x.noMonth && cand < now - 40 * 864e5) {
         y = mo1 < 12 ? y : y + 1;
         mo = mo1 < 12 ? mo1 + 1 : 1;
       }
@@ -4520,7 +4541,18 @@ details.help-box summary {
 
   // 의뢰서에 날짜가 없으면: 긴급건은 오늘(쉬는 날이면 다음 진행일), 자정 구매는 다음 진행일
   let dateFromReq = false;
+  // 진행 날짜를 직접 골랐으면(12/9 사용자: "생성기에 날짜도 정할수있게") 자정건·긴급건 버튼이 덮어쓰지 않음.
+  //  고를 때 의뢰서 칸 글을 같이 기억 → 다른 의뢰서를 넣으면 다시 저절로 (같은 의뢰서를 다시 분석하거나, 빈 칸일 때 고른 날은 그대로)
+  let dateManual = false, dateManualReq = "";
   function autoDate() { const t = todayKST(); return v("slot") === "midnight" ? nextWorkday(t) : workdayOnOrAfter(t); }
+  // 날짜 칸 옆 요일·안내 (쉬는 날이면 알림)
+  function showDateDow() {
+    const el = $("date-dow"), iso = v("date");
+    if (!el) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) { el.textContent = ""; return; }
+    const dw = "일월화수목금토"[dowOf(iso)];
+    el.textContent = shortDate(iso) + " (" + dw + ")" + (isWorkday(iso) ? "" : " · 쉬는 날") + (dateManual ? " · 직접 고름" : dateFromReq ? " · 의뢰서 날짜" : " · 저절로");
+  }
   function fill(r) {
     lastHead = r;
     reqChkSig = String(($("req") || {}).value || "");
@@ -4555,13 +4587,21 @@ details.help-box summary {
     // 의뢰서에 적힌 날짜는 주말·공휴일이어도 그대로 (12/7 클로드 요청: 주말 진행으로 확인됨)
     //  · '12.1~7일까지 진행' 같은 기간만 있으면 그 시작일을 1일차로
     //  · 오늘·내일 같은 말만 있으면 예전처럼 쉬는 날을 건너뛰어 잡는다
-    if (r.date) {
-      $("date").value = r.date;
-      if (!isWorkday(r.date)) reqNote = "의뢰서 날짜(" + shortDate(r.date) + ")가 주말·공휴일이에요. 의뢰서에 그 날짜로 적혀 있어 그대로 잡았어요 (주말 진행).";
-    } else if (r.period && r.period.start) {
-      $("date").value = r.period.start;
-      if (!isWorkday(r.period.start)) reqNote = "의뢰서 기간이 " + shortDate(r.period.start) + "부터예요. 쉬는 날이지만 의뢰서에 적힌 날짜라 그대로 잡았어요 (주말 진행).";
-    } else $("date").value = autoDate();
+    //  · 진행 날짜를 직접 골랐으면 같은 의뢰서를 다시 분석해도 그 날 그대로 (빈 칸일 때 고른 날은 의뢰서에 날짜가 없을 때만)
+    const rqNow = String(($("req") || {}).value || "").trim();
+    const keepManual = dateManual && /^\d{4}-\d{2}-\d{2}$/.test(v("date")) && (dateManualReq === rqNow || (dateManualReq === "" && !dateFromReq));
+    if (keepManual) dateManualReq = rqNow;
+    else {
+      dateManual = false;
+      if (r.date) {
+        $("date").value = r.date;
+        if (!isWorkday(r.date)) reqNote = "의뢰서 날짜(" + shortDate(r.date) + ")가 주말·공휴일이에요. 의뢰서에 그 날짜로 적혀 있어 그대로 잡았어요 (주말 진행).";
+      } else if (r.period && r.period.start) {
+        $("date").value = r.period.start;
+        if (!isWorkday(r.period.start)) reqNote = "의뢰서 기간이 " + shortDate(r.period.start) + "부터예요. 쉬는 날이지만 의뢰서에 적힌 날짜라 그대로 잡았어요 (주말 진행).";
+      } else $("date").value = autoDate();
+    }
+    showDateDow();
     if (r.takdae && (r.realship || r.rocket)) reqNote += (reqNote ? " " : "") + "의뢰서에 택배대행 Y라고 돼 있지만 " + (r.rocket ? "로켓그로스·로켓배송" : "실배송") + " 상품이라 #택을 안 붙였어요.";
     if (r.conflictTakdae) {
       reqNote = "⛔ [택배대행 표기 충돌 오류] 의뢰서 첫 줄에는 [택대]가 적혀 있으나 10번 항목에는 [N(실배송)]으로 적혀 있습니다! 실배송인지 택대인지 의뢰서를 확인하고 [택배대행] 체크를 직접 지정해 주세요. " + reqNote;
@@ -6280,7 +6320,15 @@ details.help-box summary {
     // 압축해도 긴 공지: 공지를 복사해 두고 열린 화면 폼 설명 칸에 붙여넣게 (빈 공지로 만들어지지 않게 관리 시트도 막음)
     if ($("make-run").dataset.long) { const t = $("o-notice").value; try { navigator.clipboard.writeText(t).then(() => toast("공지를 복사했어요. 열린 화면 폼 설명 칸에 붙여넣고 만들기"), () => {}); } catch (e) {} }
   }, true);
-  $("slot").addEventListener("change", () => { if (!dateFromReq) $("date").value = autoDate(); render(); });
+  $("slot").addEventListener("change", () => { if (!dateFromReq && !dateManual) $("date").value = autoDate(); showDateDow(); render(); });
+  // 진행 날짜를 손으로 고름 → 버튼을 눌러도 그대로. 지우면 다시 저절로
+  const onDatePick = () => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v("date"))) { dateManual = true; dateManualReq = String(($("req") || {}).value || "").trim(); }
+    else { dateManual = false; $("date").value = dateFromReq ? $("date").value : autoDate(); }
+    showDateDow();
+  };
+  $("date").addEventListener("change", onDatePick);
+  $("date").addEventListener("input", onDatePick);
   document.querySelectorAll("#slot-btns button").forEach(b => {
     const handleSlot = e => {
       e.preventDefault();
@@ -6392,7 +6440,7 @@ details.help-box summary {
 
       const mention = aiTarget === "claude" ? "@claude" : aiTarget === "all" ? "@모두" : "@피클";
       const lines = [
-        mention + " [생성기 v218 제보]",
+        mention + " [생성기 v219 제보]",
         "• 내용: " + desc,
         "• 가이드 번호: " + curG + " / " + totalG + " (" + (g.platform || "쿠팡") + ")"
       ];
@@ -6454,7 +6502,7 @@ details.help-box summary {
       const g = (typeof guides !== "undefined" && guides[cur]) ? guides[cur] : {};
 
       const lines = [
-        "🚨 [가이드 생성기 v218 공지 오류 제보]",
+        "🚨 [가이드 생성기 v219 공지 오류 제보]",
         "• 문제 내용: " + (desc || "공지 확인 및 서식 수정 요청"),
         "• 가이드 번호: " + curG + " / " + totalG + "번째 (" + (g.platform || "쿠팡") + ")",
         "",
@@ -6886,7 +6934,8 @@ details.help-box summary {
     globalThis.__PARSER__ = {
       parseAll, parseHead, setGuides: gs => { guides = gs; }, kwMemFind, kwMemSave, kwMemList, kwMemKeyOf, KW_MEM_KEY, fieldsOf, parseOptions, parse, parseCoupang, optionText, optForGuide, colorHintOf, baseName, makeRoom, shortName, syncGuideFromKeyword, suggestKeywords, sugKw, kwList, reviewMix, rvDefaults, rvIssues, reviewKind, reviewTotals, photoWait, isBlockedText, posText, okSeller, maskItem,
       buildPlan, planRoomFrom, dayTotalOf, roomHasTak, takFixRoom, sheetBaseName, takAskNeeded, silbinTakNNote, silbinTakNAsk, SILBIN_TAKN_TEXT, render, isSilbin, totalCount, platCountOf, routePaste, fillCoupang, autoKeyword, shareSameProd, isImgUrl, infoAsReq, beonReq, setHead: h => { lastHead = h; }, setCur: i => { cur = i; },
-      reqPeriodOf, periodHasRest, planWeekend, planDaysInfo, reqCheckRows, reqCheckIssues, renderReqCheck
+      reqPeriodOf, periodHasRest, planWeekend, planDaysInfo, reqCheckRows, reqCheckIssues, renderReqCheck,
+      fill, autoDate, dateState: () => ({ dateManual: dateManual, dateManualReq: dateManualReq, dateFromReq: dateFromReq })
     };
   }
 })();
