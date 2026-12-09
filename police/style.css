@@ -911,7 +911,7 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 .fcb-v .fcb-t{font-size:13.5px;font-weight:900;letter-spacing:0}
 .fcb-v i{font-style:normal;font-size:11.5px;font-weight:700;opacity:.92}
 .fcb-v.o{color:#6EE7B7;background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.42)}
-.fcb-v.x{color:#FCA5A5;background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.42)}
+.fcb-v.x{color:#9FE0FF;background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.42)}
 .fcb-v.ans{color:#AEC0FF;background:rgba(110,139,255,.16);border-color:rgba(110,139,255,.4);padding:4px 10px}
 .fcb-v.key{color:var(--ink3);background:transparent;border:1px dashed var(--line2);
   font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 8px}
@@ -1360,7 +1360,7 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 .ox-choice b{font-size:25px;font-weight:900;line-height:1.1}
 .ox-choice i{font-style:normal;font-size:10px;font-weight:800;color:var(--ink3)}
 .ox-choice.o{border-color:rgba(52,211,153,.42)} .ox-choice.o b{color:#5eead4}
-.ox-choice.x{border-color:rgba(248,113,113,.42)} .ox-choice.x b{color:#fca5a5}
+.ox-choice.x{border-color:rgba(56,189,248,.42)} .ox-choice.x b{color:#7dd8ff}
 .ox-choice.right{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.75);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
 .ox-choice.wrong{background:rgba(248,113,113,.16);border-color:rgba(248,113,113,.75)}
 /* 1줄 OX 회독 해설 — 수진 님 12/03: "해설 글씨가 너무 작아" → 15.5px·줄간격 1.65·밝은 본문색 */
@@ -1646,7 +1646,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .fb-op.right .fb-opk{background:var(--gold);color:#101828}
 .fb-ox{flex:0 0 auto;font-size:10px;font-weight:900;border-radius:6px;padding:1px 5px;margin-top:2px;line-height:1.5}
 .fb-ox.o{background:rgba(52,211,153,.16);color:#8ee8c4;border:1px solid rgba(52,211,153,.45)}
-.fb-ox.x{background:rgba(248,113,113,.16);color:#f7c3c3;border:1px solid rgba(248,113,113,.45)}
+.fb-ox.x{background:rgba(56,189,248,.16);color:#cdefff;border:1px solid rgba(56,189,248,.45)}
 /* ⭕/🔺 지문 판정 (2026-11-25 수진 님: 틀렸을 때 옳은 지문 동그라미 · 옳지 않은 지문 세모) */
 .fb-judge{margin:0 0 11px;padding:9px 11px 8px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line2)}
 .fb-judge-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:900;color:#dbe2f7;margin:0 0 6px;letter-spacing:-.2px}
@@ -1658,7 +1658,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .fb-jkey{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.12);color:#eef3ff;font-size:13px;font-weight:900;line-height:1}
 .fb-jrow.ans .fb-jkey{background:var(--gold);color:#101828}
 .fb-jrow.o b{color:#8ee8c4}
-.fb-jrow.x b{color:#f7c3c3}
+.fb-jrow.x b{color:#9fe0ff}
 .fb-jrow span{color:var(--ink2);min-width:0;overflow-wrap:anywhere}
 .fb-jrow.ans{background:rgba(255,194,75,.07);border-radius:8px;padding:4px 6px;margin:0 -6px}
 .fb-jrow.ans b{color:var(--gold)}
@@ -1668,7 +1668,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .fb-jchips{display:flex;flex-wrap:wrap;gap:6px}
 .fb-jchip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:9px;background:rgba(255,255,255,.06);font-size:13px;font-weight:800}
 .fb-jchip.o{color:#8ee8c4;border:1px solid rgba(52,211,153,.35)}
-.fb-jchip.x{color:#f7c3c3;border:1px solid rgba(248,113,113,.35)}
+.fb-jchip.x{color:#cdefff;border:1px solid rgba(56,189,248,.35)}
 @media(max-width:360px){ .fb-jrow{font-size:12.2px} .fb-judge-h{font-size:11px} }
 .fb-ot{flex:1;min-width:0}
 .fb-ot b{color:var(--ink)}
@@ -2574,7 +2574,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-tip{font-size:11.5px;line-height:1.6;color:var(--ink3);font-weight:700;margin:0 0 10px;letter-spacing:-.2px}
 .lr-tip b{color:var(--ink2)}
 .lr-ans.todo{color:var(--ink3);background:rgba(255,255,255,.05);border-color:var(--line2);font-weight:800}
-.lr-ans.x{color:#ffb1b1;background:rgba(255,90,90,.12);border-color:rgba(255,90,90,.3)}
+.lr-ans.x{color:#9fe0ff;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.32)}
 .lr-ans.o{color:#8ee8c4}
 .lr-ans.fill{color:#ffd28a;background:rgba(255,194,75,.13);border-color:rgba(255,194,75,.32)}
 .lr-btns{display:flex;flex-direction:column;gap:7px;margin:9px 0 2px}
@@ -2592,7 +2592,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-oxbtn{height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03);
   font-size:18px;font-weight:900;color:var(--ink2)}
 .lr-oxbtn.o{color:#8ee8c4}
-.lr-oxbtn.x{color:#ffb1b1}
+.lr-oxbtn.x{color:#7dd8ff}
 .lr-oxbtn.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.16);color:#8ee8c4}
 .lr-oxbtn.no{border-color:rgba(255,90,90,.6);background:rgba(255,90,90,.15);color:#ffb1b1}
 .lr-oxbtn.ans{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.09)}
@@ -2786,8 +2786,8 @@ body,button,input,textarea,select{
    형광펜 색은 이 블록에서만 정한다. 다른 곳에 mark.hl-* 색을 또 쓰지 말 것.
    · 같은 뜻 = 같은 색, 다른 뜻 = 확실히 다른 색 (뜻이 반대인 둘을 비슷한 색으로 두지 않는다)
    · 굵기는 700 하나 — 굵기 차이가 또 다른 '뜻'처럼 읽히지 않게
-     ⭕ 판례 긍정 .hl-pos        빨강
-     ▲ 판례 부정 .hl-neg        파랑
+     ⭕ 긍정 .hl-pos  빨강 — 그렇다·된다·맞다 (판례 긍정 + 해설 [[핵심구]], 12/08부터)
+     ▲ 부정 .hl-neg  파랑 — 아니다·안 된다·없다 (판례 부정 + 해설 [[핵심구]], 12/08부터)
        무죄·불성립 .hl-guilt     파랑 (판례 부정과 같은 '안 된다' 계열)
        큰 틀·학파 .hl-major     금색
        학자명     .hl-scholar   보라
@@ -3123,3 +3123,79 @@ details.wi-e[open]>summary{display:none}
 .mem-card .t3{background:#34D399}.mem-card .t2{background:#A7E8BD}.mem-card .t1{background:#FBBF24}.mem-card .t0{background:var(--line2)}
 .mem-note{font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.55;margin:8px 0 10px;word-break:keep-all}
 .mem-note b{color:var(--ink2)}
+
+/* ============================================================
+   클로드 v7 (2026-12-08 수진 님 IMG_4393) + v7.1 (피클 12/08 지적)
+   ============================================================ */
+/* v7.1 ⭕/▲ — 해설 [[핵심구]] 빨강·파랑 앞에 기호. 색을 못 봐도 뜻이 읽히고, X(파랑)·O(초록) 버튼 색과 헷갈리지 않게
+   (판례 결론 줄은 이미 앞에 ⭕/▲ 아이콘이 따로 있어서 title 있는 핵심구에만 붙인다) */
+/* v7.2: 단어 앞 작은 기호는 뺐다 — 대신 아래 '🔴⭕ / 🔵△ 단어 둘레 표시' 블록 */
+/* 플래시카드 뒷면 핵심구도 해설과 같은 긍정 빨강 / 부정 파랑 */
+.fcb-hl.pos{color:#FFD9D9;background:linear-gradient(transparent 58%,rgba(255,93,93,.32) 0)}
+.fcb-hl.neg{color:#CDEFFF;background:linear-gradient(transparent 58%,rgba(56,189,248,.30) 0)}
+/* 자료실 해설 맨 아래 색 뜻 한 줄 */
+.lr-pnleg{margin:12px 0 0;font-size:11.5px;font-weight:700;line-height:1.6;color:var(--ink3)}
+.lr-pnleg mark{padding:0 4px;border-radius:4px;border-bottom-width:1px}
+.lr-pnleg .cx-ic{margin:0 1px 0 2px}
+/* 📝 해설 안 내 메모 (한 장씩 보기) — 해설을 펼치면 같이 보인다 */
+.lr-solmemo{margin:12px 0 2px;padding:10px 12px;border-radius:12px;cursor:pointer;
+  background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.38)}
+.lr-solmemo:active{background:rgba(251,191,36,.12)}
+.lr-solmemo-h{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:12px;font-weight:900;color:#FCD34D}
+.lr-solmemo-h i{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;color:var(--ink3)}
+.lr-solmemo-t{font-size:14px;line-height:1.6;font-weight:600;color:var(--ink);white-space:pre-wrap;
+  word-break:keep-all;overflow-wrap:anywhere}
+/* 👆 좌우로 밀어 넘길 때 새 카드가 살짝 밀려 들어온다 */
+@keyframes swL{from{transform:translateX(26px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes swR{from{transform:translateX(-26px);opacity:.4}to{transform:none;opacity:1}}
+.sw-l{animation:swL .2s ease-out}
+.sw-r{animation:swR .2s ease-out}
+@media (prefers-reduced-motion:reduce){.sw-l,.sw-r{animation:none}}
+/* 알림 말풍선: 화면 절반 폭에서 어색하게 끊기지 않게 글자 길이만큼 (길면 화면 폭 안에서 줄바꿈) */
+.toast{width:max-content;max-width:calc(100vw - 32px);text-align:center;word-break:keep-all}
+/* ============================================================
+   v7.1 읽기 형식 — 근거: WCAG 2.2 1.4.8(줄 간격 1.5 이상·CJK 한 줄 40자 이하·대비 7:1),
+   Apple HIG 본문 17pt / Material 본문 16sp, 한글 조판(어절 단위 줄바꿈 keep-all, 행간 1.6~1.8)
+   ============================================================ */
+/* 해설 본문 15 → 16px · 행간 1.68 → 1.72 · 자간 -0.015 → -0.01em (작은 글씨에서 자간을 너무 좁히면 글자가 뭉친다) */
+.lr-solb p,.lr-solb .lr-fill,.lr-sol li,.lr-solb li,.fb-text,.fb-sec-b,.fb-op,.ox-fb,.ox-ex{
+  font-size:16px;line-height:1.72;letter-spacing:-.01em}
+.lr-solb p.lr-tip-p{font-size:15px;line-height:1.7}
+/* 색 뜻 한 줄은 본문이 아니라 범례 — 본문 규칙(.lr-solb p)에 덮여 커지지 않게 */
+.lr-solb p.lr-pnleg{font-size:12.5px;line-height:1.6;letter-spacing:0;font-weight:700;color:var(--ink3);margin:12px 0 0}
+@media(max-width:360px){
+  .lr-solb p,.lr-solb .lr-fill,.lr-sol li,.lr-solb li,.fb-text,.fb-sec-b,.fb-op,.ox-fb,.ox-ex{font-size:15px;line-height:1.7}
+}
+/* 선지도 어절 단위로 줄바꿈 (낱말이 줄 끝에서 반으로 갈리지 않게) */
+.opt,.lr-opt{word-break:keep-all;overflow-wrap:anywhere}
+/* 14자 넘는 긴 핵심구: 바탕색 없이 굵은 색 글자 + 밑줄 2px — 칠한 면적을 줄여 짧은 핵심어가 튀게 (폰 레스토프 고립 효과) */
+mark[class].hl-l{background:none;padding:0 1px;border-bottom-width:2px}
+
+/* ============================================================
+   v7.2 (수진 님 12/08) 🔴⭕ / 🔵△ 핵심 '단어' 둘레 표시 + 문장형은 밑줄
+   "'톡톡'에 파란 세모, '진통'에 빨간 동그라미 … 문장 옆이 아니라 단어 위에. 문장 전체를 읽어야 하는 판례면 밑줄"
+   · .hl-o  긍정 판례 핵심 단어  → 빨간 동그라미를 단어 둘레에 (모양+색 이중 부호화: 색을 못 봐도 모양으로 읽힘)
+   · .hl-t  부정 판례 핵심 단어  → 파란 세모를 단어 둘레에
+   · .hl-u  긴 구절·판례 결론    → 같은 색 굵은 밑줄 (배경 칠 없음)
+   · 모양은 ::after 로 겹쳐 그려 줄 간격·줄바꿈을 바꾸지 않는다 (단어는 줄바꿈 금지)
+   ============================================================ */
+mark.hl-o,mark.hl-t{position:relative;white-space:nowrap;background:none;border-bottom:0;border-radius:0;
+  padding:0 1px;margin:0 .32em;font-weight:800}
+mark.hl-t{margin:0 .62em}
+mark.hl-o{color:#FFE4E4}
+mark.hl-t{color:#DDF4FF}
+mark.hl-o::after,mark.hl-t::after{content:'';position:absolute;pointer-events:none}
+mark.hl-o::after{left:-.36em;right:-.36em;top:-.2em;bottom:-.22em;border:2.2px solid #ff5d5d;border-radius:50%}
+mark.hl-t::after{left:-.9em;right:-.9em;top:-.92em;bottom:-.26em;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='50,2.5 98.5,97.5 1.5,97.5' fill='none' stroke='%2338bdf8' stroke-width='2.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%}
+mark.hl-u{background:none;border-bottom:0;border-radius:0;padding:0;font-weight:700;
+  text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-skip-ink:none}
+mark.hl-pos.hl-u{color:#FFD9D9;text-decoration-color:#ff5d5d}
+mark.hl-neg.hl-u{color:#CDEFFF;text-decoration-color:#38bdf8}
+mark.hl-guilt{background:none;border-bottom:0;padding:0;border-radius:0;
+  text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-color:#38bdf8;text-decoration-skip-ink:none}
+/* 모양이 위·아래 줄 글자와 닿지 않게 표시가 있는 해설은 줄 간격을 살짝 넉넉히 */
+:is(.ox-fb span,.ox-ex,.fb-key,.fb-p,.fb-li,.fb-ex,.ox-stmt,.fb-op,.fb-sec-b,.lr-solb p,.lr-solb li):has(.hl-o,.hl-t){line-height:1.95}
+.fb-legend mark.hl-o,.fb-legend mark.hl-t,.lr-pnleg mark.hl-o,.lr-pnleg mark.hl-t{padding:0 1px;margin:0 .45em}
+.fb-legend mark.hl-u,.lr-pnleg mark.hl-u{padding:0}
+.ox-pnleg{margin:8px 0 0;font-size:12px;font-weight:700;line-height:2;color:var(--ink3)}

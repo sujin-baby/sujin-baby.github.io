@@ -2922,6 +2922,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     document.body.style.overflow = 'hidden';
     document.body.classList.remove('fever');
     $('#quiz').classList.remove('hidden');
+    if (!QS.speed) swipeTip('-quiz');
     $('#qCombo').innerHTML = '🔥 0';
     setCombo(0, 0);
     $('#qTitle').innerHTML = esc(title);
@@ -2993,11 +2994,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return defBlockHtml('📌 개념 정리', rows.map(function (r) { return defRow(r[0], esc(r[1])); }));
   }
-  function oxLineFor(q, idx) {
+  function oxLineFor(q, idx, marked) {
     var circs = ['①', '②', '③', '④'];
     var mk = circs[idx];
     if (!mk || !q || !q.e) return '';
-    var lines = String(q.e).replace(/\r/g, '').split('\n');
+    /* marked: 해설 [[핵심구]] 표시가 남아 있는 원본(q.eh)에서 읽는다 — 1줄 OX 해설 형광펜용 (v7.2) */
+    var lines = String(marked && q.eh ? q.eh : q.e).replace(/\r/g, '').split('\n');
     var re = new RegExp('^\\s*(?:해설\\s*[:：]\\s*)?' + mk + '\\s*(?:\\([OX]\\)\\s*)?([^\\n]+)');
     var out = '', hit = -1;
     for (var i = 0; i < lines.length; i++) {
@@ -3225,6 +3227,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* ← 이전 / 다음 → 는 헤더가 아니라 화면 아래 고정 바에 크게 (수진 님 12/05) */
     var oxFoot = $('#oxFoot');
     if (oxFoot) oxFoot.style.display = '';
+    swipeTip();
     var oxNext2 = $('#oxNext2');
     if (oxNext2) {
       oxNext2.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →';
@@ -3299,6 +3302,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return score >= 0.5;
   }
+  /* v7.2 (수진 님 12/08 "두 개 말 중복되는 것도 너무 많아") — 해설 첫머리 'X예요.'·'정답 O'·'(×)'는 머리글(정답은 X)과 같은 말이라 떼고,
+     🔎 쉬운 예는 해설과 같은 말 문장을 빼고 새 내용만 남긴다(겹침 = 글자 2개 묶음 포함률. 전체 60%↑ 겹치면 상자째 숨김, 문장별 50%↑ 겹치면 그 문장만 뺌) */
+  var OX_LEAD = /^\s*(?:\(\s*[×xX○oO]\s*\)\s*|(?:💡\s*)?정답(?:은)?\s*[OX](?:예요|입니다)?\s*[.)]?\s*(?:\/\s*)?|[OX]예요[.!]?\s*)/;
+  function oxBigr(s) {
+    s = String(s || '').replace(/\[\[|\]\]/g, '').replace(/[^가-힣A-Za-z0-9]/g, '');
+    var o = {}, n = 0;
+    for (var i = 0; i < s.length - 1; i++) { var k = s.slice(i, i + 2); if (!o[k]) { o[k] = 1; n++; } }
+    return { set: o, n: n };
+  }
+  function oxContain(a, b) {
+    var A = oxBigr(a), B = oxBigr(b);
+    if (!A.n) return 1;
+    var c = 0;
+    for (var k in A.set) if (B.set[k]) c++;
+    return c / A.n;
+  }
+  function oxExNovel(ex, why) {
+    if (!ex) return '';
+    if (oxContain(ex, why) >= 0.6) return '';
+    var ss = String(ex).match(/[^.!?。]+(?:[.!?。]+|$)\)?/g) || [];
+    var kept = [];
+    ss.forEach(function (x) { x = x.trim(); if (!x) return; if (oxContain(x, why) >= 0.5) return; kept.push(x); });
+    if (!kept.length) return '';
+    if (kept.length < ss.length && /^(?:그래서|그건|그게|이건|즉|따라서|그러니|그러므로)/.test(kept[0])) kept.shift();
+    var out = kept.join(' ').trim();
+    return out.length < 12 ? '' : out;
+  }
   function answerOx(val, btn) {
     if (!OX || OX.locked) return;
     OX.locked = true;
@@ -3336,19 +3366,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     OX.xp += gain; S.xp += gain; day.xp = (day.xp || 0) + gain;
     var why = '';
+    /* v7.2 (수진 님 12/08 "핵심단어 표시가 다 없어 왜 없어?") — 앱이 처음 뜰 때 [[핵심구]] 표시는 q.eh 로 옮기고 q.e 는 지운 글자로 둔다.
+       1줄 OX는 그동안 q.e 를 읽어서 해설 형광펜·⭕/△이 하나도 안 그려졌다 → 표시가 남은 q.eh 에서 읽는다 */
     if (it.optExp) {
       why = it.optExp;
+      if (q.eh && it.idx != null) {
+        var whM = oxLineFor(q, it.idx, true);
+        if (whM && whM.replace(/\[\[|\]\]/g, '') === why) why = whM;
+      }
     } else {
-      var cleanE = String(q.e || '')
+      var cleanE = String(q.eh || q.e || '')
         .replace(/^\[[^\]]*\]\s*\n?/, '')
         .replace(/^(?:💡\s*)?정답(?:은)?\s*[OX0-9①-④]+[.)번]*\s*\n?/i, '')
         .trim();
       why = cleanE;
     }
+    why = String(why || '').replace(OX_LEAD, '').trim();
     if (!why) {
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
-    var whyHtml = (it.q.s !== 'gtelp' ? hlText(why) : esc(why)).replace(/\n/g, '<br>');
+    var kwm = it.q.s !== 'gtelp' ? kwMap(q, it.idx) : null;   /* v7.2 핵심 단어 ⭕/△ */
+    var whyHtml = (it.q.s !== 'gtelp' ? pnWith((it.idx == null && q.oxs) ? { a: q.oxs, key: pnKeyQ(q) } : null,
+      function () { return kwWith(kwm, function () { return hlText(why); }); }) : esc(String(why).replace(/\[\[|\]\]/g, ''))).replace(/\n/g, '<br>');
     /* '이름 : 뜻' 줄은 이름을 굵게 */
     whyHtml = whyHtml.split('<br>').map(function (ln) {
       var dm = ln.match(DEF_LINE);
@@ -3366,8 +3405,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* 1줄 OX의 쉬운 예도 앞의 '예) '는 떼고 보여준다(수진 님 12/05) */
     if (exTxt) exTxt = String(exTxt).replace(/^\s*예\s*\)\s*/, '');
-    var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? hlText(exTxt) : esc(exTxt)) + '</div>') : '';
-    var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + String(why || '')) : '';
+    exTxt = oxExNovel(exTxt, why);   /* v7.2: 해설과 겹치는 말은 빼고 새 내용만 */
+    var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? kwWith(kwm, function () { return hlText(exTxt); }) : esc(exTxt)) + '</div>') : '';
+    var whyPlain = String(why || '').replace(/\[\[|\]\]/g, '');
+    var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + whyPlain) : '';
     var mns = mnFor(q, oxScopeTxt);
     var mnHtml = mns.length ? ('<div class="ox-mn">' + mns.map(function (m) {
       return '<div class="ox-mn-item"><b>🔤 ' + esc(m.k) + '</b> <span>' + esc(m.t) + '</span>' +
@@ -3381,7 +3422,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       fbEl.className = 'ox-fb on ' + (right ? 'ok' : 'no');
       fbEl.innerHTML = '<b>' + head + '</b>' +
         '<span>' + whyHtml + '</span>' +
-        lawNoteHtml(q, it.optExp ? (String(it.stmt || it.st || '') + ' ' + String(why || '')) : '') +
+        lawNoteHtml(q, it.optExp ? (String(it.stmt || it.st || '') + ' ' + whyPlain) : '') +
         (oxSrs ? '<div class="fb-wrongprog' + (oxSrs.indexOf('🎓') === 0 ? ' done' : '') + '">' + esc(oxSrs) + '</div>' : '') +
         exHtml +
         (function () {
@@ -3397,6 +3438,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
         '</div>';
       syncOxMark(q);
+      /* 답한 뒤에는 문장의 핵심 단어에도 ⭕/△ (답하기 전엔 정답이 새므로 그리지 않는다) */
+      var stEl = $('#oxBody .ox-stmt');
+      if (stEl && kwm) stEl.innerHTML = oxStmtKwHtml(it.st, kwm);
       var mkBtn = $('#oxMark');
       if (mkBtn) mkBtn.onclick = function () {
         if (S.wrong[q.i]) {
@@ -3662,14 +3706,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function memoBlock(key, o) {
     o = o || {};
     var max = o.max || MEMO_MAX;
-    var v = memoTxt(key), has = !!v;
-    var xTxt = has ? (o.pv ? memoPreview(v, o.pv === true ? 34 : o.pv) : '메모 있음 · 고치기') : (o.empty || '눌러서 쓰기');
+    var v = memoTxt(key), has = !!v, open = has && !o.closed;   /* o.closed: 메모가 있어도 접어 둔다 (오답 다시 풀기) */
+    var xTxt = has ? (o.closed ? '메모 있음 · 눌러서 보기' : o.pv ? memoPreview(v, o.pv === true ? 34 : o.pv) : '메모 있음 · 고치기') : (o.empty || '눌러서 쓰기');
     return '<div class="qmemo' + (has ? ' has' : '') + o.cls + '"' + (o.pv ? ' data-pv="1"' : '') + (o.empty ? ' data-empty="' + esc(o.empty) + '"' : '') + ' data-mk="' + esc(key) + '">' +
-      '<button class="qmemo-h" type="button" aria-expanded="' + (has ? 'true' : 'false') + '">' +
+      '<button class="qmemo-h" type="button" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<span class="qmemo-t">📝 ' + (o.title || '내 메모') + '</span>' +
         '<span class="qmemo-x">' + esc(xTxt) + '</span>' +
       '</button>' +
-      '<div class="qmemo-b' + (has ? '' : ' hidden') + '">' +
+      '<div class="qmemo-b' + (open ? '' : ' hidden') + '">' +
         '<textarea class="qmemo-in" rows="' + (o.rows || 3) + '" maxlength="' + max + '" placeholder="' + esc(o.ph || '이 문제에서 헷갈린 점·암기 팁을 적어 두면 다시 풀 때 그대로 나와요 (자동 저장)') + '">' + esc(v) + '</textarea>' +
         '<div class="qmemo-f"><span class="qmemo-s">' + (has ? '저장됨 ✓' : '자동 저장') + '</span>' +
         '<button class="qmemo-clr" type="button">지우기</button></div>' +
@@ -4701,7 +4745,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var LAW_NOTES = [
     { s: 'crim', re: /친족상도례|친족\s?간의?\s?범행|제328조|§\s?328/,
       t: '2025.12 형법 개정',
-      b: '헌재 2024. 6. 27. 2020헌마468 헌법불합치에 따라 ‘형을 면제한다’가 없어지고, 친족 간 재산범죄는 모두 고소가 있어야 공소제기(친고죄)로 바뀌었어요. 적용 범죄(권리행사방해·절도·사기·공갈·횡령·배임·장물 / 강도·손괴 X)와 친족관계 판례는 그대로예요. ‘형 면제’ 보기·해설은 개정 전 기준이에요.' }
+      b: '헌재 2024. 6. 27. 2020헌마468 헌법불합치에 따라 ‘형을 면제한다’가 없어지고, 친족 간 재산범죄는 모두 고소가 있어야 공소제기(친고죄)로 바뀌었어요. 적용 범죄(권리행사방해·절도·사기·공갈·횡령·배임·장물 / 강도·손괴 X)와 친족관계 판례는 그대로예요. ‘형 면제’ 보기·해설은 개정 전 기준이에요.' },
+    { s: 'crim', re: /§\s?365|제365조|본범.{0,40}(?:감경|면제)|친족\s?장물/,
+      t: '형법 §365② (현행)',
+      b: '장물범과 본범 사이에 §328①의 친족관계가 있으면 형을 ‘감경하거나 면제할 수 있다’(임의적)예요. ‘감경 또는 면제한다’(반드시 감면)는 개정 전 문구예요. §365① 친족 간 장물죄는 §328 준용이라 고소가 있어야 공소제기돼요.' },
+    { s: 'crim', re: /재정\s?신청[^.]{0,80}(?:고등법원|지방법원\s?본원|합의부)|(?:고등법원|지방법원\s?본원\s?합의부)[^.]{0,80}재정/,
+      t: '형사소송법 개정 — 재정신청 관할',
+      b: '개정 형사소송법 §260①은 재정신청을 지방공소청 소재지를 관할하는 ‘지방법원 본원 합의부’가 맡게 했어요(2027. 2. 5. 시행 예정). 그 전까지 현행은 ‘고등법원’이에요. 시험일에 어느 쪽이 시행 중인지 확인하세요.' }
   ];
   function lawNoteHtml(q, scopeTxt) {
     if (!q) return '';
@@ -4720,16 +4770,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      처음 LEGEND_OPEN_N번만 펼쳐 보이고, 그 뒤로는 '🎨 형광펜 색 뜻' 한 줄로 접는다
      (2026-12-06 암기 리뷰: 해설마다 2줄씩 반복돼 본문을 밀어냄) */
   var LEGEND_KEY = 'police-legend-seen', LEGEND_OPEN_N = 5;
+  /* ⭕/△ 뜻 한 줄 — 단어 둘레 모양 = 긍정 빨강 ⭕ / 부정 파랑 △, 긴 구절·판례 결론 = 같은 색 밑줄 */
+  function pnLegendInner() {
+    return '<mark class="hl-pos hl-o">진통</mark> 긍정 판례 핵심 단어 · <mark class="hl-neg hl-t">톡톡</mark> 부정 판례 핵심 단어 · ' +
+      '<mark class="hl-pos hl-u">빨강</mark>/<mark class="hl-neg hl-u">파랑</mark> 밑줄 = 문장째 읽을 판례·결론';
+  }
   function legendHtml() {
     var n = 0;
     try { n = Number(localStorage.getItem(LEGEND_KEY) || 0) || 0; localStorage.setItem(LEGEND_KEY, String(n + 1)); } catch (e) { n = 0; }
-    var body = '<span class="cx-ic pos">⭕</span>판례 긍정 · <span class="cx-ic neg">▲</span>판례 부정·무죄<br>' +
+    var body = pnLegendInner() + '<br>' +
       '<mark class="hl-major">이론·학파</mark> <mark class="hl-scholar">학자명</mark> ' +
       '<mark class="hl-key">시험 포인트</mark> <mark class="hl-num">숫자·조문</mark>';
     if (n < LEGEND_OPEN_N) return '<div class="fb-legend">' + body + '</div>';
     return '<details class="fb-legend fb-legend-d"><summary>🎨 형광펜 색 뜻</summary><div>' + body + '</div></details>';
   }
+  /* OX 지문(q.oxs) 해설이면 긍정·부정 판정에 정답 O/X 문맥을 준다 (문장에 부정이 없으면 긍정으로 말한 것) */
   function expHtml(q, it, wrong) {
+    var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
+    return pnWith(q && q.oxs ? { a: q.oxs, key: pnKeyQ(q) } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong); }); });
+  }
+  function expHtml0(q, it, wrong) {
     var raw = String(q.eh || q.e || '').replace(/\r/g, '').trim();
     /* 💡 정답은 N번. — 위에 '정답 A'가 이미 뜨므로 아래 해설에서는 지운다 (수진 님: 정답이 A인데 밑에 정답은 4번. 이 뜸) */
     raw = raw.replace(/(?:^|\n)[ \t]*[💡\s]*(?:정답은|정답)\s*[1-4]\s*번\s*[.)．]?[ \t]*/g, '\n').replace(/^\n+/, '');
@@ -5008,6 +5068,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.ex) {
       /* 라벨이 이미 '쉬운 예'라 본문 앞의 '예) '는 떼고 보여준다(수진 님 12/05: '쉬운 예예)'로 겹쳐 보임) */
       var exBody = String(q.ex).replace(/^\s*예\s*\)\s*/, '');
+      /* v7.2: 위 해설을 거의 그대로(글자묶음 80%↑) 되풀이하는 '쉬운 예'는 같은 말을 두 번 읽게 하니 숨긴다 */
+      if (oxContain(exBody, q.e || '') < 0.8)
       h += '<div class="fb-ex"><span class="fb-ex-k">🔎 쉬운 예</span>' +
         (isPol ? hlText(revChoiceTxt(exBody)) : esc(exBody)) + '</div>';
     }
@@ -5196,7 +5258,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '양육이론': 1, '본성이론': 1, '예방이론': 1, '하위이론': 1, '구조이론': 1, '목적이론': 1,
     '결정이론': 1, '경제이론': 1, '노출이론': 1, '기대이론': 1 };
   var HL_KEY_RE = hlRe(HL_KEY);
-  var HL_TIER_NAME = { 'hl-major': '이론·학파', 'hl-scholar': '학자명', 'hl-key': '시험 포인트' };
+  var HL_TIER_NAME = { 'hl-major': '이론·학파', 'hl-scholar': '학자명', 'hl-key': '시험 포인트',
+    'hl-pos': '긍정 · 그렇다·된다', 'hl-neg': '부정 · 아니다·안 된다' };
   var HL_KEY_AUTO = false;
   /* 해설 하나를 그리는 동안(expHtml)만 켜지는 '이미 칠한 낱말' 목록 — 같은 말은 처음 한 번만 칠한다.
      판례 결론(⭕/▲)은 문장마다 뜻이 달라서 이 목록과 상관없이 매번 칠한다. */
@@ -5209,13 +5272,142 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     HL_SEEN[k] = 1;
     return false;
   }
+  /* ---------- ⭕ 빨강 = 긍정 / ▲ 파랑 = 부정 — 해설 [[핵심구]]에도 판례와 같은 색 (v7.1) ----------
+     · 빨강 hl-pos ⭕ : 그 말의 내용이 '맞다·된다' (정답 쪽 사실)
+     · 파랑 hl-neg ▲ : 그 말의 내용이 '아니다·안 된다' (함정 쪽), 또는 핵심구가 스스로 부정을 말함
+     · 민트 hl-key   : 이유·조건·배경, 긍정·부정이 섞인 말, 규칙으로 확실히 모르는 말
+     읽기 시험: "핵심구 — 그렇다(빨강) / 아니다(파랑)" 가 법적으로 참이어야 한다. 아니면 민트.
+     판정 순서 (tools/pn_rules.py 와 똑같다 — 한쪽을 고치면 gen_pn_block.py 로 다시 만든다)
+       1. PN_OX  OX 지문 해설(자료실 OX · 문제은행 OX)의 핵심구 584개(435문항)는 사람이 하나씩 읽고 정한 표를 따른다 ('' = 민트)
+       2. R0 바로 뒤가 '…고 한 부분이 틀렸어요·…는 함정' (인용된 틀린 주장) → 파랑, 주장이 부정으로 끝나면 민트
+          R1 핵심구가 부정으로 끝남 (…않아요·아니에요·없어요·안 돼요·틀렸어요)          → 파랑
+          R2 핵심구 바로 뒤가 부정 (…가 아니라 / … 기준으로 볼 수 없어요 / (… X) / …하면 틀려요) → 파랑
+          R3 바로 앞이 '…아니라' (그 대신 맞는 말)                                    → 빨강
+          R4 핵심구가 긍정 결론으로 끝남 (…성립해요·인정돼요·해당해요)                  → 빨강
+       3. 그 밖은 민트. (v7 의 'OX 해설 문장에 부정어가 없으면 빨강' 추측 규칙은 v7.1 에서 없앴다) */
+  var PN_NEG_END = new RegExp("(?:않(?:다|는다|습니다|아요|았다|았어요|음|고|은|는|아|지만|아도)?|아니(?:다|에요|예요|라|고|며|어서|므로|었다|었어요|지만|어도|한다|하다|함|하고)?|아닙니다|아님|없(?:다|어요|습니다|음|고|어|었다|었어요|는|지만|어도)?|못(?:해요|한다|합니다|함|하고|해)|안\\s?(?:돼요|된다|됩니다|되고|돼)|어렵(?:다|습니다|고)|어려워요|틀(?:렸어요|렸다|렸습니다|립니다|린\\s?거예요)|불가(?:능)?(?:하다|해요|합니다|함)?|불성립|무죄|부정(?:돼요|된다|됩니다|됨|해요|한다))['’\"”)\\].]*$");
+  var PN_FOLL_NEG = new RegExp("^(?:\\s?\\(?\\s?X\\s?\\)|\\s?하면\\s?틀려|(?:[이가은는을를의에도]|으로|로|에는|에서|이라는|라는|이라|라)?\\s?(?:(?:기준|것|대상|경우)(?:[이가은는을를에도]|으로|로)?\\s?)?(?:볼\\s?수\\s?없|아니|않|없)(?!으면|다면|이면|면))");
+  var PN_PREV_REPL = new RegExp("(?:아니라|대신)\\s?$");
+  var PN_POS_END = new RegExp("(?:성립(?:해요|한다|합니다|됩니다|돼요|된다|함|했어요)|인정(?:돼요|된다|됩니다|해요|한다|됨|했어요|했다)|해당(?:해요|한다|합니다|됨|돼요|된다)|적법(?:해요|하다|합니다|함)|유효(?:해요|하다|합니다|함)|허용(?:돼요|된다|됩니다|됨)|가능(?:해요|하다|합니다|함)|긍정(?:돼요|된다|됩니다|됨))['’\"”)\\].]*$");
+  var PN_QUOTE_WRONG = new RegExp("^[’'\"”]?\\s?(?:(?:이?라|다|냐)?고\\s?(?:한|하는|본|보는|봤|했|하면|쓴|적은)?|[이가은는을를]|라는|이라는|다는|란)?\\s?(?:부분|것|말|건|지문|서술|표현|내용)?[이은는가을를도]?\\s?(?:틀|잘못|오답|함정|옳지\\s?않|맞지\\s?않)");
+  var PN_OX = {"cr17#02":{"사후에 판단":"n","언제부터 사람인지 불명확":""},"cr17#03":{"목적이나 계획적 의도는 필요 없습니다":"n","불확정적(미필적 고의)":"p"},"cr17#04":{"순간적인 폭행":"p","폭행치사죄":"p"},"cr17#05":{"실체적 경합":"p","흡수되지 않습니다":"n"},"cr17#08":{"객관적으로 살인 실현에 실질적으로 기여":"p","단순한 범행의 의사나 계획":"n"},"cr17#10":{"객관적·일률적":"n","구체적·개별적":"p"},"cr17#11":{"치료 필요성과 일상생활 지장":"p"},"cr17#14":{"물리적 힘":"p","유형력의 행사가 아니어서":"n"},"cr17#15":{"신체 접촉을 필요로 하지 않습니다":"n","위협적 유형력 행사":"p"},"cr17#16":{"특수폭행죄는 반의사불벌죄가 아닙니다":"n"},"cr17#17":{"사용 방법":"p","위험한 물건을 휴대한":"n"},"cr17#18":{"인과관계를 인정":"p"},"cr17#19":{"상습존속폭행죄":"p","전체 범행을 종합":"p"},"cr17#20":{"확인할 주의의무":"p"},"cr17#21":{"주의의무가 면제되지 않습니다":"n"},"cr17#22":{"계속적·반복적으로 종사":"p","보통 과실치상죄":"p"},"cr17#23":{"업무상과실치상죄":"p","운행 중의 교통사고가 아닙니다":"n"},"cr17#24":{"예견하기 어렵습니다":"n"},"cr17#26":{"계속범이 아닙니다":"n","일정 기간 지속":"n"},"cr18#01":{"공포심을 느낄 수 있는 자연인":"p"},"cr18#04":{"정당한 취재 활동":"p"},"cr18#05":{"감금죄에 흡수":"p"},"cr18#06":{"강요죄":"p"},"cr18#07":{"법률상 의무 없는 일":"p"},"cr18#12":{"별개의 죄":"p"},"cr18#13":{"가혹한 행위를 가한":"p","결과적 가중범이 아니에요":"n","체포·감금치사상죄":"p"},"cr18#15":{"미성년자의 자유권":"p","친부모":"p"},"cr18#16":{"불법적 수단 없이":"n"},"cr18#18":{"남편의 아내에 대한 강간도 강간죄":"p"},"cr18#19":{"먼저":"n"},"cr18#20":{"폭행·협박을 시작한 때":"p"},"cr18#22":{"불법한 유형력을 행사":"p","의사에 반하는 유형력 행사":"p","항거를 곤란하게 할 정도까지 요하지 않아요":"n"},"cr18#23":{"성적 수치심을 일으키는 추행":"p"},"cr18#24":{"정상적인 판단능력과 대응·조절능력을 행사할 수 없는 상태":"p"},"cr18#26":{"강간치상죄의 기수":"p"},"cr18#27":{"당연한 결과라고 볼 수 없어요":"n"},"cr18#28":{"간음행위 자체":"p","대가":"p"},"cr18#29":{"위력에 의한 추행":"p"},"cr19#03":{"불특정 또는 다수인이 인식할 수 있는 상태":"p","전파될 고도의 가능성":"p"},"cr19#04":{"불특정 다수에게 전파될 가능성":"n"},"cr19#05":{"기사가 작성·보도되는 시점":"p"},"cr19#06":{"전체적·객관적":"p"},"cr19#08":{"전파할 의사":"n"},"cr19#09":{"대치되는 개념":"p","진실한 사실에 한정되지 않아요":"n"},"cr19#10":{"출판물에 의한 명예훼손죄":"p"},"cr19#12":{"진실한 사실로 믿었고 그렇게 믿을 상당한 이유":"p"},"cr19#13":{"경멸적 감정의 표현":"p","모욕죄":"p"},"cr19#14":{"추상적 판단·경멸적 감정":"p"},"cr19#15":{"사회상규에 위배되지 않아":"n"},"cr19#16":{"공적 비판":"p"},"cr19#17":{"업무방해죄":"p"},"cr19#18":{"의사진행 업무":"p"},"cr19#19":{"업무방해죄가 성립하지 않습니다":"n"},"cr19#20":{"위법한 업무":"p"},"cr19#21":{"위계에 의한 업무방해죄":"p"},"cr19#22":{"광고주들에 대한":"p","신문사들에 대한 업무방해죄는 안 돼요":"n"},"cr19#23":{"심대한 혼란이나 막대한 손해":"p","언제나 '위력'인 것은 아니에요":"n","전격적으로":"p"},"cr19#24":{"결과가 실제로 발생":"n","위험":"p"},"cr19#25":{"정당행위":"p"},"cr19#26":{"실체적 경합":"p","흡수되지 않습니다":"n"},"cr19#27":{"법률상 권한이 없어도":"n","사실상의 주거 평온":"p"},"cr19#28":{"사람의 주거":"p","엘리베이터·공용계단·복도":"p"},"cr19#29":{"현실적인 승낙":"p"},"cr19#30":{"예비":"p","주거에 침입하는 행위":"p"},"cr19#32":{"점유·관리":"p"},"cr19#33":{"정당한 쟁의행위로 인정되지 않으면":""},"cr19#34":{"새로운 주거침입죄":"p"},"cr19#35":{"별개의 죄":"p"},"cr20#02":{"지배라서 상속으로 당연히 넘어가지 않아요":"n"},"cr20#03":{"거라 절도가 안 돼요":"n"},"cr20#06":{"있어 절도죄가 성립해요":"p"},"cr20#07":{"규정된 게 맞아요":"p","손괴의 죄에는 준용되지 않아요":"n"},"cr20#08":{"친족상도례가 적용된다고 봤어요":"p"},"cr20#09":{"소유자·점유자 모두와 친족관계":"p","적용되지 않아요":"n"},"cr20#10":{"친족이어야 하는 건 아니에요":"n","피해자와의 친족관계":"p"},"cr20#11":{"절도죄로 보지 않았어요":"n"},"cr20#14":{"착수가 아니에요":"n"},"cr20#15":{"행위라 착수가 인정돼요":"p"},"cr20#16":{"예비행위":"p","착수가 아니에요":"n"},"cr20#17":{"‘야간에 침입’한 경우예요":"p"},"cr20#18":{"절도행위를 시작해야":"p","특수절도의 착수가 아니에요":"n"},"cr20#19":{"위법성 평가에 포함된다고 봤어요":"p"},"cr20#21":{"각각 강도죄":"p","상상적 경합":"p"},"cr20#22":{"강도죄에 흡수되지 않고":"n","상상적 경합":"p"},"cr20#26":{"가해도 성립해요":"p","따지지 않아요":"n"},"cr20#30":{"강도행위를 하면 강도강간죄예요":"p"},"cr20#31":{"‘강도’할 목적":"p","‘준강도’할 목적만으로는 처벌할 수 없어요":"n"},"cr21#01":{"기망행위가 인정되지 않아요":"n","처분행위가 아니에요":"n"},"cr21#04":{"사기죄는 성립하지 않아요":"n"},"cr21#07":{"‘성립하지 않는다’가 틀렸어요":"n","사기죄가 성립해요":"p"},"cr21#09":{"객체가 돼요":"p"},"cr21#10":{"그쪽 사기죄는 안 돼요":"n"},"cr21#11":{"보험금 전체가 사기죄 대상이에요":"p"},"cr21#12":{"사기죄가 성립해요":"p","손해 발생을 요건으로 하지 않아요":"n"},"cr21#13":{"‘필요 없다’가 틀렸어요":"n","인과관계가 있어야 성립해요":"p"},"cr21#14":{"보전받았다면 항목별로 쪼개지 않고 일죄예요":"p"},"cr21#15":{"사기죄가 돼요":"p"},"cr21#17":{"착수가 있어요":"p"},"cr21#19":{"사기죄가 성립하지 않아요":"n"},"cr21#20":{"가압류신청만 한 건 착수가 아니에요":"n","본안 소를 제기한 때":"p"},"cr21#21":{"실행 착수가 있어요":"p"},"cr21#22":{"A 명의 등기가 말소될 뿐":"","소송사기의 착수가 아니에요":"n"},"cr21#23":{"별개 문제예요":"","입금 처리가 완료됐다면 기수예요":"p"},"cr21#25":{"아직 기수가 아니에요":"n"},"cr21#26":{"부정사용죄에 흡수돼요":"p"},"cr21#28":{"사기죄 하나로 포괄되지 않아요":"n","절도죄":"p","컴퓨터등사용사기죄":"p"},"cr21#29":{"강도죄와 별도로 절도죄":"p","따로 절도죄는 안 돼요":"n","포괄해 공갈죄 하나":"p"},"cr21#30":{"자기 카드로 인출한 건 절도가 아니에요":"n","컴퓨터등사용사기죄":"p"},"cr21#32":{"해악을 고지한 게 아니에요":"n"},"cr21#34":{"공갈죄가 성립하지 않아요":"n","여전히 乙의 소유":"p"},"cr21#35":{"단계는 미수예요":"p"},"cr21#36":{"공갈죄의 피해자일 뿐이에요":"p"},"cr36#03":{"수밖에 없어요":""},"cr36#04":{"법률상 자격":"p","증명력":"p"},"cr36#05":{"‘합리적 의심’을":"p","없앨 필요까지는 없어요":"n"},"cr36#08":{"검사가 증명해요":"p","소명자료를 제시":"p"},"cr36#09":{"구체적으로 주장·입증해야 해요":"p"},"cr36#11":{"증명을 해야 해요":"p"},"cr36#12":{"의무는 없어요":"n"},"cr36#13":{"음주측정 요구도 적법해요":"p"},"cr37#01":{"‘명문 규정이 없다’가 틀렸어요":"n","명문 규정이 있어요":"p","위법수집증거(법을 어겨 모은 증거)배제법칙은":""},"cr37#02":{"늘 인정되는 건 아니에요":"n","부정될 수 있어요":"n"},"cr37#04":{"공조절차를":"","되는 건 아니에요":"n"},"cr37#08":{"봐서 증거능력을 인정해요":"p"},"cr37#14":{"법원의 직권 의무다":"p","삼을 수 없다":"n","임의성이":"n"},"cr37#19":{"대상이면 전문증거가 아니라 본래증거예요":"p"},"cr38#14":{"쓸 수 있어요":"p"},"cr39#01":{"제314조 요건":"p"},"cr39#05":{"증거능력이 없어요":"n","진술할 수 없는 때":""},"cr39#06":{"재전문진술":"p"},"cr39#08":{"원본에서 편집 없이 그대로 복사했다는 점":"p","증거능력을 인정할 수 없어요":"n"},"cr39#11":{"감청에 해당하지 않아요":"n","방송의 당사자":"p"},"cr39#12":{"원진술자":"p","촬영자의 진술로는 안 돼요":"n"},"cr39#19":{"첨부된 고발장에는 미치지 않아요":"n"},"cr40#01":{"진실성·신빙성":"n"},"cr40#11":{"탄핵증거로도 쓸 수 없어요":"n"},"cr40#19":{"법관의 자유심증":"p"},"cr44#04":{"사용대차·임대차·위임 같은 계약으로 정해져야 하는 건 아니에요":"n"},"cr44#06":{"횡령죄가 성립해요":"p"},"cr44#07":{"사실상 처분하면 횡령죄가 성립해요":"p"},"cr44#09":{"불법영득의사가 없어요":"n"},"cr44#10":{"조성행위 자체로도 불법영득의사가 인정돼요":"p"},"cr44#11":{"불법영득의사가 없다고 봐요":"n"},"cr44#12":{"횡령죄가 성립해요":"p"},"cr44#13":{"불법영득의사가 없어요":"n"},"cr44#15":{"새로운 법익 침해":"p"},"cr44#18":{"타인의 사무가 아니라 계주 자신의 사무":""},"cr44#19":{"타인의 사무를 맡긴 게 아니라서":"n"},"cr44#20":{"타인의 사무를 처리하는 자가 아니라서":"n"},"cr44#21":{"임무 위반과 손해 발생 위험을 인식":"p"},"cr44#22":{"회사에 손해를 주는 배임":"p"},"cr44#28":{"사무를 처리하는 지위가 아니라서":"n"},"cr44#29":{"배임죄의 실행의 착수가 아니에요":"n"},"cr44#33":{"이익을 받으면 바로 성립":"p"},"cr45#01":{"장물범이 될 수 있어서":"p"},"cr45#03":{"처분권을 넘겨받은 게 아니라서":"n"},"cr45#04":{"받을 때 알아야":"p"},"cr45#05":{"중개만 해도 성립":"p"},"cr45#06":{"불가벌적 사후행위":"p"},"cr45#07":{"불가벌적 사후행위":"p"},"cr45#08":{"감경하거나 면제할 수 있다":"p"},"cr45#09":{"타인의 문서":"p"},"cr45#10":{"재물손괴죄가 성립해요":"p"},"cr45#11":{"자기의 물건":"p"},"cr45#13":{"방해될 우려":"p"},"cr45#14":{"공범이 될 수 있어요":"p"},"cr45#16":{"강제집행면탈죄의 재산":"p"},"cr45#17":{"강제집행면탈죄의 객체가 되지 않아요":"n"},"cr45#18":{"강제집행면탈죄가 성립하지 않아요":"n"},"q:boot001":{"부분이 틀렸다":"n"},"q:boot002":{"현주건조물방화치사죄가 함께 성립한다":"p"},"q:boot003":{"그대로 쓴 행위다":"p"},"q:boot004":{"새로 침해한다":"p"},"q:boot005":{"새로운 법익 침해":"p","자동차관리법 위반죄":"p"},"q:boot007":{"실체적 경합(여러 행위를 각각 따로 처벌)이 된다":"p","절도죄에 흡수되지 않는다":"n","주거침입은":""},"q:boot008":{"‘수술이 가능·필요했던 시기’는":"n","시기로 볼 수 없다":"n","시점이 불명확해진다":""},"q:boot009":{"‘사망을 예견·인식하고도 용인했는가’로":"p","살인죄가 성립한다":"p"},"q:boot010":{"고의를 인정하지 않았다":"n"},"q:boot011":{"사체유기죄는 실체적 경합이다":"p","않고 따로 성립한다":"p"},"q:boot012":{"외적 준비행위가 있어야 한다":"p","의사나 계획만으로는 부족하다":"n"},"q:boot013":{"기준으로 개별 판단한다":"p"},"q:boot014":{"상해가 아니다":"n","상해에 해당한다":"p"},"q:boot015":{"유형력의 행사로 보기 어렵다":"n","폭행이 아니다":"n"},"q:boot016":{"신체 접촉이 반드시 필요하지 않다":"n"},"q:boot017":{"'옳다'고":"n","'옳지 않다'가":"p","없다는 건 세 죄 모두 맞아요":"p","특수폭행죄는 반의사불벌죄가 아니에요":"n","폭행죄·존속폭행죄":"p"},"q:boot018":{"‘위험한 물건 휴대’에":"n","사용 방법이 아니다":"n"},"q:boot019":{"인과관계가 인정된다":"p","인과관계를 인정한다":"p"},"q:boot020":{"상습존속폭행죄":"p","폭행 습벽 전체":"p"},"q:boot021":{"검사 등이 인도받은 때부터 기산한다":"p"},"q:boot022":{"서면으로 통지해야 한다":"p"},"q:boot023":{"법원의 직권 의무다":"p","삼을 수 없다":"n","임의성이":"n"},"q:boot024":{"점이 틀렸다":"n"},"q:boot025":{"개념 변천을 함께 본다":"p","달라져서 하나로 정의하기 어렵다":"n"},"q:boot026":{"‘정치’를":"p"},"q:boot027":{"의미로 사용되었다":"p"},"q:boot028":{"국정 전반을 의미하였다":"p"},"q:boot029":{"내무행정 전반을 뜻하게 되었다":"p"},"q:boot030":{"사법이 갈라졌다":"p"},"q:boot031":{"내무행정만을 의미":"p"},"q:boot032":{"개념에 포함되었다":"p","경찰국가시대가 아닌 법치국가시대이다":"p"},"q:boot033":{"최초로 인정한 판결":"p","크로이쯔베르크 판결":"p"},"q:boot034":{"책무로 규정했다":"p"},"q:boot035":{"임무로 규정했다":"p"},"q:boot037":{"｢경죄처벌법전｣":"p"},"q:boot038":{"경찰개념을 논의했다":"p"},"q:boot039":{"관계로 본다":"p","기능 중심의 개념이다":"p"},"q:boot040":{"‘경찰은 무엇을 하는가’":"p","‘경찰은 무엇인가’라는":"p"},"q:boot041":{"'옳다'고":"n","'옳지 않다'가":"p","영향을 받았어요":"p"},"q:boot043":{"경찰을 가른다":"p","수행하는 활동이다":"p"},"q:boot044":{"권력적 작용도 포함된다":"p","기준으로 본다":"p"},"q:boot045":{"자주적으로 운영되었다":"p"},"q:boot048":{"경감 이상에 도입되었다":"p"},"q:boot049":{"조직의 숙원이었다":"p"},"q:boot050":{"‘국’으로 격하되었다":"p"},"q:boot051":{"독립관청화 되었다":"p","치안국으로 축소되었다":"p"},"q:boot052":{"정부 조직을 모방했기 때문이다":"p"},"q:boot053":{"대륙법적":"n","처음으로 반영":"p"},"q:boot054":{"경찰공무원법":"p","｢경찰법｣":"n"},"q:boot055":{"배제되었다":"p"},"q:boot056":{"법률은 ｢정부조직법｣":"p","｢경찰관 직무집행법｣":"n"},"q:boot057":{"유일한 행정관청이었어요":"p","행정관청은 '경찰서장'이에요":"p"},"q:boot058":{"내무부 치안국장":"n","행정관청으로 승격되었다":"p"},"q:boot060":{"위해 치안행정협의회를 두었다":"p"},"q:boot061":{"'옳다'고":"n","'옳지 않다'가":"p","그대로 남았어요":"p","넘어가지 않았어요":"n","여전히 경찰이 담당해요":"p"},"q:boot062":{"법률｣로 전부 개정했다":"p"},"q:boot063":{"법통을 계승한다고 밝히고 있다":"p"},"q:boot064":{"‘법률의 우위’":"p","‘법률의 유보’를":"p"},"q:boot065":{"‘법률’은":""},"q:boot066":{"법률유보는":"","자기 판단으로 행동할 수 없다":"n"},"q:boot067":{"‘법률’에는":"","불문법원으로서의 관습법이나 판례법도 포함된다":"n"},"q:boot068":{"조직법적":"n","행정의 작용법적":"p"},"q:boot069":{"‘법률에 근거한’":"p","‘법률에 의한’":""},"q:boot070":{"역시 법률유보원칙에 위배된다":"p","자유를 침해한다":"p"},"q:boot071":{"법률우위는":"","법률의 근거가 필요하다":"p"},"q:boot073":{"위임이 있어야 한다":"p","조례를 제정할 수 있다":"p"},"q:boot074":{"법원·국가기관·지방자치단체를 기속한다":"p"},"q:boot076":{"형평에 반하지 아니한다":"n"},"q:boot077":{"어긴 처분은 재량권 일탈·남용이다":"p","자기구속을 받는다":"p"},"q:boot078":{"자기구속을 당하지 않는다":"n"},"q:boot079":{"적어도 하나는 충족해야 한다":"n"},"q:boot080":{"'옳지 않다'고":"n","수단인지가 적합성이에요":"p","적절해야 한다는 원칙이에요":"p"},"q:boot081":{"‘필요성 원칙’이란":"","협의의 비례원칙":"n"},"q:boot082":{"상당성":"p","적합성":"n"},"q:boot083":{"본격적으로 시작되었다":"p"},"q:boot084":{"엽관주의":"n","정신을 구현할 수 있다":"p"},"q:boot085":{"나눠주는 제도다":"p","대통령 때 본격화되었다":"p","엽관주의는":""},"q:boot086":{"엽관주의":"n","정신을 구현할 수 있다":"p"},"q:boot087":{"엽관주의는":"","장점이 있다":"p"},"q:boot088":{"관직 증설이 생기기 쉽다":"p","엽관주의는":""},"q:boot089":{"민주적 통제가 어렵다":"n","실적주의는":"","전문성·독자성·계속성을 확보한다":"p"},"q:boot090":{"직업공무원제는":"","짜고 운영하는 제도다":"p"},"q:boot091":{"직업공무원제도는":"","행정통제 및 행정책임 확보가 용이하다":"n"},"q:boot092":{"기회균등을 해친다":"p","직업공무원제는":""},"q:boot093":{"공무원집단의 보수화를 예방":"n"},"q:boot094":{"곧 직업공무원제는 아니다":"n","실적주의는":""},"q:boot095":{"충원방식을 취하고 있다":"p"},"q:boot096":{"계급제는":"","종합적·신축적 능력을 갖추게 된다":"p"},"q:boot097":{"'옳지 않다'고":"n","'직무'를":"p","줘서 인사행정을 합리화해요":"p"},"q:boot098":{"양성에 적합한 방식이다":"p","특정 분야의 경찰전문가":"n"},"q:boot099":{"계급제가 유리하다":"p","직업공무원제가":""},"q:boot100":{"단점에 해당한다":"p","불명확하다":"n","한계가 명확하다":"p"},"q:boot101":{"직위분류제는":""},"q:boot102":{"'옳지 않다'고":"n","수반하는 행위예요":"p"},"q:boot103":{"“가정구성원”에":"p"},"q:boot104":{"있었던 사람은 가정구성원이다":"p"},"q:boot106":{"'가정구성원인 공범'을":"p","'옳지 않다'고":"n"},"q:boot107":{"“피해자”란":""},"q:boot108":{"법을 먼저 적용한다":"p","특례법｣을 먼저 적용한다":"p"},"q:boot109":{"고지하는 경우에는~":""},"q:boot110":{"가정폭력행위자를 고소할 수 있다":"p","친족이 고소할 수 있다":"p"},"q:boot111":{"경우에도 고소할 수 있다":"p","경우에도 또한 같다":"p"},"q:boot112":{"사람을 지정하여야 한다":"p"},"q:boot113":{"반대하지 않는 한 즉시 신고해야 한다":"p"},"q:boot114":{"의견을 제시할 수 있다":"p"},"q:boot116":{"의료기관이나 그 밖의 요양소에 위탁":"n","임시조치를 청구할 수 있다":"p"},"q:cri-ox-001":{"함께 움직인다":"p"},"q:cri-ox-002":{"범죄포화의 법칙":"p","샘슨과 라웁":"p"},"q:cri-ox-003":{"일탈이 아닐 수 있다":""},"q:cri-ox-004":{"스스로 합리화":"p"},"q:cri-ox-005":{"늘어난다":"p"},"q:cri-ox-006":{"법률이 정한 구성요건을 위반한 행위":"p"},"q:cri-ox-007":{"낙인이론":"p"},"q:cri-ox-008":{"법률의 제정과 적용과정":"p"},"q:cri-ox-009":{"형법이 처벌하는 것만":"p"},"q:cri-ox-010":{"범죄심리학 이론":"p"},"q:cri-ox-011":{"경험과학·총체적 학문":"p"},"q:cri-ox-012":{"죄형법정주의":"p"},"q:cri-ox-013":{"변할 수 있다":"p","임의적":"p"},"q:cri-ox-014":{"법률의 제정과 적용과정":"p"},"q:cri-ox-015":{"서덜랜드":"p"},"q:cri-ox-016":{"복수 학제":"p","종합과학":"p"},"q:cri-ox-017":{"종합학적 특성":"p"},"q:cri-ox-018":{"합의론":"p"},"q:cri-ox-020":{"상호작용론적":"p"},"q:cri-ox-021":{"임의적":"p"},"q:cri-ox-022":{"합리적 존재":"p"},"q:cri-ox-023":{"피해자에게 물어볼 수 없어":"n"},"q:cri-ox-024":{"암수범죄":"p"},"q:cri-ox-025":{"배경정보":"p"},"q:cri-ox-026":{"법무연수원":"p"},"q:cri-ox-027":{"직접 물어":"p"},"q:cri-ox-028":{"윤리성":"p"},"q:cri-ox-029":{"지역사회 중심":"p"},"q:cri-ox-030":{"10만 명당":"p"},"q:cri-ox-031":{"대규모 표본":"p","일반화하기 쉽다":"p"},"q:cri-ox-032":{"사례연구":"p"},"q:cri-ox-034":{"성실하게 답했는지":"p"},"q:cri-ox-035":{"범죄지도":"p"},"q:cri-ox-036":{"실험연구":"p"},"q:cri-ox-037":{"소수의 만성범죄자":"p"},"q:cri-ox-038":{"공식통계자료":"p"},"q:cri-ox-039":{"모두에게 평등하게 적용":"p"},"q:cri-ox-040":{"공간적 분포":"p"},"q:cri-ox-041":{"기초자료":"p"},"q:cri-ox-042":{"인위적으로 설정":"p"},"q:cri-ox-043":{"윤리적·인도적 문제":"p"},"q:cri-ox-044":{"추세연구":"p"},"q:cri-ox-045":{"공통점":"p"},"q:cri-ox-046":{"과대·과소 보고":"p"},"q:cri-ox-047":{"질적으로 깊은 연구":"p"},"q:cri-ox-049":{"대상 수가 많다":"p"},"q:cri-ox-050":{"계량적":"p"},"q:cri-ox-051":{"미리 알려 주는":"p"},"q:cri-ox-052":{"위법성이 조각":"p"},"q:cri-ox-053":{"개인의 인격과 환경":"p"},"q:cri-ox-055":{"소수의 만성범죄자":"p"},"q:cri-ox-056":{"낙인적 접근":"p"},"q:cri-ox-057":{"관대하게 처벌":"p"},"q:cri-ox-058":{"자아해손이론":"p"},"q:cri-ox-059":{"하이데의 권력통제이론":"p"},"q:cri-ox-060":{"여성의 낮은 사회적 지위":"p"},"q:cri-ox-061":{"범죄 발생의 일반적 경향":"p"},"q:cri-ox-062":{"숨은 범죄(암수)의 비율":"p"},"q:cri-ox-063":{"계급적 위치":"p","사회적 통제":"p"},"q:cri-ox-064":{"직업상 지위를 이용해":"p","침입절도":"n"},"q:cri-ox-065":{"살인":"p"},"q:cri-ox-066":{"인격특성·가치관·환경":"p"},"q:cri-ox-067":{"모르는 경우(미인지)":"p","신고하지 않는 경우(미신고)":"p"},"q:cri-ox-068":{"범죄분석":"p"},"q:cri-ox-069":{"비공식 통계":"p"},"q:cri-ox-070":{"체포되지 않은 범죄자":"p"},"q:cri-ox-071":{"법집행기관이 집계한 자료":"p"},"q:cri-ox-072":{"점차 증가":"p"},"q:cri-ox-073":{"연령대":"p"},"q:cri-ox-074":{"재산범죄의 비중":"p"},"q:cri-ox-075":{"참고자료":"p"},"q:cri-ox-076":{"전혀 다른 개념":"p"},"q:cri-ox-077":{"사기":"p"},"q:cri-ox-078":{"대도시":"p"},"q:cri-ox-079":{"범죄적 성향":"p"},"q:cri-ox-080":{"발생빈도":"p"},"q:cri-ox-081":{"결측치":"p"},"q:cri-ox-082":{"비판점":"p"},"q:cri-ox-083":{"숨은 범죄(암수)를 반영하지 못해요":"n"},"q:cri-ox-084":{"매년 증가":"p"},"q:cri-ox-085":{"차별적 취급(선별적 형사소추)":"p"},"q:cri-ox-086":{"진실하게 응답했는지":""},"q:cri-ox-087":{"실험연구":"p"},"q:cri-ox-088":{"여러 방법":"p"},"q:cri-ox-089":{"범죄시계":"p"},"q:cri-ox-090":{"선별적 형사소추":"p"},"q:cri-ox-091":{"비교문화적 접근":"p"},"q:cri-ox-092":{"기억력의 한계":"p"},"q:cri-ox-093":{"다양한 해석":"p"},"q:cri-ox-094":{"남성 범죄율에 가까워진다":"p"},"q:cri-ox-095":{"일률적이지 않다":"n"},"q:cri-ox-096":{"과대보고 또는 과소보고":"p"},"q:cri-ox-097":{"태도·가치관":"n"},"q:cri-ox-098":{"통합":"p"},"q:cri-ox-099":{"일반적 동의":"p"},"q:cri-ox-100":{"정치적 개념":"p"},"q:cri-p3ox-001":{"XYY":"p"},"q:cri-p3ox-002":{"생래적 범죄인설":"p"},"q:cri-p3ox-003":{"범죄가계연구·쌍생아연구·입양아연구":"p"},"q:cri-p3ox-004":{"낮은 지능, 성적 충동의 조속, 자제력 결여":"p"},"q:cri-p3ox-005":{"중배엽형":"p"},"q:cri-p3ox-006":{"여위고 가냘픈":"p"},"q:cri-p3ox-007":{"타인의 감정에 무디고 행동·권력·지배를 중시":"p"},"q:cri-p3ox-008":{"중배엽형":"p"},"q:cri-p3ox-009":{"롬브로조·고링·셀던":"p"},"q:cri-p3ox-010":{"원시 인류의 형질로 되돌아간 존재":"p"},"q:cri-p3ox-011":{"랑게":"p"},"q:cri-p3ox-012":{"입양아연구":"p"},"q:cri-p3ox-013":{"모자녀(어머니–자녀) 사이":"p"},"q:cri-p3ox-014":{"범죄생물학적 관점":"p"},"q:cri-p3ox-015":{"감옥개혁":"p"},"q:cri-p3ox-016":{"잔혹한 누범자에게는 사형":"p"},"q:cri-p3ox-017":{"가로팔로":"p"},"q:cri-p3ox-018":{"범죄와 형벌의 비례성":"p"},"q:cri-p3ox-019":{"롬브로조":"p"},"q:cri-p3ox-020":{"범죄사회학":"p","범죄포화법칙":"p"},"q:cri-p3ox-021":{"쌍생아 연구":"p"},"q:cri-p3ox-022":{"개인의 소질":"p"},"q:cri-p3ox-023":{"신체 전반의 생물학적 열등성":"p"},"q:cri-p3ox-024":{"결정론":"p"},"q:cri-p3ox-025":{"편집증 연구":"p"},"q:cri-p3ox-026":{"개선 가능자와 개선 불가능자":"p"},"q:cri-p3ox-027":{"손해배상 또는 강제이주":"p"},"q:cri-p3ox-028":{"사형·종신형·해외추방":"p"},"q:cri-p3ox-029":{"정기구금":"p"},"q:cri-p3ox-030":{"1점~7점":"p"},"q:cri-p3ox-031":{"대응방안은 제시하지 못하고":"n"},"q:cri-p3ox-032":{"실증주의":"p"},"q:cri-p3ox-033":{"높을수록":"p"},"q:cri-p3ox-034":{"낮으면":"p"},"q:cri-p3ox-035":{"ADHD":"p"},"q:cri-p3ox-036":{"페리":"p"},"q:cri-p3ox-037":{"이탈리아 범죄학파":"p"},"q:cri-p3ox-038":{"시간적·공간적으로 종속되지 않는 자연범이 존재":"p"},"q:cri-p3ox-039":{"자연범은 생래적":"p"},"q:cri-p3ox-040":{"유전적 신체기능의 비정상이 유전된다는 연구":"p"},"q:cri-p3ox-041":{"모방":"p"},"q:cri-p3ox-042":{"범죄자가 많이 나온 집안을 골라":"p"},"q:cri-p3ox-043":{"인류학적 요소·물리적 요소·사회적 요소":"p"},"q:cri-p3ox-044":{"생부·양부 모두 범죄자 > 생부만 범죄자 > 양부만 범죄자 > 모두 비범죄자":"p"},"q:cri-p3ox-045":{"정상인과 정신박약자":"p"},"q:cri-p3ox-046":{"무작위 추출이 아니라":"n"},"q:cri-p3ox-047":{"X염색체가 증가":"p"},"q:cri-p3ox-048":{"벌금형":"p"},"q:cri-p3ox-049":{"기회범":"p"},"q:cri-p3ox-050":{"생산·분배 등 사회적 원인":"p"},"q:cri-p3ox-051":{"사형·종신형·해외추방":"p"},"q:cri-p3ox-052":{"국가의 생존을 개인의 권익보다 우선":"p"},"q:cri-p3ox-053":{"투사형(점착기질)":"p"},"q:cri-p3ox-054":{"심리학(정신분석)":"p"},"q:cri-p3ox-055":{"입양아":"p"},"q:cri-p3ox-056":{"범죄자인 어머니의 양자":"p"},"q:cri-p3ox-057":{"주위산만·기분이양·자발성 감퇴·충동성":"p"},"q:cri-p3ox-058":{"강도·폭행 같은 원시적 공격행위":"p"},"q:cri-p3ox-059":{"내배엽형":"p"},"q:cri-p3ox-060":{"두개골":"p"},"q:cri-p3ox-061":{"생물학적 원인론자":"p"},"q:cri-pbox-005":{"사회적 요소":"p"},"q:cri-pbox-068":{"혁신형":"p"},"q:cri-pbox-082":{"비공식적 간접통제":"p"}};
+  var HL_PN = null, HL_PNM = null;
+  /* ---------- v7.2 ⭕/△ 핵심 '단어' 표시 (수진 님 12/08 "'톡톡'에 파란 세모, '진통'에 빨간 동그라미 … 문장 옆이 아니라 단어 위에") ----------
+     · q.kw  = { 단어: 'p'|'n' } 그 문항 판례의 결론을 가르는 핵심 단어 (p 긍정 판례 → 빨강 ⭕ / n 부정 판례 → 파랑 △)
+     · q.kwo = { 보기번호: { 단어: 'p'|'n' } } 4지선다 보기별 (1줄 OX로 쪼갤 때 그 보기 것만)
+     · 해설·🔎 쉬운 예·(답한 뒤) 문장에서 그 단어를 찾아 단어를 둘러싸게 그린다. 답하기 전에는 그리지 않는다 (정답이 새지 않게)
+     · 짧은 [[핵심구]]도 같은 규칙(⭕/△), 길게 읽어야 하는 구절·판례 결론은 빨강/파랑 밑줄 */
+  var HL_KW = null;
+  function kwMap(q, idx) {
+    if (!q || (!q.kw && !q.kwo)) return null;
+    var m = {}, n = 0, k, j;
+    if (q.kw) for (k in q.kw) { m[k] = q.kw[k]; n++; }
+    if (q.kwo) {
+      /* 선지별 핵심 단어는 그 선지(1줄 OX)에서만 — 4지선다 해설 전체에 섞으면 다른 선지 단어·뜻이 겹친다 */
+      if (idx != null) { var o = q.kwo[idx]; if (o) for (k in o) { m[k] = o[k]; n++; } }
+    }
+    return n ? m : null;
+  }
+  function kwWith(map, fn) {
+    var prev = HL_KW;
+    HL_KW = map;
+    try { return fn(); } finally { HL_KW = prev; }
+  }
+  function kwRe(words) {
+    return new RegExp(words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'g');
+  }
+  function kwWords(map) { return Object.keys(map || {}).filter(function (w) { return w && w.length >= 1; }).sort(function (a, b) { return b.length - a.length; }); }
+  /* 해설 글에서 핵심 단어를 [[단어]]로 감싼다. 핵심 단어를 품은 긴 [[핵심구]]는 괄호를 풀어 단어 표시가 묻히지 않게 */
+  function kwWrap(s) {
+    var words = kwWords(HL_KW);
+    if (!words.length) return s;
+    var re = kwRe(words);
+    s = String(s || '').replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner) {
+      if (HL_KW[inner]) return m0;
+      re.lastIndex = 0;
+      return re.test(inner) ? inner : m0;
+    });
+    return s.split(/(\[\[[^\[\]\n]{1,70}\]\])/g).map(function (part, i) {
+      if (i % 2) return part;
+      re.lastIndex = 0;
+      return part.replace(re, function (w) { return '[[' + w + ']]'; });
+    }).join('');
+  }
+  /* ⭕/△/밑줄 모양 클래스 — 짧은 말(6글자 이하·띄어쓰기 1번 이하)은 단어를 둘러싼 모양, 긴 말은 밑줄 */
+  function pnShape(cls, w, isKw) {
+    if (cls !== 'hl-pos' && cls !== 'hl-neg') return '';
+    var c = String(w).replace(/[\s'‘’"“”·,.()「」｢｣]/g, '');
+    var sp = (String(w).match(/\s/g) || []).length;
+    if (isKw || (c.length <= 6 && sp <= 1)) return cls === 'hl-pos' ? ' hl-o' : ' hl-t';
+    return ' hl-u';
+  }
+  /* 1줄 OX 문장(답한 뒤)에 핵심 단어만 ⭕/△ — 다른 형광펜은 그대로 끈다 */
+  function oxStmtKwHtml(st, map) {
+    var h = oxStmtHtml(st), words = kwWords(map);
+    if (!words.length) return h;
+    var em = {};
+    words.forEach(function (w) { em[esc(w)] = map[w]; });
+    var re = kwRe(Object.keys(em).sort(function (a, b) { return b.length - a.length; }));
+    return h.replace(re, function (w) {
+      var v = em[w];
+      if (v !== 'p' && v !== 'n') return w;
+      return '<mark class="' + (v === 'p' ? 'hl-pos hl-o' : 'hl-neg hl-t') + ' kw">' + w + '</mark>';
+    });
+  }   /* HL_PN = {a:'O'|'X', key} OX 지문 해설을 그리는 동안만 / HL_PNM = 한 줄의 판정 목록 */
+  function pnKeyQ(q) {
+    var id = String((q && q.i) || ''), m = /^lib-([a-z]+\d+)-(.+)$/.exec(id);
+    return m ? m[1] + '#' + m[2] : 'q:' + id;
+  }
+  function pnWith(ctx, fn) {
+    var prev = HL_PN;
+    HL_PN = ctx;
+    try { return fn(); } finally { HL_PN = prev; }
+  }
+  function pnStrip(s) {
+    var out = '', sp = [], pos = 0, re = /\[\[([^\[\]\n]{1,70})\]\]/g, m;
+    s = String(s || '');
+    while ((m = re.exec(s))) {
+      out += s.slice(pos, m.index);
+      var a = out.length;
+      out += m[1];
+      sp.push([a, out.length, m[1]]);
+      pos = m.index + m[0].length;
+    }
+    return { raw: out + s.slice(pos), sp: sp };
+  }
+  function pnRule(raw, a, b, ph) {
+    if (PN_QUOTE_WRONG.test(raw.slice(b, b + 20))) return PN_NEG_END.test(ph) ? '' : 'n';
+    if (PN_NEG_END.test(ph) && !/(?:으면|면|다면)$/.test(ph) && !/수밖에\s?없/.test(ph)) return 'n';
+    if (PN_FOLL_NEG.test(raw.slice(b, b + 16))) return 'n';
+    if (PN_PREV_REPL.test(raw.slice(Math.max(0, a - 8), a))) return 'p';
+    if (PN_POS_END.test(ph)) return 'p';
+    return '';
+  }
+  function pnDecide(raw, a, b, ph) {
+    if (HL_KW && Object.prototype.hasOwnProperty.call(HL_KW, ph)) return HL_KW[ph];
+    var tb = HL_PN && HL_PN.key ? PN_OX[HL_PN.key] : null;
+    if (tb && Object.prototype.hasOwnProperty.call(tb, ph)) return tb[ph];
+    return pnRule(raw, a, b, ph);
+  }
+  function pnMap(s) {
+    var r = pnStrip(s), m = {};
+    r.sp.forEach(function (x) { (m[x[2]] = m[x[2]] || []).push(pnDecide(r.raw, x[0], x[1], x[2])); });
+    return m;
+  }
+  function pnTake(pm, ph) {
+    return (pm && pm[ph] && pm[ph].length) ? pm[ph].shift() : '';
+  }
+  function pnCls(v) { return v === 'p' ? 'hl-pos' : (v === 'n' ? 'hl-neg' : 'hl-key'); }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
-    /* [[핵심구문]] → 핵심 키워드(민트). 대괄호는 화면에 남기지 않는다 */
+    /* [[핵심구문]] → 긍정 빨강(hl-pos) / 부정 파랑(hl-neg) / 그 밖은 핵심 키워드 민트. 대괄호는 화면에 남기지 않는다
+       · 문제 지문(plain)은 참·거짓이 색으로 드러나면 안 되므로 늘 민트 */
+    var pm = plain ? null : (HL_PNM || pnMap(raw));
     raw = raw.replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner, off) {
-      var at = off - 4 * nStrip;
+      var at = off - 4 * nStrip, cls = plain ? 'hl-key' : pnCls(pnTake(pm, inner));
       nStrip++;
-      cands.push([at, at + inner.length, 'hl-key', 1]);
+      /* 긍정·부정 핵심구는 학자명·학파 낱말보다 먼저 — 색이 곧 뜻이라 중간이 끊기면 안 된다 */
+      cands.push([at, at + inner.length, cls, cls === 'hl-key' ? 1 : 6, !plain && !!(HL_KW && HL_KW[inner])]);
       return inner;
     });
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
@@ -5255,7 +5447,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     cands.forEach(function (c) {
       /* 한 글자만 남는 자투리('목적형주의' + '자')는 칠하지 않는다 */
-      freeSegs(c[0], c[1]).forEach(function (s) { if (s[1] - s[0] >= 2) taken.push([s[0], s[1], c[2]]); });
+      freeSegs(c[0], c[1]).forEach(function (s) { if (s[1] - s[0] >= 2 || c[4]) taken.push([s[0], s[1], c[2], c[4]]); });
     });
     taken.sort(function (a, b) { return a[0] - b[0]; });
     var out = '', pos = 0;
@@ -5263,7 +5455,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (r[0] < pos) return;
       out += esc(raw.slice(pos, r[0]));
       var w = raw.slice(r[0], r[1]);
-      out += hlSeen(w) ? esc(w) : '<mark class="' + r[2] + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
+      out += (hlSeen(w) && !r[3]) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3]) + (r[3] ? ' kw' : '') + (w.length > 14 ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
       pos = r[1];
     });
     out += esc(raw.slice(pos));
@@ -5278,17 +5470,34 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out;
   }
+  /* 한 줄의 긍정·부정 판정을 줄 전체 문맥으로 먼저 정해 둔다 — 판례 결론(⭕/▲)으로 문장이 쪼개져도 판정이 같게 */
   function hlText(s, bid) {
+    if (HL_KW) s = kwWrap(s);
+    var raw = String(s || '');
+    if (!raw || HL_PNM) return hlText0(s, bid);
+    HL_PNM = pnMap(raw);
+    try { return hlText0(s, bid); } finally { HL_PNM = null; }
+  }
+  function hlText0(s, bid) {
     var raw = String(s || '');
     if (!raw) return '';
     if (!CASE_SIG.test(raw)) return hlBody(raw, bid);
     return splitSents(raw).map(function (one) {
       var hit = caseHit(one);
       if (!hit) return hlBody(one, bid);
-      return '<span class="cx-ic ' + hit.v + '">' + (hit.v === 'pos' ? '⭕' : '▲') + '</span>' +
-        hlBody(one.slice(0, hit.i), bid) +
-        '<mark class="hl-' + hit.v + '">' + esc(one.slice(hit.i, hit.i + hit.len)) + '</mark>' +
-        hlBody(one.slice(hit.i + hit.len), bid);
+      /* 결론 말('성립하지 않아요' 등)이 [[핵심구]] 안이나 걸쳐 있으면, 그 핵심구 전체를 결론 색으로 칠한다
+         — 전에는 핵심구 가운데를 잘라 '[[사기죄는 ' · ']]' 처럼 대괄호가 화면에 그대로 남았다 (v7.1) */
+      var ha = hit.i, hz = hit.i + hit.len, bre = /\[\[([^\[\]\n]{1,70})\]\]/g, bm;
+      while ((bm = bre.exec(one))) {
+        if (ha < bm.index + bm[0].length && hz > bm.index) {
+          ha = Math.min(ha, bm.index); hz = Math.max(hz, bm.index + bm[0].length);
+          pnTake(HL_PNM, bm[1]);   /* 이 핵심구의 긍정·부정 판정 차례를 하나 넘긴다 (뒤 같은 핵심구와 어긋나지 않게) */
+        }
+      }
+      /* v7.2: 문장 옆 ⭕/▲ 아이콘은 뺐다 (수진 님 12/08 "문장 옆에 동그라미를 쓰라는 게 아니라") — 판례 결론은 빨강/파랑 밑줄 */
+      return hlBody(one.slice(0, ha), bid) +
+        '<mark class="hl-' + hit.v + ' hl-u">' + esc(one.slice(ha, hz).replace(/\[\[|\]\]/g, '')) + '</mark>' +
+        hlBody(one.slice(hz), bid);
     }).join(' ');
   }
 
@@ -5858,6 +6067,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   if ($('#qNext2')) $('#qNext2').onclick = goFootNext;
   if ($('#qPrev2')) $('#qPrev2').onclick = goPrev;
+  /* 👆 문제 풀기 화면도 좌우로 밀면 이전·다음 — 자료실·1줄 OX와 같은 손동작 (v7.1, 피클 12/08)
+     · 아래 ← 이전 / 다음 → 버튼을 눌러 주는 것과 똑같다 (안 푼 문제를 건너뛰는 것도 버튼과 같다)
+     · 마지막 문제에서 왼쪽으로 밀면 넘어가지 않는다 — 실수로 밀어 세션이 끝나거나 재도전으로 넘어가지 않게
+     · 스피드 퀴즈 · 미니 모의고사 · 결과 화면에서는 꺼 둔다 */
+  bindSwipeNav($('#quiz'), function () {
+    return !!QS && !QS.finished && !QS.speed && !(MINI && !MINI.over) && !$('#quiz').classList.contains('hidden');
+  }, '#qPrev2', '#qNext2', '#qBody', function (next) {
+    if (!next || (QS && QS.i + 1 < QS.items.length)) return true;
+    toast('마지막 문제예요 · 끝내려면 아래 버튼을 눌러 주세요');
+    return false;
+  });
   var _fbNext = $('#fbNext'); if (_fbNext) _fbNext.onclick = nextQ;
   var _fbMarkBtn = $('#fbMark'); if (_fbMarkBtn) _fbMarkBtn.onclick = toggleFbMark;
   var _fbPrev = $('#fbPrev'); if (_fbPrev) _fbPrev.onclick = goPrev;
@@ -8358,6 +8578,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnadd-crim-216", "s": "crim", "k": "십·이십·사십팔", "t": "체포·구속 관련 숫자", "m": "체포 후 48시간 내 구속영장 청구 / 구속기간 사경 10일 → 검사 10일(+10일 1회) / 긴급체포 압수물 영장 48시간", "d": "체포하면 48시간 안에 구속영장을 청구해요. 구속기간은 사법경찰관 10일, 검사 10일이고 검사만 10일 한 번 더 연장할 수 있어요(최대 30일). 긴급체포한 사람에게서 압수한 물건을 계속 압수하려면 체포한 때부터 48시간 안에 영장을 청구해요.", "src": "형사소송법 §200의2·§202·§205·§217 · 직접 만든 두문자", "hit": ["체포", "구속영장"]},
     {"id": "mnadd-crim-217", "s": "crim", "k": "육 개월", "t": "친고죄 고소기간", "m": "범인을 안 날부터 6개월 (친고죄)", "d": "친고죄는 범인을 안 날부터 6개월이 지나면 고소할 수 없어요. 반의사불벌죄는 이 기간 제한이 없다는 점이 비교 포인트예요.", "src": "형사소송법 §230 · 직접 만든 두문자", "hit": ["고소장", "친고죄", "고소기간"]},
     {"id": "mnadd-crim-218", "s": "crim", "k": "칠 일", "t": "상소 제기기간", "m": "항소·상고는 판결 선고일부터 7일 (첫날은 빼고 셈)", "d": "항소와 상고 모두 7일이에요. 책임질 수 없는 사유로 기간을 놓쳤다면 그 사유가 없어진 날부터 상소 제기기간에 상당한 기간(7일) 안에 상소권 회복을 청구할 수 있어요(§346).", "src": "형사소송법 §358·§374 · 직접 만든 두문자", "hit": ["항소", "상소"]},
+    {"id": "mnadd-crim-219", "s": "crim", "k": "반 치상 존을 포박훼 외모를 포박훼", "t": "반의사불벌죄 (형법) — 특수·상습은 제외", "m": "치상 = 과실치상 · 존을 포박 = 존속폭행·존속협박(일반 폭행·협박도) · 훼 = 명예훼손(출판물 포함, 사자명예훼손 X) · 외모를 포박훼 = 외국원수·외국사절 모욕·폭행·협박·명예훼손 + 외국 국기·국장 모독", "d": "피해자의 명시한 의사에 반하여 공소를 제기할 수 없는 죄예요. ① 과실치상(§266②) — 고의가 붙거나 업무상·중과실(§268)이면 아니에요(교통사고는 교특법 별도). ② 폭행·존속폭행(§260③), 협박·존속협박(§283③) — 특수폭행·상습폭행·특수협박·상습협박은 반의사불벌죄가 아니에요. ③ 명예훼손(§307)·출판물에 의한 명예훼손(§309)(§312②) — 사자명예훼손(§308)과 모욕(§311)은 친고죄예요. ④ 외국원수·외국사절에 대한 폭행·협박·모욕·명예훼손(§107·§108)과 외국 국기·국장 모독(§109)은 그 외국정부의 명시한 의사에 반해 공소를 제기할 수 없어요(§110). 일반 모욕은 친고죄인데 외국원수·사절 모욕은 반의사불벌죄라는 게 함정이에요.", "src": "형법 §110·§260③·§266②·§283③·§312② · 수진 님 캡처(미래인재경찰 카페) 두문자", "hit": ["반의사불벌", "명시한 의사에 반하여 공소"]},
     {"id": "mnadd-pol-224", "s": "pol", "k": "삼 개월·일 개월", "t": "스토킹 잠정조치 기간", "m": "접근금지·전기통신 접근금지·전자장치 부착 3개월(두 번 연장, 각 3개월) / 유치 1개월(연장 X)", "d": "잠정조치 중 유치만 1개월이고 연장도 안 돼요. 접근금지 계열(2·3·3의2호)은 3개월이고 두 차례만 각 3개월 범위에서 연장할 수 있어요(최대 9개월). 긴급응급조치는 1개월 이내예요.", "src": "스토킹처벌법 §9 · 직접 만든 두문자", "hit": ["스토킹", "잠정조치"]},
     {"id": "mnadd-pol-225", "s": "pol", "k": "코드 영이 최우선", "t": "112 신고 코드 분류", "m": "코드0(최우선) → 코드1(긴급) → 코드2 → 코드3 → 코드4(출동 없이 종결·통보)", "d": "생명·신체에 대한 잠재적 위험이 있는 신고는 최우선 코드로 분류해요. 코드4는 출동 없이 자체 종결하거나 관계 기관에 통보하는 유형이라는 점을 기억하세요.", "src": "112신고 처리 규칙 · 직접 만든 두문자", "hit": ["112"]},
     {"id": "mnadd-pol-226", "s": "pol", "k": "십 분·오 분, 삼 회·이 회", "t": "집회 확성기 소음 측정", "m": "등가소음도 10분(주거·학교·병원·도서관 5분) / 최고소음도 초과 3회(주거지역 등 2회)", "d": "일반 지역은 10분 측정에 3회 초과, 주거지역·학교·종합병원·공공도서관은 5분 측정에 2회 초과면 기준 위반이에요. 시간과 횟수를 세트로 외우세요.", "src": "집시법 시행령 별표 2 · 직접 만든 두문자", "hit": ["소음", "확성기"]},
@@ -9137,20 +9358,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 해설(it.e) — [[핵심구문]]과 PDF 굵은 글씨는 노란 형광펜, 판례 결론은 ⭕/▲ 구분 */
   function lrExpHtml(it, bid) {
+    var ox = it.k === 's' && !it.sec && (it.a === 'O' || it.a === 'X');
+    return pnWith(ox ? { a: it.a, key: bid + '#' + it.n } : null, function () { return lrExpHtml0(it, bid); });
+  }
+  function lrExpHtml0(it, bid) {
     var e = it.e;
     if (!e) return '';
+    var oxHead = it.k === 's' && !it.sec && /^[OX]$/.test(String(it.a || '').trim());
     var lines = Array.isArray(e) ? e : String(e).split('\n');
     var h = '';
     lines.forEach(function (t) {
       var x = String(t || '').trim();
+      if (x && oxHead) { x = x.replace(/^[OX]\s*예요\s*[.。]\s*/, ''); oxHead = false; }
       if (!x) return;
       /* 원문 교정 안내("원문 '일곱가지'는 '일곱 가지'로 띄어 썼어요.")는 해설 본문이 아니라
          작은 회색 주석으로 따로 — 본문과 같은 흰 글씨라 구분이 안 됐다 (수진 님 12/07 IMG_4300) */
       var cls = /^[💡⭐]/.test(x) ? ' class="lr-tip-p"' : (ORIG_NOTE.test(x) ? ' class="lr-orig-note"' : '');
-      h += '<p' + cls + '>' + hlText(x, bid) + '</p>';
+      h += '<p' + cls + '>' + (cls ? hlText(x, bid) : lrSentBr(hlText(x, bid))) + '</p>';
     });
     return h;
   }
+  /* 한 문장 한 줄: '…해요. 다음 문장' → 줄바꿈 (형광펜이 '…요'에서 끝나도). '(대법 …)' 인용 앞에서는 끊지 않는다 */
+  function lrSentBr(html) { return String(html).replace(/([요다])((?:<\/(?:mark|span|b)>)*)\.\s+(?=[^\s(])/g, '$1$2.<br>'); }
   /* 해설 끝에 붙는 '원문 …' 교정 안내 줄 — 본문과 섞이지 않게 작은 회색 주석으로 그린다 */
   var ORIG_NOTE = /^원문\s*['‘"“]/;
   function lrHasExp(it) {
@@ -9253,11 +9482,59 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (open ? ' open' : '') + '>' + lrSumHtml(it, open) +
       '<div class="lr-solb">';
     h += lrOxAnsBox(it);
+    h += lrLawHtml(p, it);
     if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + lrLinesHtml(ans, true, p.i) + '</div></div>';
-    h += lrExpHtml(it, p.i);
+    var eh = lrExpHtml(it, p.i);
+    h += eh;
     h += lrEthHtml(it);
     h += lrMnHtml(p, it);
+    h += lrSolMemoHtml(p, it);
+    if (/class="hl-(?:pos|neg)[ "]/.test(eh)) h += lrPnLegend();
     return h + '</div></details>';
+  }
+  /* ---------- 📝 해설을 펼치면 내 메모도 같이 (수진 님 12/08 "메모 써 놓은 거 해설 보기 할 때 펼쳐졌으면") ----------
+     · 한 장씩 보기는 카드 안 메모칸을 감추고 하단 📝 버튼으로만 쓰므로, 해설 안에 읽기용으로 보여 준다
+       (전체 보기는 카드 아래 메모칸이 이미 펼쳐져 있다)
+     · 오답 다시 풀기(v7.1)도 같다 — 카드 아래 메모칸은 풀기 전에 접혀 있고, 풀고 나면 해설 안에 보인다
+     · 해설이 닫혀 있을 때(풀기 전)는 보이지 않는다 — 내 메모가 정답 힌트가 되지 않게
+     · 누르면 메모 시트가 열려 바로 고친다. 메모가 없으면 상자를 감춘다 */
+  function lrSolMemoHtml(p, it) {
+    if (LR.view !== 'one' && LR.mode !== 'wrong') return '';
+    var k = itemKeyFor(p, it), v = String(memoTxt(k) || '').trim();
+    return '<div class="lr-solmemo' + (v ? '' : ' hidden') + '" data-smk="' + esc(k) + '" role="button" tabindex="0">' +
+      '<span class="lr-solmemo-h">📝 내 메모<i>눌러서 고치기</i></span>' +
+      '<div class="lr-solmemo-t">' + esc(v) + '</div></div>';
+  }
+  function lrSolMemoPaint(key, val) {
+    if (!key) return;
+    var v = String(val != null ? val : (memoTxt(key) || '')).trim();
+    $$('.lr-solmemo').forEach(function (b) {
+      if (b.getAttribute('data-smk') !== key) return;
+      b.classList.toggle('hidden', !v);
+      var t = b.querySelector('.lr-solmemo-t');
+      if (t) t.textContent = v;
+    });
+  }
+  /* 오답 다시 풀기: 해설 속 메모 상자를 누르면 그 카드 아래 메모칸을 펼쳐 바로 고친다 */
+  function lrInlineMemoOpen(key) {
+    var box = null;
+    $$('#lrBody .qmemo').forEach(function (b) { if (!box && b.getAttribute('data-mk') === key) box = b; });
+    if (!box) return;
+    var bd = box.querySelector('.qmemo-b'), hd = box.querySelector('.qmemo-h'), ta = box.querySelector('.qmemo-in');
+    if (bd && hd && bd.classList.contains('hidden')) hd.click();
+    else if (ta) { try { ta.focus(); } catch (e) { /* 초점 실패는 무시 */ } }
+    /* 이어 쓰기: 글자 커서를 메모 끝에 (앞에 끼어 써지지 않게) */
+    if (ta) { try { var L = ta.value.length; ta.setSelectionRange(L, L); ta.scrollTop = ta.scrollHeight; } catch (e) { /* 선택 불가 */ } }
+    try { box.scrollIntoView({ block: 'center' }); } catch (e) { /* 오래된 브라우저 */ }
+  }
+  /* 자료실 해설에 빨강·파랑이 있으면 맨 아래에 색 뜻 한 줄 */
+  function lrPnLegend() {
+    return '<p class="lr-pnleg">' + pnLegendInner() + '</p>';
+  }
+  /* 자료실 형사법(cr…) 카드의 법 개정 안내 — 문제 풀기 해설과 같은 LAW_NOTES 를 카드 글 전체에 비춰 본다 */
+  function lrLawHtml(p, it) {
+    if (!p || !it || !/^cr\d/.test(String(p.i || ''))) return '';
+    return lawNoteHtml({ s: 'crim' }, [].concat(it.q || [], it.o || [], it.t || [], it.s || [], it.e || []).join(' '));
   }
   /* OX 지문 해설 머리 — 정답 O/X와 한 줄 결론 */
   function lrOxAnsBox(it) {
@@ -9317,9 +9594,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.s && it.s.length) {
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb">' + lrAnsBox(it) + lrLinesHtml(it.s, true, p.i) + lrEthHtml(it) + lrMnHtml(p, it) + '</div></details>';
+        '<div class="lr-solb">' + lrAnsBox(it) + lrLawHtml(p, it) + lrLinesHtml(it.s, true, p.i) + lrEthHtml(it) + lrMnHtml(p, it) +
+        lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
-      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrEthHtml(it) + lrMnHtml(p, it) + '</div>';
+      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrMnHtml(p, it) + lrSolMemoHtml(p, it) + '</div>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);
@@ -9379,8 +9657,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 카드 안 메모칸 — 한 장씩 보기에서는 하단 고정 📝 버튼(메모 시트)과 겹치지 않게 감춘다 */
   function lrInlineMemo(p, it) {
     if (LR.view === 'one' && LR.mode !== 'wrong') return '';
+    /* 오답 다시 풀기는 다시 떠올리는 연습 — 내 메모가 답을 미리 보여 주지 않게 접어 둔다 (풀면 해설 안에 보인다) */
+    var wr = LR.mode === 'wrong';
     return memoBlock(itemKeyFor(p, it), {
-      max: 600, title: '메모', empty: '메모 작성', pv: 30, rows: 2, cls: ' imemo',
+      max: 600, title: '메모', empty: '메모 작성', pv: wr ? 0 : 30, closed: wr, rows: 2, cls: ' imemo',
       ph: (it.sec ? '이 지문' : '이 문제') + '에서 헷갈린 점만 짧게 (자동 저장)'
     });
   }
@@ -9451,6 +9731,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var one = (LR.view === 'one' && total > 0 && LR.mode !== 'wrong');
     var nav = $('#lrNav');
     if (nav) nav.classList.toggle('hidden', !one);
+    if (one) swipeTip();
     var omr = $('#lrOmr'), prog = $('#lrProg'), cnt = $('#lrCount');
     if (omr) omr.classList.toggle('hidden', !one);
     if (prog) prog.classList.toggle('hidden', !one);
@@ -9608,6 +9889,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     sheet.style.paddingBottom = '';
     var ta = $('#lrMemoSheetIn');
     if (ta) ta.blur();
+    lrSolMemoPaint(LMS.key);
     lrMemoPaint();
   }
   function lrMemoPaint() {
@@ -9732,6 +10014,66 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 답안 표시 그리드에도 바로 반영 (모의고사와 같은 초록·빨강) */
     if (LR.mode !== 'wrong' && PRINT_BY[LR.id]) lrNavPaint(lrTabList(lrFlat(PRINT_BY[LR.id])));
   }
+  /* ---------- 👆 좌우로 밀어 이전·다음 (수진 님 12/08 "손가락으로 화면 전체 오른쪽 왼쪽으로 쓸어 넘기면") ----------
+     ← 이전 / 다음 → 버튼은 그대로 두고, 밀면 그 버튼을 눌러 준다 — 넘기는 규칙이 버튼 한 곳에만 있게.
+     · 가로로 60px 넘게, 세로보다 1.8배 넘게, 0.8초 안에 민 것만 (세로 스크롤과 헷갈리지 않게)
+     · 입력칸·메모 시트·가로로 스크롤되는 표/답안 표시 줄·확대한 그림·글자를 고르는 중에는 넘기지 않는다
+     · 화면 가장자리 24px 안에서 시작하면 아이폰 '뒤로 가기' 몸짓이라 건드리지 않는다 */
+  function bindSwipeNav(root, active, prevSel, nextSel, animSel, guard) {
+    if (!root || root._swipe) return;
+    root._swipe = true;
+    var sx = 0, sy = 0, st = 0, on = false;
+    function scrollsX(el) {
+      for (var n = el; n && n !== root && n.nodeType === 1; n = n.parentNode) {
+        if (n.scrollWidth > n.clientWidth + 4) {
+          var ov = '';
+          try { ov = getComputedStyle(n).overflowX; } catch (e) { ov = ''; }
+          if (ov === 'auto' || ov === 'scroll') return true;
+        }
+      }
+      return false;
+    }
+    root.addEventListener('touchstart', function (e) {
+      on = false;
+      if (!active() || !e.touches || e.touches.length !== 1) return;
+      var t = e.target, x = e.touches[0].clientX, w = window.innerWidth || 375;
+      if (x < 24 || x > w - 24) return;
+      if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"],.lr-msheet,.omr-grid,.lr-tblwrap,.lr-fig.zoom,.fb-drag,.no-swipe')) return;
+      if (scrollsX(t)) return;
+      sx = x; sy = e.touches[0].clientY; st = Date.now(); on = true;
+    }, { passive: true });
+    root.addEventListener('touchcancel', function () { on = false; }, { passive: true });
+    root.addEventListener('touchend', function (e) {
+      if (!on) return;
+      on = false;
+      var c = e.changedTouches && e.changedTouches[0];
+      if (!c) return;
+      var dx = c.clientX - sx, dy = c.clientY - sy;
+      if (Date.now() - st > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      try { if (String((window.getSelection && window.getSelection()) || '').trim()) return; } catch (er) { /* 고르기 확인 실패는 무시 */ }
+      var next = dx < 0, b = $(next ? nextSel : prevSel);
+      if (!b || b.disabled || b.offsetParent === null) return;
+      if (guard && !guard(next)) return;
+      b.click();
+      var a = animSel ? $(animSel) : null;
+      if (a) {
+        a.classList.remove('sw-l', 'sw-r');
+        void a.offsetWidth;
+        a.classList.add(next ? 'sw-l' : 'sw-r');
+        setTimeout(function () { a.classList.remove('sw-l', 'sw-r'); }, 260);
+      }
+    }, { passive: true });
+  }
+  /* 처음 한 번만 — 밀어서 넘길 수 있다고 알려 준다 (터치 화면에서만) */
+  function swipeTip(k) {
+    if (!('ontouchstart' in window)) return;
+    var sk = 'police-swipe-tip' + (k || '');
+    try {
+      if (localStorage.getItem(sk)) return;
+      localStorage.setItem(sk, '1');
+    } catch (e) { return; }
+    setTimeout(function () { toast('👆 좌우로 밀면 이전·다음 문제'); }, 400);
+  }
   function bindParkRows(root) {
     $$('[data-pk]', root || document).forEach(function (b) {
       if (b._pk) return;
@@ -9839,6 +10181,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (op) { lrAnswer(op, Number(op.getAttribute('data-oi'))); return; }
       var ox = t.closest ? t.closest('[data-lox]') : null;
       if (ox) { lrAnswer(ox, ox.getAttribute('data-ov')); return; }
+      var smm = t.closest ? t.closest('[data-smk]') : null;
+      if (smm) { if (LR.mode === 'wrong') lrInlineMemoOpen(smm.getAttribute('data-smk')); else lrOpenMemo(); return; }
       var sh = t.closest ? t.closest('[data-lshow]') : null;
       if (sh) { return; }
       var w = t.closest ? t.closest('[data-lw]') : null;
@@ -9854,7 +10198,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     });
     body.addEventListener('input', function (e) {
-      if (e.target && e.target.classList && e.target.classList.contains('qmemo-in')) lrMemoPaint();
+      if (e.target && e.target.classList && e.target.classList.contains('qmemo-in')) {
+        lrMemoPaint();
+        var qb = e.target.closest ? e.target.closest('.qmemo') : null;
+        if (qb) lrSolMemoPaint(qb.getAttribute('data-mk'), e.target.value);
+      }
     });
     /* 해설·정답 토글: 열리면 '해설 접기', 다시 누르면 접히며 '해설 보기'로 돌아온다 */
     body.addEventListener('click', function (e) {
@@ -9887,6 +10235,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var pv = $('#lrPrev'), nx = $('#lrNext');
     if (pv) pv.onclick = function () { if (LR.idx > 0) { LR.idx--; lrRender(); } };
     if (nx) nx.onclick = function () { var n = lrTabList(lrFlat(PRINT_BY[LR.id] || { x: [] })).length; if (LR.idx < n - 1) { LR.idx++; lrRender(); } };
+    /* 👆 자료실 한 장씩 보기 · 1줄 OX — 화면을 좌우로 밀면 이전·다음 (수진 님 12/08) */
+    bindSwipeNav($('#libRead'), function () {
+      var sh = $('#lrMemoSheet');
+      return LR.view === 'one' && LR.mode !== 'wrong' && !$('#libRead').classList.contains('hidden') &&
+        !(sh && !sh.classList.contains('hidden'));
+    }, '#lrPrev', '#lrNext', '#lrBody');
+    bindSwipeNav($('#oxq'), function () {
+      return !!OX && !OX.over && !$('#oxq').classList.contains('hidden');
+    }, '#oxPrev', '#oxNext2', '#oxBody');
     var seg = $('#segLib');
     if (seg) seg.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-pk]') : null;
@@ -10043,7 +10400,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 한 줄 그리기 — 형광펜은 이 줄 안에서만 칠한다 */
   function cfRowHtml(t) {
-    var mk = cfMarks(t), plain = mk.plain, rs = mk.ranges, i;
+    var mk = cfMarks(t), plain = mk.plain, rs = mk.ranges, i, pv = [];
+    /* [[핵심구]]는 해설과 같은 긍정 빨강 / 부정 파랑 규칙 (따옴표로 고른 낱말은 그대로) */
+    for (i = 0; i < rs.length; i++) pv.push(pnDecide(plain, rs[i][0], rs[i][1], plain.slice(rs[i][0], rs[i][1])));
     if (!rs.length) rs = cfQuoteRanges(plain);
     var m = /^([①-⑩])\s*/.exec(plain), n = '', body = plain, h = '', p = 0, s, e;
     if (m) { n = '<b class="fcb-n">' + esc(m[1]) + '</b>'; body = plain.slice(m[0].length); }
@@ -10052,7 +10411,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (e <= Math.max(s, 0) || s >= body.length) continue;
       s = Math.max(s, 0); e = Math.min(e, body.length);
       if (s < p) s = p;
-      h += esc(body.slice(p, s)) + '<em class="fcb-hl">' + esc(body.slice(s, e)) + '</em>';
+      h += esc(body.slice(p, s)) + '<em class="fcb-hl' + (pv[i] === 'p' ? ' pos' : (pv[i] === 'n' ? ' neg' : '')) + '">' +
+        esc(body.slice(s, e)) + '</em>';
       p = e;
     }
     h += esc(body.slice(p));
@@ -10096,7 +10456,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function cfBackHtml(card) {
     var P = cfBackParts(card), body = '', i, h = '';
-    for (i = 0; i < P.body.length; i++) body += cfRowHtml(P.body[i]);
+    /* O/X 카드면 해설과 같은 정답 문맥으로 긍정·부정을 가린다 */
+    var pcx = (P.verdict && card && /^q-/.test(String(card.id || ''))) ? { a: P.verdict, key: pnKeyQ({ i: String(card.id).slice(2) }) } : null;
+    pnWith(pcx, function () { for (i = 0; i < P.body.length; i++) body += cfRowHtml(P.body[i]); });
     /* 틀린 문장(X)은 '바로잡기'(바른 내용)를 외운다 — 틀린 문장을 여러 번 보면 맞는 말처럼 익숙해진다 */
     if (body) body = '<div class="fcb-body">' + (P.verdict === 'X' ? '<span class="fcb-fixk">✅ 바로잡기</span>' : '') + body + '</div>';
     if (!P.verdict && !P.chip && !P.key && !P.head && !body) return esc(cfStripM(card && card.back));
