@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612091100">
+<link rel="stylesheet" href="style.css?v=202612092200">
 </head>
 <body>
 
@@ -42,6 +42,7 @@
     </div>
     <div class="gb-track"><i id="gbFill"></i></div>
     <div class="gb-done hidden" id="gbDone">오늘 목표 달성 · 이 정도면 충분해요</div>
+    <button class="wake-btn" id="wakeBtn" type="button"><span class="wk-ico">⚡</span><span class="wk-t"><b>1분 깨우기 · OX 5문장</b><i>켜자마자 이것부터 — 세 과목 섞어서</i></span><span class="wk-go">›</span></button>
   </section>
 
   <!-- 경찰 3과목 탭: 순경 필기 D-day 카드 -->
@@ -224,6 +225,11 @@
       <span class="mode-body"><b>오답 집중 복습</b><i id="mWrongTxt">-</i></span>
       <span class="mode-go">›</span>
     </button>
+    <button class="mode-card hidden" id="mLibWrong">
+      <span class="mode-ico">📄</span>
+      <span class="mode-body"><b>프린트 오답 다시 풀기</b><i id="mLibWrongTxt">-</i></span>
+      <span class="mode-go">›</span>
+    </button>
     <button class="mode-card ox-btn" id="mOx">
       <span class="mode-ico">⭕</span>
       <span class="mode-body"><b>1줄 OX 회독</b><i id="mOxTxt">시간 제한 없이 한 문장씩 O/X</i></span>
@@ -319,6 +325,7 @@
   <button class="btn ghost wide" id="stWrongGo">🩹 오답 바로 복습</button>
   <div id="stWrong" class="wrong-list"></div>
   <h2 class="sec-title">설정</h2>
+  <button class="btn ghost wide" id="legendBtn">🎨 형광펜 색 뜻</button>
   <button class="btn ghost wide" id="installTip">📲 홈화면에 추가하는 방법</button>
   <button class="btn danger wide" id="reset">학습 기록 초기화</button>
   <p class="tiny">기록은 이 기기 브라우저(localStorage)에만 저장됩니다. 아이폰은 홈 화면에 추가해서 쓰고, 일주일에 한 번은 맨 위 백업 버튼으로 저장해 두세요.</p>
@@ -431,7 +438,7 @@
   <div class="ox-top">
     <button id="oxClose" class="q-close" aria-label="닫기">✕</button>
     <div class="ox-tmid">
-      <div class="ox-trow"><b>⭕ 1줄 OX 회독</b><span id="oxCount">0/0</span></div>
+      <div class="ox-trow"><b id="oxTitle">⭕ 1줄 OX 회독</b><span id="oxCount">0/0</span></div>
       <div class="ox-bar"><i id="oxBar"></i></div>
     </div>
   </div>
@@ -482,8 +489,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612091100"></script>
-<script src="data.js?v=202612091100"></script>
-<script src="app.js?v=202612091100"></script>
+<script src="lib.js?v=202612092200"></script>
+<script src="data.js?v=202612092200"></script>
+<script src="app.js?v=202612092200"></script>
 </body>
 </html>

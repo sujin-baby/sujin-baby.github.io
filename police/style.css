@@ -3199,3 +3199,44 @@ mark.hl-guilt{background:none;border-bottom:0;padding:0;border-radius:0;
 .fb-legend mark.hl-o,.fb-legend mark.hl-t,.lr-pnleg mark.hl-o,.lr-pnleg mark.hl-t{padding:0 1px;margin:0 .45em}
 .fb-legend mark.hl-u,.lr-pnleg mark.hl-u{padding:0}
 .ox-pnleg{margin:8px 0 0;font-size:12px;font-weight:700;line-height:2;color:var(--ink3)}
+
+/* ===== v7.3 (2026-12-09) 형광펜 색 뜻: 해설마다 붙이던 범례 → 처음 한 번 + 설정 시트 ===== */
+.pn-tip{margin:12px 0 0;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:12.5px;font-weight:700;line-height:2;color:var(--ink2)}
+.pn-tip i{font-style:normal;font-weight:600;color:var(--ink3);font-size:11.5px}
+.pn-tip mark.hl-o,.pn-tip mark.hl-t{padding:0 1px;margin:0 .5em}
+.legend-sheet p{margin:0 0 10px;font-size:14px;line-height:2.1}
+.legend-sheet mark.hl-o,.legend-sheet mark.hl-t{padding:0 1px;margin:0 .55em}
+.legend-sheet mark.hl-u{padding:0}
+
+/* ===== v7.3 자료실 '답안 표시' — 가로 한 줄 스크롤 → 10칸씩 여러 줄 격자 =====
+   수진 님 12/09 녹화: 손가락이 조금만 닿아도 번호 줄이 좌우·위아래로 움찔 → "두 줄 세 줄로 한 번에 보이게"
+   · 40번까지(형사법 프린트는 전부 36번 이하)는 4줄 안에 다 보이고 움직이지 않는다 (스크롤 자체가 없음)
+   · 그보다 긴 범죄학 프린트(53~147번)만 4줄 높이 안에서 위아래로 (좌우는 막음, 끝에 닿아도 화면 전체가 끌려가지 않게 overscroll contain)
+   · 펼치기 = 8줄까지
+   · 예전 세로 44px 누름판(::after)이 위아래 줄을 덮고 줄을 위아래로 흔들었다 → 격자에서는 버튼 크기 그대로 */
+#lrOmr #lrOmrGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  padding:2px;margin:0;max-height:128px}
+#lrOmr.full #lrOmrGrid{max-height:min(46vh,256px)}
+#lrOmr .omr-b{min-width:0;width:100%;height:28px;font-size:11.5px;border-radius:8px;padding:0}
+#lrOmr .omr-b::after,#lrOmr .omr-b.wr::after,#lrOmr .omr-b.on.wr::after{top:0;left:0;height:100%;width:100%;transform:none}
+
+/* ===== v7.3 오늘의 암기 — 단서는 보이고 결론 자리만 칸으로 =====
+   칸 수 = 가린 낱말 수(몇 단어짜리 답인지 알려 줘서 떠올릴 범위를 좁힘), 펼치면 그 자리가 노란 글자로 */
+.bm-recall .bm-cover.bm-gaps{display:inline;margin:0;padding:0;background:none;letter-spacing:0}
+.bm-gap{display:inline-block;height:1.05em;vertical-align:-3px;border-radius:5px;background:#2B3346;
+  border-bottom:2px solid #6E8BFF;margin:0 1px}
+.bub-memo .bm-hit,.bm-hit{display:inline;color:#ffd166;font-weight:900;background:rgba(255,209,102,.13);border-radius:5px;padding:0 3px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* ===== v7.3 ⚡ 1분 깨우기 버튼 (홈 맨 위 · 켜자마자 바로 풀기) ===== */
+.wake-btn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 2px;min-height:52px;padding:9px 14px;border:0;border-radius:14px;
+  background:linear-gradient(120deg,#FBBF24,#F59E0B 55%,#F97316);color:#1A1204;text-align:left;cursor:pointer;
+  box-shadow:0 8px 20px -12px rgba(249,115,22,.9);-webkit-tap-highlight-color:transparent}
+.wake-btn:active{transform:scale(.985)}
+.wake-btn .wk-ico{font-size:22px;line-height:1}
+.wake-btn .wk-t{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.wake-btn .wk-t b{font-size:16.5px;font-weight:900;letter-spacing:-.2px}
+.wake-btn .wk-t i{font-style:normal;font-size:12.5px;font-weight:700;opacity:.78}
+.wake-btn .wk-go{font-size:24px;font-weight:900;opacity:.7}
+.wake-btn .wk-ico{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(26,18,4,.88);font-size:18px}
