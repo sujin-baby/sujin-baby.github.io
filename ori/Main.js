@@ -2158,7 +2158,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3983,6 +3983,7 @@ function checkFullInner_() {
     try { svbWk2b_(); } catch (e) {}
     try { pkd129_(); } catch (e) {}
     try { pkd129b_(); } catch (e) {}
+    try { svb1214_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10780,6 +10781,68 @@ function pkd129b_() {
     props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + old + ' → ' + want + ' · 목표 1 (명단 시트 이름 그대로)');
   } catch (e) { fail(String(e && e.message || e)); }
 }
+// (12/9 한 번) 실버반석 전기면도기 다시 받은 의뢰서 등록 (사용자 12/9: "니가 캠페인 우선 등록해주고" + 업체 "14~18일까지 5일간 2건씩")
+//  · 의뢰서 글은 앞 의뢰(i0yu0myd, 12.8 시작 총 10)와 글자까지 같고 날짜만 새로 옴 → 새 의뢰서라 새 폼·명단 시트 (11/18 규칙: 다른 진행에 안 붙임)
+//  · 공지 틀·업체·가격·옵션·구매 시간·업체방·리뷰 정보는 앞 의뢰 설정 그대로 (같은 업체·같은 상품·같은 의뢰서)
+//  · 방제: 앞 의뢰 5일차 일정 '#12.14 실 실버반석 전기면도기 2'와 같은 날이라 같은 캠페인 이름이면 카톡방·명단방 글·월급시트 줄·폼 받는 기간이 섞임
+//    (11/18 레깅스, runOver_·sameRunTitle_은 캠페인 이름으로 봄) → 새 의뢰는 '실 실버반석 면도기' (카톡 방제 20자 안: '#12.14 실 실버반석 면도기 2' 19자)
+const SVB14_N = 'svb1214a', SVB14_BASE = 'i0yu0myd', SVB14_CAMP = '실 실버반석 면도기', SVB14_DAYS = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
+function svb14Room_(iso) { const m = String(iso).match(/-(\d{2})-(\d{2})$/); return '#' + titleMd_(m[1], m[2]) + ' ' + SVB14_CAMP + ' 2'; }
+function svb1214_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'SVB1214', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const fail = function (m) { props.setProperty(FK, (st + ' 실패(' + m + ')').trim().slice(-400)); };
+  try {
+    if (today_().getTime() >= new Date(2026, 11, 14).getTime()) return fail('12.14가 됨');
+    const runs = readRuns_();
+    // 만든 뒤 일정(2~5일차)이 다 있는지 (createRunInner_ 안 일정 저장은 실패해도 진행은 남음)
+    const planIds = function () { const ps0 = planSheet_(), l0 = ps0.getLastRow(); return (l0 >= 2 ? ps0.getRange(2, 1, l0 - 1, 1).getValues() : []).map(function (x) { return String(x[0]); }).filter(function (id) { return /^svb1214a-[2-5]$/.test(id); }); };
+    if (runs.some(function (r) { return String(r['요청ID'] || '').replace(/-\d+$/, '') === SVB14_N; })) { const n0 = planIds().length; if (n0 === 4) props.setProperty(FK, '✓ 이미 있음'); else fail('진행은 있는데 일정 ' + n0 + '개'); return; }
+    const rooms = SVB14_DAYS.map(svb14Room_);
+    const dup = runs.filter(function (r) { return r['진행 상태'] !== '종료' && (rooms.indexOf(bareTitle_(r['명단 제목'])) >= 0 || campKey_(r['캠페인'] || r['명단 제목']) === campKey_(SVB14_CAMP)); })[0];
+    if (dup) return fail('같은 이름 진행 있음 ' + bareTitle_(dup['명단 제목']));
+    if (SVB14_DAYS.some(function (iso) { return !isWorkday_(new Date(iso + 'T12:00:00')); })) return fail('쉬는 날 낌');
+    const base = runs.filter(function (r) { return String(r['요청ID']) === SVB14_BASE; })[0];
+    if (!base || !base['시트ID'] || !base['폼ID']) return fail('앞 의뢰 1일차 없음');
+    const ps = planSheet_(), pl = ps.getLastRow(), prow = (pl >= 2 ? ps.getRange(2, 1, pl - 1, PLAN_HEAD.length).getValues() : [])
+      .filter(function (x) { return String(x[0]) === SVB14_BASE + '-5'; })[0];
+    if (!prow) return fail('앞 의뢰 12.14 일정 없음');
+    if ([prow[4], prow[5]].some(function (t) { return rooms.indexOf(bareTitle_(t)) >= 0; })) return fail('앞 의뢰 일정 방제가 새 방제와 같음');
+    const cfg = JSON.parse(prow[9]), cnt = JSON.parse(prow[7]);
+    if (String(cfg.base) !== SVB14_BASE || !cfg.realship || cfg.takdae || !/실버반석/.test(String(cfg.shop || '')) || Number(cfg.total) !== 10) return fail('앞 의뢰 설정이 예상과 다름');
+    if (!(Array.isArray(cnt) && cnt.length === 1 && Array.isArray(cnt[0]) && Number(cnt[0][0]) === 2)) return fail('일정 인원 칸이 예상과 다름 ' + String(prow[7]).slice(0, 80));
+    const desc = adjustNotice_(stripNames_(cfg.desc), cnt, cfg.slot2);
+    if (String(desc).indexOf('(구글폼 링크)') < 0 || /forms\.gle|docs\.google\.com\/forms/.test(desc)) return fail('공지 틀에 폼 링크 자리가 없음');
+    if (!/9818672333/.test(desc) || !/35,280/.test(desc) || !/전기면도기/.test(desc)) return fail('공지 틀 상품이 예상과 다름');
+    const oldSid = String(base['시트ID']), title = rooms[0] + ' (뽀짝오리)';
+    const plan = SVB14_DAYS.slice(1).map(function (iso, i) { return { k: i + 2, date: iso, room: svb14Room_(iso), title: svb14Room_(iso) + ' (뽀짝오리)', n: 2, c: cnt }; });
+    const d = {
+      n: SVB14_N, title: title, room: rooms[0], fname: rooms[0], camp: SVB14_CAMP, day: 1, total: 10, daily: '2', date: SVB14_DAYS[0],
+      desc: desc, type: cfg.type, takdae: false, realship: true, platform: cfg.platform, prices: cfg.prices, croom: cfg.croom,
+      opts: planDayOpts_(cfg.opts, cnt), shop: cfg.shop, photo: cfg.photo, slot: cfg.slot2, slot2: cfg.slot2, weekend: false,
+      urls: props.getProperty('PURL_' + oldSid) || '', thumb: props.getProperty('THUMB_' + oldSid) || '', rv: props.getProperty('RV_' + oldSid) || '',
+      plan: Utilities.base64EncodeWebSafe(Utilities.newBlob(JSON.stringify(plan)).getBytes())
+    };
+    locked_(function () { createRunInner_(d); }, 60000);
+    const made = readRuns_().filter(function (r) { return String(r['요청ID']) === SVB14_N; })[0];
+    if (!made) return fail('만든 진행이 진행목록에 없음');
+    if (String(made['시트ID']) === oldSid || String(made['폼ID']) === String(base['폼ID'])) return fail('앞 의뢰 시트·폼에 붙음');
+    if (planIds().length !== 4) return fail('일정 ' + planIds().length + '개');
+    // 의뢰서 원문: 앞 의뢰 원문(글자까지 같음) + 이번에 온 날짜 (메시지 탭 F칸·의뢰 폴더 원문 복사가 씀)
+    let raw = '';
+    try {
+      raw = reqRawOf_(SVB14_BASE);
+      if (raw) {
+        const text = raw.replace(/\s+$/, '') + '\n\n(12/9 같은 의뢰서를 다시 받음) 14~18일까지 5일간 2건씩';
+        const r0 = rootFolder_(), it = r0.getFoldersByName('의뢰서 원문 (자동)'), folder = it.hasNext() ? it.next() : r0.createFolder('의뢰서 원문 (자동)');
+        const ex = folder.getFilesByName(SVB14_N + '.txt'), f = ex.hasNext() ? ex.next() : folder.createFile(SVB14_N + '.txt', text, MimeType.PLAIN_TEXT);
+        props.setProperty('RQF_' + SVB14_N, f.getId());
+      }
+    } catch (e) { raw = ''; }
+    props.deleteProperty('DASH_SIG');
+    props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + rooms[0] + ' 새 폼 ' + String(made['폼 링크'] || '') + ' + 일정 ' + plan.map(function (x) { return x.date.slice(5); }).join(',') + (raw ? ' · 원문' : ' · 원문 없음'));
+  } catch (e) { fail(String(e && e.message || e)); }
+}
 // (12/4 한 번) svbWk2_가 넣은 할 일의 보낼 날짜가 글 첫 날짜 '12.1~12.7'을 따라 12/1(지난 날)이 됨 → 오늘로 (할 일 탭에서 옛날 줄 사이에 묻히지 않게)
 function svbWk2b_() {
   const props = PropertiesService.getScriptProperties();
@@ -13261,7 +13324,8 @@ function savePlan_(d) {
   plan.forEach(function (x) {
     // 다음 일차 방제·명단 제목은 1일차 실제 방제(생성기에서 고친 것, '실' 붙인 것)에서 날짜·끝 숫자만 바꿈 (11/16: 1일차를 '#11.16 앨비나프레시 황금향 10'으로
     //  고쳤는데 2일차가 생성기 자동 이름 '#11.17 앨비나프레시 제주황금10'으로 만들어짐)
-    const room = planDayTitle_(d.room || d.title, x.date, x.room), title = planDayTitle_(bareTitle_(d.title), x.date, x.title) + ((String(x.title).match(/\s*\([^)]*\)\s*$/) || [''])[0]);
+    //  카톡 방제 20자 (12/9: 1일차 '#12.8 실 실버반석 전기면도기 2'(20자)에서 날짜만 바꾼 '#12.10 …전기면도기 2'가 21자 — 생성기는 fitRoom20으로 줄여 보냈는데 여기서 다시 만들며 안 줄였음)
+    const room = fitRoom20_(planDayTitle_(d.room || d.title, x.date, x.room)), title = fitRoom20_(planDayTitle_(bareTitle_(d.title), x.date, x.title) + ((String(x.title).match(/\s*\([^)]*\)\s*$/) || [''])[0]));
     sh.appendRow([String(d.n || camp) + '-' + x.k, camp, x.k, new Date(x.date + 'T00:00:00'), room, title, x.n, JSON.stringify(x.c), '대기', cfg]);
   });
 }
