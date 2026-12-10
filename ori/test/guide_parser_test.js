@@ -2836,7 +2836,57 @@ console.log('\n[Test 56] 주소 3줄(로켓·반품-상·윙) — 첫 주소 이
   console.log('✓ Test 56: 첫 이름표 로켓 · 총 5/하루 2 · 링크마다 가격 16,900/12,900/14,900 · 공지 가격 줄 이름표 일치');
 }
 
-console.log('✓ 모든 가이드 생성기 파서 단위 시험 통과 (46개 샘플 전원 일치)');process.exit(0);
+// 57. 12/10 팀룸 #121 코코스무 하이프릭션 미끄럼 방지 테이프:
+//  6번 구매옵션 '블랙4명 / 혼합1명'에 공백 없이 인원이 붙어 와 옵션 이름이 '블랙4명'·'혼합1명'이 되고,
+//  총 5건이 3명/2명으로 반씩 갈라져 공지가 '블랙4명 (3명)\n혼합1명 (2명)'으로 나가던 것 (12/10 v220)
+console.log('\n[Test 57] 옵션명에 붙은 인원(블랙4명 / 혼합1명) — 옵션명과 인원 분리 (#121)');
+{
+  const req57 = `#입금대행 실배 원고제공 
+
+1. 검색 키워드(미노출시 저희가 키워드땁니다): 코코스무 하이프릭션 미끄럼 방지 테이프
+2. 키워드 검색 시 현재 순위 :
+3. 총 결제하신 건수 : 5
+4. 하루 진행 건수 : 5
+5. 상품주소(URL) : https://www.coupang.com/vp/products/9866413497
+6. 구매옵션 : 블랙4명 / 혼합1명
+7. 포토제공 (몇명)  /포토없음  선택: 포토5
+8. 리뷰 가이드 : 원고제공
+9. 입금하실 입금자명 : 유종욱
+10.택배대행 Y/N: n
+11. 상품제공`;
+  const h57 = P.parseAll(req57);
+  const g57 = h57.guides[0];
+  if (String(g57.total) !== '5' || String(g57.daily) !== '5') throw new Error('Test 57 총 5·하루 5: ' + g57.total + '/' + g57.daily);
+  if ((g57.optBase || []).length !== 2) throw new Error('Test 57 옵션은 2개(블랙·혼합): ' + JSON.stringify(g57.optBase));
+  if (g57.optBase[0].label !== '블랙' || String(g57.optBase[0].qty) !== '4') throw new Error('Test 57 첫 옵션은 블랙 4명: ' + JSON.stringify(g57.optBase[0]));
+  if (g57.optBase[1].label !== '혼합' || String(g57.optBase[1].qty) !== '1') throw new Error('Test 57 둘째 옵션은 혼합 1명: ' + JSON.stringify(g57.optBase[1]));
+  const opt57 = P.optionText(g57, 1);
+  if (opt57 !== '블랙 (4명)\n혼합 (1명)') throw new Error('Test 57 옵션 줄은 블랙 (4명)/혼합 (1명): ' + JSON.stringify(opt57));
+  // 공지까지: 옵션 이름에 인원이 남지 않고 3명/2명으로 갈라지지 않음
+  getElem('req').value = req57;
+  P.setGuides(h57.guides);
+  P.setHead(h57);
+  getElem('keyword').value = g57.keyword;
+  getElem('option').value = g57.option || '';
+  getElem('url').value = g57.url || '';
+  getElem('pno').value = g57.pno || '';
+  P.render();
+  const nt57 = String(getElem('o-notice').value || '');
+  if (nt57.indexOf('🐥옵션 : 블랙 (4명)\n혼합 (1명)') < 0) throw new Error('Test 57 공지 옵션 줄이 어긋남: ' + nt57);
+  if (/블랙4명|혼합1명|\(3명\)|\(2명\)/.test(nt57)) throw new Error('Test 57 공지에 블랙4명·(3명)이 남음: ' + nt57);
+  // 규격·수량 표기는 그대로 (공백 없는 인원만 나눔)
+  const chk = (s, want) => { const got = JSON.stringify(P.parseOptions(s)); if (got !== want) throw new Error('Test 57 parseOptions(' + s + ')=' + got + ' 기대 ' + want); };
+  chk('500ml', '[{"label":"500ml","qty":""}]');
+  chk('2개', '[{"label":"2개","qty":""}]');
+  chk('1+1', '[{"label":"1+1","qty":""}]');
+  chk('화이트 / 스몰 / 20개', '[{"label":"화이트 / 스몰 / 20개","qty":""}]');
+  chk('홍시용 대봉감 소과 3kg 5건', '[{"label":"홍시용 대봉감 소과 3kg","qty":"5"}]');
+  chk('블랙 4명 / 혼합 1명', '[{"label":"블랙","qty":"4"},{"label":"혼합","qty":"1"}]');
+  if (!/^블랙$/.test(P.parseOptions('블랙4명')[0].label)) throw new Error('Test 57 옵션 하나만 와도 이름에서 인원을 뺌');
+  console.log('✓ Test 57: 블랙4명/혼합1명 → 블랙 (4명)/혼합 (1명) · 공지까지 · 규격·1+1·2개는 그대로');
+}
+
+console.log('✓ 모든 가이드 생성기 파서 단위 시험 통과 (47개 샘플 전원 일치)');process.exit(0);
 
 
 

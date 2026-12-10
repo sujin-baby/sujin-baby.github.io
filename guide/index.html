@@ -234,7 +234,7 @@ details.help-box summary {
 <body ontouchstart="">
 <div class="wrap">
   <header>
-    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v219 (진행 날짜 고르기)</span></h1>
+    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v220 (옵션 인원)</span></h1>
     <p>의뢰서를 붙여넣으면 방제, 명단 제목, 공지, 상품 안내가 한 번에 만들어집니다.</p>
   </header>
 
@@ -438,7 +438,7 @@ details.help-box summary {
             <span style="font-weight: 900; font-size: 14px; color: var(--pink-deep, #ff5fa8); display:flex; align-items:center; gap:5px;">
               <span>💬 AI 다이렉트 대화 · 공지 수정 요청</span>
             </span>
-            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v219</span>
+            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v220</span>
           </div>
           <div style="font-size: 12px; line-height: 1.5; color: #495057; margin-bottom: 10px;">
             공지가 이상하게 나왔거나 수정이 필요한가요? 여기서 메시지를 보내면 <b>피클(생성기)</b>과 <b>클로드(시트)</b>에게 실시간으로 전달돼요!
@@ -3361,6 +3361,13 @@ details.help-box summary {
       const endCount = target.match(/^(.*?)\s+(\d+)\s*(?:건|명)\s*$/);
       if (endCount) {
         out.push({ label: endCount[1].trim(), qty: endCount[2] });
+        return;
+      }
+      // 공백 없이 옵션명 끝에 '4명'·'1명'이 붙은 표기('블랙4명 / 혼합1명', 12/10 #121)도 옵션명과 인원으로 나눈다.
+      //  앞 글자가 숫자가 아니어야 '1+1'·'500ml'·'2개' 같은 규격·수량 표기를 건드리지 않고, '개'는 묶음 수량일 수 있어 여기서 안 나눈다(건·명만)
+      const gluedCount = target.match(/^(.+?[^\d\s])(\d{1,3})\s*(?:건|명)$/);
+      if (gluedCount && gluedCount[1].trim()) {
+        out.push({ label: gluedCount[1].trim(), qty: gluedCount[2] });
         return;
       }
       const toks = target.split(/\s+/);
@@ -6440,7 +6447,7 @@ details.help-box summary {
 
       const mention = aiTarget === "claude" ? "@claude" : aiTarget === "all" ? "@모두" : "@피클";
       const lines = [
-        mention + " [생성기 v219 제보]",
+        mention + " [생성기 v220 제보]",
         "• 내용: " + desc,
         "• 가이드 번호: " + curG + " / " + totalG + " (" + (g.platform || "쿠팡") + ")"
       ];
@@ -6502,7 +6509,7 @@ details.help-box summary {
       const g = (typeof guides !== "undefined" && guides[cur]) ? guides[cur] : {};
 
       const lines = [
-        "🚨 [가이드 생성기 v219 공지 오류 제보]",
+        "🚨 [가이드 생성기 v220 공지 오류 제보]",
         "• 문제 내용: " + (desc || "공지 확인 및 서식 수정 요청"),
         "• 가이드 번호: " + curG + " / " + totalG + "번째 (" + (g.platform || "쿠팡") + ")",
         "",
