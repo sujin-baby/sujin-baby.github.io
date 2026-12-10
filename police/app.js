@@ -5473,6 +5473,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!dm2) return T(ln);
       return (ix ? '<br>' : '') + '<b class="def-k">' + esc(dm2[1]) + '</b> : ' + T(dm2[2]);
     }).join('');
+    /* 선지 카드는 선지 문장 + '해설 : …' 두 줄이 한 칸에 묶여도 형광펜은 합쳐 2개까지만 (선지 하나 설명 = 2개 상한) */
+    restHtml = hlCapHtml(restHtml);
     return '<div class="fb-op' + (rightKey && k === rightKey ? ' right' : '') + '">' +
       '<span class="fb-opk">' + esc(k) + '</span>' +
       (jv ? judgeMark(jv, 'big') : (ox ? '<span class="fb-ox ' + (ox === 'O' ? 'o' : 'x') + '">' + ox + '</span>' : '')) +
@@ -5864,19 +5866,63 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out;
   }
+  /* ---------- 🖍️ 형광펜 개수 상한 (수진 님 12/11 — "형광펜 개수 상한하면 안 돼? 뇌과학적으로?" · "3개보다 2개가 나아?") ----------
+     · 고립 효과/폰 레스토프 효과: 여럿이 튀면 아무것도 안 튄다. 한 해설 덩어리(줄)의 강조는 **최대 2개**
+     · 아무거나 앞의 2개가 아니라 '결론을 뒤집는 단서'부터 남긴다
+       핵심 단어 ⭕/△(q.kw) → 짧은 긍정·부정 결론어 → 판례 결론·긴 핵심구 → 죄 안 됨/무죄
+       → 핵심구(민트) → 이론·학파 → 학자명 → 숫자·조문 순으로 지운다
+     · 지운 표시는 글자를 그대로 남긴다 (강조만 뺀다) — 해설 내용은 한 글자도 줄이지 않는다 */
+  var HL_MAX = 2;
+  /* 결론을 뒤집는 말(부정·무죄)이 든 표시는 같은 층에서 먼저 남긴다 */
+  var HL_CONCL = /(?:않|없|아니|안\s|못\s|불가|무죄|조각|틀렸|아님|아닙|성립|인정|해당)/;
+  function hlMarkScore(cls, inner) {
+    var c = ' ' + String(cls || '').replace(/\s+/g, ' ') + ' ';
+    var base;
+    if (c.indexOf(' kw ') >= 0) base = 100;                     /* q.kw 핵심 단어 — 판례 결론을 가르는 말 */
+    else if (c.indexOf(' hl-o ') >= 0 || c.indexOf(' hl-t ') >= 0) base = 96;   /* 짧은 긍정·부정 결론어 (⭕/△) */
+    else if ((c.indexOf(' hl-pos ') >= 0 || c.indexOf(' hl-neg ') >= 0) && c.indexOf(' hl-u ') >= 0) base = 90;   /* 판례 결론 밑줄·긴 핵심구 */
+    else if (c.indexOf(' hl-guilt ') >= 0) base = 85;           /* 죄 안 됨·무죄 — 결론을 뒤집는 말 */
+    else if (c.indexOf(' hl-key ') >= 0) base = 60;
+    else if (c.indexOf(' hl-pdf ') >= 0) base = 50;
+    else if (c.indexOf(' hl-major ') >= 0) base = 40;
+    else if (c.indexOf(' hl-scholar ') >= 0) base = 35;
+    else if (c.indexOf(' hl-num ') >= 0) base = 20;
+    else base = 55;
+    /* 같은 층 안에서는 '…않는다 / …아니다'처럼 결론을 뒤집는 말이 적힌 표시를 먼저 */
+    if (HL_CONCL.test(String(inner || '').replace(/<[^>]*>/g, ''))) base += 7;
+    return base;
+  }
+  function hlCapHtml(html, noCap) {
+    if (noCap || !html) return html;
+    var s = String(html);
+    if (s.indexOf('<mark') < 0) return html;
+    var re = /<mark class="([^"]*)"[^>]*>([\s\S]*?)<\/mark>/g, list = [], m;
+    while ((m = re.exec(s))) list.push({ i: m.index, len: m[0].length, inner: m[2], full: m[0], sc: hlMarkScore(m[1], m[2]) });
+    if (list.length <= HL_MAX) return html;
+    var keep = {};
+    /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
+    list.slice().sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
+      .forEach(function (x) { keep[x.i] = 1; });
+    var out = '', pos = 0;
+    list.forEach(function (x) {
+      out += s.slice(pos, x.i) + (keep[x.i] ? x.full : x.inner);
+      pos = x.i + x.len;
+    });
+    return out + s.slice(pos);
+  }
   /* 한 줄의 긍정·부정 판정을 줄 전체 문맥으로 먼저 정해 둔다 — 판례 결론(⭕/▲)으로 문장이 쪼개져도 판정이 같게 */
-  function hlText(s, bid) {
+  function hlText(s, bid, noCap) {
     if (HL_KW) s = kwWrap(s);
     var raw = String(s || '');
-    if (!raw || HL_PNM) return hlText0(s, bid);
+    if (!raw || HL_PNM) return hlText0(s, bid, noCap);
     HL_PNM = pnMap(raw);
-    try { return hlText0(s, bid); } finally { HL_PNM = null; }
+    try { return hlText0(s, bid, noCap); } finally { HL_PNM = null; }
   }
-  function hlText0(s, bid) {
+  function hlText0(s, bid, noCap) {
     var raw = String(s || '');
     if (!raw) return '';
-    if (!CASE_SIG.test(raw)) return hlBody(raw, bid);
-    return splitSents(raw).map(function (one) {
+    if (!CASE_SIG.test(raw)) return hlCapHtml(hlBody(raw, bid), noCap);
+    return hlCapHtml(splitSents(raw).map(function (one) {
       var hit = caseHit(one);
       if (!hit) return hlBody(one, bid);
       /* 결론 말('성립하지 않아요' 등)이 [[핵심구]] 안이나 걸쳐 있으면, 그 핵심구 전체를 결론 색으로 칠한다
@@ -5892,7 +5938,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return hlBody(one.slice(0, ha), bid) +
         '<mark class="hl-' + hit.v + ' hl-u">' + esc(one.slice(ha, hz).replace(/\[\[|\]\]/g, '')) + '</mark>' +
         hlBody(one.slice(hz), bid);
-    }).join(' ');
+    }).join(' '), noCap);
   }
 
   /* 해설이 뜰 때 정답 보기가 화면 안에 들어오고, 보기가 경계에서 반토막 나 보이지 않게 스크롤을 맞춘다
@@ -6398,6 +6444,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   };
   $$('.tab').forEach(function (b) {
     b.onclick = function () {
+      var again = b.classList.contains('on');   /* 지금 보고 있는 탭을 한 번 더 눌렀는지 */
       $$('.tab').forEach(function (x) { x.classList.remove('on'); });
       b.classList.add('on');
       var v = b.getAttribute('data-view');
@@ -6406,7 +6453,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (el) el.classList.toggle('hidden', k !== v);
       });
       window.scrollTo({ top: 0 });
-      if (v === 'stage') { $('#path')._scrolled = false; renderStage(); }
+      if (v === 'stage') {
+        /* 🔧 12/11 (수진 님 #75509): 스테이지만 탭을 한 번 더 눌러도 맨 위로 안 갔다
+           — renderStage 끝의 '지금 듣는 강의로 자동 스크롤'(setTimeout 60ms)이 방금 올린 맨 위를 다시 덮어썼다
+           → 같은 탭 재클릭이면 그 자동 이동을 끄고(_scrolled=true) 맨 위를 유지한다 */
+        var pth = $('#path');
+        pth._scrolled = again ? true : false;
+        renderStage();
+        if (again) setTimeout(function () { window.scrollTo({ top: 0 }); }, 90);
+      }
       if (v === 'review') renderReview();
       if (v === 'memo') renderMemo();
       if (v === 'stats') renderStats();
@@ -9986,7 +10041,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (/[가-힣]$/.test(a) && /^다\.(\s|$)/.test(b)) return '';
     return ' ';
   }
-  function lrLinesHtml(lines, merge, bid, noCase) {
+  function lrLinesHtml(lines, merge, bid, noCase, noCap) {
     if (merge !== false) merge = true;
     var groups = [], cur = null;
     function flush() { if (cur && cur.items.length) { groups.push(cur); } cur = null; }
@@ -10019,7 +10074,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var t0 = String(x).replace(/\u0001/g, '');
         /* 문제 지문에는 판례 ⭕/▲ 배지를 달지 않는다 — 지문 자체의 참·거짓과 판례 결론이 섞여 보인다 */
         return '<p' + (ORIG_NOTE.test(t0) ? ' class="lr-orig-note"' : '') + '>' +
-          (noCase ? hlBody(t0, bid, true) : hlText(t0, bid)) + '</p>';
+          (noCase ? hlBody(t0, bid, true) : hlText(t0, bid, noCap)) + '</p>';
       }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
@@ -10426,7 +10481,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (secName ? '<span class="lr-secname">' + esc(secName) + '</span>' : '') +
       '<span class="lr-pg">p.' + it.p + '</span></div>';
     if (it.h) h += '<div class="lr-stitle">' + esc(it.h) + '</div>';
-    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body">' + lrLinesHtml(it.t, true, p.i) + '</div>' : '';
+    /* 보충지문 본문은 읽기 자료라 형광펜 상한을 두지 않는다 (해설만 2개 상한) */
+    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body">' + lrLinesHtml(it.t, true, p.i, false, true) + '</div>' : '';
     var tblHtml = it.th ? '<div class="lr-tblwrap">' + it.th + '</div>' : '';
     if (it.tb === 'after') { h += bodyHtml + tblHtml; } else { h += tblHtml + bodyHtml; }
     if (it.img) h += '<figure class="lr-fig"><img src="' + esc(it.img) + '" alt="' + esc(it.imc || '원본 PDF 표·도식') + '" loading="lazy" data-limg="1">' +
