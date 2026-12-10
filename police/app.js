@@ -198,6 +198,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 🗓️ 문항별 풀이 기록 S.qd[id] = [마지막으로 푼 날, 푼 횟수, 마지막에 맞혔으면 1] (2026-12-07)
        → 누적 복습·오늘 강의 문제가 '안 푼 것·가장 오래 안 본 것'부터 꺼내는 데 쓴다 */
     if (!S.qd || typeof S.qd !== 'object') S.qd = {};
+    /* 🔤 '이 카드 안 맞아요'로 이 문항에서 숨긴 두문자 (키: '문항ID|카드ID') · 2026-12-10 */
+    if (!S.mnNo || typeof S.mnNo !== 'object') S.mnNo = {};
+    /* 🎯 7일 지연 재시험 기록 { 'YYYY-MM-DD': [본 수, 맞힌 수] } */
+    if (!S.ret7 || typeof S.ret7 !== 'object') S.ret7 = {};
     if (!S.memLog || typeof S.memLog !== 'object') S.memLog = {};
     /* 오늘 목표는 한 곳에서만 정한다 — 목표막대·오리 대사·오늘의 목표·결과창이 모두 같은 30문제를 본다 */
     if (!S.goal) S.goal = { xp: 50, q: 10 };
@@ -336,8 +340,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function qdMark(q, right) {
     if (!q || q.i == null) return;
     if (!S.qd) S.qd = {};
-    var r = S.qd[q.i];
-    S.qd[q.i] = [todayStr(), ((r && r[1]) || 0) + 1, right ? 1 : 0];
+    var r = S.qd[q.i] || [];
+    /* 🎯 7일 지연 재시험 측정 — 오늘 날짜로 덮어쓰기 전에 '지난번에 본 날'을 보고 센다 */
+    ret7Note(r, !!right);
+    var t = todayStr();
+    /* 맞히면 다음 복습일을 3·7·21일로 계속 늘리고, 틀리면 내일 (12/10)
+       · 같은 날 두 번째 정답은 단계를 올리지 않는다 (바로 다시 보면 기억이 아니라 잔상) */
+    var sameDay = !!(r && r[0] === t);
+    var step = right ? (sameDay ? (Number(r[4]) || 0) : Math.min(QD_GAP.length, (Number(r[4]) || 0) + 1)) : 0;
+    var due = right ? addDays(t, QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length) - 1]) : srsDay(1);
+    S.qd[q.i] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step];
+  }
+  /* 자가 채점 인출(오늘의 암기·1분 되짚기·키워드 가리기·자료실 빈칸)을 간격 반복에 연결한다 (2026-12-10)
+     · 맞힘: S.qd 다음 복습일을 늘리고, 오답노트에 있으면 한 단계 올린다(복습일이 된 경우)
+     · 헷갈림·틀림: 오답노트에 담아 내일 다시 낸다
+     · 돌려주는 note는 화면 토스트에 그대로 쓴다 */
+  function rateRecall(q, knew, src) {
+    if (!q || q.i == null) return '';
+    qdMark(q, !!knew);
+    var note = '';
+    if (knew) {
+      var r = clearWrongOnRight(q);
+      note = srsNote(q, r) || ('다음 복습 ' + mmdd((S.qd[q.i] || [])[3] || ''));
+    } else {
+      addWrong(q);
+      note = '내일 다시';
+    }
+    save();
+    try { renderStats(); renderReview(); renderDash(); } catch (e) {}
+    return note;
   }
   function spacedPick(pool, n) {
     var t = todayStr(), lim = addDays(t, -3), qd = S.qd || {};
@@ -350,10 +381,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!seen) { fresh.push(q); return; }
       var d = r ? r[0] : '';           /* 기록 전(12/07 이전)에 푼 문제는 '아주 오래 전'으로 본다 */
       var slip = r && !r[2] ? 0 : 1;   /* 마지막에 틀렸던 문제 먼저 */
-      var o = { q: q, d: d, k: slip, z: Math.random() };
-      if (d && d > lim) recent.push(o); else old.push(o);
+      var due = !!(r && r[3] && r[3] <= t);   /* 간격 반복 복습일이 된 문제 먼저 (12/10) */
+      var o = { q: q, d: d, k: slip, z: Math.random(), due: due };
+      if (d && d > lim && !due) recent.push(o); else old.push(o);
     });
-    var byAge = function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.k - b.k) || (a.z - b.z); };
+    var byAge = function (a, b) {
+      if (!!a.due !== !!b.due) return a.due ? -1 : 1;
+      return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.k - b.k) || (a.z - b.z);
+    };
     old.sort(byAge); recent.sort(byAge);
     fresh = shuffle(fresh); dueW = shuffle(dueW); later = shuffle(later);
     var out = [], i = 0, j = 0;
@@ -2089,9 +2124,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
   }
 
+  /* 🎯 합격 준비도 — 경찰 3과목 전 문항 중 '간격을 두고 다시 맞혀' 장기기억 단계(3회 이상)에 오른 비율 (2026-12-10)
+     · S.qd 실제 기록 기반. 오늘 푼 수·정답률과 달리 '남은 것'을 보여 준다 */
+  function passReady() {
+    var tot = 0, mem = 0, learn = 0, seen = 0;
+    D.questions.forEach(function (q) {
+      if (String(q.s) === 'gtelp') return;
+      tot++;
+      var r = S.qd && S.qd[q.i];
+      if (!r) return;
+      seen++;
+      var st = Number(r[4]) || 0;
+      if (st >= 2) mem++;
+      else if (st >= 1) learn++;
+    });
+    return { tot: tot, mem: mem, learn: learn, seen: seen, pct: tot ? Math.round(mem / tot * 100) : 0 };
+  }
+  function paintPassReady() {
+    var el = $('#passReady');
+    if (!el) return;
+    var p = passReady();
+    var v = $('#prrVal'), bar = $('#prrBar'), sub = $('#prrSub');
+    if (v) v.textContent = p.pct + '%';
+    if (bar) bar.style.width = Math.max(1.5, p.pct) + '%';
+    if (sub) sub.textContent = '장기기억 ' + p.mem.toLocaleString() + ' / ' + p.tot.toLocaleString() + '문항' +
+      (p.learn ? ' · 익히는 중 ' + p.learn.toLocaleString() : '');
+  }
+
   /* ---------- 첫 화면 컴팩트 대시보드 ---------- */
   function renderDash() {
     var d = dayRec();
+    paintPassReady();
     var lecN = todayLectureCount();
     var done = [lecN >= 1, (d.xp || 0) >= S.goal.xp, (d.ans || 0) >= qGoal()].filter(Boolean).length;
     var p = passGauge();
@@ -2769,6 +2832,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
     });
     if (!el.children.length) el.innerHTML = '<div class="empty">아직 체크한 강의가 없어요.</div>';
+    /* 🎯 일주일前 본 문항을 오늘 다시 맞혔는가 — 암기 효과를 직접 보여 주는 유일한 수치 (2026-12-10) */
+    var re = $('#stRet7');
+    if (re) {
+      var r7 = ret7Stats(30);
+      var tPct = r7.today && r7.today[0] ? Math.round(r7.today[1] / r7.today[0] * 100) : -1;
+      var aPct = r7.n ? Math.round(r7.ok / r7.n * 100) : -1;
+      re.innerHTML = '<div class="ret-h">🎯 일주일 뒤에도 기억함' +
+        '<i>6~10일 전에 본 문항을 오늘 다시 맞혔는지 — 이게 오르면 진짜 외워지고 있는 거예요</i></div>' +
+        '<div class="ret-rows">' +
+        '<div class="ret-row"><span>오늘</span><b>' + (tPct >= 0 ? tPct + '%' : '–') + '</b><i>' + (r7.today ? r7.today[1] + '/' + r7.today[0] + '문항' : '아직 없음') + '</i></div>' +
+        '<div class="ret-row"><span>최근 30일</span><b>' + (aPct >= 0 ? aPct + '%' : '–') + '</b><i>' + (r7.n ? r7.ok + '/' + r7.n + '문항' : '쓰는 중') + '</i></div>' +
+        '</div>';
+    }
     // 약점 단원
     var wk = $('#stWeak'); wk.innerHTML = '';
     var ws = weakUnits();
@@ -3792,13 +3868,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return esc(txt);
   }
   function hlHtml(s, marks, sg) { return markedHtml(s, marks, sg); }
+  /* 🔧 2026-12-10 판례·법령 날짜 보호 — '2007. 6. 29.'의 마침표를 문장 끝으로 오인해
+     해설이 '6.' '29.'처럼 숫자만 남은 문단으로 찢어지던 문제 (수진 님 IMG_4629 · boot008 등 18문항).
+     연.월.일 3마디 날짜만 잠시 다른 글자(\u0001)로 바꿔 두고 문장을 나눈 뒤 공백으로 되돌린다.
+     '1. … 2. …' 같은 번호 목록은 3마디가 아니라서 지금처럼 줄이 나뉜다 (cri-56-030 등 5문항 유지) */
+  var DATE_CITE = /(\d{2,4})\.\s+(\d{1,2})\.\s+(\d{1,2})\.([ \t]?)/g;
+  function splitSentDateSafe(line) {
+    return String(line)
+      .replace(DATE_CITE, function (m) { return m.replace(/\s+/g, '\u0001'); })
+      .replace(/([.!?])\s+(?=[^\s])/g, '$1\n')
+      .replace(/\u0001/g, ' ')
+      .split(/\n+/);
+  }
   /* 형광펜이 들어간 문장은 자르지 않고 통째로 보여 준다 (수진 님 11/25: "틀린문장 뒤에 … 안나오고 전체보이게") */
   function clueSentences(q) {
     var s = String((q && q.q) || '');
     if (!s || !q) return [];
     var sg = sgList(q);
     if (!(q.hl && q.hl.length) && !sg.length) return [];
-    return s.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').map(function (x) { return x.trim(); }).filter(function (x) {
+    return splitSentDateSafe(s).map(function (x) { return x.trim(); }).filter(function (x) {
       return x && (hlRanges(x, q.hl || []).length || sgRanges(x, sg).length);
     });
   }
@@ -4023,6 +4111,40 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 2026-12-07: 21일 단계 추가 — 시험까지 8달이 남아 있어 7일 간격에서 졸업하면 너무 이르다
      (최적 복습 간격은 기억해야 할 기간의 10~20%: Cepeda 2008). 졸업한 뒤에는 누적 복습이 '오래된 것부터' 다시 꺼낸다 */
   var SRS_GAP = [1, 3, 7, 21];   // st 0→1: 3일 뒤, 1→2: 7일 뒤, 2→3: 21일 뒤, 3→4: 졸업
+  /* 🗓️ 문항별 다음 복습 간격 — 오답노트가 아닌 '맞힌 문제'도 이 간격으로 다시 꺼낸다 (2026-12-10) */
+  var QD_GAP = [1, 3, 7, 21];
+  function dayGap(a, b) {
+    var A = Date.parse(String(a) + 'T00:00:00'), B = Date.parse(String(b) + 'T00:00:00');
+    if (isNaN(A) || isNaN(B)) return -1;
+    return Math.round((B - A) / 86400000);
+  }
+  /* 🎯 7일 지연 재시험(리텐션) — '6~10일 전에 본 문항을 오늘 다시 맞혔는가'
+     · 이 수치가 있어야 '외워진 것'을 확인할 수 있다. 정답률·연속일로는 암기 효과를 알 수 없다
+     · S.qd에는 마지막으로 본 날 하나만 남으므로, 덮어쓰기 직전에 재고 오늘 날짜 칸에 쌓는다 */
+  var RET_MIN = 6, RET_MAX = 10;
+  function ret7Note(prev, right) {
+    if (!prev || !prev[0]) return;
+    var g = dayGap(prev[0], todayStr());
+    if (g < RET_MIN || g > RET_MAX) return;
+    if (!S.ret7 || typeof S.ret7 !== 'object') S.ret7 = {};
+    var k = todayStr(), rec = S.ret7[k] || [0, 0];
+    rec[0]++; if (right) rec[1]++;
+    S.ret7[k] = rec;
+    var ks = Object.keys(S.ret7).sort();
+    while (ks.length > 90) { delete S.ret7[ks.shift()]; }
+  }
+  function ret7Stats(days) {
+    var out = { n: 0, ok: 0, days: 0, today: null };
+    var log = (S.ret7 && typeof S.ret7 === 'object') ? S.ret7 : {};
+    var t = todayStr(), from = addDays(t, -(days || 30) + 1);
+    Object.keys(log).forEach(function (d) {
+      var r = log[d] || [0, 0];
+      if (d === t) out.today = [r[0], r[1]];
+      if (d < from) return;
+      out.n += r[0] || 0; out.ok += r[1] || 0; if (r[0]) out.days++;
+    });
+    return out;
+  }
   /* 🐞 2026-12-06: 예전엔 여기서 addDays(n)를 한 번 더 선언해서 학습 계획표의 addDays(iso, n)를 덮어썼다
      (같은 함수 이름은 뒤에 선언한 쪽만 남는다) → 계획표가 날짜를 못 세서 841강 전부 '못 넣는 강의',
      첫 화면 '오늘의 계획'은 늘 '오늘 몫을 다 했어요'였다. 오답 복습일은 이름을 따로 쓴다 */
@@ -4614,6 +4736,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     bar.addEventListener('mousedown', function (e) { e.preventDefault(); start(e.clientY); });
     window.addEventListener('mousemove', function (e) { if (active) move(e.clientY); });
     window.addEventListener('mouseup', end);
+    /* 키보드가 올라와 화면이 줄면 끌어 둔 px 높이가 메모칸을 덮는다 — 그때는 자동 크기로 돌린다 (12/10) */
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        if (!el || el.classList.contains('hidden') || active) return;
+        el.style.height = '';
+        el.style.maxHeight = '';
+      });
+    }
   }
 
   /* 🙈 키워드 가리고 다시 떠올리기 (2026-12-06 암기 재점검)
@@ -4621,21 +4751,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 처음 볼 때부터 가리면 모르는 걸 추측하게 되니 기본은 꺼 두고, 해설 맨 아래 버튼으로만 켠다
      · 범례 안 견본 글자는 가리지 않는다 */
   function hlQuizBtnHtml() {
-    return '<div class="hlq-row"><button type="button" class="hlq-btn"></button></div>';
+    return '<div class="hlq-row"><button type="button" class="hlq-btn"></button>' +
+      '<div class="hlq-rate hidden"><span>떠올렸나요?</span>' +
+      '<button type="button" class="hlq-rb ok" data-hlr="1">😊 다 떠올렸어요</button>' +
+      '<button type="button" class="hlq-rb no" data-hlr="0">😵 헷갈렸어요</button></div></div>';
   }
-  function bindHlQuiz(root, scroller) {
+  function bindHlQuiz(root, scroller, q) {
     if (!root) return;
     var b = root.querySelector('.hlq-btn');
     if (!b) return;
+    var rate = root.querySelector('.hlq-rate');
     var marks = $$('mark', root).filter(function (m) { return !m.closest('.fb-legend'); });
     if (marks.length < 2) { b.parentNode.style.display = 'none'; return; }
-    var on = false;
+    var on = false, rated = false;
     function paint() {
       var left = marks.filter(function (m) { return m.classList.contains('hq'); }).length;
       b.textContent = !on ? ('🙈 키워드 ' + marks.length + '개 가리고 다시 떠올리기')
         : (left ? ('👀 ' + left + '개 남음 · 눌러서 모두 보기') : '✅ 다 떠올렸어요 · 가리기 끄기');
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      /* 12/10: 모든 키워드를 다시 드러냈을 때만 채점 — 채점하면 간격 반복에 들어간다 */
+      if (rate) rate.classList.toggle('hidden', !(on && !left && q));
     }
     marks.forEach(function (m) {
       m.onclick = function () {
@@ -4650,6 +4786,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (on && scroller) scroller.scrollTop = 0;
       paint(); sfx('tap');
     };
+    if (rate) {
+      $$('.hlq-rb', rate).forEach(function (rb) {
+        rb.onclick = function () {
+          if (!q || rated) { toast('이미 채점했어요'); return; }
+          rated = true;
+          var knew = rb.getAttribute('data-hlr') === '1';
+          var note = rateRecall(q, knew, 'keyword');
+          toast(knew ? ('😊 ' + (note || '다음 복습일에 또 내요')) : '😵 내일 오답 복습에 다시 나와요');
+          rate.classList.add('done');
+          sfx(knew ? 'ok' : 'tap');
+        };
+      });
+    }
     paint();
   }
 
@@ -4681,7 +4830,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢');
     el.querySelector('.fb-head').innerHTML = '<span>' + headTxt + '</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok) + hlQuizBtnHtml();
-    bindHlQuiz(el.querySelector('.fb-text'), el.querySelector('.fb-scroll'));
+    bindMnNo(el.querySelector('.fb-text'), q);
+    bindHlQuiz(el.querySelector('.fb-text'), el.querySelector('.fb-scroll'), q);   /* 🙈 키워드 가리기 → 채점 */
     /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
     var wp = $('#fbWrongProg');
     if (wp) {
@@ -4805,10 +4955,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function judgeHead(t) {
     return '<div class="fb-judge-h">⭕ 옳은 지문 · 🔺 옳지 않은 지문<span>' + esc(t || '') + '</span></div>';
   }
-  function judgeStr(s, n) {
-    s = String(s || '').replace(/\s+/g, ' ').trim();
-    return s.length > n ? s.slice(0, n - 1) + '…' : s;
-  }
+  function judgeStr(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   /* 선지 4개가 정말 ‘지문’인지 확인 — 이름·연결·개수처럼 고르는 문항은 ⭕/🔺 를 붙이지 않는다
      (그런 문항의 오답 선지는 ’틀린 설명’이 아니라 ’답이 아닌 보기’라서 세모가 오해를 부른다) */
   var OX_SENT = /(다[.\s]?$|니다[.\s]?$|한다|된다|이다|음[.\s]?$|함[.\s]?$|있다|없다|않는다|아니다|것이다)/;
@@ -4884,7 +5031,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 정답이 '문장'일 때만 틀린 지문 표시를 한다 — 개수(2개)·조합(㉡㉣)·개념 이름이 정답인 문항은
      애초에 외울 문장이 아니므로 손대지 않는다 */
-  var STMT_END = /(다|음|함|됨|임|이다|한다|된다|있다|없다)[.。]?$/;
+  var STMT_END = /(다|음|함|됨|임|이다|한다|된다|있다|없다)[.。]?\)?$/;
   function negStmt(q) {
     if (!isNegQ(q)) return false;
     var t = q && q.o && q.o[Number(q.a) || 0];
@@ -4951,6 +5098,32 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '<p class="pn-tip">처음 한 번만 알려 드려요 — ' + pnLegendInner() + ' <i>(다시 보기: 기록 › 설정 › 🎨 색 뜻)</i></p>';
   }
   /* OX 지문(q.oxs) 해설이면 긍정·부정 판정에 정답 O/X 문맥을 준다 (문장에 부정이 없으면 긍정으로 말한 것) */
+  /* 해설에서 '시험에 나오는 결론 문장'을 고른다 (2026-12-10)
+     · 이유 문장('…불명확해진다')이 아니라 판례 인용이 붙은 결론('…시기로 볼 수 없다(대법원 …)')을 먼저
+     · 그다음은 부정·긍정 결론(…없다/아니다/않는다/…다)으로 끝나는 마지막 문장
+     · 선지 줄·소제목·'이름 : 뜻' 줄·인용만 있는 줄은 뺌 */
+  var CONCL_END = /(?:다|요|음|함|임)[.)]?\s*(?:\([^()]*\))?\.?$/;
+  /* expHtml0 안의 지역 정규식과 같은 규칙 — conclSentence는 바깥 함수라 따로 둔다 */
+  var CONCL_OPT = /^(?:[①-④]|[㉠-㉥]|[ㄱㄴㄷㄹ]\s*\.|[가나다라]\s*\.)/;
+  var CONCL_SEC = /^(해석|풀이|오답|원문)\s*[:：]\s*([\s\S]*)$/;
+  function conclSentence(list, skipFirst, preferCite) {
+    var ss = (list || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+    var from = skipFirst ? 1 : 0, cite = '', concl = '';
+    for (var i = ss.length - 1; i >= from; i--) {
+      var x = ss[i];
+      if (CONCL_OPT.test(x) || CONCL_SEC.test(x) || DEF_LINE.test(x) || /^\[/.test(x)) continue;
+      var p = x.replace(/\[\[|\]\]/g, '');
+      if (p.length < 14) continue;
+      if (/^\((?:대법원|헌재|대판)/.test(p)) continue;
+      if (!CONCL_END.test(p)) continue;
+      if (/\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*선고/.test(p) || /대판\s*\d{4}/.test(p) || /\(\s*(?:대법원|헌재|헌법재판소)\s*\d{4}/.test(p)) {
+        if (!cite) cite = x;
+        continue;
+      }
+      if (!concl) concl = x;
+    }
+    return preferCite ? (cite || concl) : (concl || cite);
+  }
   function expHtml(q, it, wrong) {
     var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
     return pnWith(q && q.oxs ? { a: q.oxs, key: pnKeyQ(q) } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong); }); });
@@ -5024,7 +5197,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var symList = /^[㉠-㉩①-⑩][\s]*[,·]/.test(line) || /^[㉠-㉩①-⑩][\s]*[,·]\s*[㉠-㉩①-⑩]/.test(line);
       if (!symList && OPT_LINE.test(line)) { pushSent(line, true); return; }
       if (SEC_LINE.test(line) || /^[-·•]\s*\S/.test(line)) { pushSent(line, false); return; }
-      line.replace(/([.!?])\s+(?=[^\s])/g, '$1\n').split(/\n+/).forEach(function (x) {
+      splitSentDateSafe(line).forEach(function (x) {
         pushSent(x, false);
       });
     });
@@ -5074,14 +5247,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var neg = negStmt(q);
     /* ✅ 부정문 정답(틀린 지문)은 '바르게 고친 문장'을 먼저 크게, 틀린 원문은 아래에 작게 (2026-12-06 암기 리뷰)
        · 틀린 문장을 크게 여러 번 보면 익숙해져서 맞는 문장처럼 기억된다 (착각적 진실 효과)
-       · 고친 문장 = 해설 첫 문장(핵심 한 줄). 그게 문장 꼴이 아니면 정답 선지(④ (X) …)의 해설 줄 */
+       · 12/10: '해설 첫 문장'을 그냥 올리면 이유('…불명확해진다')가 고친 문장 자리에 들어간다.
+         판례 인용이 붙은 문장 → 부정 결론 문장 순으로 **결론 문장**을 골라 올린다
+         (boot008: '…시기를 사후에 골라 분만 시기로 볼 수 없다(대법원 2007. 6. 29. 선고 2005도3832).') */
     var fixTxt = '', fixFirst = false;
     if (hasAns && neg) {
-      var f0 = sents.length ? String(sents[0]).trim() : '';
-      var f0p = f0.replace(/\[\[|\]\]/g, '');
-      if (f0 && !OPT_LINE.test(f0) && !SEC_LINE.test(f0) && !DEF_LINE.test(f0) && !/^\[/.test(f0) &&
-          f0p.length >= 12 && /(다|요)\.?(\s*\([^()]*\))?\.?$/.test(f0p)) { fixTxt = f0; fixFirst = true; }
-      else {
+      fixTxt = conclSentence(sents, 1, true);
+      if (!fixTxt) {
         var fsym = '①②③④'.charAt(Number(q.a) || 0);
         for (var fi = 0; fi < sents.length; fi++) {
           var fx = String(sents[fi]).trim();
@@ -5092,6 +5264,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       }
     }
+    /* 틀린 문제의 '핵심 박스'도 이유가 아니라 외울 결론 문장을 올린다 (핵심 박스 = 시험에 나오는 옳은 문장) */
+    var coreTxt = '';
+    if (wrong && !(hasAns && neg && fixTxt)) coreTxt = conclSentence(sents, 1, false);
+    /* 위 '바르게 고친 문장' 상자가 이미 핵심 박스 몫을 하므로 이유 문장을 또 강조하지 않는다 (12/10) */
+    var noFbKey = !!(hasAns && neg && fixTxt);
     if (hasAns && neg && fixTxt) {
       h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
         '<em class="fb-neg-badge">❌ 틀린 지문</em></div>' +
@@ -5109,14 +5286,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else if (hasAns) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
     /* 틀렸을 때만: 선지별 ⭕/🔺 판정을 해설 맨 위에 (수진 님 "틀렸을 때 옳은 거 동그라미 옳지 않은 거 세모") */
     h += jh;
-    /* 이 문제 주제의 두문자가 암기장에 있으면 해설과 같이 보여 준다 */
+    /* 이 문제 주제의 암기 카드 — 두문자·주제·풀이·함정을 한 장만 (12/10)
+       · k와 m만 그리던 예전과 달리 t(무엇에 대한 카드인지)와 d(함정)까지 보여 준다
+       · 카드 종류 배지(초성·약어 / 문장 요약 / 공식·숫자)를 달아 '두문자'가 아닌 카드도 구분되게
+       · 쟁점이 아닌 카드는 '이 카드 안 맞아요'로 이 문항에서 숨긴다(기기에 저장) */
     var mns = mnFor(q);
     if (mns.length) {
-      h += '<div class="fb-mn"><span class="fb-mn-h">🔤 두문자</span>' +
-        mns.map(function (m) {
-          return '<div class="fb-mn-row"><b>' + esc(m.k) + '</b>' +
-            (m.m ? '<i>' + esc(m.m) + '</i>' : '') + '</div>';
-        }).join('') + '</div>';
+      var m0 = mns[0], mT = mnType(m0);
+      h += '<div class="fb-mn"><span class="fb-mn-h">🔤 이 문제의 암기 카드' +
+        '<b class="fb-mn-type ' + mT + '">' + (MN_TYPE_LABEL[mT] || '암기 카드') + '</b></span>' +
+        '<div class="fb-mn-row"><b>' + esc(m0.k) + '</b>' +
+        (m0.t ? '<i class="fb-mn-t">' + esc(m0.t) + '</i>' : '') +
+        (m0.m ? '<i class="fb-mn-m">' + esc(m0.m) + '</i>' : '') +
+        (m0.d ? '<div class="fb-mn-d">' + esc(clipKeep(m0.d, 220)) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="fb-mn-no" data-mnno="' + escA(m0.id) + '">이 카드 안 맞아요</button></div>';
     }
     /* 🖍️ 틀린 문제만: 지문 단서를 같은 형광펜으로 패널 안에도 한 번 더 (위로 올려 보지 않아도 바로 보이게)
        · 연결어 문항은 ＋/－ 방향 뱃지까지 같이 — 앞뒤 부호가 엇갈리면 역접, 같으면 순접 */
@@ -5131,6 +5315,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '</div>';
       }
     }
+    /* 12/10: 틀린 문제는 이유 문장이 아니라 '시험에 나오는 결론 문장'을 맨 위 핵심 박스로 올린다 */
+    if (coreTxt) h += '<p class="fb-key"><span class="fb-tag">시험에 나오는 문장</span>' + T(coreTxt) + '</p>';
     /* '이름 : 뜻' 정리 줄은 붙여서 한 카드로 (수진 님 12/05) */
     var body = sents.filter(function (s) {
       return !(hasAns && (/^정답\s*[OX0-9①-④]?[.)]?$/.test(s.trim()) || /^[①-④]$/.test(s.trim())));
@@ -5226,8 +5412,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         h += '<p class="fb-p">' + T(s) + '</p>';
         return;
       }
+      var isCore = !!coreTxt && norm(s) === norm(coreTxt);
+      if (isCore) return;                     /* 위 핵심 박스에서 이미 보여 줬다 */
       if (/^[①-④]/.test(s) || /^[-·•]/.test(s)) h += '<p class="fb-li">' + T(s) + '</p>';
-      else if (i === 0) h += '<p class="fb-key">' + T(s) + '</p>';
+      else if (i === 0 && !coreTxt && !noFbKey) h += '<p class="fb-key">' + T(s) + '</p>';
       else h += '<p class="fb-p">' + T(s) + '</p>';
     });
     if (tr) {
@@ -5499,16 +5687,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function kwWrap(s) {
     var words = kwWords(HL_KW);
     if (!words.length) return s;
-    var re = kwRe(words);
+    /* 🔧 2026-12-10 낱말 경계 — '제왕절개'가 '제왕절개수술' 안에서 걸려 글자 중간부터 칠해지던 문제
+       (앞 글자가 한글이면 낱말 중간, 뒤 글자가 한글이면 조사로 시작할 때만 낱말 경계) */
+    var alt = words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
+    var re = new RegExp('(^|[^가-힣])(' + alt + ')', 'g');
+    function mark(part) {
+      re.lastIndex = 0;
+      return part.replace(re, function (m0, pre, w, off, whole) {
+        var end = off + m0.length;
+        if (/[가-힣]/.test(whole.charAt(end)) && !HL_PART.test(whole.slice(end, end + 4))) return m0;   /* 낱말 중간에서 끝남 */
+        return pre + '[[' + w + ']]';
+      });
+    }
     s = String(s || '').replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner) {
       if (HL_KW[inner]) return m0;
-      re.lastIndex = 0;
       return re.test(inner) ? inner : m0;
     });
     return s.split(/(\[\[[^\[\]\n]{1,70}\]\])/g).map(function (part, i) {
       if (i % 2) return part;
-      re.lastIndex = 0;
-      return part.replace(re, function (w) { return '[[' + w + ']]'; });
+      return mark(part);
     }).join('');
   }
   /* ⭕/△/밑줄 모양 클래스 — 짧은 말(6글자 이하·띄어쓰기 1번 이하)은 단어를 둘러싼 모양, 긴 말은 밑줄 */
@@ -5525,11 +5722,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!words.length) return h;
     var em = {};
     words.forEach(function (w) { em[esc(w)] = map[w]; });
-    var re = kwRe(Object.keys(em).sort(function (a, b) { return b.length - a.length; }));
-    return h.replace(re, function (w) {
+    /* 🔧 2026-12-10 낱말 경계 — '제왕절개'가 '제왕절개수술' 안에서 걸려 단어 중간부터 칠해지던 문제 */
+    var alt = Object.keys(em).sort(function (a, b) { return b.length - a.length; })
+      .map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
+    if (!alt) return h;
+    var re = new RegExp('(^|[^가-힣])(' + alt + ')', 'g');
+    return h.replace(re, function (m0, pre, w, off, whole) {
       var v = em[w];
-      if (v !== 'p' && v !== 'n') return w;
-      return '<mark class="' + (v === 'p' ? 'hl-pos hl-o' : 'hl-neg hl-t') + ' kw">' + w + '</mark>';
+      if (v !== 'p' && v !== 'n') return m0;
+      var end = off + m0.length;
+      if (/[가-힣]/.test(whole.charAt(end)) && !HL_PART.test(whole.slice(end, end + 4))) return m0;
+      return pre + '<mark class="' + (v === 'p' ? 'hl-pos hl-o' : 'hl-neg hl-t') + ' kw">' + w + '</mark>';
     });
   }   /* HL_PN = {a:'O'|'X', key} OX 지문 해설을 그리는 동안만 / HL_PNM = 한 줄의 판정 목록 */
   function pnKeyQ(q) {
@@ -5589,13 +5792,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return inner;
     });
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
-    if (bid) hlRanges(raw, bid).forEach(function (r) { cands.push([r[0], r[1], 'hl-key', 1]); });
+    if (bid) pdfHlRanges(raw, bid).forEach(function (r) { cands.push([r[0], r[1], 'hl-key', 1]); });
     /* 낱말 계층 — 우선순위가 높은 층이 낮은 층을 잘라 낸다 */
     function scan(re, cls, pr, ok) {
       re.lastIndex = 0;
       var m;
       while ((m = re.exec(raw))) {
         if (ok && !ok(m[0], m.index, m.index + m[0].length)) continue;
+        if (!hlWordOk(raw, m.index, m[0].length)) continue;   /* 낱말 중간에서 걸리는 표시는 치지 않는다 (12/10) */
         cands.push([m.index, m.index + m[0].length, cls, pr]);
       }
     }
@@ -5639,11 +5843,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     out += esc(raw.slice(pos));
     /* 문제 지문은 형광펜만 — 파란 '죄 안 됨'은 해설에서만 (지문의 참·거짓과 섞인다) */
     if (plain) return out;
-    /* 함정(죄 안 됨·무죄)·숫자·조문은 형광펜 안쪽은 건드리지 않고 칠한다 */
+    /* 함정(죄 안 됨·무죄)·숫자·조문은 형광펜 안쪽은 건드리지 않고 칠한다
+       · 12/10: 숫자 패턴이 '제1명'의 '1명'처럼 한글 낱말 중간에서 걸리지 않게 앞 글자를 본다 */
     TRAP_PATTERNS.forEach(function (p) {
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
-        return seg.replace(p[0], function (m2) { return hlSeen(m2) ? m2 : '<mark class="hl-' + p[1] + '">' + m2 + '</mark>'; });
+        var re = new RegExp('(^|[^가-힣])(' + p[0].source + ')', 'g');
+        return seg.replace(re, function (m0, pre, m2) {
+          return hlSeen(m2) ? m0 : pre + '<mark class="hl-' + p[1] + '">' + m2 + '</mark>';
+        });
       }).join('');
     });
     return out;
@@ -5746,18 +5954,68 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* 🧠 1분 되짚기 (2026-12-06 암기 재점검) — 세션이 끝나면 방금 틀린·찍은 문제의 핵심 한 줄을
      가려 둔 채 보여 주고, 먼저 떠올린 다음 눌러서 확인하게 한다 (피드백 직후 한 번 더 꺼내 보기 = 기억 굳히기) */
-  function recallHtml(list) {
-    var rows = [];
-    (list || []).forEach(function (q) {
-      if (!q || String(q.s) === 'gtelp' || rows.length >= 5) return;
-      var key = backLine(q.e);
-      if (!key) return;
-      rows.push('<details class="rc-item"><summary>' + esc(clipSent(q.q, 70)) + '</summary>' +
-        '<div class="rc-a">💡 ' + esc(clipSent(key, 150)) + '</div></details>');
+  /* 🔧 2026-12-10 — 단서를 자르지 않는다.
+     · 70자 하드컷이 '…공소를 제기할 수…'처럼 서술어를 날려 뜻을 뒤집었다 (boot017 등 951문항)
+     · 자리가 좁으면 CSS line-clamp로 접고, 누르면 전체가 펼쳐진다
+     · 4지선다는 발문('…설명으로 적절하지 않은 것은?') 대신 **정답 선지 문장**을 단서로 준다
+     · 떠올린 뒤 스스로 채점(😊 기억남 / 😵 헷갈림)하면 S.qd·오답 SRS에 그대로 들어간다 */
+  var RC_LIST = [];
+  function recallRows(list) {
+    var pool = (list || []).filter(function (q) { return q && String(q.s) !== 'gtelp'; });
+    var uniq = [];
+    pool.forEach(function (q) { if (uniq.indexOf(q) < 0) uniq.push(q); });
+    /* 틀린·모른 문제 중 😮 확신 오답 → 많이 틀린 순 → 세션 순서 (앞 5개를 그냥 자르지 않는다) */
+    uniq.sort(function (a, b) {
+      var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
+      if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
+      return (wb.c || 0) - (wa.c || 0);
     });
-    if (!rows.length) return '';
-    return '<div class="rc-box"><div class="rc-h">🧠 1분 되짚기<i>핵심을 먼저 소리 내어 말해 보고, 눌러서 확인하세요</i></div>' +
-      rows.join('') + '</div>';
+    var rows = [];
+    uniq.forEach(function (q) {
+      if (rows.length >= 6) return;
+      var key = backLine(q.eh || q.e);
+      /* 4지선다 해설이 '정답 ③ / ③… / ②…'로만 되어 있으면 backLine이 빈손 — 정답 선지 문장을 답으로 쓴다 */
+      if (!key && (q.o || []).length >= 4 && q.o[q.a]) key = String(q.o[q.a]);
+      if (!key) return;
+      var clue = '', sub = '';
+      if ((q.o || []).length >= 4 && q.o[q.a]) {
+        clue = String(q.o[q.a]).replace(/\s+/g, ' ').trim();
+        sub = clipKeep(String(q.q || '').replace(/\s+/g, ' ').trim(), 80);
+      } else clue = String(q.q || '').replace(/\s+/g, ' ').trim();
+      rows.push({ q: q, clue: clue, sub: sub, key: clipKeep(key, 240) });
+    });
+    return rows;
+  }
+  function recallHtml(list) {
+    RC_LIST = recallRows(list);
+    if (!RC_LIST.length) return '';
+    return '<div class="rc-box"><div class="rc-h">🧠 1분 되짚기<i>정답 문장을 먼저 소리 내어 떠올려 보고, 눌러 확인한 뒤 스스로 채점하세요</i></div>' +
+      RC_LIST.map(function (r, k) {
+        return '<details class="rc-item" data-rq="' + esc(r.q.i) + '">' +
+          '<summary><span class="rc-q">' + esc(r.clue) + '</span>' +
+          (r.sub ? '<i class="rc-sub">' + esc(r.sub) + '</i>' : '') + '</summary>' +
+          '<div class="rc-a">💡 ' + esc(r.key) + '</div>' +
+          '<div class="rc-rate"><span>떠올렸나요?</span>' +
+          '<button type="button" class="rc-b ok" data-rc="1" data-ri="' + k + '">😊 기억났어요</button>' +
+          '<button type="button" class="rc-b no" data-rc="0" data-ri="' + k + '">😵 헷갈렸어요</button></div>' +
+          '</details>';
+      }).join('') + '</div>';
+  }
+  /* 자기 채점 → rateRecall (S.qd 다음 복습일 · 오답이면 내일 복습 큐) */
+  function bindRecallRate() {
+    $$('#qBody .rc-b').forEach(function (b) {
+      b.onclick = function () {
+        var r = RC_LIST[Number(b.getAttribute('data-ri'))];
+        if (!r) return;
+        var item = b.closest('.rc-item');
+        if (item && item.getAttribute('data-rated')) { toast('이미 채점했어요'); return; }
+        var knew = b.getAttribute('data-rc') === '1';
+        if (item) { item.setAttribute('data-rated', knew ? '1' : '0'); item.classList.add(knew ? 'rated-ok' : 'rated-no'); }
+        var note = rateRecall(r.q, knew, 'recap');
+        toast(knew ? ('😊 ' + (note || '다음 복습일에 또 내요')) : '😵 내일 오답 복습에 다시 나와요');
+        sfx(knew ? 'ok' : 'tap');
+      };
+    });
   }
 
   function finish() {
@@ -5799,6 +6057,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
     $('#qFb').classList.add('hidden');
     var qFootEl = $('#qFoot'); if (qFootEl) qFootEl.style.display = 'none';
+    bindRecallRate();          /* 🧠 1분 되짚기 자기 채점 버튼 */
     var modeNow = QS.mode, optNow = QS.opt || {}, wrongNow = QS.wrongIds.slice();
     var again = $('#qAgain');
     if (again) again.onclick = function () { closeQuiz(); startSession(modeNow, optNow); };
@@ -6697,8 +6956,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var sp = subjectPool(sid);
     if (!sp.pool.length) return '강의를 체크하면 오늘 외울 한 줄이 여기 나와요.';
-    var n = sp.pool.length, start = (seedOf(t + sid) + turn * 3) % n;
-    /* 단어만 띄우지 않고 실제로 외울 내용을 꺼낸다 (수진 님 12/03): 두문자 → 쉬운 예 → 해설 핵심 문장 */
+    var n = sp.pool.length, start = (seedOf(t + sid) + turn * 3) % n, fallback = '';
+    /* 단어만 띄우지 않고 실제로 외울 내용을 꺼낸다 (수진 님 12/03): 두문자 → 쉬운 예 → 해설 핵심 문장
+       12/10: 단서가 10자 미만인 줄('셔먼은'·'조례는')은 인출이 아니라 백지 암기라 건너뛰고 다음 후보를 본다 */
     for (var k = 0; k < n && k < 16; k++) {
       var q = sp.pool[(start + k) % n];
       var un = clip(memoChip(q) || qUnitName(q) || s.name, 12);
@@ -6709,12 +6969,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return '『' + un + '』 🔤 ' + mn.k + (mn.t ? ' · ' + mn.t : '') + (mn.m ? ' → ' + mn.m : '');
       }
       var ex = memoCleanEx(q.ex);
-      if (ex.length >= 12) { MEMO_SRC = q; return '『' + un + '』 🔎 ' + clip(ex, 96); }
+      if (ex.length >= 12) {
+        var ln1 = '『' + un + '』 🔎 ' + clipKeep(ex, 96);
+        if (memoCueLen(ln1) >= 10) { MEMO_SRC = q; return ln1; }
+        if (!fallback) fallback = ln1;
+      }
       var ke = firstMeaningfulLine(q.e);
-      if (ke) { MEMO_SRC = q; return '『' + un + '』 ' + clip(ke, 96); }
+      if (ke) {
+        var ln2 = '『' + un + '』 ' + clipKeep(ke, 96);
+        if (memoCueLen(ln2) >= 10) { MEMO_SRC = q; return ln2; }
+        if (!fallback) fallback = ln2;
+      }
     }
+    if (fallback) { MEMO_SRC = sp.pool[start] || null; return fallback; }
     var q0 = sp.pool[start];
     return '『' + clip(qUnitName(q0) || s.name, 12) + '』 복습해 보세요';
+  }
+  /* 오늘의 암기 줄에서 '보이는 단서' 글자 수 — 10자 미만이면 떠올릴 근거가 없다 */
+  function memoCueLen(line) {
+    var m = /^『(.*?)』\s*(🔤|🔎)?\s*([\s\S]*)$/.exec(String(line || ''));
+    if (!m) return 99;
+    if (m[2] === '🔤') return 99;
+    var rest = m[3] || '', arrow = rest.indexOf('→');
+    var head = arrow >= 0 ? rest.slice(0, arrow).trim() : rest.trim();
+    var sp = memoSplit(head);
+    return String((sp && sp.cue) || '').replace(/\s/g, '').length;
   }
 
   /* 오늘의 암기 — 두문자·주제·풀이를 나눠 칠해 한 줄만 봐도 눈에 들어오게 (수진 님 12/06 IMG_4154)
@@ -6903,14 +7182,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function memoRate(knew) {
     var q = MEMO_SRC;
     if (!q) return;
+    /* 12/10: 😊도 그냥 카운터만 올리지 않고 S.qd 다음 복습일을 늘린다 (😵는 오답노트 · 내일) */
+    var note = rateRecall(q, knew, 'memo');
     if (knew) {
       S.memoGot = (S.memoGot || 0) + 1;
-      toast('😊 좋아요 · 다음 줄');
+      toast('😊 좋아요 · ' + (note || '다음 복습일에 또 내요'));
     } else {
       S.memoMiss = (S.memoMiss || 0) + 1;
-      addWrong(q);
       toast('😵 담았어요 · 내일 🩹 오답 복습에 이 문제가 다시 나와요');
-      renderStats(); renderReview();
     }
     save();
     MEMO_TURN++; MEMO_OPEN = false; paintMemoLine(); renderDash();
@@ -7031,7 +7310,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var cut = s.slice(0, n);
     var m = cut.match(/^[\s\S]*[.!?]\s*/);
     if (m && m[0].trim().length >= n * 0.45) return m[0].trim();
+    /* 🔧 2026-12-10 결론 보존 — 앞만 잘라 '…공소를 제기할 수…'처럼 서술어를 날리면 뜻이 뒤집힌다.
+       잘라야 할 때는 가운데를 줄이고 마지막 2~3어절(결론)은 그대로 남긴다 ('…없다'가 살아남게) */
+    var words = String(s).split(' ');
+    if (words.length >= 6) {
+      var tailN = 3, tail = words.slice(-tailN).join(' ');
+      if (tail.length > n * 0.42) { tailN = 2; tail = words.slice(-tailN).join(' '); }
+      var headLen = n - tail.length - 3;
+      if (headLen >= 10) {
+        var head = s.slice(0, headLen).replace(/[\s,·ㆍ\-]+$/, '');
+        return head + ' … ' + tail;
+      }
+    }
     return cut.replace(/[\s,·ㆍ.!?\-]+$/, '') + '…';
+  }
+  /* 같은 결론 보존 규칙을 한 줄 카드에도 (오늘의 암기·빈칸) — '…' 하나로 끊어도 서술어는 남긴다 */
+  function clipKeep(s, n) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (s.length <= n) return s;
+    return clipSent(s, n);
   }
   /* 카드 앞면은 자르지 않는다 — OX 문장은 끝까지 읽어야 참·거짓을 가릴 수 있다 (수진 님 12/07 IMG_4276)
      머리말 '(다툼이 있는 경우 판례에 의함)'만 떼고 문장은 통째로. 긴 문장은 cfPaint 가 글씨를 줄인다 */
@@ -8931,7 +9228,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnadd-crim-216", "s": "crim", "k": "십·이십·사십팔", "t": "체포·구속 관련 숫자", "m": "체포 후 48시간 내 구속영장 청구 / 구속기간 사경 10일 → 검사 10일(+10일 1회) / 긴급체포 압수물 영장 48시간", "d": "체포하면 48시간 안에 구속영장을 청구해요. 구속기간은 사법경찰관 10일, 검사 10일이고 검사만 10일 한 번 더 연장할 수 있어요(최대 30일). 긴급체포한 사람에게서 압수한 물건을 계속 압수하려면 체포한 때부터 48시간 안에 영장을 청구해요.", "src": "형사소송법 §200의2·§202·§205·§217 · 직접 만든 두문자", "hit": ["체포", "구속영장"]},
     {"id": "mnadd-crim-217", "s": "crim", "k": "육 개월", "t": "친고죄 고소기간", "m": "범인을 안 날부터 6개월 (친고죄)", "d": "친고죄는 범인을 안 날부터 6개월이 지나면 고소할 수 없어요. 반의사불벌죄는 이 기간 제한이 없다는 점이 비교 포인트예요.", "src": "형사소송법 §230 · 직접 만든 두문자", "hit": ["고소장", "친고죄", "고소기간"]},
     {"id": "mnadd-crim-218", "s": "crim", "k": "칠 일", "t": "상소 제기기간", "m": "항소·상고는 판결 선고일부터 7일 (첫날은 빼고 셈)", "d": "항소와 상고 모두 7일이에요. 책임질 수 없는 사유로 기간을 놓쳤다면 그 사유가 없어진 날부터 상소 제기기간에 상당한 기간(7일) 안에 상소권 회복을 청구할 수 있어요(§346).", "src": "형사소송법 §358·§374 · 직접 만든 두문자", "hit": ["항소", "상소"]},
-    {"id": "mnadd-crim-219", "s": "crim", "k": "반 치상 존을 포박훼 외모를 포박훼", "t": "반의사불벌죄 (형법) — 특수·상습은 제외", "m": "치상 = 과실치상 · 존을 포박 = 존속폭행·존속협박(일반 폭행·협박도) · 훼 = 명예훼손(출판물 포함, 사자명예훼손 X) · 외모를 포박훼 = 외국원수·외국사절 모욕·폭행·협박·명예훼손 + 외국 국기·국장 모독", "d": "피해자의 명시한 의사에 반하여 공소를 제기할 수 없는 죄예요. ① 과실치상(§266②) — 고의가 붙거나 업무상·중과실(§268)이면 아니에요(교통사고는 교특법 별도). ② 폭행·존속폭행(§260③), 협박·존속협박(§283③) — 특수폭행·상습폭행·특수협박·상습협박은 반의사불벌죄가 아니에요. ③ 명예훼손(§307)·출판물에 의한 명예훼손(§309)(§312②) — 사자명예훼손(§308)과 모욕(§311)은 친고죄예요. ④ 외국원수·외국사절에 대한 폭행·협박·모욕·명예훼손(§107·§108)과 외국 국기·국장 모독(§109)은 그 외국정부의 명시한 의사에 반해 공소를 제기할 수 없어요(§110). 일반 모욕은 친고죄인데 외국원수·사절 모욕은 반의사불벌죄라는 게 함정이에요.", "src": "형법 §110·§260③·§266②·§283③·§312② · 수진 님 캡처(미래인재경찰 카페) 두문자", "hit": ["반의사불벌", "명시한 의사에 반하여 공소"]},
+    {"id": "mnadd-crim-219", "s": "crim", "k": "치 · 존 · 훼 · 외", "t": "반의사불벌죄 (형법) — 특수·상습은 제외", "m": "치 = 과실치상 · 존 = 존속폭행·존속협박(보통 폭행·협박 포함) · 훼 = 명예훼손(출판물 포함, 사자명예훼손·모욕 X) · 외 = 외국원수·외국사절 모욕·폭행·협박·명예훼손 + 외국 국기·국장 모독", "d": "피해자의 명시한 의사에 반하여 공소를 제기할 수 없는 죄예요. ① 과실치상(§266②) — 고의가 붙거나 업무상·중과실(§268)이면 아니에요(교통사고는 교특법 별도). ② 폭행·존속폭행(§260③), 협박·존속협박(§283③) — 특수폭행·상습폭행·특수협박·상습협박은 반의사불벌죄가 아니에요. ③ 명예훼손(§307)·출판물에 의한 명예훼손(§309)(§312②) — 사자명예훼손(§308)과 모욕(§311)은 친고죄예요. ④ 외국원수·외국사절에 대한 폭행·협박·모욕·명예훼손(§107·§108)과 외국 국기·국장 모독(§109)은 그 외국정부의 명시한 의사에 반해 공소를 제기할 수 없어요(§110). 일반 모욕은 친고죄인데 외국원수·사절 모욕은 반의사불벌죄라는 게 함정이에요.", "src": "형법 §110·§260③·§266②·§283③·§312② · 수진 님 캡처(미래인재경찰 카페) 두문자", "hit": ["반의사불벌", "명시한 의사에 반하여 공소"]},
     {"id": "mnadd-pol-224", "s": "pol", "k": "삼 개월·일 개월", "t": "스토킹 잠정조치 기간", "m": "접근금지·전기통신 접근금지·전자장치 부착 3개월(두 번 연장, 각 3개월) / 유치 1개월(연장 X)", "d": "잠정조치 중 유치만 1개월이고 연장도 안 돼요. 접근금지 계열(2·3·3의2호)은 3개월이고 두 차례만 각 3개월 범위에서 연장할 수 있어요(최대 9개월). 긴급응급조치는 1개월 이내예요.", "src": "스토킹처벌법 §9 · 직접 만든 두문자", "hit": ["스토킹", "잠정조치"]},
     {"id": "mnadd-pol-225", "s": "pol", "k": "코드 영이 최우선", "t": "112 신고 코드 분류", "m": "코드0(최우선) → 코드1(긴급) → 코드2 → 코드3 → 코드4(출동 없이 종결·통보)", "d": "생명·신체에 대한 잠재적 위험이 있는 신고는 최우선 코드로 분류해요. 코드4는 출동 없이 자체 종결하거나 관계 기관에 통보하는 유형이라는 점을 기억하세요.", "src": "112신고 처리 규칙 · 직접 만든 두문자", "hit": ["112"]},
     {"id": "mnadd-pol-226", "s": "pol", "k": "십 분·오 분, 삼 회·이 회", "t": "집회 확성기 소음 측정", "m": "등가소음도 10분(주거·학교·병원·도서관 5분) / 최고소음도 초과 3회(주거지역 등 2회)", "d": "일반 지역은 10분 측정에 3회 초과, 주거지역·학교·종합병원·공공도서관은 5분 측정에 2회 초과면 기준 위반이에요. 시간과 횟수를 세트로 외우세요.", "src": "집시법 시행령 별표 2 · 직접 만든 두문자", "hit": ["소음", "확성기"]},
@@ -9030,16 +9327,77 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out;
   }
+  /* 카드별 제외 조건 — 이 낱말이 지문에 있으면 그 카드는 그 문제의 답이 아니다 (2026-12-10)
+     · mnpr-crim-008(강간 vs 강제추행의 폭행·협박 정도)는 '실행의 착수'를 묻는 문항의 답이 아니다 */
+  var MN_NO = {
+    'mnpr-crim-008': /실행의\s*착수|착수의\s*시점|착수\s*시점/
+  };
+  /* 카드 종류 — 화면 배지로 구분한다 (초성·약어 / 문장 요약 / 공식·숫자) */
+  function mnType(it) {
+    var k = String((it && it.k) || ''), m = String((it && it.m) || ''), t = String((it && it.t) || '');
+    if (/[0-9]/.test(k)) return 'num';
+    var toks = k.split(/[·,\/→↔=+\s]+/).filter(Boolean);
+    var letters = k.replace(/[\s·,\/→↔()=+]/g, '');
+    var shortAll = toks.length && toks.every(function (x) { return x.replace(/[^가-힣A-Za-z]/g, '').length <= 3; });
+    if (shortAll && letters.length <= 14) return 'abbr';
+    if (m.length > 40 || t.length > 26 || letters.length > 14) return 'sum';
+    return toks.length <= 1 && letters.length <= 6 ? 'abbr' : 'sum';
+  }
+  var MN_TYPE_LABEL = { abbr: '초성·약어', sum: '문장 요약', num: '공식·숫자' };
+  /* 매칭 정보 — 맞은 낱말 수·가장 긴 낱말·지문에서 맞았는지
+     2026-12-10: 해설 문장은 매칭에서 뺐다(해설에 스치는 말로 엉뚱한 카드가 붙었다).
+     한 낱말만 스친 카드(4자 미만)는 붙이지 않는다 — 단, boot008의 '제왕절개'(5자) 같은 정상 카드는 살아남는다 */
+  function mnHitInfo(it, q, scopeTxt) {
+    if (!q || it.s !== q.s) return null;
+    if (MN_NO[it.id] && MN_NO[it.id].test(String(q.q || '') + ' ' + String((q.o && q.o[q.a] != null) ? q.o[q.a] : ''))) return null;
+    /* 같은 '형사법' 안이라도 형법 카드를 형사소송법 문항에 붙이지 않는다 (2026-12-10 · IMG_4633 '십·이십·사십팔') */
+    if (it.s === 'crim') {
+      var cf = mnField(it);
+      if (cf && cf !== qField(q)) return null;
+    }
+    var stem = String(q.q || '') + ' ' + ((q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '') + ' ' + String(q.hint || '');
+    var txt = scopeTxt ? String(scopeTxt) : stem;
+    var n = 0, best = '', inStem = 0;
+    (it.hit || []).forEach(function (h) {
+      h = String(h || '');
+      if (!h || txt.indexOf(h) < 0) return;
+      n++;
+      if (h.length > best.length) best = h;
+      if (stem.indexOf(h) >= 0) inStem++;
+    });
+    var kk = String(it.k || '').replace(/\s/g, '');
+    if (kk && txt.indexOf(kk) >= 0) { n++; if (kk.length > best.length) best = kk; inStem++; }
+    if (!n) return null;
+    if (!(n >= 2 || best.replace(/\s/g, '').length >= 4)) return null;
+    return { n: n, best: best, inStem: inStem };
+  }
+  /* 카드·문항의 분야 — 형사법 안에서도 '형법'과 '형사소송법'을 섞지 않는다 (2026-12-10)
+     · 카드: t·src에 적힌 말로 가른다 ('형사소송법 정리' → proc, '형법 각론 정리' → law)
+     · 문항: 단원·강좌 이름으로 가른다 (수사·공소·증거·공판 → proc, 그 밖에는 law) */
+  function mnField(it) {
+    var s = String(it.t || '') + ' ' + String(it.src || '');
+    if (/형사소송법|형소법/.test(s)) return 'proc';
+    if (/형법/.test(s)) return 'law';
+    return '';
+  }
+  function qField(q) {
+    var u = '';
+    try { u = qUnitName(q) || ''; } catch (e) { u = ''; }
+    var c = COURSE[q.c] || {};
+    var s = String(u) + ' ' + String(c.name || '');
+    if (/형사소송|수사|공소제기|증거|공판|상소|강제처분|압수|압수·수색|영장|피의자|변호인/.test(s)) return 'proc';
+    return 'law';
+  }
+  function mnScore(it, q, scopeTxt) {
+    var h = mnHitInfo(it, q, scopeTxt);
+    if (!h) return -1;
+    return h.n * 10 + h.inStem * 6 + h.best.replace(/\s/g, '').length;
+  }
   function mnMatchesQ(it, q, scopeTxt) {
-    if (!q || it.s !== q.s) return false;
     /* 수진 님 피드백: 오답 선지 설명에 스친 단어 때문에 엉뚱한 두문자가 붙지 않게
-       문제 지문(q.q), 정답 선지, 힌트, 그리고 해설 핵심 첫머리(첫 2줄)에서만 매칭한다.
+       문제 지문(q.q), 정답 선지, 힌트에서만 매칭한다.
        1줄 OX 회독(4지선다 파생)은 현재 선지(scopeTxt) 안에서만 매칭한다. */
-    var txt = scopeTxt
-      ? String(scopeTxt)
-      : (String(q.q || '') + ' ' + ((q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '') + ' ' + String(q.hint || '') + ' ' + String(q.e || '').split(/\n+/).slice(0, 2).join(' '));
-    for (var i = 0; i < (it.hit || []).length; i++) if (txt.indexOf(it.hit[i]) >= 0) return true;
-    return !!(it.k && txt.indexOf(String(it.k).replace(/\s/g, '')) >= 0);
+    return !!mnHitInfo(it, q, scopeTxt);
   }
   /* 같은 두문자를 두 카드가 같이 갖고 있으면(예: 사기 5요소가 mnadd·mnpr 양쪽에 있음)
      한 문제에 같은 두문자가 두 번 뜨지 않게 첫 카드만 남긴다 (수진 님 12/06 두문자 전수 점검) */
@@ -9060,7 +9418,32 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mnFor(q, scopeTxt) {
     if (!q || String(q.s) === 'gtelp') return [];
-    return mnDedupe(mnList().filter(function (it) { return mnMatchesQ(it, q, scopeTxt); })).slice(0, 2);
+    var no = (S.mnNo && typeof S.mnNo === 'object') ? S.mnNo : {};
+    var cands = mnDedupe(mnList().filter(function (it) {
+      if (no[q.i + '|' + it.id]) return false;      /* '이 카드 안 맞아요'로 숨긴 카드 */
+      return mnMatchesQ(it, q, scopeTxt);
+    }));
+    /* 한 문항에 한 장만 — 둘이면 읽을 것이 두 배가 되고 둘 중 하나는 쟁점이 아니다 (12/10) */
+    if (cands.length > 1) cands.sort(function (a, b) { return mnScore(b, q, scopeTxt) - mnScore(a, q, scopeTxt); });
+    return cands.slice(0, 1);
+  }
+  /* '이 카드 안 맞아요' — 이 문항에서 그 카드를 다시 띄우지 않는다 (기기에 저장, 2026-12-10)
+     카드 매칭은 결국 낱말 대조라서 사람이 한 번 손보는 것이 가장 정확하다 */
+  function bindMnNo(rootEl, q) {
+    if (!rootEl || !rootEl.querySelector || !q) return;
+    var b = rootEl.querySelector('.fb-mn-no');
+    if (!b) return;
+    b.onclick = function () {
+      var id = b.getAttribute('data-mnno');
+      if (!id) return;
+      if (!S.mnNo || typeof S.mnNo !== 'object') S.mnNo = {};
+      S.mnNo[q.i + '|' + id] = 1;
+      save();
+      var box = b.closest('.fb-mn');
+      if (box) { box.classList.add('gone'); setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 160); }
+      toast('이 문제에서는 이 카드를 안 띄울게요');
+      sfx('tap');
+    };
   }
   function mnProgressItems(all) {
     if (S.subj === 'gtelp') return [];
@@ -9087,6 +9470,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return '<article class="mn-card' + (done ? ' done' : '') + '">' +
       '<div class="mn-top"><span class="mn-sub">' + esc(MN_SUB[it.s] || '') + '</span>' +
+      '<span class="mn-type ' + mnType(it) + '">' + esc(MN_TYPE_LABEL[mnType(it)] || '') + '</span>' +
       (it.t ? '<span class="mn-topic">' + esc(it.t) + '</span>' : '') +
       (done ? '<span class="mn-ok">✓ 외웠어요</span>' : '') +
       ((MN_FIXED && MN_FIXED[it.id] != null) ? '<span class="mn-fix">🛠 12/06 정정</span>' : '') +
@@ -9483,7 +9867,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      lib.js의 window.LIBHL[권id] 가 그 권에서 뽑은 굵은 글씨 목록이다. */
   var LIBHL = window.LIBHL || {};
   var HL_TERM = /[가-힣]{2,6}(?:론적 관점|적 관점)|[가-힣]{2,8}(?:이론|가설|학파)/g;
-  function hlRanges(s, bid) {
+  /* 🔧 2026-12-10 한글 낱말 중간에서 밑줄·형광펜이 시작되거나 끝나면 글자가 잘려 보인다
+     (예: '약[[취·유인죄]]', PDF 굵은 글씨 '입법'이 '위임입법' 안에서 걸리는 문제)
+     · 앞 글자가 한글이면 낱말 중간 → 치지 않는다
+     · 뒤 글자가 한글이면 조사(은·는·이·의…)로 시작할 때만 낱말 경계로 본다 ('입법형식'·'입법취지'는 제외) */
+  var HL_PART = /^(?:은|는|이|가|을|를|의|에|도|만|과|와|로|으로|에서|에게|께|까지|부터|보다|처럼|이나|며|고|서|요|임|함|됨|이다|인|란|이라는|라는|이란|에서는|에는|에도|예요|이에요|입니다|입니까|이었다|였다|이죠|죠|이지만|지만|이라고|라고)/;
+  function hlWordOk(s, at, len) {
+    if (at > 0 && /[가-힣]/.test(s.charAt(at - 1))) return false;
+    if (/[가-힣]/.test(s.charAt(at + len)) && !HL_PART.test(s.slice(at + len, at + len + 4))) return false;
+    return true;
+  }
+  function pdfHlRanges(s, bid) {
     var marks = [], i, j;
     (LIBHL[bid] || []).forEach(function (p) {
       if (!p) return;
@@ -9498,6 +9892,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var m;
     while ((m = HL_TERM.exec(s))) terms.push([m.index, m.index + m[0].length]);
     marks = marks.concat(terms);
+    marks = marks.filter(function (r) { return hlWordOk(s, r[0], r[1] - r[0]); });
     marks.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
     var out = [];
     for (i = 0; i < marks.length && out.length < 4; i++) {
@@ -9510,7 +9905,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function hlHtml(raw, bid) {
     var s = String(raw || '');
-    var rs = s ? hlRanges(s, bid) : [];
+    var rs = s ? pdfHlRanges(s, bid) : [];
     if (!rs.length) return esc(s);
     var h = '', pos = 0;
     rs.forEach(function (r) {
@@ -9853,6 +10248,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           (m.m ? '<i>' + esc(m.m) + '</i>' : '') + '</div>';
       }).join('') + '</div>';
   }
+  /* 📄 자료실 빈칸 채점 줄 — 정답을 확인한 뒤 스스로 채점해 간격 반복에 넣는다 (2026-12-10) */
+  function lrRateHtml(p, it) {
+    var k = itemKeyFor(p, it);
+    return '<div class="lr-rate" data-lrk="' + esc(k) + '" data-lrs="' + esc((p && (p.sub || p.s)) || '') + '">' +
+      '<span>떠올렸나요?</span>' +
+      '<button type="button" class="lr-rb ok" data-lrr="1">😊 맞혔어요</button>' +
+      '<button type="button" class="lr-rb no" data-lrr="0">😵 헷갈렸어요</button></div>';
+  }
   /* 빈칸 정답 + 해설을 한 토글로 — 한 번 더 누르면 접힌다 */
   function lrSolBlock(p, it, st) {
     var ans = (it.s && it.s.length) ? it.s : null, hasExp = lrHasExp(it);
@@ -9862,7 +10265,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="lr-solb">';
     h += lrOxAnsBox(it);
     h += lrLawHtml(p, it);
-    if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + lrLinesHtml(ans, true, p.i) + '</div></div>';
+    if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + lrLinesHtml(ans, true, p.i) + '</div></div>' + lrRateHtml(p, it);
     var eh = lrExpHtml(it, p.i);
     h += eh;
     h += lrEthHtml(it);
@@ -10591,7 +10994,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     });
     /* 해설·정답 토글: 열리면 '해설 접기', 다시 누르면 접히며 '해설 보기'로 돌아온다 */
+    /* 📄 자료실 빈칸·정답 채점 ('😊 맞혔어요' / '😵 헷갈렸어요') → S.qd·오답 SRS (2026-12-10) */
     body.addEventListener('click', function (e) {
+      var rb = e.target && e.target.closest ? e.target.closest('.lr-rb') : null;
+      if (rb) {
+        var box = rb.closest('.lr-rate');
+        if (box && !box.getAttribute('data-done')) {
+          box.setAttribute('data-done', '1');
+          var rk = box.getAttribute('data-lrk'), knew = rb.getAttribute('data-lrr') === '1';
+          var note = rateRecall({ i: rk, s: box.getAttribute('data-lrs') || S.subj }, knew, 'libblank');
+          toast(knew ? ('😊 ' + (note || '다음 복습일에 또 내요')) : '😵 오답에 담았어요 · 내일 다시 나와요');
+          sfx(knew ? 'ok' : 'tap');
+        }
+        return;
+      }
       var sm = e.target && e.target.closest ? e.target.closest('details.lr-sol > summary') : null;
       if (!sm) return;
       var d = sm.parentNode;
@@ -11010,9 +11426,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (v === it.key) b.classList.add('ok');
     });
     if (!ok) btn.classList.add('no');
-    if (!ok) {
-      var q0 = blankQ(it);
-      if (q0) { addWrong(q0); var wb0 = $('#bWrong'); if (wb0) paintBlankWrong(wb0, it); }
+    /* 12/10: 맞혀도 qd·SRS에 안 남던 빈칸 — 맞힘/틀림을 그대로 간격 반복에 넣는다 */
+    var q0 = blankQ(it);
+    if (q0) {
+      rateRecall(q0, ok, 'blank');
+      var wb0 = $('#bWrong'); if (wb0) paintBlankWrong(wb0, it);
     }
     touchStreak();
     var gain = ok ? 8 : 2;
@@ -11894,8 +12312,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { /* 사파리 사설모드 등에서는 조용히 넘어간다 */ });
     });
   }
+  /* 📝 메모를 쓰는 동안(키보드가 올라온 상태)에는 해설 시트를 접는다 (2026-12-10 · IMG_4632)
+     · 시트가 메모칸 위로 올라와 글자를 덮고, 반투명 배경으로 뒤 글자가 비쳐 보이던 문제
+     · 메모칸 포커스가 빠지거나 키보드가 내려가면 시트를 다시 보여 준다 */
+  function initMemoKb() {
+    var isMemo = function (t) {
+      return !!(t && t.classList && (t.classList.contains('qmemo-in') || t.id === 'lrMemoSheetIn'));
+    };
+    document.addEventListener('focusin', function (e) {
+      if (isMemo(e.target)) document.body.classList.add('kbmemo');
+    });
+    document.addEventListener('focusout', function (e) {
+      if (!isMemo(e.target)) return;
+      setTimeout(function () {
+        if (isMemo(document.activeElement)) return;
+        document.body.classList.remove('kbmemo');
+      }, 60);
+    });
+  }
+
   /* 오답 공식 암기장 정리 — G-POINT 표가 준비된 뒤에 한 번(같은 공식 카드 병합) */
   try { if (gbMigrate()) save(); } catch (e) {}
+  initMemoKb();
   $('#path')._scrolled = true;   // 첫 화면에서 D-Day·히어로가 가려지지 않게 자동 스크롤 생략
   renderAll();
   /* 🧪 화면 검수용(개발): 주소에 ?q=문항ID를 붙이면 그 문항 하나만 바로 연다

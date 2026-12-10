@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612100815">
+<link rel="stylesheet" href="style.css?v=202612110010">
 </head>
 <body>
 
@@ -97,6 +97,13 @@
     <div class="hero-prog">
       <div class="bar"><i id="progBar"></i></div>
       <div class="prog-txt" id="progTxt">0 / 0강</div>
+    </div>
+    <!-- 🎯 합격 준비도 — 얇은 한 줄 (2026-12-10). 문항 중 장기기억 단계에 오른 비율 -->
+    <div class="pass-ready" id="passReady" role="status" aria-label="합격 준비도">
+      <span class="prr-k">🎯 합격 준비도</span>
+      <span class="prr-bar"><i id="prrBar"></i></span>
+      <b class="prr-v" id="prrVal">0%</b>
+      <i class="prr-sub" id="prrSub">장기기억 0 / 3,460문항</i>
     </div>
     <button class="btn primary" id="ctaToday">오늘 들은 강의 문제 풀기</button>
     <button class="cta-lec hidden" id="ctaLecOnly">오늘 강의 문제만 바로 풀기 ›</button>
@@ -310,6 +317,7 @@
     <div class="stat" style="display:none"><b id="stAns">0</b><span>푼 문제</span></div>
     <div class="stat wide"><b id="stToday">0</b><span>오늘 체크한 강의</span></div>
   </div>
+  <div id="stRet7" class="ret-card"></div>
   <section class="week-card" style="display:none">
     <div class="week-head"><b>🔥 이번 주 불꽃</b><span id="weekNoteStats">-</span></div>
     <div class="week-row" id="weekRowStats"></div>
@@ -490,8 +498,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612100815"></script>
-<script src="data.js?v=202612100815"></script>
-<script src="app.js?v=202612100815"></script>
+<script src="lib.js?v=202612110010"></script>
+<script src="data.js?v=202612110010"></script>
+<script src="app.js?v=202612110010"></script>
 </body>
 </html>
