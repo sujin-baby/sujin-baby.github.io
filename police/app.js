@@ -348,7 +348,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · 같은 날 두 번째 정답은 단계를 올리지 않는다 (바로 다시 보면 기억이 아니라 잔상) */
     var sameDay = !!(r && r[0] === t);
     var step = right ? (sameDay ? (Number(r[4]) || 0) : Math.min(QD_GAP.length, (Number(r[4]) || 0) + 1)) : 0;
-    var due = right ? addDays(t, QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length) - 1]) : srsDay(1);
+    var due = right ? addDays(t, QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)]) : srsDay(1);
     S.qd[q.i] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step];
   }
   /* 자가 채점 인출(오늘의 암기·1분 되짚기·키워드 가리기·자료실 빈칸)을 간격 반복에 연결한다 (2026-12-10)
@@ -3220,16 +3220,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var m = /[?&]oxone=([A-Za-z0-9\-_]+)/.exec(location.search);
     return m ? m[1] : '';
   })();
+  /* ⚡ 1분 깨우기·1줄 OX 회독 — 체크한 진도가 있는 과목만 섞는다 (2026-12-10 · IMG_4636)
+     · 경찰학 강의를 한 개도 체크하지 않았는데 경찰학 기출(2024년 2차 등)이 섞여 나오던 문제
+     · 수강 체크한 과목이 1개라도 있으면 그 과목들만, 3과목 모두 0일 때만 각 과목 첫 단원(입문)으로 대신한다 */
+  var OX_SIDS = ['crim', 'pol', 'cri'];
+  function oxScopePools() {
+    var have = OX_SIDS.filter(function (k) { return scopeQPool(k).length > 0; });
+    if (!have.length) have = OX_SIDS.slice();
+    var out = [];
+    have.forEach(function (k) { out = out.concat(subjectPool(k).pool); });
+    return out;
+  }
   function oxItems(sid, poolOnly) {
     var out = [];
     var srcList;
     if (poolOnly && sid) {
       srcList = subjectPool(sid).pool;
     } else if (poolOnly && !sid) {
-      srcList = [];
-      ['crim', 'pol', 'cri'].forEach(function (k) {
-        srcList = srcList.concat(subjectPool(k).pool);
-      });
+      srcList = oxScopePools();
     } else {
       srcList = D.questions;
     }
@@ -10270,6 +10278,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += eh;
     h += lrEthHtml(it);
     h += lrMnHtml(p, it);
+    /* 📄 정답·해설을 펼쳐 '정답을 확인'했으니 스스로 채점할 수 있게 (2026-12-10) */
+    if (hasExp || ans || it.a || (it.o && it.o.length)) h += lrRateHtml(p, it);
     h += lrSolMemoHtml(p, it);
     if (open) h += pnTipHtml(st.k, eh);   /* 접힌 해설에서 '처음 한 번'을 써 버리지 않게 */
     return h + '</div></details>';
@@ -10373,9 +10383,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
         '<div class="lr-solb">' + lrAnsBox(it) + lrLawHtml(p, it) + lrLinesHtml(it.s, true, p.i) + lrEthHtml(it) + lrMnHtml(p, it) +
-        lrSolMemoHtml(p, it) + '</div></details>';
+        lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
-      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrMnHtml(p, it) + lrSolMemoHtml(p, it) + '</div>';
+      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrMnHtml(p, it) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);
