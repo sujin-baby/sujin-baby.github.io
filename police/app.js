@@ -6088,7 +6088,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#qCount').textContent = items.length + '/' + items.length;
     $('#qBody').innerHTML = '<div class="summary pre-sum">' +
       '<h2>🔮 예습 끝</h2><p>' + (okN ? okN + '개는 벌써 감이 있네요. ' : '') + '강의를 들으면서 아래 문제의 답이 나오는 순간을 잡아 보세요.</p>' +
-      '<ol class="pre-list">' + items.map(function (it) { return '<li>' + esc(clipSent(it.q.q, 80)) + '</li>'; }).join('') + '</ol>' +
+      '<ol class="pre-list">' + items.map(function (it) { return '<li>' + esc(String(it.q.q || '').replace(/\s+/g, ' ').trim()) + '</li>'; }).join('') + '</ol>' +
       '<p class="pre-note">기록에 안 남겨서, 강의를 체크하면 복습 때 새 문제로 다시 나와요.</p>' +
       '<button class="btn primary wide" id="qHome">강의 들으러 가기</button></div>';
     $('#qFb').classList.add('hidden');

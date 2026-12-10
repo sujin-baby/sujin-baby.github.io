@@ -3346,3 +3346,5 @@ body.kbmemo .feedback{display:none !important}
 .feedback{overflow:hidden}
 .fb-foot{position:relative;z-index:1;background:inherit;box-shadow:0 -8px 12px -10px rgba(0,0,0,.6)}
 .fb-scroll{flex:1 1 auto;min-height:0;overflow-y:auto}
+/* 🔮 예습 목록도 자르지 않고 3줄까지만 접는다 (2026-12-10) */
+.pre-list li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:keep-all}
