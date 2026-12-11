@@ -7510,7 +7510,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!isMk(s.charAt(i))) continue;
       var pv = i ? s.charAt(i - 1) : '', nx = i + 1 < s.length ? s.charAt(i + 1) : '';
       if (isMk(pv) || isMk(nx)) continue;
-      if (i > 0 && !/[\s:：·,.\-–—)\]\n]/.test(pv)) continue;
+      if (i > 0 && !/[\s:：·,.\-–—)\]\n?？]/.test(pv)) continue;   /* 12/11 — '몇 개인가?㉠…'처럼 발문에 기호가 붙어 시작하는 지문 */
       idx.push(i);
     }
     return idx;
@@ -7774,6 +7774,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         rows.push({ m: it.m, v: v, t: sg ? sg.t : '', front: it.t });
       });
       if (allOk && cardSplitOk(q)) {
+        var made = [];
         rows.forEach(function (r) {
           /* 뒷면은 이 지문의 판정 + 이 지문 몫의 해설만 — 다른 지문(Ⓐ·㉢…)의 해설을 끌어오면
              앞면(고전주의 지문)과 뒷면(실증주의 해설)이 어긋난다 (수진 님 12/07 IMG_4224)
@@ -7788,14 +7789,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           var ownH = '';
           if (!own) { ownH = itemLoose(q.eh || q.e, r.m, r.front); own = cfStripM(ownH); }
           var rv = r.v === 'O' ? '⭕ O' : '❌ X';
-          out.push({
+          made.push({
             id: 'q-' + q.i + r.m, tag: tag,
             front: withTopic(cardFront(fullSent(r.front)), topic),
             back: rv + (own ? ' · ' + own : ''),
             bh: ownH ? rv + ' · ' + ownH : ''
           });
         });
-        return out;
+        /* 12/11 — 한 지문이라도 해설이 없어 뒷면이 '⭕ O'뿐이면 쪼개지 않는다(아래 통합 카드로) */
+        if (made.every(function (c) { return c.back.replace(/^[⭕❌] [OX]/, '').trim(); })) {
+          made.forEach(function (c) { out.push(c); });
+          return out;
+        }
       }
       /* 짝을 맞출 수 없는 박스·조합 문항은 쪼개지 않고 문항 하나로 낸다 */
       var label = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(q.a);
