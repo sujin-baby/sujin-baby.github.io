@@ -234,7 +234,7 @@ details.help-box summary {
 <body ontouchstart="">
 <div class="wrap">
   <header>
-    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v221 (다중옵션·로켓안내)</span></h1>
+    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v222 (리뷰 가이드 상품 이름)</span></h1>
     <p>의뢰서를 붙여넣으면 방제, 명단 제목, 공지, 상품 안내가 한 번에 만들어집니다.</p>
   </header>
 
@@ -438,7 +438,7 @@ details.help-box summary {
             <span style="font-weight: 900; font-size: 14px; color: var(--pink-deep, #ff5fa8); display:flex; align-items:center; gap:5px;">
               <span>💬 AI 다이렉트 대화 · 공지 수정 요청</span>
             </span>
-            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v221</span>
+            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v222</span>
           </div>
           <div style="font-size: 12px; line-height: 1.5; color: #495057; margin-bottom: 10px;">
             공지가 이상하게 나왔거나 수정이 필요한가요? 여기서 메시지를 보내면 <b>피클(생성기)</b>과 <b>클로드(시트)</b>에게 실시간으로 전달돼요!
@@ -1566,7 +1566,7 @@ details.help-box summary {
 // @noframes
 // ==/UserScript==
 /*
-  오리 상품정보 도우미 (생성기 v221)
+  오리 상품정보 도우미 (생성기 v222)
   - 생성기(guide/index.html)의 '상품 위치 찾기' 북마크 코드(bm-src)를 그대로 담고 있어요.
   - 상품 정보를 읽는 규칙을 고치면  node ori/tools/build_userscript.js  를 다시 돌려
     이 파일과 생성기 안의 스크립트(us-src)를 함께 맞춰 주세요. (안 맞으면 CI가 멈춥니다)
@@ -4097,7 +4097,39 @@ details.help-box summary {
   function reviewGuideText() {
     const parts = guides.map(g => ({ g: g, t: cleanGuide(reviewMix(g).length ? reviewNote(g) : (g.review || "")) })).filter(x => x.t);
     const uniq = parts.filter((x, i) => parts.findIndex(y => y.t === x.t) === i);
-    return uniq.map(x => (uniq.length > 1 ? nounOf(x.g) + " : " : "") + x.t).join("\n").replace(/글씨\s*리뷰/g, "텍스트리뷰");
+    const names = rvProdNames(uniq.map(x => x.g));
+    return uniq.map((x, i) => ((uniq.length > 1 && names[i]) ? names[i] + " : " : "") + x.t).join("\n").replace(/글씨\s*리뷰/g, "텍스트리뷰");
+  }
+  // 리뷰 가이드 상품 이름 (12/11 클로드 요청): 상품마다 구별되는 짧은 이름
+  //  예전엔 nounOf(키워드와 상품명의 같은 끝말)를 그대로 써서 12/10 아텍스 핫팩외가 '15개'·'5p'·'아텍스'·'100p'가 됐다.
+  //  수량(15개·5p·100p)이나 네 상품에 다 있는 브랜드(아텍스)는 상품을 가려내지 못해, 서버가 가이드 이름 끝 두 글자로
+  //  그 상품을 산 사람을 고를 때 칫솔 가이드에 23명이 다 들어갔다('텍스'). 상품 이름에서 숫자·규격을 빼고
+  //  품목 명사(핫팩·칫솔·분말)와 바로 앞 수식어(손발·목·코세척)로 '다른 상품 이름에는 없는' 가장 짧은 이름을 고른다 → 손발핫팩·목핫팩·칫솔·코세척
+  function rvProdNames(gs) {
+    const full = g => String((g && (g.pname || g.keyword)) || "").replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    const strip = s => String(s || "").replace(/\s+/g, "");
+    const list = gs || [];
+    const fulls = list.map(g => strip(full(g)));
+    // 품목이 너무 흔한 말(분말·세트)이면 그 앞 수식어를 이름으로 (코세척 분말 → 코세척, 피규어 칫솔 세트 → 칫솔)
+    const GEN = /^(?:분말|가루|세트|정|환|즙|차|캡슐|스틱|박스|묶음|봉|개입|단품)$/;
+    return list.map((g, i) => {
+      // 상품 이름에서 숫자·규격(18g·2p·15개·100p)과 휴대용·차량용 같은 수식어를 뺀 말들
+      const raw = full(g).replace(/[,/·+]/g, " ").split(/\s+/).filter(t => t && !/\d/.test(t) && !/^[x×*]$/i.test(t));
+      const use = raw.filter(t => !/(식|형|용)$/.test(t) || t.length < 3 || t.length > 6);
+      const tk = use.length ? use : raw;
+      const others = fulls.filter((x, j) => j !== i && x);
+      const free = s => { const t = strip(s); return t.length >= 2 && !others.some(o => o.indexOf(t) >= 0); };
+      const pre = tk.slice(0, -1);
+      const noun = tk.length ? tk[tk.length - 1] : "";
+      const cands = [];
+      const add = s => { s = strip(s); if (s && s.length <= 20 && cands.indexOf(s) < 0) cands.push(s); };   // 서버가 '이름 : '으로 읽는 칸은 20자까지
+      if (noun && GEN.test(noun)) { add(pre.slice(-1).join("")); add(pre.slice(-2).join("")); }
+      add(noun);
+      for (let k = 1; k <= 3 && pre.length; k++) add(pre.slice(-k).join("") + noun);
+      add(pre.slice(-1).join("")); add(pre.slice(-2).join(""));
+      const pick = cands.filter(free)[0];
+      return pick || noun || nounOf(g) || "";
+    });
   }
   // 리뷰 안내 글에서 개수 부분(위에서 나눈 것)은 빼고 나머지 안내만
   function reviewNote(g) {
@@ -6495,7 +6527,7 @@ details.help-box summary {
 
       const mention = aiTarget === "claude" ? "@claude" : aiTarget === "all" ? "@모두" : "@피클";
       const lines = [
-        mention + " [생성기 v221 제보]",
+        mention + " [생성기 v222 제보]",
         "• 내용: " + desc,
         "• 가이드 번호: " + curG + " / " + totalG + " (" + (g.platform || "쿠팡") + ")"
       ];
@@ -6557,7 +6589,7 @@ details.help-box summary {
       const g = (typeof guides !== "undefined" && guides[cur]) ? guides[cur] : {};
 
       const lines = [
-        "🚨 [가이드 생성기 v221 공지 오류 제보]",
+        "🚨 [가이드 생성기 v222 공지 오류 제보]",
         "• 문제 내용: " + (desc || "공지 확인 및 서식 수정 요청"),
         "• 가이드 번호: " + curG + " / " + totalG + "번째 (" + (g.platform || "쿠팡") + ")",
         "",
@@ -6987,7 +7019,7 @@ details.help-box summary {
 
   if (typeof globalThis !== "undefined") {
     globalThis.__PARSER__ = {
-      parseAll, parseHead, setGuides: gs => { guides = gs; }, kwMemFind, kwMemSave, kwMemList, kwMemKeyOf, KW_MEM_KEY, fieldsOf, parseOptions, parse, parseCoupang, optionText, optForGuide, colorHintOf, baseName, makeRoom, shortName, syncGuideFromKeyword, suggestKeywords, sugKw, kwList, reviewMix, rvDefaults, rvIssues, reviewKind, reviewTotals, photoWait, isBlockedText, posText, okSeller, maskItem,
+      parseAll, parseHead, reviewGuideText, rvProdNames, setGuides: gs => { guides = gs; }, kwMemFind, kwMemSave, kwMemList, kwMemKeyOf, KW_MEM_KEY, fieldsOf, parseOptions, parse, parseCoupang, optionText, optForGuide, colorHintOf, baseName, makeRoom, shortName, syncGuideFromKeyword, suggestKeywords, sugKw, kwList, reviewMix, rvDefaults, rvIssues, reviewKind, reviewTotals, photoWait, isBlockedText, posText, okSeller, maskItem,
       buildPlan, planRoomFrom, dayTotalOf, roomHasTak, takFixRoom, sheetBaseName, takAskNeeded, silbinTakNNote, silbinTakNAsk, SILBIN_TAKN_TEXT, render, isSilbin, totalCount, platCountOf, routePaste, fillCoupang, autoKeyword, shareSameProd, isImgUrl, infoAsReq, beonReq, setHead: h => { lastHead = h; }, setCur: i => { cur = i; },
       reqPeriodOf, periodHasRest, planWeekend, planDaysInfo, reqCheckRows, reqCheckIssues, renderReqCheck,
       fill, autoDate, dateState: () => ({ dateManual: dateManual, dateManualReq: dateManualReq, dateFromReq: dateFromReq })
