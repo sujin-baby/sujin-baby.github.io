@@ -3348,3 +3348,10 @@ body.kbmemo .feedback{display:none !important}
 .fb-scroll{flex:1 1 auto;min-height:0;overflow-y:auto}
 /* 🔮 예습 목록도 자르지 않고 3줄까지만 접는다 (2026-12-10) */
 .pre-list li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:keep-all}
+
+/* v7.3.2 1분 되짚기: 옳지 않은 것 문항의 틀린 선지 표시 */
+.rc-item summary .rc-neg{display:block;font-size:.8em;font-weight:700;color:#dc2626;margin-bottom:3px}
+.rc-item summary .rc-qneg{border-left:3px solid rgba(220,38,38,.5);padding-left:8px}
+/* v7.3.3 틀린 선지의 답 칸 = 바로잡은 내용 (초록 — 카드 뒷면 '✅ 바로잡기'와 같은 색) */
+.rc-a.fix{background:rgba(52,211,153,.08);border-left-color:#34D399}
+.rc-a .rc-fixk{display:block;font-size:.8em;font-weight:800;color:#34D399;margin-bottom:2px}
