@@ -898,6 +898,7 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 .fcard .fc-face{margin:auto 0}
 .fcard .fc-front.fc-long{font-size:14px;font-weight:800;line-height:1.6}
 .fcard .fc-front.fc-xlong{font-size:13.5px;font-weight:700;line-height:1.62;text-align:left}
+.fcard .fc-front.fc-list{white-space:pre-line;text-align:left}
 .fcb-fixk{display:block;font-size:11.5px;font-weight:900;color:#34D399;margin:0 0 3px;letter-spacing:-.1px}
 /* 뒷면 — 판정은 배지로 떼고 해설은 왼쪽 정렬로 읽는다 (수진 님 12/07 IMG_4227) */
 .fcard .fc-back{display:none;font-size:15.5px;font-weight:500;line-height:1.65;color:var(--ink);letter-spacing:-.1px;text-align:left}
