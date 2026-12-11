@@ -229,11 +229,13 @@
       /* 고른 값 하나만으론 어떤 색이 있는지 몰라 '단일옵션'으로 나가던 것 → 페이지의 전체 색상 목록을 옵션으로 (11/17 v194, 
          생성기 fillCoupang이 의뢰서 6번이 비고 7번에 색상 이야기가 있을 때 이 목록을 씀) */
       { const allC = readAllColors(); if (allC && (!opt || !opt.trim() || /^단일\s*옵션$/.test(opt) || (!/[×*]/.test(opt) && opt.length <= 20))) opt = allC; }
-      /* 로켓 배송: 배지 이미지, 클래스, 본문 키워드로 정확히 감지 (10/30: 텍스트에 안 나오는 SVG/이미지 배지 감지 보강) */
-      const rkTxt = (function (t, nm) { const c = t.search(/쿠팡\s*상품\s*번호|이런\s*건\s*어때요|함께\s*비교하면|다른\s*고객이\s*함께/); if (c > 0) t = t.slice(0, c); const ni = nm ? t.indexOf(String(nm).slice(0, 12)) : -1; if (ni > 0) t = t.slice(ni); return t.slice(0, 8000); })(txt, name);
-      const isRocket = !!document.querySelector('.prod-badge__rocket, [class*="badge-rocket"], [class*="rocket-badge"], img[alt*="로켓"], [class*="delivery-badge-rocket"]') ||
-        /로켓\s*(배송|와우|그로스|직구|프레시)|판매자\s*로켓/i.test(rkTxt) ||
-        /로켓\s*(배송|와우|그로스|직구|프레시)|판매자\s*로켓/i.test(html.slice(0, 20000));
+      /* 로켓 배송: 배지 이미지·클래스·'이 상품' 칸 글자로 판별 (12/11 수진 님 #124 — 전에는 문서 전체 HTML·긴 문장까지 봐서
+         추천·다른 판매자의 로켓 상품까지 이 상품 것으로 읽혔고, 그래서 로켓 아닌 상품에 가격 옆 안내가 빠졌다) */
+      const rkTxt = (function (t, nm) { const c = t.search(/쿠팡\s*상품\s*번호|이번\s*상품\s*어때요|이런\s*건\s*어때요|함께\s*비교하면|다른\s*고객이\s*함께|다른\s*판매자|판매자\s*변경/); if (c > 0) t = t.slice(0, c); const ni = nm ? t.indexOf(String(nm).slice(0, 12)) : -1; if (ni > 0) t = t.slice(ni); return t.slice(0, 8000); })(txt, name);
+      const notMine = el => { try { return !!el.closest('[class*="recommend"], [class*="carousel"], [class*="together"], [class*="similar"], [class*="related"], [class*="review"], [class*="banner"], [class*="ranking"], [class*="widget"], [class*="other-seller"], [class*="seller-list"]'); } catch (e) { return false; } };
+      const rocketBadge = [...document.querySelectorAll('.prod-badge__rocket, [class*="badge-rocket"], [class*="rocket-badge"], img[alt*="로켓"], [class*="delivery-badge-rocket"]')].some(el => !notMine(el));
+      const rocketLine = rkTxt.split("\n").map(x => x.replace(/\s+/g, " ").trim()).some(l => l.length <= 25 && /로켓\s*(배송|와우|프레시|그로스|직구)|판매자\s*로켓/i.test(l) && !/아니|불가|아닙/.test(l));
+      const isRocket = rocketBadge || rocketLine;
       return { site: "coupang", mob: /^m\./.test(L.hostname), pid: pm[1], item: item, name: name, seller: seller, sellerHint: sellerHint, opt: opt || "단일옵션", price: price, optPrices: optPrices, ship: isRocket ? "무료 (로켓배송)" : shipOf(txt, name, price), rocket: isRocket, img: img };
     }
     const pm = L.pathname.match(/products\/(\d+)/);

@@ -2536,6 +2536,11 @@ function createRunInner_(d) {
   const notice = withSlotLine_(String(d.desc || '').split('(구글폼 링크)').join(formUrl), d.slot, fruit0);
   if (notice) { form.setDescription(formDesc_(notice)); formDescForget_(form.getId()); }
   if (d.platform !== '기대평') try { fixFormQuestions_(form, !!d.realship); } catch (e) { note_('폼 질문 필수/선택 실패: ' + e.message); }
+  // 실배송은 폼 맨 끝에 '콘텐츠 활용 동의' 체크박스 (수진 님 12/11, 팀룸 #124). 기대평 폼은 그대로
+  if (d.realship && d.platform !== '기대평') {
+    try { if (ensureConsentQuestion_(form, d.pname || noticePname_(notice) || d.fname || d.title)) note_('✓ 콘텐츠 활용 동의 체크박스: ' + bareTitle_(d.title)); }
+    catch (e) { note_('콘텐츠 활용 동의 체크박스 넣기 실패: ' + ((e && e.message) || e)); }
+  }
   if (notice && d.room) queueMsg_(d.room, notice, '방 공지');
   // 여러 날 진행이면 다음 일차 계획 저장 (공지는 폼 링크 넣기 전 원본을 템플릿으로)
   if (d.plan) { try { savePlan_(d); } catch (e) { note_('일정 저장 실패: ' + e); } }
@@ -12678,6 +12683,51 @@ function fixFormQuestions_(form, real) {
     if (x && x.isRequired() !== want) { x.setRequired(want); n++; }
   });
   return n;
+}
+
+// 실배송 폼 맨 끝 '콘텐츠 활용 동의' 체크박스 (수진 님 12/11, 팀룸 #124)
+//  "앞으로 실배는 본인은 (제품명) 과 관련한 콘텐츠 자료(글, 사진, 영상)을 마케팅 및 상세페이지에 노출해도 되는 것에 동의합니다
+//   << 이거 폼 맨 끝에 넣어서 체크박스로 동의 넣어줘" — 선택지는 '동의합니다' 하나, 필수(동의해야 참여).
+//  같은 폼을 다시 쓰는 2일차에는 새로 넣지 않고 제품명만 맞춘다(문항이 두 개씩 쌓이지 않게).
+const CONSENT_RE = /콘텐츠\s*자료[\s\S]{0,40}마케팅\s*및\s*상세페이지|마케팅\s*및\s*상세페이지에\s*노출/;
+const CONSENT_CHOICE = '동의합니다';
+const CONSENT_HELP = '리뷰(글·사진·영상)를 상품 상세페이지와 홍보 자료에 쓸 수 있는지 묻는 항목이에요. 캠페인 진행을 위해 동의가 필요합니다.';
+/* 제품명 끝 글자에 받침이 있으면 '과', 없으면 '와'. 한글·숫자가 아니면 '과(와)' 그대로 */
+function consentJosa_(nm) {
+  const ch = String(nm || '').trim().slice(-1), code = ch.charCodeAt(0);
+  if (!ch || code < 0xAC00 || code > 0xD7A3) return '과(와)';
+  return (code - 0xAC00) % 28 ? '과' : '와';
+}
+function consentName_(pname) {
+  return String(pname || '').replace(/\s*\/\s*/g, ', ').replace(/\s+/g, ' ').trim().replace(/[,.]$/, '').slice(0, 120);
+}
+function consentTitle_(pname) {
+  const nm = consentName_(pname);
+  const tail = ' 관련한 콘텐츠 자료(글, 사진, 영상)를 마케팅 및 상세페이지에 노출해도 되는 것에 동의합니다.';
+  return nm ? '본인은 ' + nm + consentJosa_(nm) + tail : '본인은' + tail;
+}
+// 공지에서 상품명 줄(🐥상품명 : …) 꺼내기 — 생성기가 짧은 상품명(d.pname)을 안 보냈을 때
+function noticePname_(notice) {
+  const m = String(notice || '').match(/🐥\s*상품명\s*[:：]\s*(.+)/);
+  return m ? String(m[1]).split(/\s*\/\s*/)[0].trim() : '';
+}
+function ensureConsentQuestion_(form, pname) {
+  const T = FormApp.ItemType;
+  const title = consentTitle_(pname);
+  const hit = form.getItems().filter(function (it) { return CONSENT_RE.test(String(it.getTitle() || '')); })[0];
+  if (hit) {
+    if (hit.getType() !== T.CHECKBOX) return false;   // 다른 모양으로 이미 있으면 건드리지 않음
+    const cb = hit.asCheckboxItem();
+    let n = 0;
+    if (String(cb.getTitle() || '') !== title) { cb.setTitle(title); n++; }
+    const vals = cb.getChoices().map(function (c) { return c.getValue(); });
+    if (vals.length !== 1 || vals[0] !== CONSENT_CHOICE) { cb.setChoiceValues([CONSENT_CHOICE]); n++; }
+    if (!cb.isRequired()) { cb.setRequired(true); n++; }
+    try { if (String(cb.getHelpText() || '') !== CONSENT_HELP) cb.setHelpText(CONSENT_HELP); } catch (e) {}
+    return n > 0;
+  }
+  form.addCheckboxItem().setTitle(title).setChoiceValues([CONSENT_CHOICE]).setRequired(true).setHelpText(CONSENT_HELP);
+  return true;
 }
 
 // 실배송이면 방제·명단 제목·명단 시트·폼 이름에 '실'을 날짜 바로 오른쪽에 (사용자 지정 10/19): #10.19 실 런치버스 텀블러 7 (뽀짝오리)
