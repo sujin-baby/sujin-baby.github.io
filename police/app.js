@@ -7730,6 +7730,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      ① 선지 문장 카드: 해설에서 그 선지 번호로 시작하는 줄 (④ (X) 모피트가 … [[언어성 지능]] …)
      ② 없으면 해설 첫 줄 (정답·선지 번호 줄 제외 — backLine 과 같은 규칙)
      ③ 그래도 없으면 선지별 쉬운 해설(oxEx) → 힌트 → 예시 */
+  /* 두 글(한글 두 글자 묶음)이 얼마나 겹치나 — 같으면 앞줄 */
+  function whyBest(cands, opt) {
+    var bg = function (s) { s = cfStripM(String(s || '')).replace(/[^가-힣]/g, ''); var r = {}, n = 0; for (var i = 0; i < s.length - 1; i++) { if (!r[s.substr(i, 2)]) { r[s.substr(i, 2)] = 1; n++; } } return { r: r, n: n }; };
+    var o = bg(opt), best = cands[0], bs = -1;
+    cands.forEach(function (c) { var b = bg(c), k = 0; Object.keys(b.r).forEach(function (g) { if (o.r[g]) k++; }); var sc = k / Math.max(1, Math.min(b.n, o.n)); if (sc > bs + 0.05) { bs = sc; best = c; } });
+    return best;
+  }
   function cardWhy(q, oi) {
     var lines = String(q.eh || q.e || '').replace(/\r/g, '').split(/\n+/), i, x, p;
     if (oi >= 0) {
@@ -7741,7 +7748,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (cfStripM(x).length >= 8) return x;
       }
     }
-    var oth = '';
+    var oth = '', hd = [];
     for (i = 0; i < lines.length; i++) {
       x = lines[i].replace(/\s+/g, ' ').trim();
       p = cfStripM(x);
@@ -7756,10 +7763,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (cfStripM(xo).length < 12) continue;
         if (oi >= 0 && sy[0] !== sym) { if (!oth) oth = xo; continue; }   /* 다른 선지 설명은 마지막 대비책 */
         x = xo;
+        if (!/^[·:：\-–—[]/.test(cfStripM(x))) return x;
+        continue;
       }
       if (/^[·:：\-–—[]/.test(cfStripM(x))) continue;
-      return x;
+      if (oi < 0) return x;
+      hd.push(x);
     }
+    /* v7.3.8 — 이 선지 몫 줄이 없을 때 예전엔 해설 첫 줄을 썼다. 첫 줄이 다른 말이면 뒷면이 앞면 문장을 설명하지 못한다
+       (cri-park-396 '스키너는 고전적·도구적 조건형성을 구분' ↔ 앞면 '내적 요인을 강조했다는 비판') → 앞면 선지와 가장 많이 겹치는 줄 */
+    if (hd.length) return hd.length === 1 ? hd[0] : whyBest(hd, (q.o || [])[oi]);
     var alt = (q.oxEx && oi >= 0 && q.oxEx[oi]) || q.hint || q.ex || '';
     alt = String(alt).replace(/^예\)\s*/, '').replace(/\s+/g, ' ').trim();
     if (!alt) alt = oth;   /* 이 선지 몫 설명도 쉬운 예도 없으면 다른 선지 설명이라도 (정답 글자만 남기지 않게) */
@@ -7859,15 +7872,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
       return out;
     }
-    var b = blankOf(q);              /* 판례·조문 핵심문장 빈칸 카드 */
+    var b = cardBlankOf(q);          /* v7.3.8 — 해설 형광펜 핵심어 빈칸 카드 (못 찾으면 아래 ⭕/❌ 카드) */
     if (b) {
-      out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(b.text)), back: (b.key || '') + (b.note ? ' · ' + fullSent(b.note) : '') });
+      /* 앞면에서 뺀 '(15일 X)' 같은 틀린 값은 뒷면 문장에서 보여 준다 */
+      out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(b.text)), back: (b.key || '') + (b.contrast ? ' · ' + fullSent(b.full) : (b.note ? ' · ' + fullSent(b.note) : '')) });
       return out;
     }
     /* 4지선다인데 앞면이 '…가장 적절하지 않은 것은?' 머리말뿐이면 떠올릴 단서가 없고,
        뒷면에 정답(=틀린 지문)이 그대로 나와 틀린 문장을 외우게 된다 (2026-12-06 리뷰)
        → 정답 선지가 문장이면 그 문장을 ⭕/❌ 카드로: 부정문 문항이면 ❌ X + 바로잡은 해설 첫 줄 */
-    if (ans.length >= 12 && STMT_END.test(ans) && /(것은|것인가|인가|은가)\s*\?\s*$/.test(stripBoiler(q.q))) {
+    /* v7.3.8 — 발문 끝 '(판례에 의함)'·'(40.00%)' 괄호 때문에 ⭕/❌ 카드가 안 되고 발문만 남던 230장 */
+    var stq0 = stripBoiler(q.q);
+    if (ans.length >= 12 && STMT_END.test(ans) && (/(것은|것인가|인가|은가)\s*\?\s*$/.test(stq0) || !/[㉠-㉩]/.test(ans) && /(것은|것인가|인가|은가)\s*\?\s*(?:[(（][^()（）]*[)）]\s*)+$/.test(stq0))) {
       /* 뒷면 = 그 선지 몫의 해설(④ (X) … 줄) — 해설이 선지별 줄로만 돼 있으면 예전엔 판정만 나왔다 (IMG_4277) */
       var isX = isNegQ(q), fw0 = cardWhy(q, Number(q.a) || 0), fl0 = cfStripM(fw0), vv0 = isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)';
       out.push({
@@ -7883,7 +7899,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var lab0 = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(q.a), why0 = (q.o || []).length >= 2 && ans ? ansWhy(q) : '';
     var back0 = ans ? fullSent(cfStripM(ans)) : fullSent(cfStripM(q.e));
     if (ans && lab0 && (q.o || []).length >= 3) back0 = '정답 ' + lab0 + ' ' + back0 + (why0 ? ' · ' + stripBoiler(why0) : '');
-    out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(q.q)), back: back0 });
+    /* v7.3.8 — 앞면이 '…아닌 것은?' 발문뿐이면 떠올릴 단서가 없다 → 지문(㉠…)이 없으면 선지 ①~④를 같이 보여 준다 */
+    var fr0 = cardFront(fullSent(q.q));
+    if ((q.o || []).length >= 3 && !/[㉠-㉩]/.test(String(q.q || ''))) fr0 += '\n' + q.o.map(function (x, k) { return '①②③④⑤⑥⑦⑧⑨⑩'.charAt(k) + ' ' + cardFront(cfStripM(String(x))); }).join('\n');
+    out.push({ id: 'q-' + q.i, tag: tag, front: fr0, back: back0 });
     return out;
   }
   function cardDeck() {
@@ -8163,6 +8182,121 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return null;
   }
+  /* v7.3.8 — 빈칸 카드는 해설 [[형광펜]] 구절에서만 만든다 (수진 님 12/12 "형광펜 핵심 구절이 있으면 그걸 빈칸으로, 없으면 OX")
+     · 형광펜 구절이 짧은 명사구('5명 이내'·'이중 방어선')면 구절째, 길면 그 안의 짧은 핵심어 하나만 뚫는다
+     · 핵심어 = 숫자+단위 / 학자 이름 / '…성·…권·…주의'처럼 개념어로 끝나는 명사. '경우·규정·영향' 같은 일반어·서술어는 뚫지 않는다
+     · 읽을 줄 = 해설 머리줄 + 정답 선지 줄 (다른 선지 줄은 이 문항의 답이 아니다)
+     · 앞면 문장에 '(15일 X)'처럼 틀린 값이 붙어 있으면 앞면에서는 빼고 뒷면에 온전히 보여 준다 — 빈칸 옆 오답은 힌트가 된다 */
+  var HLB_NUM = /^\d[\d,.]*\s*(?:년|개월|월|주|일|시간|분|초|명|인|회|개|배|%|퍼센트|만원|천만원|억원|원|세|미터|m|km|cm|kg|등급|급|단계|차|호봉|년간|일간|일분)$/;
+  var HLB_PART = /(으로서|으로써|에게서|에서는|에서도|으로는|에게는|에서|에게|으로|부터|까지|보다|처럼|이나|이란|이라|은|는|이|가|을|를|의|에|와|과|도|만|로|나|란)$/;
+  var HLB_COP = /(이에요|예요|이다|입니다|이고|이며|이라서|이므로|이지만|이었다|였다|이었어요|였어요|이라고|라고|이라는|라는|이니까요|이니까|니까요|이잖아요|이라면|이어야|이어서|인데|이면|임|이야)$/;
+  var HLB_GENERIC = { '경우': 1, '규정': 1, '판례': 1, '증거': 1, '조치': 1, '영향': 1, '원인': 1, '능력': 1, '기능': 1, '성향': 1,
+    '방향': 1, '주장': 1, '설명': 1, '내용': 1, '대상': 1, '의미': 1, '요소': 1, '사회': 1, '사람': 1, '행위': 1, '방법': 1,
+    '결과': 1, '문제': 1, '관계': 1, '상태': 1, '정도': 1, '범위': 1, '요건': 1, '사유': 1, '목적': 1, '이유': 1, '사실': 1,
+    '부분': 1, '기준': 1, '근거': 1, '처분': 1, '절차': 1, '이론': 1, '학자': 1, '범죄': 1, '처벌': 1, '법률': 1, '국가': 1,
+    '다음': 1, '자체': 1, '주체': 1, '규정이': 1, '인정': 1, '해당': 1, '필요': 1, '가능': 1, '대표': 1, '특징': 1, '입장': 1,
+    '견해': 1, '비판': 1, '강조': 1, '관점': 1, '측면': 1, '요인': 1, '현상': 1, '과정': 1, '경향': 1, '형태': 1, '유형': 1, '비교적': 1, '일반적': 1, '구체적': 1, '기본적': 1, '원칙적': 1, '직접적': 1, '전반적': 1, '대체적': 1 };
+  var HLB_TAIL = /^(?:은|는|이|가|을|를|의|에|와|과|도|만|로|으로|에서|에게|부터|까지|보다|처럼|이나|나|란|이란|라는|이라는|라고|이라고|이에요|예요|이다|입니다|이며|이고|인|에는|에도|으로서|으로써|과의|와의|에서의|으로의|로의|이라|라|임|이야|이죠|죠|이었다|였다|이었어요|였어요|에게서|께|께서|들|들은|들이|들을|들의|이에|에의|으로부터|로부터|이니까요|이잖아요|이라면|이어야|이어서|인데|이면|이니|이며|이란|을|만으로|만이|과는|와는|에서도|에서는|으로는|에게는|로서|이므로|이지만)$/;
+  function hlbStem(tok) {
+    var core = String(tok || '').replace(/^["'‘“「『<〈(（\[]+/, '').replace(/[.,;:!?"'’”」』>〉)）\]]+$/, '');
+    if (!core || /[()（）\[\]]/.test(core)) return null;
+    var stem = core, tail = '';
+    var m = stem.match(HLB_COP);
+    if (m && stem.length - m[0].length >= 2) { tail = m[0]; stem = stem.slice(0, -m[0].length); }
+    else {
+      m = stem.match(HLB_PART);
+      if (m && stem.length - m[0].length >= 2) { tail = m[0]; stem = stem.slice(0, -m[0].length); }
+    }
+    return { core: core, stem: stem, tail: tail };
+  }
+  function hlbScore(stem, tail) {
+    if (!stem || /^제/.test(stem) && /\d/.test(stem)) return 0;
+    if (HLB_NUM.test(stem)) return 11;
+    var names = blankNameSet();
+    if (names[stem]) return 11;
+    if (HLB_GENERIC[stem] || !nounishKey(stem) || /[^가-힣·]/.test(stem) || /(요|다|까|죠|네)$/.test(stem)) return 0;
+    if (/적$/.test(stem) && /^(으로|으로는|이다|인)$/.test(tail || '')) return 0;   /* '원천적으로·효율적으로' 같은 꾸밈말은 핵심어가 아니다 */
+    var sc = Math.min(stem.length, 8) + (STRONG_END.test(stem) ? 3 : 0) + (stem.indexOf('·') >= 0 ? 2 : 0);
+    return sc >= 6 ? sc : 0;
+  }
+  /* 짧은 명사구 형광펜이면 구절째 뚫는다: 3낱말·12글자 이하, 마지막 말 말고는 조사가 안 붙은 명사·숫자 */
+  function hlbWhole(h) {
+    var toks = h.split(/\s+/).filter(Boolean);
+    if (!toks.length || toks.length > 3 || h.replace(/\s+/g, '').length > 12 || toks.length === 1 || /["'‘’“”「」『』()（）\[\]<>〈〉]/.test(h)) return null;
+    var last = hlbStem(toks[toks.length - 1]);
+    if (!last || HLB_COP.test(last.core) && !last.tail) return null;
+    var lastOk = HLB_NUM.test(last.stem) || /^(이내|이상|이하|미만|초과|이전|이후)$/.test(last.stem) || nounishKey(last.stem) || last.stem.length >= 2 && /^[가-힣]+$/.test(last.stem) && !BAD_END2.test(last.stem) && !BAD_END3.test(last.stem);
+    if (!lastOk || /(다|요|함|됨|음)$/.test(last.stem)) return null;
+    for (var i = 0; i < toks.length - 1; i++) {
+      var t = hlbStem(toks[i]);
+      if (!t || t.tail || !(HLB_NUM.test(t.stem) || /^[가-힣·]{2,}$/.test(t.stem)) || BAD_END3.test(t.stem) || BAD_END2.test(t.stem)) return null;
+    }
+    var key = toks.slice(0, -1).concat([last.stem]).join(' ');
+    var best = 0;
+    toks.slice(0, -1).map(hlbStem).concat([last]).forEach(function (t) { best = Math.max(best, hlbScore(t.stem)); });
+    if (!best) return null;
+    return { key: key, tail: last.tail, score: best + 2 };
+  }
+  function hlBlankOf(q) {
+    var eh = String((q && (q.eh || q.e)) || '');
+    if (eh.indexOf('[[') < 0) return null;
+    var lab = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(q.a);
+    var lines = eh.replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var cand = lines.filter(function (l) { return !/^[①-⑳㉠-㉩]/.test(cfStripM(l).trim()) && !/^(?:정답|답)\s*[①-⑩0-9]/.test(cfStripM(l).trim()); });
+    lines.forEach(function (l) { if (lab && cfStripM(l).trim().indexOf(lab) === 0) cand.push(l); });
+    var best = null;
+    cand.forEach(function (line, li) {
+      var sents = line.replace(/([다요음함됨]\.|[.。])\s+/g, '$1\u0003').split('\u0003');
+      sents.forEach(function (sent) {
+        var re = /\[\[([^\]]+)\]\]/g, m;
+        while ((m = re.exec(sent))) {
+          var h = m[1], pick = null, w = hlbWhole(h);
+          if (w) pick = { key: w.key, tail: w.tail, score: w.score, from: 0, to: h.length - w.tail.length, whole: true };
+          var toks = h.split(/(\s+)/), pos = 0;
+          toks.forEach(function (tk) {
+            if (/^\s*$/.test(tk)) { pos += tk.length; return; }
+            var st = hlbStem(tk);
+            var sc = st ? hlbScore(st.stem, st.tail) : 0;
+            if (sc && (!pick || sc > pick.score)) {
+              var off = tk.indexOf(st.stem);
+              pick = { key: st.stem, tail: st.tail, score: sc, from: pos + off, to: pos + off + st.stem.length, whole: false };
+            }
+            pos += tk.length;
+          });
+          if (!pick) continue;
+          var at = m.index + 2;
+          var raw = sent.slice(0, at + pick.from) + '\u0002' + sent.slice(at + pick.to);
+          var plain = raw.replace(/\[\[|\]\]/g, '').replace(/^(?:해설|풀이|해석|[OX])\s*[:：]\s*/, '');
+          var front = blankClean(plain.replace(/\s*[(（][^()（）]{1,40}?\s*X\s*[)）]/g, ''));
+          var full = blankClean(plain.replace('\u0002', pick.key));
+          if (front.indexOf('\u0002') < 0) continue;
+          /* 빈칸이 낱말 가운데서 시작·끝나면 안 된다 ('생물학적 본질주[[…]]의라는') — 뒤에 붙는 말은 조사·서술격만 */
+          var pi = plain.indexOf('\u0002'), before = plain.charAt(pi - 1), after = (plain.slice(pi + 1).match(/^[^\s.,;:!?)\]'"’”」』(（·]*/) || [''])[0];
+          if (/[가-힣A-Za-z0-9]/.test(before) || after && !HLB_TAIL.test(after)) continue;
+          /* '( ____ )이 아닌 5년 이상'처럼 빈칸이 틀린 쪽이면 거꾸로 외운다 */
+          if (/\u0002\S{0,4}\s*(?:아니|아닌|X\b|×)/.test(front)) continue;
+          if (!/(다|요|음|함|됨|임|것)[.)）]?\s*$|[.)）]\s*$/.test(front)) continue;
+          var fr = front.replace('\u0002', '');
+          if (fr.length < 12 || front.length > 220 || front.indexOf('…') >= 0 || /[㉠-㉩]/.test(fr) || /^[①-⑳]/.test(fr)) continue;
+          if (front.split(/\s+/).length < 4 || /^\S*\u0002/.test(front)) continue;
+          if (fr.indexOf(pick.key) >= 0) continue;                  /* 같은 말이 앞면에 또 있으면 답이 보인다 */
+          if (/(적중모의고사|모의고사|난이도|출처|저작권|정답은|이 문제)/.test(fr)) continue;
+          if (PRON_START.test(front)) {
+            var sb = blankSubjOf(q, full);
+            if (!sb) continue;
+            front = '[' + sb + '] ' + front; full = '[' + sb + '] ' + full;
+          }
+          var sc2 = pick.score + (li === 0 ? 2 : 0);
+          if (!best || sc2 > best.score) best = { score: sc2, key: pick.key, text: front.replace('\u0002', '( ____ )'), full: full, whole: pick.whole, contrast: front !== blankClean(plain).replace(/\s+/g, ' ') };
+        }
+      });
+    });
+    if (!best) return null;
+    var tag = SUBJ[q.s].name + ' · ' + clip(qUnitName(q) || '', 14);
+    return { id: q.i, key: best.key, text: best.text, tag: tag, full: best.full, note: '', from: '형광펜', whole: best.whole, contrast: best.contrast };
+  }
+  /* 카드·빈칸 탭 공용: 예전에 빈칸 카드가 되던 문항만 형광펜 빈칸으로 (없으면 null → ⭕/❌·문항 카드) */
+  function cardBlankOf(q) { return blankOf(q) ? hlBlankOf(q) : null; }
   function blankDeck() {
     var sid = S.subj, out = [], sp = subjectPool(sid);
     if (sid === 'gtelp') {
@@ -8177,7 +8311,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var seen = {};
     sp.pool.forEach(function (q) {
-      var b = blankOf(q);
+      /* v7.3.8 — 빈칸 탭은 문항 수는 그대로 두고, 해설 형광펜에 핵심어가 있으면 그 말을 뚫는다 */
+      var b0 = blankOf(q), b = b0 ? (hlBlankOf(q) || b0) : null;
       if (!b || seen[b.text]) return;
       seen[b.text] = 1;
       out.push(b);

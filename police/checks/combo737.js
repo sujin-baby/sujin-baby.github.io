@@ -3,6 +3,8 @@
 //   2) noItems  : '몇 개인가?·모두 고른 것은?' 통합 카드 앞면에 ㉠~ 지문이 없는 카드 (0이어야 함)
 //   3) midCut   : 통합 카드 뒷면이 '…은 / …(경찰서장 X)은'처럼 조사·쉼표에서 끊긴 곳 (0이어야 함, '…주의'는 낱말이라 제외)
 //   4) artBlank : 빈칸 카드의 빈칸이 '제70조·제3항·§' 같은 조문 번호인 곳 (0이어야 함)
+//   5) stemOnly : (v7.3.8) 문항 카드 앞면이 '…아닌 것은?' 발문뿐이라 떠올릴 단서(지문·선지)가 없는 카드 (0이어야 함)
+//   6) blankNotHl: (v7.3.8) 빈칸 카드의 빈칸이 해설 [[형광펜]] 구절 밖의 말인 곳 (0이어야 함)
 // 사용: node checks/combo737.js <police 폴더>   (playwright 필요)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(process.argv[2] || '.');
@@ -10,7 +12,7 @@ const MT = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'tex
 const HOOK = `
 ;(function(){var __cs=clipSent;window.__CUT=[];
 clipSent=function(s,n){var full=stripBoiler(s),r=__cs(s,n);if(full.length>n)window.__CUT.push(1);return r;};
-window.__C={D:D,recallRow:recallRow,policeCards:policeCards,oxLineFor:oxLineFor,blankOf:blankOf};})();
+window.__C={D:D,recallRow:recallRow,policeCards:policeCards,oxLineFor:oxLineFor,blankOf:(typeof cardBlankOf==='function'?cardBlankOf:blankOf)};})();
 `;
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext();
@@ -25,7 +27,7 @@ window.__C={D:D,recallRow:recallRow,policeCards:policeCards,oxLineFor:oxLineFor,
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(1200);
   const o = await p.evaluate(() => {
-    const C = window.__C, res = { cards: 0, cut: 0, combo: 0, noItems: [], midCut: [], artBlank: [] };
+    const C = window.__C, res = { cards: 0, cut: 0, combo: 0, noItems: [], midCut: [], artBlank: [], stemOnly: [], blankNotHl: [] };
     C.D.questions.filter(q => q.s !== 'gtelp').forEach(q => {
       window.__CUT = [];
       let r = null; try { r = C.recallRow(q); } catch (e) {}
@@ -39,14 +41,16 @@ window.__C={D:D,recallRow:recallRow,policeCards:policeCards,oxLineFor:oxLineFor,
         const body = c.back.replace(/^정답 \S+(?: [^·]*)? · /, '');
         if (body.split(/ · | \/ /).some(x => /^[㉠-㉩]/.test(x) && !/주의\s*$/.test(x.trim()) && /(?:[은는이가을를의와과에도]|,|및|또는|\(|에서)\s*$/.test(x.trim()))) res.midCut.push(q.i);
       }
+      if (cs.length === 1 && /^정답 /.test(cs[0].back) && !/\n/.test(cs[0].front) && !/[㉠-㉩]/.test(cs[0].front) && /(것은|것인가|인가|은가|고르시오|고른 것은)\s*\??\s*(?:[(（][^()（）]*[)）]\s*)*$/.test(cs[0].front.trim()) && (q.o || []).length >= 3) res.stemOnly.push(q.i);
       let bl = null; try { bl = C.blankOf(q); } catch (e) {}
+      if (bl && cs.length === 1 && /\( ____ \)/.test(cs[0].front)) { const hs = (String(q.eh || '').match(/\[\[[^\]]+\]\]/g) || []).join(' '); if (hs.indexOf(String(bl.key).split(' ')[0]) < 0) res.blankNotHl.push(q.i + ':' + bl.key); }
       if (bl && /^(?:제?\d+조(?:의\d+)?|제\d+[항호]|§)/.test(String(bl.key))) res.artBlank.push(q.i + ':' + bl.key);
     });
     return res;
   });
-  const out = { errs, cards: o.cards, cut: o.cut, combo: o.combo, noItems: o.noItems.length, midCut: o.midCut.length, artBlank: o.artBlank.length };
+  const out = { errs, cards: o.cards, cut: o.cut, combo: o.combo, noItems: o.noItems.length, midCut: o.midCut.length, artBlank: o.artBlank.length, stemOnly: o.stemOnly.length, blankNotHl: o.blankNotHl.length };
   console.log(JSON.stringify(out));
-  ['noItems', 'midCut', 'artBlank'].forEach(k => o[k].slice(0, 8).forEach(x => console.log('  ' + k, x)));
+  ['noItems', 'midCut', 'artBlank', 'stemOnly', 'blankNotHl'].forEach(k => o[k].slice(0, 8).forEach(x => console.log('  ' + k, x)));
   await b.close();
-  process.exit(errs.length || o.cut || o.noItems.length || o.midCut.length || o.artBlank.length ? 1 : 0);
+  process.exit(errs.length || o.cut || o.noItems.length || o.midCut.length || o.artBlank.length || o.stemOnly.length || o.blankNotHl.length ? 1 : 0);
 })();
