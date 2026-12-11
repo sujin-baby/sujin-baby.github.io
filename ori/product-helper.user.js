@@ -13,7 +13,7 @@
 // @noframes
 // ==/UserScript==
 /*
-  오리 상품정보 도우미 (생성기 v213)
+  오리 상품정보 도우미 (생성기 v221)
   - 생성기(guide/index.html)의 '상품 위치 찾기' 북마크 코드(bm-src)를 그대로 담고 있어요.
   - 상품 정보를 읽는 규칙을 고치면  node ori/tools/build_userscript.js  를 다시 돌려
     이 파일과 생성기 안의 스크립트(us-src)를 함께 맞춰 주세요. (안 맞으면 CI가 멈춥니다)
@@ -910,6 +910,20 @@
     }
   };
   if (kw) await searchKw(kws);
+  /* 로켓배송 판별 (12/11 수진 님 #124: "로켓아닌거는 가격 옆에 … 꼭 붙여줘" — 로켓이 아닌데도 로켓으로 읽혀 안내가 빠짐)
+     · 배지·'로켓배송' 글자가 '이 상품' 칸에 있을 때만 로켓으로 본다.
+     · 추천·함께 보기·리뷰·배너·다른 판매자 목록에 붙은 로켓 표시는 이 상품 것이 아니다 */
+  const rkTxt0 = (function (t, nm) {
+    const c = t.search(/쿠팡\s*상품\s*번호|이번\s*상품\s*어때요|이런\s*건\s*어때요|함께\s*비교하면|다른\s*고객이\s*함께|다른\s*판매자|판매자\s*변경/);
+    if (c > 0) t = t.slice(0, c);
+    const ni = nm ? t.indexOf(String(nm).slice(0, 12)) : -1;
+    if (ni > 0) t = t.slice(ni);
+    return t.slice(0, 8000);
+  })(txt, name);
+  const notMine = el => { try { return !!el.closest('[class*="recommend"], [class*="carousel"], [class*="together"], [class*="similar"], [class*="related"], [class*="review"], [class*="banner"], [class*="ranking"], [class*="widget"], [class*="other-seller"], [class*="seller-list"]'); } catch (e) { return false; } };
+  const rocketBadge = [...document.querySelectorAll('.prod-badge__rocket, [class*="badge-rocket"], [class*="rocket-badge"], img[alt*="로켓"], [class*="delivery-badge-rocket"]')].some(el => !notMine(el));
+  const rocketLine = rkTxt0.split("\n").map(x => x.replace(/\s+/g, " ").trim()).some(l => l.length <= 25 && /로켓\s*(배송|와우|프레시|그로스|직구)|판매자\s*로켓/.test(l) && !/아니|불가|아닙/.test(l));
+  const isRocket = rocketBadge || rocketLine;
   const buildOut = () => [
     "상품명 : " + name,
     "판매처 : " + seller,
@@ -917,8 +931,8 @@
     opt ? "옵션 : " + opt : "",
     price ? "가격 : " + price.toLocaleString("ko-KR") + "원" : "",
     optPrices.length ? "옵션별 가격 : " + optPrices.map(x => x.o + " " + x.p.toLocaleString("ko-KR") + "원").join(" / ") : "",
-    /로켓\s*(배송|와우|프레시|그로스|직구)|판매자\s*로켓/.test((function (t, nm) { const c = t.search(/쿠팡\s*상품\s*번호|이런\s*건\s*어때요|함께\s*비교하면|다른\s*고객이\s*함께/); if (c > 0) t = t.slice(0, c); const ni = nm ? t.indexOf(String(nm).slice(0, 12)) : -1; if (ni > 0) t = t.slice(ni); return t.slice(0, 8000); })(txt, name)) ? "배송비 : 무료 (로켓배송)" : "배송비 : " + shipOf(txt, name, price),
-    /로켓\s*(배송|와우|프레시|그로스|직구)|판매자\s*로켓/.test((function (t, nm) { const c = t.search(/쿠팡\s*상품\s*번호|이런\s*건\s*어때요|함께\s*비교하면|다른\s*고객이\s*함께/); if (c > 0) t = t.slice(0, c); const ni = nm ? t.indexOf(String(nm).slice(0, 12)) : -1; if (ni > 0) t = t.slice(ni); return t.slice(0, 8000); })(txt, name)) ? "배송 : 로켓배송" : "",
+    isRocket ? "배송비 : 무료 (로켓배송)" : "배송비 : " + shipOf(txt, name, price),
+    isRocket ? "배송 : 로켓배송" : "",
     foundKw ? "찾은 키워드 : " + foundKw : "",
     filtLine ? "필터 : " + filtLine : "",
     kw ? (mob ? "모바일 위치 : " : "PC 위치 : ") + pageLine : "",
