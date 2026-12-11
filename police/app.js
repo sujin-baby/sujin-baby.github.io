@@ -3117,12 +3117,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var out = '', hit = -1;
     /* v7.3.3: '②가 …'·'③은 …'처럼 번호 뒤에 조사가 바로 붙은 줄은 문항 전체 요약이다 — (O)/(X) 표시 없는 그런 줄은
        첫 바퀴에서 건너뛰고, 다른 줄이 없을 때만 쓴다 */
-    var PRT = /^(?:가|는|은|이|과|와|도|의|를|을|만|번|에서|으로|로)(?:\s|[,.]|$)/;
+    var PRT = /^(?:가|는|은|이|과|와|도|의|를|을|만|번|에는|에서는|에서|에게|에|으로|로)(?:\s|[,.]|$)/;
+    /* v7.3.4: '②에 따라 수집된 …'처럼 줄머리 번호가 조문의 항(②항)을 가리키는 줄은 선지 해설이 아니다 */
+    var LAWREF = /^(?:에\s*따라|에\s*따른|에\s*의하여|에\s*의한|의\s*규정)/;
     for (var pass = 0; pass < 2 && hit < 0; pass++) {
       for (var i = 0; i < lines.length; i++) {
         var m = lines[i].match(re);
         if (!m) continue;
-        if (!pass && PRT.test(m[1]) && !/\([OX]\)/.test(lines[i].slice(0, 8))) continue;
+        if (LAWREF.test(m[1])) continue;
+        /* v7.3.4: '③ 이 법이 …'처럼 번호 뒤에 띄어 쓴 '이'는 지시어다 — 조사로 보는 건 '③이 …'처럼 붙여 쓴 줄만 */
+        var glued = !/^\s/.test(lines[i].slice(lines[i].indexOf(mk) + 1));
+        if (!pass && glued && PRT.test(m[1]) && !/\([OX]\)/.test(lines[i].slice(0, 8))) continue;
         out = m[1]; hit = i; break;
       }
     }
@@ -3136,7 +3141,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       out += '\n' + nx;
     }
     /* '①②③ … 맞아요'처럼 여러 번호를 묶은 줄은 앞의 번호를 걷어 낸다 */
-    return out.replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
+    var res = out.replace(/^[①-④\s]+(?:\([OX]\)\s*)?/, '').trim();
+    /* v7.3.4: 다른 줄이 없어 '④는 …' 요약 줄을 쓸 때는 번호를 떼면 '는 …'으로 시작한다 → 번호를 살려 둔다
+       (보여 줄 때 fixHead 가 '이 보기는'·'이 문장은'으로 바꾼다) */
+    var gl = hit >= 0 && !/^\s/.test(lines[hit].slice(lines[hit].indexOf(mk) + 1));
+    return (gl && PRT.test(res)) ? mk + res : res;
   }
   /* OX 파생용: 문제 본문에서 주어(이론·관점·학자)를 뽑는다
      · 본문에만 주어가 있고 선지에는 없으면, 선지만 보면 맞는 말도 X가 되어 헷갈린다(수진 님 12/03)
@@ -3287,7 +3296,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var subj = q.oxTopic ? String(q.oxTopic) : oxSubjectOf(stem);
       q.o.forEach(function (c, i) {
         var isAns = i === Number(q.a);
-        var optExp = oxLineFor(q, i);
+        var optExp = fixHead(oxLineFor(q, i), '이 문장');
         if (!optExp) return;
         var stmt = String(c).replace(/\s+/g, ' ').trim();
         /* 선지별 주어를 손으로 지정했으면(q.oxSub · 예: {"0":"벤담"}) 그 주어를 붙인다.
@@ -3570,7 +3579,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.optExp) {
       why = it.optExp;
       if (q.eh && it.idx != null) {
-        var whM = oxLineFor(q, it.idx, true);
+        var whM = fixHead(oxLineFor(q, it.idx, true), '이 문장');
         if (whM && whM.replace(/\[\[|\]\]/g, '') === why) why = whM;
       }
     } else {
@@ -6104,15 +6113,102 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     t = String(t || '').trim();
     if (!t) return false;
     if (/^\d+\s*개$/.test(t)) return true;
+    if (/^\d+(?:\.\d+)?\s*(?:일|년|월|개월|명|회|시간|세|%|원|만원|가지|번)$/.test(t)) return true;   /* v7.3.4: '57일' 같은 숫자 답 */
     if (/[가-힣]{2,}/.test(t) || /[A-Za-z]{2,}/.test(t)) return false;
     return t.length <= 40 && /[㉠-㉩ⓐ-ⓩㄱ-ㅎ①-⑳가나다라마바사아]/.test(t);
   }
-  function rcAskHead(qq) {
+  /* v7.3.4: 지문 목록이 시작하는 자리 — 발문 속 '㉠∼㉣'·'㉠~㉤' 범위 표기는 지문이 아니므로 건너뛴다
+     (c4218-25-013 '…표상에 대한 내용과 ㉠∼㉣의 인물이 바르게 연결된 것은?'이 '내용과'에서 잘렸다) */
+  function isItemMk(s, i) {   /* 기호 뒤에 조사(㉡에·㉠을·㉠부터)나 물결·쉼표+기호(㉠∼㉣·㉠, ㉡)가 오면 지문이 아니라 가리키는 말 */
+    return !/^(?:\s*[∼~〜\-–,·]\s*[㉠-㉩]|(?:에서|으로|부터|까지|에게|에|의|은|는|이|가|과|와|을|를|도|만|로)(?:의|는|도|만)?[\s,.)])/.test(s.slice(i + 1, i + 6)) &&
+           !/[㉠-㉩]\s*[∼~〜\-–,·]\s*$/.test(s.slice(Math.max(0, i - 4), i));
+  }
+  function itemCut(s, extra) {
+    s = String(s || '');
+    var re = /[㉠-㉩]/g, m, at = -1;
+    while ((m = re.exec(s))) { if (isItemMk(s, m.index)) { at = m.index; break; } }
+    if (extra) { var e = s.search(extra); if (e >= 0 && (at < 0 || e < at)) at = e; }
+    return at;
+  }
+  /* 발문과 지문 나누기 — 묻는 말(?) 앞에 지문 기호가 없으면 '?'까지가 발문, 뒤가 지문·사례 (ex26b-cri-15·cri-24cg-12).
+     그래서 '<보기 1>과 <보기 2>를가장 적절하게 연결한 것은?'(cri-park-103)·'사례(<보기 1>)와'(c4218-52-006)처럼 발문 속 태그에서 잘리지 않는다.
+     '그랬니?'라고 처럼 따옴표 안의 물음표는 발문 끝이 아니다 */
+  function rcSplitAsk(qq) {
     var s = String(qq || '').replace(/\s+/g, ' ').trim();
-    var cut = s.search(/[㉠-㉩]|\s[ㄱ-ㅎ]\s*[.)]\s|〈\s*보기\s*〉|<\s*보기\s*>|\[\s*보기\s*\]/);
+    var qm = s.search(/[?？](?![’”'"」』])/);
+    if (qm > 0 && itemCut(s.slice(0, qm), /(?:\s|[.。])[ㄱ-ㅎ]\s*[.)]\s/) < 0) return { head: s.slice(0, qm + 1).trim(), body: s.slice(qm + 1).trim() };
+    var cut = itemCut(s, /(?:\s|[.。])[ㄱ-ㅎ]\s*[.)]\s|(?:[<〈＜]\s*보\s*기\s*\d?\s*[>〉]|\[\s*보\s*기\s*\d?\s*\])(?!\s?\)|\s?(?:과|와|의|를|을|에서|에|중|는|은|로|이|가)(?:\s|$))/);
+    return { head: cut > 0 ? s.slice(0, cut).trim() : s, body: cut > 0 ? s.slice(cut).trim() : '' };
+  }
+  function rcAskHead(qq) {
+    var s = String(qq || '').replace(/\s+/g, ' ').trim(), sp = rcSplitAsk(s), cut = sp.body ? s.length - sp.body.length : 0;   /* body 는 s 의 끝부분 */
     var head = cut > 0 ? s.slice(0, cut).trim() : s;
     if (head.length < 12) head = s;
     return clipKeep(head, 110);
+  }
+  /* v7.3.4: 개수·조합형 되짚기 — 발문 뒤 지문(㉠ … / ㄱ. … / <보기> …)을 한 줄씩 (한 줄 60자, 10줄까지) */
+  function rcItems(qq) {
+    var body = rcSplitAsk(qq).body;
+    if (!body) return [];
+    body = body.replace(/^[.。\s]+/, '').replace(/^(?:\s*\([^)]{6,130}\))+\s*/, '')   /* (다툼이 있는 경우 판례에 의함)·(㉠, ㉡의 밑줄을 참고) — '(1)'·'(A)' 같은 기호는 남긴다 */
+      .replace(/^(?:\d{4}|\d{2})\s*년?\s*(?:경간|해간|경채|순경|경행|간부|승진|공채|채용)\s*/, '')   /* 출처 표시 '24년 경간'·'23해간'·'2023년경간' */
+      .replace(/[<〈＜]\s*보\s*기\s*\d?\s*[>〉]|\[\s*보\s*기\s*\d?\s*\]/g, ' ').replace(/[<〈＜]\s*사\s*례\s*[>〉]\s*/g, '사례: ')
+      .replace(/(?:\s*\(\s*[가-하]\s*\)){2,}\s*$/, '').replace(/(?:\s+[가나다라마A-H](?=\s|$)){2,}\s*$/, '')   /* 표 머리 '(가)(나)(다)'·'가 나 다'·'A B C D' */
+      .replace(/([.。?])(?=[ㄱ-ㅎᄀ-ᄒ가나다라마바사아자차]\s*[.)]\s|\(\s*[가나다라마바사]\s*\))/g, '$1 ')
+      .replace(/^[—–\-]\s*/, '').replace(/\s+/g, ' ').trim();
+    /* ㄱ. ㄴ. / 가. 나. / A. B. / a. b. / Ⅰ. Ⅱ. / (가) (나) 목록 — 첫째·둘째 기호가 다 있을 때만 목록으로 본다 ('C. R. Jeffery' 같은 이름 보호) */
+    var FAM = ['ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊ', 'ᄀᄂᄃᄅᄆᄇᄉᄋᄌᄎ', '가나다라마바사아자차', 'ABCDEFGH', 'abcdefgh', 'ⅠⅡⅢⅣⅤⅥⅦⅧ'], cuts = [], gk = false, mk = false;
+    FAM.forEach(function (f, n) {
+      var has = function (c) { return new RegExp('(^|\\s)' + c + '\\s*[.)]\\s').test(body); };
+      if (!has(f[0]) || !has(f[1])) return;
+      if (n < 2) gk = true;
+      var re = new RegExp('\\s(?=[' + f + ']\\s*[.)]\\s)', 'g'), m;
+      while ((m = re.exec(body))) cuts.push(m.index + 1);
+    });
+    var pHas = function (c) { return new RegExp('(^|\\s)\\(\\s*' + c + '\\s*\\)\\s').test(body); };
+    if (pHas('가') && pHas('나')) { var rp = /\s(?=\(\s*[가나다라마바사아자차]\s*\)\s)/g, mp; while ((mp = rp.exec(body))) cuts.push(mp.index + 1); }   /* '(가)에서'처럼 붙은 말은 가리키는 말 */
+    if ((body.match(/(^|\s)•\s/g) || []).length >= 2 || /^·\s/.test(body)) { var rb = /\s(?=[•·]\s)/g, mb; while ((mb = rb.exec(body))) cuts.push(mb.index + 1); }
+    /* ㉠ 지문 — 'ㄱ. 만일 ㉠사망한 자가'처럼 ㄱ. 목록 안의 ㉠은 밑줄 표시라 자르지 않는다 (c4215-31-040).
+       '㉡에 따라'·'㉠을 초과하지'·'㉠, ㉡'·'㉠∼㉣'처럼 앞 지문·빈칸을 가리키는 기호에서도 자르지 않는다 (c4218-44-036) */
+    if (!gk) { var rk = /[㉠-㉩]/g, mk2; while ((mk2 = rk.exec(body))) if (mk2.index > 0 && isItemMk(body, mk2.index)) { cuts.push(mk2.index); mk = true; } }
+    if (!mk && (body.match(/(^|\s)[ⓐ-ⓩ]\s/g) || []).length >= 2) { var ra = /\s(?=[ⓐ-ⓩ]\s)/g, ma; while ((ma = ra.exec(body))) cuts.push(ma.index + 1); }   /* ㉠ 지문 안의 ⓐⓑ는 하위 항목이라 자르지 않는다 (c4218-74-017) */
+    cuts.sort(function (x, y) { return x - y; });
+    var parts = [], st = 0;
+    cuts.forEach(function (c) { if (c > st) { parts.push(body.slice(st, c)); st = c; } });
+    parts.push(body.slice(st));
+    parts = parts.map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+    if (!parts.length) return [];
+    if (parts.length === 1) {
+      var p0 = parts[0];
+      if (/[?？]\s*$/.test(p0)) return [];   /* 〈보기〉 내용이 자료에 없고 발문만 남은 경우 (cri-park-566) */
+      var BLK = /[㉠-㉩]|\(\s*\)|\(\s*[A-D가나다라]\s*\)/;
+      if (p0.length > 160 && BLK.test(p0)) {   /* 빈칸(㉠·( )·(A))이 든 긴 글 — 빈칸이 있는 구절만 (ex26b-cri-15·ex26b-cri-20) */
+        var bl = p0.split(/[.。]\s+|,\s+(?![㉠-㉩])/).filter(function (c) { return BLK.test(c); }).map(function (c) {
+          c = c.trim(); if (c.length <= 90) return c;
+          var k = c.search(BLK), a = Math.max(0, k - 60), b = Math.min(c.length, k + 30);
+          if (a > 0) { var sp = c.indexOf(' ', a); if (sp > 0 && sp < k) a = sp + 1; }   /* 낱말 중간에서 시작하지 않게 */
+          return (a > 0 ? '… ' : '') + c.slice(a, b).trim() + (b < c.length ? ' …' : '');
+        });
+        if (bl.length) return bl.slice(0, 12);
+      }
+      return [clipKeep(p0, 160)];
+    }
+    var out = parts.slice(0, 12).map(function (x) { return clipKeep(x, 60); });   /* 12줄까지 — 정답 기호가 목록 밖으로 밀리지 않게 (audit734 ansMkHidden) */
+    if (parts.length > 12) out.push('…');
+    return out;
+  }
+  /* v7.3.4: 해설 줄이 '는 …'·'④에는 …'처럼 선지 번호(또는 조사)로 시작하면 → '이 보기는 …' / '이 문장에는 …'
+     (선지 번호는 되짚기·1줄 OX 화면에 안 보이므로). 번호 없는 '이 …'·'가 …'는 '이 법'·'가(나)' 항목일 수 있어 건드리지 않는다 */
+  function fixHead(s, noun) {
+    s = String(s || '');
+    var c = String(noun).charCodeAt(String(noun).length - 1) - 0xAC00, jong = (c >= 0 && c < 11172) ? c % 28 : 0;
+    var P2 = { '은': ['은', '는'], '는': ['은', '는'], '이': ['이', '가'], '가': ['이', '가'], '을': ['을', '를'], '를': ['을', '를'],
+               '과': ['과', '와'], '와': ['과', '와'], '으로': ['으로', '로'], '로': ['으로', '로'] };
+    var J = function (p) { return P2[p] ? P2[p][jong ? 0 : 1] : p; };   /* 받침 있으면 은·이·을·과·으로, 없으면 는·가·를·와·로 */
+    var m = /^[①-⑳]\s?(이|가|은|는|을|를|에는|에서는|에서|에게|에|과|와|의|도|만|으로|로)(?=[\s,])/.exec(s) ||
+            /^(은|는|을|를|에는|에서는|에서|에게|과|와|의|으로|로)(?=\s)/.exec(s);
+    if (!m) return s;
+    return noun + J(m[1]) + s.slice(m[0].length);
   }
   function rcNorm(x) { return String(x || '').replace(/\[\[|\]\]/g, '').replace(/[\s.,·ㆍ‧'"“”‘’「」｢｣()（）]/g, ''); }
   function rcCiteOnly(s) {
@@ -6120,7 +6216,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 해설 첫 줄이 '는 자유형 단일화를…'·'은 여기에 해당하지 않는다'처럼 선지 번호가 빠진 채 조사로 시작하면
      → '이 보기는 …' (박상민 보충 7문항·범죄학 3문항, 데이터 원본 문제 — 피클 인수인계서 5절) */
-  function rcFixHead(s) { return String(s || '').replace(/^(?:은|는)\s+/, '이 보기는 '); }
+  function rcFixHead(s) { return fixHead(s, '이 보기'); }
+  /* v7.3.4: 정답 선지를 설명(옳지 않은 것 문항이면 바로잡는) 한 줄 — 선지 해설 줄 → 해설 첫 줄 → 쉬운 예 */
+  function ansWhy(q) {
+    var ans = String((q.o || [])[q.a] || '').replace(/\s+/g, ' ').trim();
+    var w = rcFixHead(String(oxLineFor(q, Number(q.a)) || '').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim());
+    if (w.length < 8 || rcNorm(w) === rcNorm(ans) || rcCiteOnly(w) || rcNorm(ans).indexOf(rcNorm(w)) >= 0) w = '';
+    if (!w) {
+      var bl = rcFixHead(backLine(q.eh || q.e));
+      if (bl && rcNorm(bl) !== rcNorm(ans) && !rcCiteOnly(bl)) w = bl;
+    }
+    if (!w && q.oxEx && q.oxEx[q.a]) w = String(q.oxEx[q.a]).replace(/\s+/g, ' ').trim();
+    return w;
+  }
   function recallRow(q) {
     var bl = rcFixHead(backLine(q.eh || q.e));
     var four = (q.o || []).length >= 4 && q.o[q.a] != null;
@@ -6129,7 +6237,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return { q: q, clue: String(q.q || '').replace(/\s+/g, ' ').trim(), sub: '', key: clipKeep(bl, 240), neg: 0 };
     }
     var ans = String(q.o[q.a]).replace(/\s+/g, ' ').trim();
-    if (rcTokAns(ans)) {
+    if (rcTokAns(ans) || (!isNegQ(q) && !STMT_END.test(ans) && rcItems(q.q).length >= 2)) {
       /* 해설 첫 줄이 '㉠ (O) …'처럼 지문 하나의 설명이면, 정작 어느 지문이 틀렸는지가 안 보인다
          → '(X)'가 붙은 지문 줄(바로잡은 내용)을 모아 보여 준다 */
       var k = bl;
@@ -6141,12 +6249,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       /* 해설이 '④ (O) 외부통근·귀휴…'처럼 선지 번호 형식이면 정답 선지 줄을 쓴다 */
       if (!k) { k = String(oxLineFor(q, Number(q.a)) || '').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim(); if (k.length < 8) k = ''; }
-      if (!k) return null;
-      if (k.replace(/\s/g, '').indexOf(ans.replace(/\s/g, '')) < 0) k = '정답 ' + ans + ' · ' + k;
-      return { q: q, clue: rcAskHead(q.q), sub: '', key: clipKeep(k, 240), neg: 0 };
+      if (!k) k = '정답 ' + ans;   /* v7.3.4: 해설 자료가 없어도 '발문·지문 → 정답'은 떠올릴 수 있다 */
+      else if (k.replace(/\s/g, '').indexOf(ans.replace(/\s/g, '')) < 0) k = '정답 ' + ans + ' · ' + k;
+      return { q: q, clue: rcAskHead(q.q), sub: '', items: rcItems(q.q), key: clipKeep(k, 240), neg: 0 };
     }
     var sub = clipKeep(String(q.q || '').replace(/\s+/g, ' ').trim(), 80);
-    if (!isNegQ(q)) return { q: q, clue: ans, sub: sub, key: clipKeep(bl || ans, 240), neg: 0 };
+    if (!isNegQ(q)) {
+      /* v7.3.4 (피클 12/11): 해설 첫 줄이 없거나 정답 선지와 같은 문장이면 단서와 💡가 똑같이 나왔다(279줄)
+         → 정답 선지 해설 줄(② (O) …)을 쓰고, 그것도 없으면 '발문 → 정답 문장'을 떠올리게 한다 */
+      var why = (bl && rcNorm(bl) !== rcNorm(ans) && !rcCiteOnly(bl)) ? bl : '';
+      if (!why) {
+        why = rcFixHead(String(oxLineFor(q, Number(q.a)) || '').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim());
+        if (why.length < 8 || rcNorm(why) === rcNorm(ans) || rcCiteOnly(why) || rcNorm(ans).indexOf(rcNorm(why)) >= 0) why = '';
+      }
+      if (why) return { q: q, clue: ans, sub: sub, key: clipKeep(why, 240), neg: 0 };
+      return { q: q, clue: rcAskHead(q.q), sub: '', items: rcItems(q.q), key: clipKeep(ans, 240), neg: 0 };
+    }
     var fix = rcFixHead(String(oxLineFor(q, Number(q.a)) || '').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim());
     if (fix.length < 8 || rcNorm(fix) === rcNorm(ans) || rcCiteOnly(fix)) fix = '';
     if (!fix && bl && rcNorm(bl) !== rcNorm(ans) && !rcCiteOnly(bl)) fix = bl;
@@ -6162,7 +6280,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return '<details class="rc-item" data-rq="' + esc(r.q.i) + '">' +
           '<summary>' + (r.neg ? '<b class="rc-neg">' + (r.neg === 1 ? '❌ 틀린 문장 · 어디가 틀렸나요?' : '❌ 이 보기만 해당 안 돼요 · 왜일까요?') + '</b>' : '') +
           '<span class="rc-q' + (r.neg ? ' rc-qneg' : '') + '">' + esc(r.clue) + '</span>' +
-          (r.sub ? '<i class="rc-sub">' + esc(r.sub) + '</i>' : '') + '</summary>' +
+          (r.sub ? '<i class="rc-sub">' + esc(r.sub) + '</i>' : '') +
+          (r.items && r.items.length ? '<span class="rc-its">' + r.items.map(esc).join('<br>') + '</span>' : '') + '</summary>' +
           (r.neg ? '<div class="rc-a fix"><b class="rc-fixk">' + (r.neg === 1 ? '✅ 바로잡기' : '✅ 왜 아닌지') + '</b>' + esc(r.key) + '</div>'
                  : '<div class="rc-a">💡 ' + esc(r.key) + '</div>') +
           '<div class="rc-rate"><span>떠올렸나요?</span>' +
@@ -7460,6 +7579,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return neg ? (picked ? 'X' : 'O') : (picked ? 'O' : 'X');
     };
   }
+  /* v7.3.4: 지문별 ⭕/❌ 카드는 '옳은/옳지 않은 것' 같은 참·거짓 문항만 쪼갠다.
+     · cri-park-607 '같은 학파에 해당하는 것만 묶인 것' → ㉣(실증주의 내용)이 '❌ X'로 나와 맞는 말을 틀렸다고 외우게 됐다
+     · '해당하는 것을 모두 고른 것'(분류)·<보기2> 짝 맞추기는 O/X가 '참·거짓'이 아니라 '포함 여부'라 앞면만 보면 뜻이 없다
+     → 이런 문항은 문항 하나 카드(정답 + 지문별 해설)로 낸다 */
+  function cardSplitOk(q) {
+    var s = String(q.q || ''), ic = itemCut(s), head = ic >= 0 ? s.slice(0, ic) : s;
+    if (!/(옳|틀|적절|잘못|바르|맞는|타당|올바)/.test(head)) return false;
+    if (/(같은|동일한)\s*학파|<\s*보\s*기\s*2\s*>/.test(s)) return false;
+    if (/학파/.test(head) && !stemTopic(s)) return false;
+    return true;
+  }
   /* 발문 앞머리의 주어 (롬브로조의 범죄이론에 관한 … → 롬브로조) */
   function stemTopic(qq) {
     var q0 = String(qq || '');
@@ -7514,10 +7644,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 카드 앞면은 자르지 않는다 — OX 문장은 끝까지 읽어야 참·거짓을 가릴 수 있다 (수진 님 12/07 IMG_4276)
      머리말 '(다툼이 있는 경우 판례에 의함)'만 떼고 문장은 통째로. 긴 문장은 cfPaint 가 글씨를 줄인다 */
   function fullSent(s) { return stripBoiler(s); }
-  function cardFront(s) { return String(s || '').replace(/^…\s*/, '').replace(/\s+/g, ' ').trim().replace(/[\s,·ㆍ:：.\-]+$/, '').replace(/[㉠-㉩]$/, '').replace(/[\s,·ㆍ:：.\-]+$/, ''); }
+  function cardFront(s) { return String(s || '').replace(/^…\s*/, '').replace(/\s+/g, ' ').trim()
+    .replace(/(?:\s*(?:[<〈]\s*보\s*기\s*\d?\s*[>〉]|\(\s*[가-하]\s*\)))+\s*$/, '').replace(/\s*[<〈]\s*표\s*[>〉].{0,12}$/, '').trim().replace(/[\s,·ㆍ:：.\-]+$/, '').replace(/[㉠-㉩]$/, '').replace(/[\s,·ㆍ:：.\-]+$/, ''); }
   /* 기호 1개짜리 짧은 조각(㉡이 틀렸어요)은 카드 재료가 아니다 */
   function cardAskHead(qq) {
-    var head = String(qq || '').split(/[㉠-㉩]/)[0].replace(/\s+/g, ' ').trim();
+    var q0 = String(qq || ''), ic = itemCut(q0);
+    var head = (ic >= 0 ? q0.slice(0, ic) : q0).replace(/\s+/g, ' ').trim();
     if (head.length >= 12) return head;
     return String(qq || '').replace(/\s+/g, ' ').trim();
   }
@@ -7611,7 +7743,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!v) allOk = false;
         rows.push({ m: it.m, v: v, t: sg ? sg.t : '', front: it.t });
       });
-      if (allOk) {
+      if (allOk && cardSplitOk(q)) {
         rows.forEach(function (r) {
           /* 뒷면은 이 지문의 판정 + 이 지문 몫의 해설만 — 다른 지문(Ⓐ·㉢…)의 해설을 끌어오면
              앞면(고전주의 지문)과 뒷면(실증주의 해설)이 어긋난다 (수진 님 12/07 IMG_4224)
@@ -7647,6 +7779,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var detTxt = '';
       det.forEach(function (d) { if (detTxt.length < 110) detTxt += (detTxt ? ' / ' : '') + d; });
       if (!detTxt) { var fl = backLine(q.e); if (fl) detTxt = clipSent(fl, 120); }
+      if (!detTxt) { var aw = ansWhy(q); if (aw) detTxt = clipKeep(aw, 160); }   /* v7.3.4: '③ ㉠ 문형순(…)…'처럼 정답 선지 줄에만 해설이 있을 때 */
       out.push({
         id: 'q-' + q.i, tag: tag,
         front: cardFront(fullSent(cardAskHead(q.q))),
@@ -7673,7 +7806,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
       return out;
     }
-    out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(q.q)), back: fullSent(cfStripM(ans || q.e)) });
+    /* v7.3.4: 예전엔 뒷면이 정답 선지 글자뿐이었다(380장, 그중 '옳지 않은 것' 166장은 틀린 보기를 해설 없이 외우게 됨)
+       → '정답 ③ 선지 · 그 선지 해설(바로잡는 줄)' */
+    var lab0 = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(q.a), why0 = (q.o || []).length >= 2 && ans ? ansWhy(q) : '';
+    var back0 = ans ? fullSent(cfStripM(ans)) : fullSent(cfStripM(q.e));
+    if (ans && lab0 && (q.o || []).length >= 3) back0 = '정답 ' + lab0 + ' ' + back0 + (why0 ? ' · ' + clipKeep(why0, 220) : '');
+    out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(q.q)), back: back0 });
     return out;
   }
   function cardDeck() {
