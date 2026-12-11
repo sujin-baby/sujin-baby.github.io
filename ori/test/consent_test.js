@@ -83,14 +83,29 @@ const run = (form, pname) => { env.__f = form; env.__n = pname; return G('ensure
   ok(G("noticePname_('공지 없음')") === '', '없으면 빈 글');
 }
 
-// ⑥ 진짜 길(createRunInner_)에서 실배송일 때만 부른다 · 기대평은 빼고
+// ⑥ 진짜 길(createRunInner_)에서 실배송일 때만 부른다 · 기대평은 빼고 · 새로 만든 폼에만
 {
   const src = fs.readFileSync(process.argv[2], 'utf8');
   const i = src.indexOf('function createRunInner_(d)');
   const j = src.indexOf('function setOptionChoices_', i);
   const body = src.slice(i, j);
-  ok(/if \(d\.realship && d\.platform !== '기대평'\) \{[\s\S]{0,200}ensureConsentQuestion_\(form, d\.pname \|\| noticePname_\(notice\)/.test(body), 'createRunInner_에서 실배송·기대평 아님일 때만 동의 문항을 넣음');
+  ok(/if \(consentNeeded_\(d, reuse\)\) \{[\s\S]{0,200}ensureConsentQuestion_\(form, d\.pname \|\| noticePname_\(notice\)/.test(body), 'createRunInner_에서 consentNeeded_(d, reuse)일 때만 동의 문항을 넣음');
   ok(body.indexOf('ensureConsentQuestion_') > body.indexOf('fixFormQuestions_'), '기존 질문 정리 뒤에 넣음(폼 맨 끝)');
+  ok((body.match(/ensureConsentQuestion_\(/g) || []).length === 1, 'createRunInner_ 안에 부르는 곳은 한 곳');
+  // reuse 는 2일차·추가 모집에서 그 의뢰의 첫 폼을 그대로 쓰는 값 — 이게 풀리면 기존 폼에 문항이 생긴다
+  ok(/let reuse = d\.reuse \|\| null;/.test(body) && /if \(reuse\) \{/.test(body), 'createRunInner_의 reuse(같은 폼 다시 쓰기)를 그대로 넘김');
+}
+
+// ⑦ 새 폼일 때만 true(기존 폼 재사용·기대평·택대는 false) — 12/11 수진 님 "기존건냅둬 내가추가했잖아"
+{
+  const need = (d, reuse) => G('consentNeeded_(' + JSON.stringify(d) + ', ' + JSON.stringify(reuse) + ')');
+  ok(G("typeof consentNeeded_") === 'function', 'consentNeeded_ 있어야 함');
+  ok(need({ realship: true, platform: '쿠팡' }, null) === true, '새 폼 + 실배면 넣음');
+  ok(need({ realship: true, platform: '토스' }, null) === true, '새 폼 + 실배(토스)도 넣음');
+  ok(need({ realship: true, platform: '쿠팡' }, { '폼ID': 'F1', '시트ID': 'S1' }) === false, '기존 폼 다시 쓰는 다음 일차는 안 넣음');
+  ok(need({ realship: true, platform: '기대평' }, null) === false, '기대평 폼은 안 넣음');
+  ok(need({ realship: false, platform: '쿠팡' }, null) === false, '택대는 안 넣음');
+  ok(need({}, null) === false && need(undefined, null) === false, '값이 없으면 안 넣음');
 }
 
 if (fails.length) { console.log('✗ consent_test 실패 ' + fails.length + '건'); fails.forEach(f => console.log('  - ' + f)); process.exit(1); }

@@ -2537,7 +2537,8 @@ function createRunInner_(d) {
   if (notice) { form.setDescription(formDesc_(notice)); formDescForget_(form.getId()); }
   if (d.platform !== '기대평') try { fixFormQuestions_(form, !!d.realship); } catch (e) { note_('폼 질문 필수/선택 실패: ' + e.message); }
   // 실배송은 폼 맨 끝에 '콘텐츠 활용 동의' 체크박스 (수진 님 12/11, 팀룸 #124). 기대평 폼은 그대로
-  if (d.realship && d.platform !== '기대평') {
+  //  새로 만든 폼(1일차)에만 넣고, 같은 폼을 쓰는 다음 일차는 수진 님이 넣어 둔 그대로 둔다 (12/11 "기존건냅둬 내가추가했잖아")
+  if (consentNeeded_(d, reuse)) {
     try { if (ensureConsentQuestion_(form, d.pname || noticePname_(notice) || d.fname || d.title)) note_('✓ 콘텐츠 활용 동의 체크박스: ' + bareTitle_(d.title)); }
     catch (e) { note_('콘텐츠 활용 동의 체크박스 넣기 실패: ' + ((e && e.message) || e)); }
   }
@@ -12804,7 +12805,8 @@ function fixFormQuestions_(form, real) {
 // 실배송 폼 맨 끝 '콘텐츠 활용 동의' 체크박스 (수진 님 12/11, 팀룸 #124)
 //  "앞으로 실배는 본인은 (제품명) 과 관련한 콘텐츠 자료(글, 사진, 영상)을 마케팅 및 상세페이지에 노출해도 되는 것에 동의합니다
 //   << 이거 폼 맨 끝에 넣어서 체크박스로 동의 넣어줘" — 선택지는 '동의합니다' 하나, 필수(동의해야 참여).
-//  같은 폼을 다시 쓰는 2일차에는 새로 넣지 않고 제품명만 맞춘다(문항이 두 개씩 쌓이지 않게).
+//  새 폼을 처음 만들 때만 넣는다 (수진 님 12/11 "기존건냅두 내가추가했잖아" — 이미 돌고 있는 캠페인의 폼은 수진 님이 직접 넣어 둔 그대로).
+//  같은 폼을 다시 쓰는 다음 일차(reuse)에는 손대지 않는다(문항이 생기거나 제품명이 바뀌지 않게).
 const CONSENT_RE = /콘텐츠\s*자료[\s\S]{0,40}마케팅\s*및\s*상세페이지|마케팅\s*및\s*상세페이지에\s*노출/;
 const CONSENT_CHOICE = '동의합니다';
 const CONSENT_HELP = '리뷰(글·사진·영상)를 상품 상세페이지와 홍보 자료에 쓸 수 있는지 묻는 항목이에요. 캠페인 진행을 위해 동의가 필요합니다.';
@@ -12844,6 +12846,11 @@ function ensureConsentQuestion_(form, pname) {
   }
   form.addCheckboxItem().setTitle(title).setChoiceValues([CONSENT_CHOICE]).setRequired(true).setHelpText(CONSENT_HELP);
   return true;
+}
+// 동의 문항을 넣을 때인가: 실배송 + 기대평 아님 + 이번에 새로 만든 폼(reuse 아님)
+//  기존 캠페인의 다음 일차는 같은 폼을 그대로 쓰고, 그 폼은 수진 님이 직접 넣어 둔 상태라 건드리지 않는다 (수진 님 12/11 "기존건냅둬 내가추가했잖아")
+function consentNeeded_(d, reuse) {
+  return !reuse && !!d && !!d.realship && d.platform !== '기대평';
 }
 
 // 실배송이면 방제·명단 제목·명단 시트·폼 이름에 '실'을 날짜 바로 오른쪽에 (사용자 지정 10/19): #10.19 실 런치버스 텀블러 7 (뽀짝오리)
