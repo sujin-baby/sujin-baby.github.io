@@ -2158,7 +2158,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'SVB1214B', 'ATX1211', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'SVB1214B', 'ATX1211', 'ATXGUIDE1', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3990,6 +3990,7 @@ function checkFullInner_() {
     try { pkd129b_(); } catch (e) {}
     try { svb1214_(); } catch (e) {}
     try { atx1211_(); } catch (e) {}
+    try { atxGuide1_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -4677,8 +4678,17 @@ function reviewGuideMsg_(rv, ppl, counts, k) {
   const mkBody = function (used) {
   const body = [];
   if (multi) {
+    // 상품 이름 끝말이 모든 사람 옵션에 다 들어 있는 상품(12/10 아텍스 핫팩외: 칫솔 가이드 이름이 '아텍스'라 '텍스'가 네 상품 옵션에 다 있어
+    //  23명이 다 칫솔 가이드에 들어감)은 가려내지 못하는 이름 → 다른 상품에 안 걸린 사람만. 한 상품에만 걸리면 예전 그대로
+    const hitP = function (x, p) { return !!x.opt && x.opt.replace(/\s+/g, '').indexOf(suf2(p.name)) >= 0; };
+    const withOpt = used.filter(function (x) { return x.opt; });
+    const broad = prods.map(function (p) { return withOpt.length > 1 && withOpt.every(function (x) { return hitP(x, p); }); });
     prods.forEach(function (p, i) {
-      const who = used.filter(function (x) { return x.opt && x.opt.replace(/\s+/g, '').indexOf(suf2(p.name)) >= 0; });
+      const who = used.filter(function (x) {
+        if (!hitP(x, p)) return false;
+        if (!broad[i]) return true;
+        return !prods.some(function (q, j) { return j !== i && !broad[j] && hitP(x, q); });
+      });
       body.push(EMO(p.name) + p.name + ' 리뷰내용 가이드 : ', who.length ? '[' + who.map(nm).join(' ') + ']' : '', '');
       body.push.apply(body, p.lines); body.push('');
     });
@@ -10851,6 +10861,19 @@ function svb1214_() {
     props.deleteProperty('DASH_SIG');
     props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + rooms[0] + ' 새 폼 ' + String(made['폼 링크'] || '') + ' + 일정 ' + plan.map(function (x) { return x.date.slice(5); }).join(',') + (raw ? ' · 원문' : ' · 원문 없음'));
   } catch (e) { fail(String(e && e.message || e)); }
+}
+// (12/11 한 번) 12.11 아텍스 리뷰 가이드가 고치기 전 코드로 이미 만들어졌으면(칫솔 '아텍스' 가이드에 모든 사람) 다시 맞춤:
+//  refreshGuide_는 받는 사람이 바뀔 때만 다시 쓰므로 그날 서명(RVSIG_)을 비워 한 번 다시 쓰게 함. 보냈거나 손으로 고친 글은 refreshGuide_가 안 건드림
+function atxGuide1_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'ATXGUIDE1';
+  if (props.getProperty(FK) || today_().getTime() > new Date(2026, 11, 12).getTime()) return;
+  const r = readRuns_().filter(function (y) { return String(y['요청ID']) === ATX_REQ + '-2'; })[0];
+  if (!r || !r['시트ID']) return;
+  const keyD = 'RVMSGD_' + r['시트ID'] + '_20261211', txt = props.getProperty('RVTXT_' + keyD), sig = props.getProperty('RVSIG_' + keyD);
+  if (!txt || sig === null) return;   // 아직 가이드가 없음 (새 코드로 만들어짐)
+  const m = String(txt).split('아텍스 리뷰내용 가이드 : \n')[1], who = m ? m.split('\n')[0].replace(/^\[|\]$/g, '').split(/\s+/).filter(Boolean) : [];
+  if (who.length > 10) props.setProperty('RVSIG_' + keyD, '');
+  props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 칫솔 가이드 ' + who.length + '명' + (who.length > 10 ? ' → 다시 맞춤' : ' (그대로)'));
 }
 // (12/11 한 번) 실 아텍스 핫팩외 (의뢰 q8l9qcq6, 4상품 각 총 20·하루 최대 10, 총 80) — 사용자 12/11: "#12.11 실 아텍스 핫팩외 40 이거 오늘 손발핫팩이랑
 //  목전용핫팩 오늘도품절이라못샀어 20명으로 마무리하고 진행목록이랑일정월급시트등등변경해줘 명단전달탭에 월요일로옮긴다고하고"
