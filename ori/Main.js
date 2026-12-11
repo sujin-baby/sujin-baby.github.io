@@ -2158,7 +2158,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'SVB1214B', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'SVB1214B', 'ATX1211', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -3984,6 +3984,7 @@ function checkFullInner_() {
     try { pkd129_(); } catch (e) {}
     try { pkd129b_(); } catch (e) {}
     try { svb1214_(); } catch (e) {}
+    try { atx1211_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10844,6 +10845,98 @@ function svb1214_() {
     } catch (e) { raw = ''; }
     props.deleteProperty('DASH_SIG');
     props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + rooms[0] + ' 새 폼 ' + String(made['폼 링크'] || '') + ' + 일정 ' + plan.map(function (x) { return x.date.slice(5); }).join(',') + (raw ? ' · 원문' : ' · 원문 없음'));
+  } catch (e) { fail(String(e && e.message || e)); }
+}
+// (12/11 한 번) 실 아텍스 핫팩외 (의뢰 q8l9qcq6, 4상품 각 총 20·하루 최대 10, 총 80) — 사용자 12/11: "#12.11 실 아텍스 핫팩외 40 이거 오늘 손발핫팩이랑
+//  목전용핫팩 오늘도품절이라못샀어 20명으로 마무리하고 진행목록이랑일정월급시트등등변경해줘 명단전달탭에 월요일로옮긴다고하고"
+//  · 12.10 23명(손발 2·목 1·칫솔 10·코세척 10, 피클이 12/10 시트에서 23으로 마감) · 12.11 20명(칫솔 10·코세척 10, 손발·목 0) → 칫솔·코세척은 끝
+//  · 남은 손발 18·목 19 = 37, 한 상품 하루 최대 10 → 12.14(월) 손발 10·목 10 = 20, 12.15(화) 손발 8·목 9 = 17 (합 23+20+20+17 = 80)
+//  · 12.11: shrinkToGot_(산 인원으로 방제 '…20'·목표 20·마감, 명단방 글 밑에 남은 건수 '[…월요일(12.14) 구매로 진행]') — 명단 시트·폼 이름은 그대로
+//  · 12.14 진행(12/11 0시에 17명으로 만들어짐): 방제 '…17' → '…20'·목표 20, 안 보낸 방 공지·폼 설명 '쿠팡 (8명)'·'(9명)' → '(10명)', 일정 줄도 20
+//  · 12.15 일정 q8l9qcq6-4 (17명, 대기) — 12.14 0시에 makeDueDays_가 만듦
+const ATX_REQ = 'q8l9qcq6', ATX_CAMP = '실 아텍스 핫팩외';
+function atxCnt_(a, b) { return JSON.stringify([[a, [a], '텍스트리뷰', null], [b, [b], '텍스트리뷰', null], [0, [], '텍스트리뷰', null], [0, [], '텍스트리뷰', null]]); }
+// 공지에서 손발핫팩·목핫팩 상품 덩어리의 '쿠팡 (N명)'만 그날 인원으로 (덩어리마다 하나뿐일 때만)
+function atxNotice_(t, a, b) {
+  const parts = String(t || '').split(/(\n\s*[-—─_]{10,}\s*\n)/);
+  let hit = 0;
+  for (let i = 0; i < parts.length; i += 2) {
+    const want = /손발\s*핫팩/.test(parts[i]) ? a : /목\s*핫팩/.test(parts[i]) ? b : null;
+    if (want === null) continue;
+    const m = parts[i].match(/쿠팡\s*\(\s*\d+\s*명\)/g);
+    if (!m || m.length !== 1) return null;
+    parts[i] = parts[i].replace(/쿠팡\s*\(\s*\d+\s*명\)/, '쿠팡 (' + want + '명)'); hit++;
+  }
+  return hit === 2 ? parts.join('') : null;
+}
+function atx1211_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'ATX1211', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const fail = function (m) { props.setProperty(FK, (st + ' 실패(' + m + ')').trim().slice(-400)); };
+  try {
+    if (today_().getTime() !== new Date(2026, 11, 11).getTime()) return fail('12/11이 아님');
+    const find = function (id) { return readRuns_().filter(function (y) { return String(y['요청ID']) === id; })[0]; };
+    const r10 = find(ATX_REQ), r11 = find(ATX_REQ + '-2'), r14 = find(ATX_REQ + '-3');
+    if (!r10 || !r11 || !r14) return fail('진행 못 찾음 ' + [!!r10, !!r11, !!r14].join(','));
+    const sid = String(r10['시트ID']);
+    if (!sid || String(r11['시트ID']) !== sid || String(r14['시트ID']) !== sid) return fail('명단 시트가 다름');
+    if (Number(r10['목표인원']) !== 23 || Number(r10['인원']) !== 23) return fail('12.10 ' + r10['인원'] + '/' + r10['목표인원']);
+    if (Number(r10['총건수']) !== 80 || Number(r11['총건수']) !== 80 || Number(r14['총건수']) !== 80) return fail('총건수가 80이 아님');
+    const day = function (r, d) { return r['진행일'] instanceof Date && dayStart_(r['진행일']) === new Date(2026, 11, d).getTime(); };
+    if (!day(r11, 11) || !day(r14, 14) || r11['진행 상태'] === '종료' || r14['진행 상태'] === '종료') return fail('날짜·상태가 예상과 다름');
+    const t11 = '#12.11 ' + ATX_CAMP + ' 20', t14 = '#12.14 ' + ATX_CAMP + ' 20', t15 = '#12.15 ' + ATX_CAMP + ' 17';
+    const b11 = bareTitle_(r11['명단 제목']), b14 = bareTitle_(r14['명단 제목']);
+    if ([ATX_CAMP + ' 40', ATX_CAMP + ' 20'].indexOf(b11.replace(/^#12\.11\s+/, '')) < 0 || !/^#12\.11 /.test(b11)) return fail('12.11 방제 ' + b11);
+    if ([ATX_CAMP + ' 17', ATX_CAMP + ' 20'].indexOf(b14.replace(/^#12\.14\s+/, '')) < 0 || !/^#12\.14 /.test(b14)) return fail('12.14 방제 ' + b14);
+    if (Number(r11['인원']) !== 20) return fail('12.11 응답 ' + r11['인원'] + '명 (20명이 아님)');
+    if (Number(r14['인원']) > 0) return fail('12.14 응답이 벌써 ' + r14['인원']);
+    const ps = planSheet_(), pl = ps.getLastRow(), pv = pl >= 2 ? ps.getRange(2, 1, pl - 1, PLAN_HEAD.length).getValues() : [];
+    const pi3 = pv.findIndex(function (x) { return String(x[0]) === ATX_REQ + '-3'; }), has4 = pv.some(function (x) { return String(x[0]) === ATX_REQ + '-4'; });
+    if (pi3 < 0) return fail('일정 -3 없음');
+    if (pv.some(function (x, i) { return i !== pi3 && String(x[0]) !== ATX_REQ + '-4' && x[8] === '대기' && campKey_(x[1]) === campKey_(ATX_CAMP); })) return fail('같은 캠페인 대기 일정이 또 있음');
+    let cfg = null; try { cfg = JSON.parse(String(pv[pi3][9])); } catch (e) {}
+    if (!cfg || String(cfg.base) !== ATX_REQ || Number(cfg.total) !== 80 || cfg.weekend) return fail('일정 설정이 예상과 다름');
+    const out = [];
+    // ① 12.11: 산 20명으로 마감 + 명단방 글 밑에 월요일로 옮긴다고
+    if (b11 !== t11) {
+      const blk = ['구매요청40건 진행20건 잔여20건', '[손발핫팩·목핫팩 품절 → 월요일(12.14) 구매로 진행]', '손발핫팩>잔여10건', '목핫팩>잔여10건'].join('\n');
+      globalThis.__NO_FILE_RENAME = true;
+      try { shrinkToGot_(r11, blk); } finally { globalThis.__NO_FILE_RENAME = false; }
+      const n11 = find(ATX_REQ + '-2');
+      if (!n11 || bareTitle_(n11['명단 제목']) !== t11 || Number(n11['목표인원']) !== 20) return fail('12.11 안 바뀜 (' + (n11 ? bareTitle_(n11['명단 제목']) + ' 목표 ' + n11['목표인원'] : '?') + ')');
+      out.push('12.11 40→20 마감');
+    }
+    // ② 12.14: 17 → 20 (손발 10·목 10)
+    if (b14 !== t14) {
+      globalThis.__NO_FILE_RENAME = true;
+      let ok14 = false;
+      try { ok14 = renameRun_(r14, t14, '사용자 12/11: 손발·목핫팩 월요일 10명씩'); } finally { globalThis.__NO_FILE_RENAME = false; }
+      const n14 = find(ATX_REQ + '-3');
+      if (!ok14 || !n14 || bareTitle_(n14['명단 제목']) !== t14) return fail('12.14 방제 안 바뀜');
+      if (Number(n14['목표인원']) !== 20) setRun_(n14.row, '목표인원', 20);
+      try { renameTodo_(n14, b14, t14); } catch (e) {}
+      out.push('12.14 17→20');
+    }
+    // 12.14 안 보낸 방 공지·폼 설명의 인원 (몇 번 돌아도 같음)
+    try {
+      const ob = outboxSheet_(), ol = ob.getLastRow();
+      if (ol >= 2) ob.getRange(2, 1, ol - 1, 6).getValues().forEach(function (v) {
+        if (v[2] !== '방 공지' || String(v[3]) !== t14 || v[5] === '보냄') return;
+        const nt = atxNotice_(v[4], 10, 10);
+        if (nt === null) out.push('⚠ 12.14 공지 인원 못 고침'); else if (nt !== String(v[4])) { obSet_(ob, v[0], 5, nt); out.push('12.14 공지 10·10'); }
+      });
+    } catch (e) { out.push('⚠ 공지 ' + e); }
+    try {
+      const fid = String(find(ATX_REQ + '-3')['폼ID'] || '');
+      if (fid) { const fm = FormApp.openById(fid), d0 = String(fm.getDescription() || ''), d1 = atxNotice_(d0, 10, 10); if (d1 === null) out.push('⚠ 폼 설명 인원 못 고침'); else if (d1 !== d0) { fm.setDescription(d1); formDescForget_(fid); out.push('폼 설명 10·10'); } }
+    } catch (e) { out.push('⚠ 폼 설명 ' + e); }
+    // ③ 일정: 12.14 줄 20명, 12.15 줄 17명(손발 8·목 9) 새로
+    ps.getRange(pi3 + 2, 5, 1, 4).setValues([[t14, t14 + ' (뽀짝오리)', 20, atxCnt_(10, 10)]]);
+    if (!has4) { ps.appendRow([ATX_REQ + '-4', pv[pi3][1], 4, new Date(2026, 11, 15), t15, t15 + ' (뽀짝오리)', 17, atxCnt_(8, 9), '대기', pv[pi3][9]]); out.push('12.15 일정 17 (8·9)'); }
+    const chk = planSheet_().getRange(2, 1, planSheet_().getLastRow() - 1, PLAN_HEAD.length).getValues().filter(function (x) { return String(x[0]) === ATX_REQ + '-4'; });
+    if (chk.length !== 1 || chk[0][8] !== '대기' || Number(chk[0][6]) !== 17) return fail('12.15 일정 확인 안 됨 (' + out.join(', ') + ')');
+    props.deleteProperty('DASH_SIG');
+    props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' ' + out.join(', ') + ' (명단 시트·폼 이름 그대로)');
   } catch (e) { fail(String(e && e.message || e)); }
 }
 // (12/4 한 번) svbWk2_가 넣은 할 일의 보낼 날짜가 글 첫 날짜 '12.1~12.7'을 따라 12/1(지난 날)이 됨 → 오늘로 (할 일 탭에서 옛날 줄 사이에 묻히지 않게)
