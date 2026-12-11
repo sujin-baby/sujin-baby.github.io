@@ -5746,7 +5746,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        - 6글자를 넘거나 서술형 어미가 붙은 구절
      애매하면 밑줄 쪽으로 — 엉뚜한 낱말에 동그라미·세모를 치는 것이 가장 나쁘다 (12/10 형광펜 교훈) */
   var PN_PART_END = /(?:에서|에게|에는|에도|으로|이라고|이라는|부터|까지|보다|처럼|이나|이며|이란|라는|라고|은|는|이|가|을|를|의|에|도|만|과|와|로|꾘|랑|야)$/;
-  var PN_PRED_END = /(?:니다|해요|돼요|예요|이에요|네요|군요|지요|지만|는데|니까|므로|어서|아서|면서|려고|도록|거나|든지|는지|이다|아니다|않다|없다|있다|한다|된다|같다|싶다|[다요죠네냐까어아세니는은던며면한할된될고지서자인오여])$/;
+  var PN_PRED_END = /(?:니다|해요|돼요|예요|이에요|네요|군요|지요|지만|는데|니까|므로|어서|아서|면서|려고|도록|거나|든지|는지|이다|아니다|않다|없다|있다|한다|된다|같다|싶다|하면|되면|으면|다면|라면|하여|되어|[다요죠네냐까어아세니야는은던며한할된될고지])$/;  /* 서·자·인·오·면·여는 명사(서면·피의자·법인·금지착오·수여·참여)와 겹쳐 뺐다 — 조건형은 하면·되면·하여·되어로 */
   /* 두 낱말짜리([[질문에 답]]처럼)는 마지막 낱말이 서술형이면 '구'로 본다 — '풀어 준', '입회 없이', '법인격 없는' */
   var PN_PHRASE_END = /(?:않|없|있|하|되|받|주|보|내|지|고|며|면|서|자|인|할|된|될|한|준|간|온|난|든|던|은|는|요|다|니|어|아|여|픈)$/;
   function pnWordLike(w) {
@@ -5785,7 +5785,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (v !== 'p' && v !== 'n') return m0;
       var end = off + m0.length;
       if (/[가-힣]/.test(whole.charAt(end)) && !HL_PART.test(whole.slice(end, end + 4))) return m0;
-      return pre + '<mark class="' + (v === 'p' ? 'hl-pos hl-o' : 'hl-neg hl-t') + ' kw">' + w + '</mark>';
+      var cls = v === 'p' ? 'hl-pos' : 'hl-neg';
+      /* 12/11 기준 — 지문에 칠하는 핵심 단어도 '낱말'만 ⭕/△, 구는 밑줄 (해설과 같은 규칙) */
+      return pre + '<mark class="' + cls + pnShape(cls, w, true, 'kw') + ' kw">' + w + '</mark>';
     });
   }   /* HL_PN = {a:'O'|'X', key} OX 지문 해설을 그리는 동안만 / HL_PNM = 한 줄의 판정 목록 */
   function pnKeyQ(q) {
