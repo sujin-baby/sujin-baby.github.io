@@ -5894,7 +5894,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var map = {};
       $$('mark.hl-o, mark.hl-t, mark.hl-key', sol).forEach(function (m) {
         var w = (m.textContent || '').trim();
-        if (!w || w.length < 2 || w.length > 12 || /\s/.test(w)) return;
+        if (!w || w.length < 2 || w.length > 24) return;
         map[w] = m.classList.contains('hl-o') ? 'p' : (m.classList.contains('hl-t') ? 'n' : '');
       });
       if (Object.keys(map).length) kwPaintEl(body, map);
