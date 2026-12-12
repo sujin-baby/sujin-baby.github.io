@@ -9991,25 +9991,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 매칭 정보 — 맞은 낱말 수·가장 긴 낱말·지문에서 맞았는지
      2026-12-10: 해설 문장은 매칭에서 뺐다(해설에 스치는 말로 엉뚱한 카드가 붙었다).
      한 낱말만 스친 카드(4자 미만)는 붙이지 않는다 — 단, boot008의 '제왕절개'(5자) 같은 정상 카드는 살아남는다 */
-  /* 카드를 고를 때 볼 '정답' 글 — '옳지 않은 것' 문항의 정답 선지는 틀린 문장이라
-     (예: cri-56-003 '베카리아 - 형벌의 계량화') 거기 나온 이름으로 카드를 고르면 엉뚱한 카드가 붙는다.
-     이때는 해설에서 그 선지를 바로잡은 줄('① 형벌의 계량화는 벤담…')을 대신 본다 (12/13) */
-  function mnAnsFix(q) {
-    var neg = false;
-    try { neg = !!isNegQ(q); } catch (e) { neg = false; }
-    if (!neg) return '';
-    var sym = '①②③④⑤'.charAt(Number(q.a) || 0), lines = String(q.e || '').split('\n');
-    for (var i = 0; i < lines.length; i++) {
-      var ln = lines[i].trim();
-      if (ln.charAt(0) === sym) return ln.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').replace(/\[\[|\]\]/g, '');
-    }
-    return '';
-  }
   function mnHitInfo(it, q, scopeTxt) {
     var opt = (q && q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '';
     var h = mnHitCore(it, q, scopeTxt, opt);
-    /* '옳지 않은 것' 문항은 바로잡은 해설 줄로도 맞아야 한다 — 틀린 선지에만 나온 이름으로 붙은 카드는 뺀다 (12/13) */
-    if (h && !scopeTxt && q) { var fx = mnAnsFix(q); if (fx && !mnHitCore(it, q, '', fx) && !mnHitCore(it, q, '', '')) return null; }   /* 지문·힌트만으로 맞는 카드(주제 카드)는 그대로 */
     return h;
   }
   function mnHitCore(it, q, scopeTxt, ansTxt) {
