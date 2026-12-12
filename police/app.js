@@ -5878,7 +5878,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!card) return;
     var key = card.getAttribute('data-item') || '', rec = LIBITEM[key];
     if (!rec || !rec.it || rec.it.k !== 's' || rec.it.sec) return;
-    var tq = libTwin(rec.it), map = (tq && tq.s !== 'gtelp') ? kwMap(tq) : null;
+    var tq = libTwin(rec.it);
+    /* v7.3.13: 지문에 직접 골라 넣은 조건 낱말(it.kw)이 있으면 그것을 쓴다
+       (쌍둥이 문항의 낱말이 지문 문장에 없어 표시가 비던 자료실 OX 37개 — 수진 님 12/12) */
+    var own = rec.it.kw && Object.keys(rec.it.kw).length ? rec.it.kw : null;
+    var map = own || ((tq && tq.s !== 'gtelp') ? kwMap(tq) : null);
     if (!map) return;
     var body = card.querySelector('.lr-body');
     if (body && !body.querySelector('mark.kw')) kwPaintEl(body, map);
