@@ -5035,7 +5035,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · ox 가 없으면 발문 끝("?" 앞)의 "옳지 않은·틀린·아닌·거리가 먼" 같은 말로 판별
        (4지선다 기출은 모두 "?"로 끝나고, 그 앞 80자 안에 지시어가 온다 — 3,127문항 대조)
      ============================================================ */
-  var NEG_STEM = /(옳지\s*않은|옳바르지\s*않은|적절하지\s*않은|부적절한|틀린|거리가\s*먼|거리가먼|아닌|잘못된|관련이\s*없는|관계없는|타당하지\s*않은|적당하지\s*않은|틀렸|해당하지\s*않는|해당되지\s*않는)/;
+  var NEG_STEM = /(옳지\s*않은|옳바르지\s*않은|적절하지\s*않은|부적절한|틀린|거리가\s*먼|거리가먼|아닌|잘못된|관련이\s*없는|관계없는|타당하지\s*않은|적당하지\s*않은|틀렸|해당하지\s*않는|해당되지\s*않는|바르지\s*(?:않은|못한)|옳지\s*못한|맞지\s*않는|적절치\s*않은)/;  /* 12/13: '바르지 못한'·'적절치 않은' 3문항 (cri-56-003 등) */
   function isNegQ(q) {
     if (!q || q.s === 'gtelp') return false;
     if (q.ox && q.ox.length >= 4 && q.o && q.o.length >= 4) {
@@ -9991,7 +9991,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 매칭 정보 — 맞은 낱말 수·가장 긴 낱말·지문에서 맞았는지
      2026-12-10: 해설 문장은 매칭에서 뺐다(해설에 스치는 말로 엉뚱한 카드가 붙었다).
      한 낱말만 스친 카드(4자 미만)는 붙이지 않는다 — 단, boot008의 '제왕절개'(5자) 같은 정상 카드는 살아남는다 */
+  /* 카드를 고를 때 볼 '정답' 글 — '옳지 않은 것' 문항의 정답 선지는 틀린 문장이라
+     (예: cri-56-003 '베카리아 - 형벌의 계량화') 거기 나온 이름으로 카드를 고르면 엉뚱한 카드가 붙는다.
+     이때는 해설에서 그 선지를 바로잡은 줄('① 형벌의 계량화는 벤담…')을 대신 본다 (12/13) */
+  function mnAnsFix(q) {
+    var neg = false;
+    try { neg = !!isNegQ(q); } catch (e) { neg = false; }
+    if (!neg) return '';
+    var sym = '①②③④⑤'.charAt(Number(q.a) || 0), lines = String(q.e || '').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].trim();
+      if (ln.charAt(0) === sym) return ln.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').replace(/\[\[|\]\]/g, '');
+    }
+    return '';
+  }
   function mnHitInfo(it, q, scopeTxt) {
+    var opt = (q && q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '';
+    var h = mnHitCore(it, q, scopeTxt, opt);
+    /* '옳지 않은 것' 문항은 바로잡은 해설 줄로도 맞아야 한다 — 틀린 선지에만 나온 이름으로 붙은 카드는 뺀다 (12/13) */
+    if (h && !scopeTxt && q) { var fx = mnAnsFix(q); if (fx && !mnHitCore(it, q, '', fx) && !mnHitCore(it, q, '', '')) return null; }   /* 지문·힌트만으로 맞는 카드(주제 카드)는 그대로 */
+    return h;
+  }
+  function mnHitCore(it, q, scopeTxt, ansTxt) {
     if (!q || it.s !== q.s) return null;
     if (MN_NO[it.id] && MN_NO[it.id].test(String(q.q || '') + ' ' + String((q.o && q.o[q.a] != null) ? q.o[q.a] : ''))) return null;
     /* 같은 '형사법' 안이라도 형법 카드를 형사소송법 문항에 붙이지 않는다 (2026-12-10 · IMG_4633 '십·이십·사십팔') */
@@ -9999,7 +10020,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var cf = mnField(it);
       if (cf && cf !== qField(q)) return null;
     }
-    var stem = String(q.q || '') + ' ' + ((q.o && q.o[q.a] != null) ? String(q.o[q.a]) : '') + ' ' + String(q.hint || '');
+    var stem = String(q.q || '') + ' ' + ansTxt + ' ' + String(q.hint || '');
     var txt = scopeTxt ? String(scopeTxt) : stem;
     var n = 0, best = '', inStem = 0;
     (it.hit || []).forEach(function (h) {
