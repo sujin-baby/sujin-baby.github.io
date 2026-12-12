@@ -9974,7 +9974,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 카드별 제외 조건 — 이 낱말이 지문에 있으면 그 카드는 그 문제의 답이 아니다 (2026-12-10)
      · mnpr-crim-008(강간 vs 강제추행의 폭행·협박 정도)는 '실행의 착수'를 묻는 문항의 답이 아니다 */
   var MN_NO = {
-    'mnpr-crim-008': /실행의\s*착수|착수의\s*시점|착수\s*시점/
+    'mnpr-crim-008': /실행의\s*착수|착수의\s*시점|착수\s*시점/,
+    /* 12/13 — 흔한 말이 겹쳐 다른 주제 문항에 붙던 카드 */
+    'mn-crim-3': /보강증거|자백/,                 /* 객관적 구성요건 요소 ≠ 자백 보강증거 */
+    'mnpr-crim-032': /증거보전을\s*위하여/,        /* '증거보전을 위하여 녹음' ≠ §184 증거보전 절차 */
+    'mnadd-pol-203': /재심사|청문/,              /* 행정심판 숫자 ≠ 처분의 재심사·청문 */
+    'mnadd-pol-215': /재심사|청문/               /* 「행정심판법」 기간도 같은 이유 */
+  };
+  /* 카드별 필요 조건 — 지문이나 정답 선지에 이 주제어가 없으면 그 카드는 붙이지 않는다 (12/13)
+     '신고하여야'·'위법성이 조각'·'이의신청'·'인권존중'처럼 여러 법에 두루 나오는 말이나
+     힌트에만 나온 말로 다른 법·다른 죄 문항에 붙는 것을 막는다 (남북교류·화약류 → 이해충돌방지법 카드 등) */
+  var MN_NEED = {
+    'mnadd-pol-227': /이해충돌/,
+    'mnpr-crim-014': /명예|사실\s*적시|비방|310조/,
+    'mn-pol-107': /정보공개|비공개/,
+    'mnadd-pol-214': /정보공개|비공개/,
+    'mn-pol-117': /기본이념|인권존중주의|민주주의|법치주의|민주적|민주성|정치적\s*중립/,
+    'mnadd-crim-212': /업무방해/,
+    'mnpr-crim-024': /업무방해/,
+    'mn-crim-4': /위증|무고/,
+    'mn-pol-130': /경찰의\s*분류|비경찰화/,
+    'mn-pol-3': /직무상\s*의무|국가공무원법|복종|친절|종교중립|법령준수/,
+    'mnpr-crim-010': /의제강간|13세|16세|미성년자/
   };
   /* 카드 종류 — 화면 배지로 구분한다 (초성·약어 / 문장 요약 / 공식·숫자) */
   function mnType(it) {
@@ -9999,6 +10020,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function mnHitCore(it, q, scopeTxt, ansTxt) {
     if (!q || it.s !== q.s) return null;
     if (MN_NO[it.id] && MN_NO[it.id].test(String(q.q || '') + ' ' + String((q.o && q.o[q.a] != null) ? q.o[q.a] : ''))) return null;
+    if (MN_NEED[it.id] && !MN_NEED[it.id].test(String(q.q || '') + ' ' + String((q.o && q.o[q.a] != null) ? q.o[q.a] : ''))) return null;
     /* 같은 '형사법' 안이라도 형법 카드를 형사소송법 문항에 붙이지 않는다 (2026-12-10 · IMG_4633 '십·이십·사십팔') */
     if (it.s === 'crim') {
       var cf = mnField(it);
