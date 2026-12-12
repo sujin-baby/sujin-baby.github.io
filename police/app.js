@@ -1550,6 +1550,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '</button>';
     });
     box.innerHTML = h;
+    /* v7.3.12 (수진 님 "불필요한 위젯이 시선을 빼앗지 않게") — 아직 한 문제도 안 풀었으면
+       '미풀이 · 미풀이 · 미풀이' 세 줄짜리 빈 카드가 홈 맨 위를 차지한다. 내용이 없으면 카드째 숨깐다 */
+    var card = $('#insightCard');
+    if (card) card.classList.toggle('hidden', !any);
     var note = $('#icNote');
     if (note) note.textContent = any ? '정답률 낮은 순 · (맞힌/푼)' : '문제를 풀면 단원별 정답률이 쌓여요';
     $$('#icRows [data-k]').forEach(function (b) {
@@ -2089,44 +2093,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#passNeed').textContent = p.ans ? (p.gt >= 22 ? '목표 22문항 달성!' : '목표 22문항까지 ' + (22 - p.gt) + '문항') : '목표: 문법 22/26';
   }
 
-  /* ---------- 이번 주 요일별 불꽃(월~일) ---------- */
-  function weekInfo() {
-    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
-    d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));   // 이번 주 월요일
-    var L = ['월', '화', '수', '목', '금', '토', '일'], today = todayStr(), days = [], n = 0, ans = 0;
-    for (var i = 0; i < 7; i++) {
-      var d = new Date(d0); d.setDate(d0.getDate() + i);
-      var k = dstr(d);
-      var rec = (S.days && S.days[k]) || {};
-      var on = !!((rec.xp || 0) > 0 || (rec.ans || 0) > 0);
-      if (on) { n++; ans += (rec.ans || 0); }
-      days.push({ k: k, label: L[i], on: on, today: k === today, future: k > today, ans: rec.ans || 0 });
-    }
-    return { days: days, n: n, ans: ans };
-  }
-  function renderWeek() {
-    var w = weekInfo(), html = '';
-    w.days.forEach(function (d) {
-      html += '<div class="wk-day' + (d.on ? ' on' : '') + (d.today ? ' today' : '') + (d.future ? ' future' : '') + '"' +
-        ' title="' + d.k + (d.on ? ' · 문제 ' + d.ans + '개' : '') + '">' +
-        '<span class="wd">' + d.label + '</span><i class="wf">🔥</i><b class="wn">' + (d.on ? d.ans : '') + '</b></div>';
-    });
-    ['weekRowDash', 'weekRowRev', 'weekRowStats'].forEach(function (id) {
-      var el = $('#' + id); if (el) el.innerHTML = html;
-    });
-    var note = '이번 주 ' + w.n + '일 · 문제 ' + w.ans + '개';
-    ['weekNoteDash', 'weekNoteRev', 'weekNoteStats'].forEach(function (id) {
-      var el = $('#' + id); if (el) el.textContent = note;
-    });
-    var msg = w.n >= 7 ? '7일 개근! 완벽한 한 주예요 🏆'
-      : w.n ? '이번 주 ' + w.n + '일 불꽃 · 연속 ' + (S.streak.n || 0) + '일'
-        : '오늘 한 문제라도 풀면 불꽃이 켜져요';
-    var best = S.streak.best ? ' <i style="font-style:normal;color:var(--ink3)">최고 ' + S.streak.best + '일</i>' : '';
-    ['weekStreakDash', 'weekStreakStats'].forEach(function (id) {
-      var el = $('#' + id); if (el) el.innerHTML = '<b>🔥</b> ' + esc(msg) + best;
-    });
-  }
-
+  /* 12/12 수진 님: "복습탭에 이번주불꽃은 봐도 더 열심히 해야지 같은 생각 안 드는데 왜 있는지 모르겠음"
+     → '🔥 이번 주 불꽃' 위젯을 화면에서 걷어냈다 (홈 대시보드·복습·기록 세 곳에 같은 카드가 중복돼 있었다).
+     학습 기록 자체(S.days·S.streak)는 그대로 남아 연속 불꽃·방패·보고서 계산에 쓰인다.
+     화면에 그릴 곳이 없어졌으므로 renderWeek()는 아무것도 하지 않는 빈 함수로 둔다 (부르는 곳은 그대로). */
+  function renderWeek() { }
   /* 🎯 합격 준비도 — 경찰 3과목 전 문항 중 '간격을 두고 다시 맞혀' 장기기억 단계(3회 이상)에 오른 비율 (2026-12-10)
      · S.qd 실제 기록 기반. 오늘 푼 수·정답률과 달리 '남은 것'을 보여 준다 */
   function passReady() {
@@ -3754,6 +3725,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { m: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ'], dot: true, min: 2, kind: 'jamo' },
     { m: ['가', '나', '다', '라', '마', '바', '사', '아'], dot: true, min: 3, kind: 'word' }
   ];
+  /* v7.3.12 (수진 님 12/12 네 번째 사진) ㉠~㉣ 박스형이 안 되던 원인 두 가지를 고침
+     ① brkText()가 ㉠ 앞에 넣는 줄바꿈 표시 \\u0002 — 앞 글자 목록에 없어서 ㉠을 하나도 못 찾았다(434문항 중 311문항)
+     ② 마침표·물음표·따옴표 뒤에 바로 붙은 기호('…것은?㉠…' · '옮겼다.ㄱ. …')와 기호에 붙여 쓴 지문('㉠경찰관이 …')
+        — 앞 글자에 문장부호를 더하고, 뒤에 조사가 붙은 것은 '지문'이 아니라 '가리키는 말'(㉠, ㉡에 해당하는 … / ㉠을 / ㉡의)로 보고 뺐다
+     결과: 지문이 2개 이상인 문항 중 445문항이 박스형으로 그려지고, 남은 3문항은 모두 가리키는 말뿐인 문항이다 */
+  var STEM_BEFORE = /[\s)\]}」』\u3000\u0002.·,:;?!\u3002"'’“”>]/;
+  var STEM_REF_AFTER = /^(?:에|은|는|이|가|을|를|과|와|의|도|만|로|부터|까지|에서|에게|으로|이라고|라는|이라|이나|이랑|보다|처럼|,|·|[㉠-㉯ⓐ-ⓩ])/;
+  var STEM_SPACE_AFTER = /[\s([\u3000"'‘’“”]/;
   function stemMarks(s, fam) {
     var out = [], from = 0;
     for (var k = 0; k < fam.m.length; k++) {
@@ -3761,13 +3740,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       for (var i = from; i + mk.length <= s.length; i++) {
         if (s.substr(i, mk.length) !== mk) continue;
         var before = i === 0 ? ' ' : s.charAt(i - 1);
-        if (!/[\s)\]」』\u3000]/.test(before)) continue;          /* 낱말 가운데 'ㄱ'·'다'는 제외 */
+        if (!STEM_BEFORE.test(before)) continue;                 /* 낱말 가운데 'ㄱ'·'다'는 제외 */
         var after = s.substr(i + mk.length, 4), len = mk.length;
         if (fam.dot) {
           var d = after.match(/^\s*\./);
           if (!d) continue;
           len += d[0].length;
-        } else if (after && !/[\s([\u3000]/.test(after.charAt(0))) continue;
+        } else {
+          var nx = after.charAt(0);
+          if (nx && !STEM_SPACE_AFTER.test(nx) && STEM_REF_AFTER.test(s.substr(i + mk.length, 4))) continue;   /* '㉠, ㉡에 해당하는'·'㉠을'은 가리키는 말 */
+        }
         pos = i; end = i + len; break;
       }
       if (pos < 0) break;
@@ -5766,9 +5748,34 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var t = String(w).replace(/[\s'‘’"“”·,.()「」｢｣\[\]…]/g, '');
     return (t.length > 4 ? ' kwl' : '') + (/[가-힣]/.test(nx || '') ? ' kwj' : '');
   }
-  /* 조건 낱말은 사람이 고른 명사(구)라 '소지·아버지·냉장고·최대한·홈페이지'처럼 지·고·한으로 끝나도 명사다.
-     밑줄은 문장처럼 끝나는 것(…한다·…있다·…하여야·…받으면)만 */
-  var KW_PRED_END = /(?:니다|해요|돼요|예요|이에요|이다|아니다|않다|없다|있다|한다|된다|같다|다고|어야|아야|여야|으면|다면|라면|하면|되면|[다요죠])$/;
+  /* 조건 낱말은 사람이 고른 명사(구)라 '소지·아버지·냉장고·최대한·홈페이지'처럼 지·고·한으로 끝나도 명사다 —
+     판정은 아래 pnUnitOk 한 곳으로 모았다 (v7.3.12) */
+  /* 용언으로 끝나는 꼴 — 한 낱말짜리에서도 이것으로 끝나면 '단어'가 아니라 서술(…하여·…되어·…없이·…하는) → 색 밑줄만 */
+  var PN_VERB_END = /(?:하여|되어|하여야|해야|하지|되지|하는|되는|되면|하면|없이|없는|않은|않고|않아|않았|있어|없어|받아|주어|보아|내어|시키|당하|하게|되게|이라|하고|하며|해서|입니다|습니다|예요|이에요|이에|이었다|였다|이죠|하죠|한다|된다|이다|있다|없다|같다|싶다)$/;
+  /* v7.3.12 (수진 님 12/12 IMG_4797 — "내가 너무 긴 구절이나 문장은 세모나 동그라미 꼭 안 해도 되고 색만 부정 파랑·긍정 빨강해서 밑줄 치라고 했잖아,
+     핵심 '단어'만 세모·동그라미라고 도대체 몇 번을 말해줘야 하는 거야") — ⭕/△는 핵심 '단어'에만, 구·절은 색 밑줄만.
+     v7.3.11 은 q.kw 에 16글자·4어절까지 허용해서 '직접적인 접촉을 하지 아니하였고' 같은 문장 위에 큰 알약·사다리꼴을 그렸다(기준 위반).
+     · 한 어절(띄어쓰기 없음): 10글자 이하 + 용언 어미로 끝나지 않을 때 — '미성년자유인죄'·'냉장고'·'홈페이지' 같은 명사는 통과
+     · 두 어절: 6글자 이하 + 조사·서술 어미로 끝나지 않을 때 — '상사의 명령'·'발언권·의결권' 통과, '풀어 준'·'입회 없이' 제외
+     · 세 어절 이상: 밑줄만 (사람이 확인한 명사구 PN_UNIT_OK 만 예외)
+     · 애매하면 밑줄 쪽 — 엉뚱한 데 큰 표시를 치는 것이 가장 나쁘다 (12/10 형광펜 교훈) */
+  var PN_UNIT_OK = { '의료인이나 의료법인이 아닌 자': 1, '의료인이 아닌 자': 1, '의료법인이 아닌 자': 1 };
+  function pnUnitOk(w) {
+    var w0 = String(w == null ? '' : w).trim();
+    if (!w0) return false;
+    if (PN_UNIT_OK[w0]) return true;
+    var s = w0.replace(/[\s'‘’"“”·,.()「」｢｣\[\]…]/g, '');
+    if (!s) return false;
+    var sp = (w0.match(/\s/g) || []).length;
+    if (!sp) return s.length <= 10 && !PN_VERB_END.test(s);
+    if (sp > 1) return false;
+    if (s.length > 6) return false;
+    if (PN_VERB_END.test(s)) return false;
+    var b = s.replace(PN_PART_END, '');
+    if (!b || PN_PRED_END.test(b)) return false;
+    var last = w0.replace(/['‘’"“”「」｢｣\[\]…·,.]/g, '').split(/\s+/).pop();
+    return !PN_PHRASE_END.test(last.replace(PN_PART_END, ''));
+  }
   /* 두 낱말짜리([[질문에 답]]처럼)는 마지막 낱말이 서술형이면 '구'로 본다 — '풀어 준', '입회 없이', '법인격 없는' */
   var PN_PHRASE_END = /(?:않|없|있|하|되|받|주|보|내|지|고|며|면|서|자|인|할|된|될|한|준|간|온|난|든|던|은|는|요|다|니|어|아|여|픈)$/;
   function pnWordLike(w) {
@@ -5794,19 +5801,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 구·절·문장 전체가 긍정·부정인 경우(뒤에서 정해진 것)는 밑줄만 */
     if (reason !== 'kw' && reason !== 'table' && reason !== 'prev-repl') return ' hl-u';
     if (PN_NEUTRAL_U[w] && /^\s*(?:[이가]\s*)?없/.test(String(foll || ''))) return ' hl-u';   /* '임의성이 없어'·'지정이 없으면'·'수박이 없어지면' */
-    if (reason === 'kw' ? !pnKwLike(w) : !pnWordLike(w)) return ' hl-u';
+    if (!pnUnitOk(w)) return ' hl-u';
     return cls === 'hl-pos' ? ' hl-o' : ' hl-t';
   }
-  /* v7.3.11 (수진 님 12/12 IMG_4788) 사람이 고른 '조건 낱말'(q.kw)은 '의료인이나 의료법인이 아닌 자'처럼
-     몇 어절짜리 명사구여도 ⭕/△ — 16글자·띄어쓰기 4번까지. 서술형 어미(…한다·…없다)로 끝나면 밑줄 ('…아닌 자'의 '자'는 명사) */
-  function pnKwLike(w) {
-    var s = String(w).replace(/[\s'‘’"“”·,.()「」｢｣\[\]…]/g, '');
-    if (!s || s.length > 16) return false;
-    if ((String(w).match(/\s/g) || []).length > 4) return false;
-    var b = s.replace(PN_PART_END, '');
-    if (!b) return false;
-    return !KW_PRED_END.test(b);
-  }
+  /* (v7.3.12) pnKwLike 는 없앴다 — ⭕/△ 모양은 pnUnitOk 하나로 정한다 (q.kw·PN_OX 표·'…아니라' 뒤 낱말 모두 같은 기준) */
   /* 1줄 OX 문장(답한 뒤)에 핵심 단어만 ⭕/△ — 다른 형광펜은 그대로 끈다 */
   function oxStmtKwHtml(st, map) {
     var h = oxStmtHtml(st), words = kwWords(map);
@@ -5820,10 +5818,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var re = new RegExp('(^|[^가-힣])(' + alt + ')', 'g');
     return h.replace(re, function (m0, pre, w, off, whole) {
       var v = em[w];
-      if (v !== 'p' && v !== 'n') return m0;
+      if (v !== 'p' && v !== 'n' && v !== '') return m0;   /* v7.3.12: '' = 죄가 되는 말은 아니지만 중요한 낱말 → 초록 형광펜 (수진 님 12/12 '협력') */
       var end = off + m0.length;
       if (/[가-힣]/.test(whole.charAt(end)) && !kwEndOk(whole.slice(end, end + 4))) return m0;
-      var cls = v === 'p' ? 'hl-pos' : 'hl-neg';
+      var cls = v === 'p' ? 'hl-pos' : (v === 'n' ? 'hl-neg' : 'hl-key');
       /* 12/11 기준 — 지문에 칠하는 핵심 단어도 '낱말'만 ⭕/△, 구는 밑줄 (해설과 같은 규칙) */
       return pre + '<mark class="' + cls + pnShape(cls, w, true, 'kw', whole.slice(end, end + 16)) + ' kw' + kwSizeCls(w, whole.charAt(end)) + '">' + w + '</mark>';
     });
@@ -5837,7 +5835,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 이미 그려진 화면의 글자 마디(text node)만 감싸므로 다른 형광펜·태그는 그대로 */
   function kwPaintEl(el, map) {
     if (!el || !map || !el.ownerDocument) return 0;
-    var words = kwWords(map).filter(function (w) { return map[w] === 'p' || map[w] === 'n'; });
+    var words = kwWords(map).filter(function (w) { return map[w] === 'p' || map[w] === 'n' || map[w] === ''; });
     if (!words.length) return 0;
     var alt = words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
     var re = new RegExp('(^|[^가-힣])(' + alt + ')', 'g');
@@ -5852,7 +5850,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       s0.replace(re, function (m0, pre, w, off) {
         var a = off + pre.length, end = a + w.length;
         if (/[가-힣]/.test(s0.charAt(end)) && !kwEndOk(s0.slice(end, end + 4))) return m0;
-        var cls = map[w] === 'p' ? 'hl-pos' : 'hl-neg';
+        var cls = map[w] === 'p' ? 'hl-pos' : (map[w] === 'n' ? 'hl-neg' : 'hl-key');   /* v7.3.12 '' = 초록 형광펜 */
         html += esc(s0.slice(pos, a)) + '<mark class="' + cls + pnShape(cls, w, true, 'kw', s0.slice(end, end + 16)) + ' kw' + kwSizeCls(w, s0.charAt(end)) + '">' + esc(w) + '</mark>';
         pos = end; hit = true; n++;
         return m0;
