@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612130250">
+<link rel="stylesheet" href="style.css?v=202612130400">
 </head>
 <body>
 
@@ -22,7 +22,6 @@
   <div class="brand"><span class="brand-dot">🎯</span><span class="brand-txt">인강 복습</span></div>
   <div class="hud">
     <button id="rankBadge" class="rank-badge" aria-label="내 계급">👮 순경</button>
-    <div class="hud-chip" title="연속 학습일"><span>🔥</span><b id="streakN">0</b></div>
     <div class="hud-chip hud-xp" title="포인트"><span>⚡</span><b id="xpN">0</b></div>
     <button id="searchBtn" class="hud-btn" aria-label="키워드 검색">🔍</button>
     <button id="mute" class="hud-btn" aria-label="소리 켜기/끄기">🔊</button>
@@ -77,15 +76,6 @@
   </section>
 
   <section class="hero" id="hero">
-    <div class="mascot-row">
-      <div class="bubble">
-        <p class="bub-lead" id="homeBubble">오늘 몫은 오늘 끝내는 게 제일 싸요.</p>
-        <div class="bub-memo"><div class="bm-row"><span class="bm-k">오늘의 암기</span>
-          <button class="bm-next" id="bmNext" type="button" aria-label="다른 암기 보기">↻ 다른 암기</button></div>
-          <b id="bubMemo" class="bm-recall" role="button" tabindex="0" aria-label="눌러서 답 보기">—</b>
-          <div class="bm-rate hidden" id="bmRate"><button class="bm-got" id="bmGot" type="button">😊 기억났어요</button><button class="bm-miss" id="bmMiss" type="button">😵 몰랐어요 · 오답 복습에 담기</button></div></div>
-      </div>
-    </div>
     <div class="hero-head">
       <div>
         <div class="hero-sub" id="heroSub">형사법 · 신광은</div>
@@ -107,6 +97,16 @@
     </div>
     <button class="btn primary" id="ctaToday">오늘 들은 강의 문제 풀기</button>
     <button class="cta-lec hidden" id="ctaLecOnly">오늘 강의 문제만 바로 풀기 ›</button>
+    <!-- 🧠 오늘의 암기 — 보조 카드라 한 덩어리로 접어 둔다. 누르면 답이 열리고 채점이 붙는다 (v7.3.15 첫화면 다이어트) -->
+    <div class="mascot-row">
+      <div class="bub-memo home-memo">
+        <div class="bm-row"><span class="bm-k">🧠 오늘의 암기</span>
+          <button class="bm-next" id="bmNext" type="button" aria-label="다른 암기 보기">↻ 다른 암기</button></div>
+        <b id="bubMemo" class="bm-recall" role="button" tabindex="0" aria-label="눌러서 답 보기">—</b>
+        <div class="bm-rate hidden" id="bmRate"><button class="bm-got" id="bmGot" type="button">😊 기억났어요</button><button class="bm-miss" id="bmMiss" type="button">😵 몰랐어요 · 오답 복습에 담기</button></div>
+        <p class="bub-lead" id="homeBubble">오늘 몫은 오늘 끝내는 게 제일 싸요.</p>
+      </div>
+    </div>
     <!-- 🔀 과목 섞기 + 과목별 마지막 학습 — 한 과목만 파고 있을 때 다른 과목이 식는 걸 눈에 보이게 (2026-12-06) -->
     <div class="pr-sub">
       <p class="pr-last" id="prLast">과목별 마지막 학습 — 문제를 풀면 여기에 표시해요</p>
@@ -484,8 +484,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612130250"></script>
-<script src="data.js?v=202612130250"></script>
-<script src="app.js?v=202612130250"></script>
+<script src="lib.js?v=202612130400"></script>
+<script src="data.js?v=202612130400"></script>
+<script src="app.js?v=202612130400"></script>
 </body>
 </html>

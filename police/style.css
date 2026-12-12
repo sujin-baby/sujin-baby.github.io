@@ -3376,3 +3376,121 @@ mark.kw.kwl.hl-t::after{left:-.52em;right:-.52em;top:-.3em;bottom:-.2em;
     linear-gradient(#38bdf8,#38bdf8) no-repeat center bottom/100% 2.3px}
 mark.kw.kwj{margin-right:.08em}
 mark.kw.kwl.kwj{margin-right:.34em}
+
+/* ============================================================
+   v7.3.15 — UX·UI 뇌과학 진단 1·2·3·4번 (수진 님 2026-12-12 승인)
+   ① 홈 첫 화면 다이어트 ② 우상단 🔥 배지 제거(index.html) ③ 문제·해설 껍데기 무채색 ④ 하단 밀기 안내
+   ============================================================ */
+
+/* ---------- ① 홈 첫 화면 다이어트 ----------
+   첫 화면에서 눈이 먼저 가야 하는 것은 '오늘 뭘 할지' 하나다:
+   강좌명 → 1강부터 시작(주 버튼) → 오늘 강의. 보조 카드는 작은 판 하나로 눌러 둔다. */
+.hero{padding:13px 13px 11px}
+.hero .hero-head{margin-top:0}
+.hero .hero-prog{margin:9px 0 2px}
+.hero .pass-ready{margin:7px 0 3px}
+.hero .prr-sub{font-size:10px}
+.hero #ctaToday{margin-top:6px}
+.hero .cta-lec{margin-top:4px;padding:6px 8px;min-height:32px;font-size:11.5px;font-weight:800;
+  background:transparent;border:0;color:var(--ink3);letter-spacing:-.2px}
+.hero .cta-lec:active{transform:none;color:var(--ink2)}
+
+/* 🧠 오늘의 암기 — 큰 말풍선 카드 → 테두리 한 줄짜리 작은 판 (누르면 답·채점이 그대로 열린다) */
+.hero .mascot-row{margin:9px 0 4px;gap:0}
+.hero .mascot-row .home-memo{flex:1 1 auto;min-width:0;margin:0;padding:7px 10px 8px;gap:1px;
+  border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.028)}
+.hero .home-memo .bm-row{gap:6px}
+.hero .home-memo .bm-k{font-size:9.5px;font-weight:900;color:var(--ink3);letter-spacing:.1px}
+.hero .home-memo .bm-next{font-size:9.5px;padding:2px 7px;border-radius:7px}
+.hero .home-memo .bm-recall{font-size:12px;line-height:1.5;color:var(--ink2)}
+.hero .home-memo .bm-recall .bm-un{display:inline-block;font-size:10px;margin:0 5px 0 0;padding:0 5px;
+  border-radius:5px;background:rgba(255,255,255,.06);color:var(--ink3);vertical-align:1px}
+.hero .home-memo .bm-recall .bm-ic{margin-right:2px}
+.hero .home-memo .bm-recall .bm-topic,.hero .home-memo .bm-recall .bm-line{display:inline;font-size:12px;line-height:1.5}
+.hero .home-memo .bm-recall .bm-ex{display:inline;font-size:11px;margin:0 0 0 4px}
+.hero .home-memo .bm-recall .bm-cue{font-size:10px;margin-left:5px}
+.hero .home-memo .bm-rate{margin-top:6px}
+.hero .home-memo .bub-lead{margin:3px 0 0;font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:-.2px}
+
+/* 🔀 과목 섞기 줄 — 한 줄로 낮게 */
+.hero .pr-sub{margin-top:7px;gap:6px}
+.hero .pr-last{font-size:10.5px;flex:1 1 120px}
+.hero .pr-mix{font-size:10.5px;padding:6px 9px;border-radius:9px}
+.hero .tile-grid{margin-top:7px}
+
+/* ⚡ 1분 깨우기 — 주 버튼(1강부터 시작)과 같은 주황 큰 덩어리라 시선을 나눠 먹었다.
+   기능은 그대로 두고 '금색 세로 띠 + 무채색 판'으로 낮춘다 (여전히 첫 손가락 자리) */
+.wake-btn{min-height:0;margin:8px 0 0;padding:7px 10px;gap:8px;border:1px solid var(--line2);
+  border-left:3px solid rgba(251,191,36,.85);border-radius:10px;background:rgba(255,255,255,.035);
+  color:var(--ink);box-shadow:none}
+.wake-btn .wk-ico{width:22px;height:22px;font-size:12px;border-radius:7px;
+  background:rgba(251,191,36,.15);color:var(--gold)}
+.wake-btn .wk-t{gap:0}
+.wake-btn .wk-t b{font-size:12.5px;font-weight:900;color:var(--ink);letter-spacing:-.2px}
+.wake-btn .wk-t i{font-size:10px;font-weight:700;color:var(--ink3);opacity:1}
+.wake-btn .wk-go{font-size:16px;color:var(--ink3);opacity:1}
+.goalbar{margin:0 0 6px}
+.dday.slim{padding:8px 10px}
+.dday.slim .dday-chips{margin-top:5px}
+.dday.slim .today-plan{margin-top:5px}
+
+/* ---------- ③ 문제·해설·1줄 OX — 껍데기는 무채색 ----------
+   어두운 배경에서 색을 가져도 되는 것은 단서뿐이다: ⭕ 빨강 · △ 파랑 · 형광펜 초록.
+   단원 태그·출처 배지·⭐·힌트·정답 배지·핵심 박스·암기 카드·틀린 지문·고친 문장 테두리·단서 상자는
+   회색/어두운 네이비로 눌러 둔다. (정답 O/오답 X, 보기 카드의 초록·빨강 같은 '결과' 표시는 그대로) */
+#quiz .q-tag,#oxq .ox-tag,#quiz .fb-judge,#oxq .fb-judge{
+  background:rgba(255,255,255,.05);color:var(--ink2);border:1px solid var(--line2)}
+#quiz .q-star,#oxq .q-star{background:rgba(255,255,255,.045);border:1px solid var(--line2);color:var(--ink2)}
+#quiz .src-cls,#oxq .src-cls,#quiz .src-cls.imp,#oxq .src-cls.imp,
+#quiz .src-cls.adv,#oxq .src-cls.adv,#quiz .src-cls.mock,#oxq .src-cls.mock{
+  background:rgba(255,255,255,.05);color:var(--ink2);border:1px solid var(--line2)}
+#quiz .q-star{background:rgba(255,255,255,.045);border:1px solid var(--line2);color:var(--ink2)}
+#quiz .hint-btn{background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--ink2)}
+#quiz .hint-btn:disabled{background:transparent;color:var(--ink3)}
+#quiz .fb-gp{background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--ink2)}
+
+/* 해설 머리: 정답 배지·정답 글씨·핵심 박스·태그 */
+#quiz .fb-ansline span,#quiz .fb-ansline.neg span{background:var(--card3);color:var(--ink);font-weight:900}
+#quiz .fb-ansline b{color:var(--ink);font-weight:900}
+#quiz .fb-neg-badge{background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--ink2)}
+#quiz .fb-tag{background:var(--card3);color:var(--ink2);font-weight:900}
+#quiz .fb-key{background:rgba(255,255,255,.045);border-left:3px solid var(--line2);color:var(--ink)}
+#quiz .fb-whywrong{color:var(--ink2)}
+/* 바르게 고친 문장 — 초록 테두리를 빼고, 초록은 '핵심 낱말 형광펜'에만 남긴다 */
+#quiz .fb-fix{background:rgba(255,255,255,.04);border:1px solid var(--line2);border-left:3px solid var(--line2)}
+#quiz .fb-fix-k{color:var(--ink2)}
+/* 틀린 지문 상자 — 빨강 테두리·글씨는 회색으로 (❌·취소선·'외우지 마세요' 문구가 뜻을 나른다) */
+#quiz .fb-answrong{background:rgba(255,255,255,.025);border:1px dashed rgba(148,163,184,.34)}
+#quiz .fb-answrong-k{color:var(--ink3)}
+/* 이 문제의 암기 카드 */
+#quiz .fb-mn,#quiz .lr-mn{background:rgba(255,255,255,.035);border:1px solid var(--line2)}
+#quiz .fb-mn-h{color:var(--ink2)}
+#quiz .fb-mn-type,#quiz .fb-mn-type.abbr{background:var(--card3);color:var(--ink2)}
+#quiz .fb-mn-t{color:var(--ink)}
+#quiz .fb-mn-m,#quiz .fb-mn-d{color:var(--ink2)}
+#quiz .fb-mn-d{border-top-color:rgba(255,255,255,.12)}
+/* 지문 형광펜 단서 상자 — 금색 판을 회색으로 (안의 초록 형광펜만 색) */
+#quiz .fb-clue{background:rgba(255,255,255,.035);border:1px solid var(--line2)}
+#quiz .fb-clue-h{color:var(--ink2)}
+#quiz .fb-op.right{border-color:var(--line2);background:rgba(255,255,255,.04)}
+#quiz .fb-op.right .fb-opk{background:var(--card3);color:var(--ink)}
+#quiz .fb-sec.tr,#quiz .fb-sec.sol,#quiz .fb-sec.wrong,#quiz .fb-sec.orig{
+  background:var(--card2);border-color:var(--line2)}
+#quiz .fb-sec-k{background:var(--card3)!important;color:var(--ink2)!important}
+
+/* ---------- ④ 밀기 안내 — 버튼 바 안쪽 한 줄 (지문을 가리지 않는다, 3.5초 뒤 사라짐) ---------- */
+.swipe-tip{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:5px;
+  max-height:0;opacity:0;overflow:hidden;margin:0;
+  font-size:11.5px;font-weight:800;color:var(--ink2);letter-spacing:-.2px;
+  transition:max-height .24s ease,opacity .24s ease,margin .24s ease}
+.swipe-tip.on{max-height:22px;opacity:1;margin:0 0 3px}
+.swipe-tip .st-ico{font-size:11px;opacity:.85}
+/* 🔎 쉬운 예 — 파랑 테두리도 껍데기라 회색으로. (파랑은 △의 뜻이므로 껍데기에 쓰지 않는다) */
+#quiz .fb-ex{background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+#quiz .fb-ex-k{color:var(--ink2)}
+/* 힌트 상자·1분 되짚기 등 금색 안내 상자 */
+#quiz .hint-note{background:rgba(255,255,255,.04);border:1px dashed var(--line2);color:var(--ink2)}
+#quiz .fb-tr{background:var(--card2);border:1px dashed var(--line2)}
+#quiz .fb-tr b{color:var(--ink2)}
+/* ㉠~㉣ 지문 기호 칩 — 세 번씩 반복되는 금색 칩이 본문보다 먼저 눈에 들어왔다. 회색 칩으로 (기호는 그대로 읽힌다) */
+#quiz .q-bk{background:rgba(255,255,255,.07);color:var(--ink2)}

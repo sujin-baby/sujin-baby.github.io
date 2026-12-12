@@ -1840,7 +1840,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return { r: r, i: i, next: RANKS[i + 1] || null };
   }
   function renderHud() {
-    $('#streakN').textContent = S.streak.n || 0;
+    /* v7.3.15 — 상단 🔥 연속일 배지를 화면에서 뺐다(수진 님 12/12 "봐도 더 열심히 해야지 같은 생각 안 든다").
+       기록(S.streak·S.days)은 그대로 두고 보이는 것만 끈다 */
+    var sn = $('#streakN');
+    if (sn) sn.textContent = S.streak.n || 0;
     $('#xpN').textContent = xpAvail();
     var chip = $('#xpN') && $('#xpN').parentNode;
     if (chip) chip.title = '쓸 수 있는 P ' + xpAvail() + ' · 누적 ' + (S.xp || 0) + ' P';
@@ -3406,7 +3409,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* ← 이전 / 다음 → 는 헤더가 아니라 화면 아래 고정 바에 크게 (수진 님 12/05) */
     var oxFoot = $('#oxFoot');
     if (oxFoot) oxFoot.style.display = '';
-    swipeTip();
+    swipeTip('-ox');
     var oxNext2 = $('#oxNext2');
     if (oxNext2) {
       oxNext2.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →';
@@ -11147,7 +11150,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var one = (LR.view === 'one' && total > 0 && LR.mode !== 'wrong');
     var nav = $('#lrNav');
     if (nav) nav.classList.toggle('hidden', !one);
-    if (one) swipeTip();
+    if (one) swipeTip('-lib');
     var omr = $('#lrOmr'), prog = $('#lrProg'), cnt = $('#lrCount');
     if (omr) omr.classList.toggle('hidden', !one);
     if (prog) prog.classList.toggle('hidden', !one);
@@ -11494,7 +11497,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }, { passive: true });
   }
-  /* 처음 한 번만 — 밀어서 넘길 수 있다고 알려 준다 (터치 화면에서만) */
+  /* 처음 한 번만 — 밀어서 넘길 수 있다고 알려 준다 (터치 화면에서만)
+     v7.3.15: 화면 아래에 떠서 ㉢~㉣ 긴 지문을 가리던 toast 를 없애고, 버튼 바 '안쪽'에 한 줄로 넣는다.
+     버튼 바는 불투명한 판이라 지문을 하나도 가리지 않고, 3.5초 뒤에는 스스로 사라진다.
+     k: '-quiz'(4지선다) / '-ox'(1줄 OX) / '-lib'(자료실 한 장씩) */
   function swipeTip(k) {
     if (!('ontouchstart' in window)) return;
     var sk = 'police-swipe-tip' + (k || '');
@@ -11502,7 +11508,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (localStorage.getItem(sk)) return;
       localStorage.setItem(sk, '1');
     } catch (e) { return; }
-    setTimeout(function () { toast('👆 좌우로 밀면 이전·다음 문제'); }, 400);
+    setTimeout(function () {
+      var foot = k === '-quiz' ? $('#qFoot') : (k === '-ox' ? $('#oxFoot') : $('#libRead .lr-foot'));
+      if (!foot || foot.offsetParent === null) return;
+      var old = $('.swipe-tip', foot);
+      if (old) old.parentNode.removeChild(old);
+      var tip = document.createElement('div');
+      tip.className = 'swipe-tip';
+      tip.innerHTML = '<span class="st-ico">👆</span>좌우로 밀면 이전·다음';
+      foot.insertBefore(tip, foot.firstChild);
+      void tip.offsetWidth;
+      tip.classList.add('on');
+      var gone = function () { tip.classList.remove('on'); setTimeout(function () { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 320); };
+      setTimeout(gone, 3500);
+      tip.onclick = gone;
+    }, 400);
   }
   function bindParkRows(root) {
     $$('[data-pk]', root || document).forEach(function (b) {
