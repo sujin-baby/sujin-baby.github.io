@@ -3358,3 +3358,21 @@ body.kbmemo .feedback{display:none !important}
 /* v7.3.3 틀린 선지의 답 칸 = 바로잡은 내용 (초록 — 카드 뒷면 '✅ 바로잡기'와 같은 색) */
 .rc-a.fix{background:rgba(52,211,153,.08);border-left-color:#34D399}
 .rc-a .rc-fixk{display:block;font-size:.8em;font-weight:800;color:#34D399;margin-bottom:2px}
+
+/* v7.3.11 지문(문제 문장)에 조건 낱말 ⭕/△ — 모양이 윗줄 글자와 닿지 않게 줄 간격 넉넉히 */
+:is(.lr-body p,.q-text,.q-bt):has(.hl-o,.hl-t){line-height:1.95}
+
+/* v7.3.11 지문 조건 낱말이 긴 구절일 때 (수진 님 12/12 — '의료인이나 의료법인이 아닌 자'에 세모)
+   · 세모·타원을 구절 길이만큼 늘이면 빗변·곡선이 글자를 가로질러 읽기 어렵다 (화면 확인)
+   · 빨강 ⭕ → 양 끝이 둥근 알약 테두리 / 파랑 △ → 윗변을 자른 세모(빗변은 구절 양 끝 바깥 0.5em 안에만)
+   · 모양과 색이 뜻(된다·안 된다)을 그대로 지키고, 글자는 가리지 않는다 */
+mark.kw.kwl{margin:0 .5em}
+mark.kw.kwl.hl-o::after{left:-.3em;right:-.3em;top:-.16em;bottom:-.2em;border-radius:999px}
+mark.kw.kwl.hl-t::after{left:-.52em;right:-.52em;top:-.3em;bottom:-.2em;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 100' preserveAspectRatio='none'%3E%3Cline x1='0.6' y1='98.8' x2='9.6' y2='1.2' stroke='%2338bdf8' stroke-width='2.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat left 0 bottom 0/.52em 100%,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 100' preserveAspectRatio='none'%3E%3Cline x1='9.4' y1='98.8' x2='0.4' y2='1.2' stroke='%2338bdf8' stroke-width='2.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat right 0 bottom 0/.52em 100%,
+    linear-gradient(#38bdf8,#38bdf8) no-repeat center top/calc(100% - 1.04em) 2.3px,
+    linear-gradient(#38bdf8,#38bdf8) no-repeat center bottom/100% 2.3px}
+mark.kw.kwj{margin-right:.08em}
+mark.kw.kwl.kwj{margin-right:.34em}
