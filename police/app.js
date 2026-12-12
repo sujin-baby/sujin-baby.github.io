@@ -5398,6 +5398,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.cmp && q.cmp.length) h += cmpBlockHtml(q);
     if (neg && hasAns) h += '<div class="fb-whywrong">🔎 왜 틀린 문장인지 — 아래 해설</div>';
     if (fixFirst && blocks.length && blocks[0].t && String(blocks[0].t).trim() === String(sents[0]).trim()) blocks[0].skip = true;
+    /* 12/13: 위 '바르게 고친 문장'과 글자가 똑같은 선지 해설 줄은 두 번 보이지 않게 뺀다 (같은 문장 반복 = 새 정보 없음, cri-park-515) */
+    if (noFbKey) {
+      var fixN = function (s) { return String(s).replace(/\[\[|\]\]/g, '').replace(/^\s*[①-④]\s*(?:\((?:X|O)\)\s*)?/, '').replace(/[\s.]+$/g, '').replace(/\s+/g, ' ').trim(); };
+      var fixNorm = fixN(fixTxt);
+      blocks.forEach(function (bk) { if (bk.t && !bk.k && !bk.def && fixN(bk.t) === fixNorm) bk.skip = true; });
+    }
     blocks.forEach(function (bk, i) {
       if (bk.skip) return;
       if (bk.def) {
