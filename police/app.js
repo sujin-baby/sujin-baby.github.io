@@ -5283,6 +5283,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       }
     }
+    /* 12/13: 경찰학·형사법 해설 209문항은 첫 줄이 '①(A)가 가장 적절하지 않아요. …'처럼 안내 문장으로 시작한다.
+       그 안내 문장이 '바르게 고친 문장' 상자에 같이 올라가 외울 문장이 흐려졌다(c4218-48-031) — 안내 문장은 떼고 내용만 올린다 */
+    if (fixTxt) {
+      var META_HEAD = /^\s*[①-⑤]?\s*\(?[A-E]\)?\s*[이가]\s*(?:가장\s*)?(?:적절하지|옳지|바르지|맞지|틀린|틀렸|적절|옳|바르|맞)[^.!?—]*?(?:요|다)(?:\([^)]{1,12}\))?\s*(?:[.!?]|—)\s*/;
+      if (META_HEAD.test(fixTxt)) {
+        var fRest = fixTxt.replace(META_HEAD, '').trim();
+        fixTxt = fRest.replace(/\[\[|\]\]/g, '').length >= 12 ? fRest : '';
+        if (!fixTxt) {
+          var fsym2 = '①②③④'.charAt(Number(q.a) || 0);
+          for (var fj = 0; fj < sents.length; fj++) {
+            var fy = String(sents[fj]).trim();
+            if (fy.charAt(0) !== fsym2 || META_HEAD.test(fy)) continue;
+            var fb1 = fy.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').trim();
+            if (fb1.replace(/\[\[|\]\]/g, '').length >= 12) { fixTxt = fb1; break; }
+          }
+        }
+      }
+    }
     /* 틀린 문제의 '핵심 박스'도 이유가 아니라 외울 결론 문장을 올린다 (핵심 박스 = 시험에 나오는 옳은 문장) */
     var coreTxt = '';
     if (wrong && !(hasAns && neg && fixTxt)) coreTxt = conclSentence(sents, 1, false);
@@ -5309,10 +5327,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · k와 m만 그리던 예전과 달리 t(무엇에 대한 카드인지)와 d(함정)까지 보여 준다
        · 카드 종류 배지(초성·약어 / 문장 요약 / 공식·숫자)를 달아 '두문자'가 아닌 카드도 구분되게
        · 쟁점이 아닌 카드는 '이 카드 안 맞아요'로 이 문항에서 숨긴다(기기에 저장) */
-    var mns = mnFor(q);
+    /* 12/13: 카드는 해설 문장 뒤로 옮긴다 — 틀린 직후엔 '정답·바로잡은 문장'(교정 피드백)을 먼저 봐야 오류가 고쳐진다.
+       카드가 위에 있으면 바로잡은 문장이 화면 아래로 밀려 잘렸다(cri-56-003 화면). 카드는 고친 내용을 묶어 주는 보조 단서 */
+    var mns = mnFor(q), mnHtml = '';
     if (mns.length) {
       var m0 = mns[0], mT = mnType(m0);
-      h += '<div class="fb-mn"><span class="fb-mn-h">🔤 이 문제의 암기 카드' +
+      mnHtml = '<div class="fb-mn"><span class="fb-mn-h">🔤 이 문제의 암기 카드' +
         '<b class="fb-mn-type ' + mT + '">' + (MN_TYPE_LABEL[mT] || '암기 카드') + '</b></span>' +
         '<div class="fb-mn-row"><b>' + esc(m0.k) + '</b>' +
         (m0.t ? '<i class="fb-mn-t">' + esc(m0.t) + '</i>' : '') +
@@ -5443,6 +5463,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (i === 0 && !coreTxt && !noFbKey) h += '<p class="fb-key">' + T(s) + '</p>';
       else h += '<p class="fb-p">' + T(s) + '</p>';
     });
+    h += mnHtml;
     if (tr) {
       h += '<div class="fb-tr"><b>해석</b>' + esc(tr) + '</div>';
       if (tip && !tipDone) { h += tip; tipDone = true; }
