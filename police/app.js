@@ -3271,7 +3271,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* '…설명으로 틀린 것은'과 '…설명 중 틀린 것은'은 같은 물음이다 — v7.3부터 둘 다 1줄 OX로 (수진 님 12/09 '자료실 문제도 OX 회독에')
          · '학자는 누구?'·'공통점은?' 같은 선지형은 여전히 제외 */
       if (!/설명\s*(?:으로|중)/.test(stem)) return;
-      /* 12/13: 정답 오류가 의심되는 문항(fx '-')은 1줄 OX로 내지 않는다 — 맞는 보기를 X로 외우게 될 수 있다 */
+      /* 12/13 v7.3.26: 출제 오류로 정답이 없는 문항(fx '-')은 1줄 OX로 내지 않는다 — 옳은 보기를 X로 외우게 된다 */
       if (q.fx === '-') return;
       var neg = /옳지\s*않은|적절하지\s*않은|틀린\s*것|아닌\s*것|옳지\s*못한/.test(stem);
       var pos = /옳은\s*것|적절한\s*것|맞는\s*것|타당한\s*것/.test(stem);
@@ -4862,9 +4862,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var fbIt = QS && QS.items ? QS.items[QS.i] : null;
     var fbAi = Number(q.a) || 0;
     if (fbIt && fbIt.order && fbIt.order.indexOf) { var fk = fbIt.order.indexOf(q.a); if (fk >= 0) fbAi = fk; }
-    var headTxt = ok
-      ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + ' 🎉')
-      : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢');
+    /* 12/13 v7.3.26: 출제 오류로 정답이 없는 문항(fx '-')은 맞았다·틀렸다를 말하지 않는다 —
+       어느 보기를 골라도 옳은 지문이라 '정답이에요'도 '아쉬워요'도 잘못 가르친다 */
+    var headTxt = q.fx === '-'
+      ? '⚠️ 출제 오류 · 정답 없음 — 네 보기가 모두 옳아요'
+      : (ok
+        ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + ' 🎉')
+        : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢'));
     el.querySelector('.fb-head').innerHTML = '<span>' + headTxt + '</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok) + hlQuizBtnHtml();
     bindMnNo(el.querySelector('.fb-text'), q);
@@ -5369,10 +5373,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
         '<div class="fb-answrong-t">' + esc(ansTxt) + '</div></div>';
     } else if (hasAns && neg && q.fx === '-') {
-      /* 12/13: 정답 오류가 의심되는 문항(fx '-') — 보기에 취소선을 긋거나 '외우지 마세요'라고 하지 않는다.
-         맞는 문장일 수 있는 보기를 틀렸다고 외우게 되기 때문(c4218-46-034: '관할구역 크기는 경찰서장'은 원문 그대로) */
-      h += '<div class="fb-ansline"><span>정답표 ' + letter + '</span>' +
-        '<em class="fb-neg-badge">⚠️ 정답 확인 중 — 아래 해설 참고</em></div>';
+      /* 12/13 v7.3.26: 출제 오류로 정답이 없는 문항(fx '-') — 보기에 취소선을 긋거나 '외우지 마세요'라고 하지 않는다.
+         네 보기가 모두 옳은 지문이라, 정답표가 고른 보기를 틀렸다고 외우게 되기 때문(47-005·46-005)
+         안내는 머리말과 해설맨위 [출제 오류 · 정답 없음] 표로 두고, 정답표 글자와 빨간 배지는 겹치지 않게 뺀다 */
+      h += '<div class="fb-ansline"><span>정답표 ' + letter + '</span></div>';
     } else if (hasAns && neg) {
       /* 부정문: 정답 = 틀린 지문 → 노란 큰 글씨 대신 '틀린 문장' 표시 + 취소선 */
       h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
@@ -5490,7 +5494,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : (revMap[Number(q.a) || 0] || '①②③④'.charAt(Number(q.a) || 0));
     if (q.cmp && q.cmp.length) h += cmpBlockHtml(q);
-    if (neg && hasAns) h += '<div class="fb-whywrong">' + (q.fx === '-' ? '🔎 정답표 근거와 의심 이유 — 아래 해설' : '🔎 왜 틀린 문장인지 — 아래 해설') + '</div>';
+    if (neg && hasAns) h += '<div class="fb-whywrong">' + (q.fx === '-' ? '🔎 왜 정답이 없는지 — 아래 해설' : '🔎 왜 틀린 문장인지 — 아래 해설') + '</div>';
     if (fixFirst && blocks.length && blocks[0].t && String(blocks[0].t).trim() === String(sents[0]).trim()) blocks[0].skip = true;
     /* 12/13: 위 '바르게 고친 문장'과 글자가 똑같은 선지 해설 줄은 두 번 보이지 않게 뺀다 (같은 문장 반복 = 새 정보 없음, cri-park-515) */
     if (noFbKey) {
@@ -6457,6 +6461,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return w;
   }
   function recallRow(q) {
+    /* 12/13 v7.3.26: 출제 오류로 정답이 없는 문항(fx '-')은 되짚기에 내지 않는다 —
+       '❌ 틀린 문장'으로 내면 옳은 보기를 틀렸다고 외운다(47-005·46-005) */
+    if (q.fx === '-') return null;
     var bl = rcFixHead(backLine(q.eh || q.e));
     var four = (q.o || []).length >= 4 && q.o[q.a] != null;
     if (!four) {
