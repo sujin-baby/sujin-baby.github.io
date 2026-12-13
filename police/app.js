@@ -5497,6 +5497,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return;
       }
       var s = bk.t;
+      /* v7.3.23b: '정답 B (㉠㉢㉤)'처럼 답만 다시 적은 줄은 위 정답 배지와 겹친다 — 핵심 박스로도 올리지 않는다 */
+      if (hasAns && /^정답\s*[A-D①-④]\s*[(\[]/.test(String(s).trim())) return;
       /* ①~④ 해설 카드도 지금 화면의 A·B·C·D 배지를 단다 (네 줄이 다 없어도) */
       var fbKey = '';
       if (!ordMap) { var omk = s.match(/^([①-④])/); if (omk) fbKey = revMap['①②③④'.indexOf(omk[1])] || ''; }
