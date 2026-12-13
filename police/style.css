@@ -181,7 +181,9 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 .feedback{position:relative;flex:0 0 auto;display:flex;flex-direction:column;margin-top:8px;background:#fff;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:14px 16px calc(12px + var(--safe-b));box-shadow:0 -10px 30px -18px #101828;animation:slideUp .18s ease;max-height:50vh}
 .fb-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;max-width:560px;width:100%;margin:0 auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
 /* 해설이 패널보다 길면 아래쪽을 흐리게 해 '더 있다'는 걸 보이게 */
-.feedback.more .fb-scroll{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),rgba(0,0,0,.05));mask-image:linear-gradient(180deg,#000 calc(100% - 18px),rgba(0,0,0,.05))}
+.feedback.more .fb-scroll{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.08));mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.08))}
+.fb-morehint{flex:0 0 auto;text-align:center;font-size:12px;line-height:18px;color:var(--muted,#9aa3b2);padding:1px 0 2px;letter-spacing:-.01em}
+.fb-morehint.hidden{display:none}
 .fb-foot{flex:0 0 auto;max-width:560px;width:100%;margin:0 auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:8px}
 .fb-foot #fbPrev{flex:0 0 auto;width:auto;padding:13px 12px;white-space:nowrap;line-height:1.25}
 /* 🔖 오답노트 담기 — 390·360px에서 3버튼이 한 줄에 들어가게 글자를 줄인다(넘치면 다음 버튼이 아랫줄로) */

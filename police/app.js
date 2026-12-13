@@ -4877,7 +4877,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 해설이 패널에 다 안 들어가면 스크롤 안내(아래 흐림) 표시 */
     requestAnimationFrame(function () {
       var sc = $('#qFb .fb-scroll');
-      if (sc) el.classList.toggle('more', sc.scrollHeight > sc.clientHeight + 4);
+      if (!sc) return;
+      /* 12/13: 흐림만으로는 '아래에 더 있다'가 안 보였다(피클 검수 — 암기 카드 아래쪽 잘림) → 글 안내를 붙이고,
+         끝까지 내리면 흐림·안내를 같이 끈다 */
+      var hint = el.querySelector('.fb-morehint');
+      if (!hint) {
+        hint = document.createElement('div');
+        hint.className = 'fb-morehint hidden';
+        hint.textContent = '↓ 아래에 더 있어요 · 밀어 올려 보기';
+        sc.parentNode.insertBefore(hint, sc.nextSibling);
+      }
+      var upd = function () {
+        var m = sc.scrollTop + sc.clientHeight < sc.scrollHeight - 6;
+        el.classList.toggle('more', m);
+        hint.classList.toggle('hidden', !m);
+      };
+      sc.onscroll = upd;
+      upd();
     });
     /* 해설 패널이 보기 아래를 덮지 않게 바뀌었으니, 정답 보기가 화면 안에 들어오도록만 맞춘다 */
     revealAnswerOpt();
@@ -5175,6 +5191,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var SEC_LINE = /^(해석|풀이|오답|원문)\s*[:：]\s*([\s\S]*)$/;
     var sents = [];
     raw = raw.replace(/^정답\s*[OX0-9①-④][.)]?\s*(?:\n+|$)/i, '');
+    /* 12/13: '③(C)이 가장 적절하지 않아요'는 화면에서 'C (C)가…'로 기호가 두 번 보였다(130문항).
+       화면 글자(A~D)는 보기를 섞은 순서로 다시 붙이므로 원래 순서의 '(C)'는 뗀다 */
+    raw = raw.replace(/([①-④])\s*\(([A-D])\)(?=\s*[이가은는을를의와과도]|\s|$)/gm, '$1');
     /* 원문자 나열('㉠, ㉢, ㉡, ㉤, ㉣ 순이다')은 문장 중간의 목록이라 줄바꿈하지 않는다
        (수진 님 12/06 IMG_4157 — 쉼표 뒤 기호까지 끊겨 해설이 조각났다) */
     raw = raw.replace(/\s+([②③④㉡㉢㉣])/g, function (m0, sym, off, whole) {
@@ -5285,8 +5304,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* 12/13: 경찰학·형사법 해설 209문항은 첫 줄이 '①(A)가 가장 적절하지 않아요. …'처럼 안내 문장으로 시작한다.
        그 안내 문장이 '바르게 고친 문장' 상자에 같이 올라가 외울 문장이 흐려졌다(c4218-48-031) — 안내 문장은 떼고 내용만 올린다 */
+    var META_HEAD;
     if (fixTxt) {
-      var META_HEAD = /^\s*[①-⑤]?\s*\(?[A-E]\)?\s*[이가]\s*(?:가장\s*)?(?:적절하지|옳지|바르지|맞지|틀린|틀렸|적절|옳|바르|맞)[^.!?—]*?(?:요|다)(?:\([^)]{1,12}\))?\s*(?:[.!?]|—)\s*/;
+      META_HEAD = /^\s*(?:[①-⑤]\s*(?:\(?[A-E]\)\s*)?|\(?[A-E]\)\s*)?[이가]\s*(?:가장\s*)?(?:적절하지|옳지|바르지|맞지|틀린|틀렸|적절|옳|바르|맞)[^.!?—]*?(?:요|다)(?:\([^)]{1,12}\))?\s*(?:[.!?]|—)\s*/;
       if (META_HEAD.test(fixTxt)) {
         var fRest = fixTxt.replace(META_HEAD, '').trim();
         fixTxt = fRest.replace(/\[\[|\]\]/g, '').length >= 12 ? fRest : '';
@@ -5422,7 +5442,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (noFbKey) {
       var fixN = function (s) { return String(s).replace(/\[\[|\]\]/g, '').replace(/^\s*[①-④]\s*(?:\((?:X|O)\)\s*)?/, '').replace(/[\s.]+$/g, '').replace(/\s+/g, ' ').trim(); };
       var fixNorm = fixN(fixTxt);
-      blocks.forEach(function (bk) { if (bk.t && !bk.k && !bk.def && fixN(bk.t) === fixNorm) bk.skip = true; });
+      /* 12/13: 해설 첫 줄이 '③이 가장 적절하지 않아요. <고친 문장>'이면 안내 문장을 떼고 비교 — 같은 문장 두 번 반복 막기(130문항) */
+      var fixNM = function (s) { return fixN(META_HEAD ? String(s).replace(META_HEAD, '') : s); };
+      blocks.forEach(function (bk) { if (bk.t && !bk.k && !bk.def && (fixN(bk.t) === fixNorm || fixNM(bk.t) === fixNorm)) bk.skip = true; });
     }
     blocks.forEach(function (bk, i) {
       if (bk.skip) return;
