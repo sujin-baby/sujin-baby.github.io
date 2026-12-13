@@ -3271,6 +3271,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* '…설명으로 틀린 것은'과 '…설명 중 틀린 것은'은 같은 물음이다 — v7.3부터 둘 다 1줄 OX로 (수진 님 12/09 '자료실 문제도 OX 회독에')
          · '학자는 누구?'·'공통점은?' 같은 선지형은 여전히 제외 */
       if (!/설명\s*(?:으로|중)/.test(stem)) return;
+      /* 12/13: 정답 오류가 의심되는 문항(fx '-')은 1줄 OX로 내지 않는다 — 맞는 보기를 X로 외우게 될 수 있다 */
+      if (q.fx === '-') return;
       var neg = /옳지\s*않은|적절하지\s*않은|틀린\s*것|아닌\s*것|옳지\s*못한/.test(stem);
       var pos = /옳은\s*것|적절한\s*것|맞는\s*것|타당한\s*것/.test(stem);
       if (neg === pos) return;
@@ -5318,7 +5320,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          판례 인용이 붙은 문장 → 부정 결론 문장 순으로 **결론 문장**을 골라 올린다
          (boot008: '…시기를 사후에 골라 분만 시기로 볼 수 없다(대법원 2007. 6. 29. 선고 2005도3832).') */
     var fixTxt = '', fixFirst = false;
-    if (hasAns && neg) {
+    /* 12/13: fx가 '-'면 정답이 의심되는 문항 — '바르게 고친 문장' 상자를 띄우지 않는다(틀린 교정문을 외우지 않게) */
+    if (hasAns && neg && q.fx !== '-') {
       /* 12/13: 자동으로 고른 문장이 조각·이유 문장이면 데이터의 fx(손으로 쓴 '바르게 고친 문장')를 우선한다 */
       fixTxt = q.fx ? String(q.fx) : conclSentence(sents, 1, true);
       if (!fixTxt) {
@@ -5365,6 +5368,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<div class="fb-fix-t">' + T(fixTxt) + '</div></div>' +
         '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
         '<div class="fb-answrong-t">' + esc(ansTxt) + '</div></div>';
+    } else if (hasAns && neg && q.fx === '-') {
+      /* 12/13: 정답 오류가 의심되는 문항(fx '-') — 보기에 취소선을 긋거나 '외우지 마세요'라고 하지 않는다.
+         맞는 문장일 수 있는 보기를 틀렸다고 외우게 되기 때문(c4218-46-034: '관할구역 크기는 경찰서장'은 원문 그대로) */
+      h += '<div class="fb-ansline"><span>정답표 ' + letter + '</span>' +
+        '<em class="fb-neg-badge">⚠️ 정답 확인 중 — 아래 해설 참고</em></div>';
     } else if (hasAns && neg) {
       /* 부정문: 정답 = 틀린 지문 → 노란 큰 글씨 대신 '틀린 문장' 표시 + 취소선 */
       h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
@@ -5482,7 +5490,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var rightDisplayKey = ordMap ? 'ABCD'.charAt(ai) : (revMap[Number(q.a) || 0] || '①②③④'.charAt(Number(q.a) || 0));
     if (q.cmp && q.cmp.length) h += cmpBlockHtml(q);
-    if (neg && hasAns) h += '<div class="fb-whywrong">🔎 왜 틀린 문장인지 — 아래 해설</div>';
+    if (neg && hasAns) h += '<div class="fb-whywrong">' + (q.fx === '-' ? '🔎 정답표 근거와 의심 이유 — 아래 해설' : '🔎 왜 틀린 문장인지 — 아래 해설') + '</div>';
     if (fixFirst && blocks.length && blocks[0].t && String(blocks[0].t).trim() === String(sents[0]).trim()) blocks[0].skip = true;
     /* 12/13: 위 '바르게 고친 문장'과 글자가 똑같은 선지 해설 줄은 두 번 보이지 않게 뺀다 (같은 문장 반복 = 새 정보 없음, cri-park-515) */
     if (noFbKey) {
