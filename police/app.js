@@ -1827,6 +1827,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     rt.setProperty('--c', s.color);
     rt.setProperty('--c-soft', hexA(s.color, 0.16));
     rt.setProperty('--c-dark', shade(s.color, 0.22));
+    rt.setProperty('--c-fill', fillOn(s.color));
+  }
+  /* 흰 글씨를 올리는 과목색 바탕: 글자 대비 4.5:1 이상이 되도록 같은 색을 조금씩 어둡게 */
+  function fillOn(hex) {
+    var lum = function (h) {
+      var c = String(h).replace('#', '');
+      return [0, 2, 4].map(function (i) { var v = parseInt(c.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+        .reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
+    };
+    var c = hex;
+    for (var k = 0; k < 40 && 1.05 / (lum(c) + 0.05) < 4.6; k++) c = shade(hex, -0.01 * (k + 1));
+    return c;
   }
   function shade(hex, amt) {
     var c = hex.replace('#', '');
@@ -1932,7 +1944,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     D.subjects.forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'stab' + (s.id === S.subj ? ' on' : '');
-      if (s.id === S.subj) b.style.background = s.color;
+      if (s.id === S.subj) b.style.background = fillOn(s.color);
       b.setAttribute('data-sub', s.id);
       b.setAttribute('aria-label', s.name + ' · ' + s.teacher);
       b.innerHTML = '<span class="si">' + s.emoji + '</span><b>' + s.name + '</b>';
@@ -5307,7 +5319,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          (boot008: '…시기를 사후에 골라 분만 시기로 볼 수 없다(대법원 2007. 6. 29. 선고 2005도3832).') */
     var fixTxt = '', fixFirst = false;
     if (hasAns && neg) {
-      fixTxt = conclSentence(sents, 1, true);
+      /* 12/13: 자동으로 고른 문장이 조각·이유 문장이면 데이터의 fx(손으로 쓴 '바르게 고친 문장')를 우선한다 */
+      fixTxt = q.fx ? String(q.fx) : conclSentence(sents, 1, true);
       if (!fixTxt) {
         var fsym = '①②③④'.charAt(Number(q.a) || 0);
         for (var fi = 0; fi < sents.length; fi++) {
@@ -5322,7 +5335,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/13: 경찰학·형사법 해설 209문항은 첫 줄이 '①(A)가 가장 적절하지 않아요. …'처럼 안내 문장으로 시작한다.
        그 안내 문장이 '바르게 고친 문장' 상자에 같이 올라가 외울 문장이 흐려졌다(c4218-48-031) — 안내 문장은 떼고 내용만 올린다 */
     var META_HEAD;
-    if (fixTxt) {
+    if (fixTxt && !q.fx) {
       META_HEAD = /^\s*(?:[①-⑤]\s*(?:\(?[A-E]\)\s*)?|\(?[A-E]\)\s*)?[이가]\s*(?:가장\s*)?(?:적절하지|옳지|바르지|맞지|틀린|틀렸|적절|옳|바르|맞)[^.!?—]*?(?:요|다)(?:\([^)]{1,12}\))?\s*(?:[.!?]|—)\s*/;
       if (META_HEAD.test(fixTxt)) {
         var fRest = fixTxt.replace(META_HEAD, '').trim();
@@ -5338,6 +5351,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       }
     }
+    /* 12/13: '그래서·따라서·즉'으로 시작하면 앞 문장 없이는 어색하다 — 상자에는 접속어를 떼고 올린다 */
+    if (fixTxt && !q.fx) fixTxt = String(fixTxt).replace(/^\s*(?:그래서|따라서|그러므로|즉|여기서)\s*,?\s*/, '');
     /* 틀린 문제의 '핵심 박스'도 이유가 아니라 외울 결론 문장을 올린다 (핵심 박스 = 시험에 나오는 옳은 문장) */
     var coreTxt = '';
     if (wrong && !(hasAns && neg && fixTxt)) coreTxt = conclSentence(sents, 1, false);
@@ -5474,7 +5489,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var fixN = function (s) { return String(s).replace(/\[\[|\]\]/g, '').replace(/^\s*[①-④]\s*(?:\((?:X|O)\)\s*)?/, '').replace(/[\s.]+$/g, '').replace(/\s+/g, ' ').trim(); };
       var fixNorm = fixN(fixTxt);
       /* 12/13: 해설 첫 줄이 '③이 가장 적절하지 않아요. <고친 문장>'이면 안내 문장을 떼고 비교 — 같은 문장 두 번 반복 막기(130문항) */
-      var fixNM = function (s) { return fixN(META_HEAD ? String(s).replace(META_HEAD, '') : s); };
+      var fixNM = function (s) { return fixN((META_HEAD ? String(s).replace(META_HEAD, '') : String(s)).replace(/^\s*(?:그래서|따라서|그러므로|즉|여기서)\s*,?\s*/, '')); };
       blocks.forEach(function (bk) { if (bk.t && !bk.k && !bk.def && (fixN(bk.t) === fixNorm || fixNM(bk.t) === fixNorm)) bk.skip = true; });
     }
     blocks.forEach(function (bk, i) {
