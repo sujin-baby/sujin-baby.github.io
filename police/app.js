@@ -5425,7 +5425,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return norm(cX.replace(/\[\[|\]\]/g, '')) === coreN;
       });
       /* '정답 B (㉠㉢㉤)'처럼 답만 다시 적은 줄은 위 정답 배지와 겹친다 (c4218-47-013) */
-      if (/^\s*정답\b/.test(String(coreTxt))) dupCore = true;
+      if (/^\s*정답(?:\s|$|[^가-힣])/.test(String(coreTxt))) dupCore = true;   /* '정답 B (㉠㉢㉤)' 같은 답 요약 줄 */
       if (dupCore) coreTxt = '';
       else h += '<p class="fb-key"><span class="fb-tag">시험에 나오는 문장</span>' + T(coreTxt) + '</p>';
     }
