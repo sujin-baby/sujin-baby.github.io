@@ -426,19 +426,32 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return /^(?:모두|전부|없음|없다|모두\s*옳|모두\s*틀|정답\s*없음)/.test(s) || /[①-④]\s*(?:과|와|,|·)\s*[①-④]/.test(s);
     });
   }
+  /* 12/15 ②: 보기가 O·X 둘뿐인 문항은 섞지 않는다 — 언제나 O가 위, X가 아래 (수진 님 5가지 개선안 ②)
+     · 보기가 둘이면 섞어서 얻는 게 없다. 자리가 매번 바뀌면 손에 익은 자리를 눌러 '알고도' 틀리고,
+       그 가짜 오답이 오답노트·간격 복습(1·3·7·21)에 쌓여 복습 시간을 쓴다
+     · 정답은 O·X 글자 자체가 말하므로 자리를 고정해도 답이 새지 않는다 */
+  var OX_OPT = /^[OX](?:\s|\(|$)/;
+  function isOXOptions(o) {
+    if (!o || o.length !== 2) return false;
+    var a = optText(o[0]), b = optText(o[1]);
+    return OX_OPT.test(a) && OX_OPT.test(b) && /^O/.test(a) !== /^O/.test(b);
+  }
   function fixedOptKind(q) {
     var o = q && q.o;
     if (!o || !o.length) return '';
     var t = o.map(optText);
+    if (isOXOptions(o)) return 'ox';
     if (t.every(function (s) { return COUNT_OPT.test(s); })) return 'count';
     if (t.every(function (s) { return COMBO_OPT.test(s) && COMBO_CH.test(s); })) return 'combo';
     if (keepOptOrder(q)) return 'order';
     return '';
   }
-  /* 보기 순서 배열 만들기 — 고정 대상이면 원래 순서 그대로, 아니면 섞는다 */
+  /* 보기 순서 배열 만들기 — 고정 대상이면 원래 순서 그대로(OX는 O가 늘 위), 아니면 섞는다 */
   function optOrder(q) {
     var order = q.o.map(function (_, i) { return i; });
-    if (!fixedOptKind(q)) shuffle(order);
+    var kind = fixedOptKind(q);
+    if (kind === 'ox') return /^O/.test(optText(q.o[0])) ? order : [1, 0];
+    if (!kind) shuffle(order);
     return order;
   }
   function unitIndex(cid, n) {
@@ -3434,10 +3447,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       };
     }
     var tag = SUBJ[it.q.s].name + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : qUnitName(it.q));
-    var srcLine = it.q.src ? '<div class="ox-src">' + srcChipHtml(it.q, false) + '</div>' : '';
+    /* 12/15 ⑤: 출처 줄은 문장 위가 아니라 답한 뒤 피드백 맨 아래로 (문제은행 4지선다와 같은 기준) */
     $('#oxBody').innerHTML =
-      '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') + esc(tag) + '</div>' +
-      srcLine +
+      '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') +
+      (srcKind(it.q) ? '<span class="src-cls ' + srcKind(it.q).k + ' q-srcmini">' + srcKind(it.q).t + '</span> ' : '') +
+      esc(tag) + '</div>' +
       '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
@@ -3631,6 +3645,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         })() +
         mnHtml +
         chkNoteHtml(q) +
+        (it.q.src ? '<div class="ox-src">' + srcChipHtml(it.q) + '</div>' : '') +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
         '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
@@ -4057,14 +4072,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (pb) { pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); }
     var tag = qTag(q);
     var badge = srcBadge(q);
+    var sk = srcKind(q);   /* 12/15 ⑤: 긴 출처 줄은 해설로 보내고, 문제 위에는 짧은 분류 배지만 */
     var keys = ['A', 'B', 'C', 'D'];
     var h = '';
     if (it.retry) h += '<div class="rq-head"><span class="rq-ico">🔁</span><span><b>아까 틀린 문제 · 다시 한 번</b><i>' + (it.shuf ? '보기 순서를 바꿨어요 — ' : '') + '왜 그게 답인지 떠올리고 골라 보세요</i></span></div>';
     if (QS.pre) h += '<div class="rq-head pre"><span class="rq-ico">🔮</span><span><b>강의 전 미리 풀기 · 틀려도 괜찮아요</b><i>기록에 안 남아요. 먼저 고민해 두면 강의에서 답이 더 잘 들어와요</i></span></div>';
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
-    h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') + '<span class="q-tag">' + esc(tag) + '</span>' +
+    h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') +
+      (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini">' + sk.t + '</span>' : '') +
+      '<span class="q-tag">' + esc(tag) + '</span>' +
       '<button class="hint-btn" id="qHint">💡 힌트</button></div>' +
-      '<div class="q-srcrow">' + srcChipHtml(q) + '</div>' +
       stemHtml(q.q) +
       '<div id="hintBox"></div><div class="opts">';
     it.order.forEach(function (oi, idx) {
@@ -5021,8 +5038,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ============================================================
-     ⭕ / 🔺 지문 판정 (수진 님 2026-11-25 "경찰학·범죄학·형사법은 지문 틀렸을 때
+     O / X 지문 판정 (수진 님 2026-11-25 "경찰학·범죄학·형사법은 지문 틀렸을 때
      해석에 옳은 거 동그라미, 옳지 않은 거 세모 표시")
+     · 12/15 ③ (수진 님 확정): 보기 옆 판정은 ⭕/🔺 대신 **O / X 글자 칩**.
+       형광펜의 ⭕(된다)·△(안 된다)와 한 화면에서 뜻이 부딪치지 않게, 판정은 글자로만 말한다
      · ox  : 선지 4개가 각각 지문인 판단형 → 선지별 'O'(옳은 지문) / 'X'(옳지 않은 지문)
      · oxs : 선지가 O/X 두 개뿐인 단문형 → 그 지문 자체의 참값
      · oxc : '㉠(O) ㉡(X)' 조합형 → 정답 선지가 말하는 ㉠~㉧ 참값
@@ -5032,10 +5051,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function judgeMark(v, cls) {
     if (!v) return '';
     return '<span class="fb-jmark ' + (v === 'O' ? 'o' : 'x') + (cls ? ' ' + cls : '') + '">' +
-      (v === 'O' ? '⭕' : '🔺') + '</span>';
+      (v === 'O' ? 'O' : 'X') + '</span>';
   }
   function judgeHead(t) {
-    return '<div class="fb-judge-h">⭕ 옳은 지문 · 🔺 옳지 않은 지문<span>' + esc(t || '') + '</span></div>';
+    return '<div class="fb-judge-h"><span class="fb-jlegend"><i class="fb-jmark o">O</i> 옳은 지문</span>' +
+      '<span class="fb-jlegend"><i class="fb-jmark x">X</i> 옳지 않은 지문</span><span>' + esc(t || '') + '</span></div>';
   }
   function judgeStr(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   /* 선지 4개가 정말 ‘지문’인지 확인 — 이름·연결·개수처럼 고르는 문항은 ⭕/🔺 를 붙이지 않는다
@@ -5053,7 +5073,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!wrong || !q || String(q.s) === 'gtelp') return '';
     var h = '', keys = ['A', 'B', 'C', 'D'];
     if (q.oxs) {
-      var lab = q.oxs === 'O' ? 'O · 옳은 지문' : 'X · 옳지 않은 지문';
+      /* 12/15 ③: 칩이 이미 O·X 글자를 말하므로 라벨에서는 글자를 뺀다 (전: ⭕ O · 옳은 지문 → 지금: O 칩 + '옳은 지문') */
+      var lab = q.oxs === 'O' ? '옳은 지문' : '옳지 않은 지문';
       h += '<div class="fb-judge">' + judgeHead('이 문제는 지문 하나를 판단하는 문제예요') +
         '<div class="fb-jrows"><div class="fb-jrow ' + (q.oxs === 'O' ? 'o' : 'x') + ' ans">' +
         '<b>' + judgeMark(q.oxs) + ' ' + esc(lab) + '</b>' +
@@ -5594,6 +5615,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (src) h += '<div class="fb-src">' + esc(src) + '</div>';
     h += chkNoteHtml(q);   /* 해설 맨 아래 — 정답이 의심되는 문항 안내 (12/14) */
     h += pnTipHtml(q.i, h);
+    /* 12/15 ⑤: 문제 위에 있던 긴 📌 출처 줄을 해설 맨 아래로 내렸다 (수진 님 5가지 개선안 ⑤)
+       · 문제를 풀 때는 출처보다 지문이 먼저 보여야 한다. 출처는 해설을 읽으며 '어느 교재 몇 번'을 확인하는 정보다 */
+    if (q.src) h += '<div class="fb-src-line">' + srcChipHtml(q) + '</div>';
     HL_SEEN = null;
     return h;
   }
@@ -5610,7 +5634,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ox = mm[5] || '';
     var rest = (mm[6] || '').trim();
     if (!rest) return '';
-    /* ①②③④ 지문 판정이 있으면 해설 속 작은 O/X 대신 ⭕/🔺 로 (틀린 문제에서만 넘어온다) */
+    /* ①②③④ 지문 판정이 있으면 해설 속 작은 O/X 대신 O·X 글자 칩으로 (틀린 문제에서만 넘어온다) */
     var oi = oxArr && /^[①-④]$/.test(origK) ? '①②③④'.indexOf(origK) : -1;
     var jv = oi >= 0 ? oxArr[oi] : '';
     /* 선지 해설에 '이름 : 뜻' 정리 줄이 이어지면 한 카드 안에서 줄을 나눈다 (수진 님 12/05) */
@@ -11050,16 +11074,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (b.querySelector('.lr-vv')) return;
       var i = Number(b.getAttribute('data-oi'));
       var isRight = (i === correct) ? vNeg : !vNeg;
+      var wrap = document.createElement('span');
+      wrap.className = 'lr-vw';   /* 12/15 ③: 판정 칩 + '정답' 배지를 한 덩어리로 묶어 줄바꿈 방지 */
       var span = document.createElement('span');
       span.className = 'lr-vv ' + (isRight ? 'o' : 'x');
-      span.textContent = isRight ? '⭕' : '▲';
-      b.appendChild(span);
+      span.textContent = isRight ? 'O' : 'X';   /* 12/15 ③: ⭕/▲ → O/X 글자 칩 */
+      wrap.appendChild(span);
       if (i === correct) {
         var em = document.createElement('em');
         em.className = 'lr-vans';
         em.textContent = '정답';
-        b.appendChild(em);
+        wrap.appendChild(em);
       }
+      b.appendChild(wrap);
     });
   }
   function lrMnHtml(p, it) {
@@ -11184,8 +11211,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var vh = '';
         if (showV) {
           var isRight = (i === correct) ? vNeg : !vNeg;   /* 부정형 문제면 정답 보기가 '틀린 문장' */
-          vh = '<span class="lr-vv ' + (isRight ? 'o' : 'x') + '">' + (isRight ? '⭕' : '▲') + '</span>';
-          if (i === correct) vh += '<em class="lr-vans">정답</em>';
+          vh = '<span class="lr-vw"><span class="lr-vv ' + (isRight ? 'o' : 'x') + '">' + (isRight ? 'O' : 'X') + '</span></span>';
+          if (i === correct) vh = vh.replace('</span>', '<em class="lr-vans">정답</em></span>');
         }
         h += '<button class="' + cls + '" type="button" data-lopt="' + esc(st.k) + '" data-oi="' + i + '">' +
           '<b>' + esc(mark) + '</b><span>' + esc(body) + '</span>' + vh + '</button>';

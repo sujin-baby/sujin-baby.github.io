@@ -1650,10 +1650,11 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .fb-ox{flex:0 0 auto;font-size:11px;font-weight:900;border-radius:6px;padding:1px 5px;margin-top:2px;line-height:1.5}
 .fb-ox.o{background:rgba(52,211,153,.16);color:#8ee8c4;border:1px solid rgba(52,211,153,.45)}
 .fb-ox.x{background:rgba(56,189,248,.16);color:#cdefff;border:1px solid rgba(56,189,248,.45)}
-/* ⭕/🔺 지문 판정 (2026-11-25 수진 님: 틀렸을 때 옳은 지문 동그라미 · 옳지 않은 지문 세모) */
+/* O·X 글자 칩 지문 판정 (12/15 ③ 수진 님: 보기 옐 ⭕/🔺 대신 O / X 글자를 칩으로 — 형광펜 ⭕(된다)·△(안 된다)과 뜻이 부딪치지 않게) */
 .fb-judge{margin:0 0 11px;padding:9px 11px 8px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line2)}
-.fb-judge-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:900;color:#dbe2f7;margin:0 0 6px;letter-spacing:-.2px}
+.fb-judge-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:900;color:#dbe2f7;margin:0 0 6px;letter-spacing:-.2px}
 .fb-judge-h span{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0}
+.fb-judge-h .fb-jlegend{display:inline-flex;align-items:center;gap:4px;color:#dbe2f7;font-weight:800}
 .fb-jrows{display:flex;flex-direction:column;gap:1px}
 .fb-jrow{display:flex;gap:7px;align-items:flex-start;padding:4px 0;font-size:12.6px;line-height:1.5;border-top:1px solid rgba(255,255,255,.055)}
 .fb-jrow:first-child{border-top:0}
@@ -1666,8 +1667,12 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .fb-jrow.ans{background:rgba(255,194,75,.07);border-radius:8px;padding:4px 6px;margin:0 -6px}
 .fb-jrow.ans b{color:var(--gold)}
 .fb-jrow.ans span{color:#e8eefc}
-.fb-jmark{font-size:16px;line-height:1;flex:0 0 auto;display:inline-block}
-.fb-jmark.big{font-size:16px;margin-top:1px}
+.fb-jmark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:20px;height:20px;padding:0 5px;border-radius:7px;font-size:12.5px;font-weight:900;font-style:normal;line-height:1;letter-spacing:0}
+.fb-jmark.o{color:#8ee8c4;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.5)}
+.fb-jmark.x{color:#cdefff;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.5)}
+.fb-jmark.big{min-width:21px;height:21px;font-size:13px;margin-top:1px}
+.fb-judge-h .fb-jmark{min-width:17px;height:17px;font-size:11px;padding:0 4px;border-radius:6px}
+.fb-jchip .fb-jmark{background:none;border:0;padding:0;min-width:0;height:auto;font-size:13px}
 .fb-jchips{display:flex;flex-wrap:wrap;gap:6px}
 .fb-jchip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:9px;background:rgba(255,255,255,.06);font-size:13px;font-weight:800}
 .fb-jchip.o{color:#8ee8c4;border:1px solid rgba(52,211,153,.35)}
@@ -2197,16 +2202,31 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .src-cls.adv{background:rgba(139,124,255,.20);color:#cfc7ff;border:1px solid rgba(139,124,255,.55)}
 .src-cls.mock{background:var(--card3);color:var(--ink2);border:1px solid var(--line2)}
 .src-txt{font-weight:700}
+/* ⭕/🔺 지문 판정 (2026-11-25 수진 님: 틀렸을 때 옳은 지문 동그라미 · 옳지 않은 지문 세모)
+   12/15 ③: 보기 옆 판정은 O/X 글자 칩으로 바뀌었고, ⭕/🔺는 형광펜 ⭕(된다)·△(안 된다) 몫으로 남겼다 */
 /* 1줄 OX 출처 — 9.5px/흐린 회색에서 13px/밝은 회색으로 (수진 님: "📌옆에 글자가너무작아서안보여") */
 .ox-src{display:flex;align-items:flex-start;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink2);
   line-height:1.55;margin:-4px 0 12px;word-break:keep-all;overflow-wrap:anywhere}
 .ox-src .src-txt{flex:1 1 auto;min-width:0}
+/* 12/15 ⑤: 답한 뒤 피드백 맨 아래에 붙는 출처 — 줄 위에 얇은 선을 두어 본문과 나눈다 */
+.ox-fb .ox-src{margin:9px 0 2px;padding-top:7px;border-top:1px solid rgba(255,255,255,.09);
+  font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.5}
+/* 12/15 ⑤: 문제 위에는 짧은 분류 배지(⭐ 기출·⭐ 기초·🔹 심화 …)만 */
+.q-tags .q-srcmini{font-size:10.5px;padding:3px 7px;align-self:center}
+/* 12/15 ③: 보기 옆 판정이 O·X 글자 칩일 때 보기 글자와 유격 유지 */
+.fb-opk + .fb-jmark{margin-right:1px}
 /* 1줄 OX 문장 앞 [벤담] 주어 */
 .ox-subj{color:#ffd47e;font-weight:900;margin-right:3px}
 /* 4지선다 출처 줄 — 상단 태그와 분리해 자기 줄에 크게 */
 .q-srcrow{display:flex;align-items:flex-start;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink2);
   line-height:1.55;margin:0 0 12px;word-break:keep-all;overflow-wrap:anywhere}
 .q-srcrow .src-txt{flex:1 1 auto;min-width:0}
+/* 12/15 ⑤: 해설 맨 아래로 내린 출처 줄 (문제은행 4지선다) */
+.fb-src-line{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px;margin:11px 0 0;padding-top:8px;
+  border-top:1px solid var(--line2);font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.55;
+  word-break:keep-all;overflow-wrap:anywhere}
+.fb-src-line .src-txt{flex:1 1 auto;min-width:0;font-weight:700}
+.fb-src-line .src-cls{font-size:10.5px;padding:3px 7px;margin-right:0}
 /* 1줄 OX 아래 고정 이전/다음 바 — 손가락으로 누르기 편하게 2분할 */
 .ox-foot{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;
   padding:10px 16px calc(10px + var(--safe-b));background:var(--bg);border-top:1px solid var(--line);
@@ -2642,9 +2662,11 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-akey.neg .lr-akey-k{color:#7dd8ff}
 .lr-akey.neg .lr-akey-t{color:#e6f6ff}
 .lr-akeyonly{margin-top:9px;border-top:1px dashed var(--line2);padding-top:7px}
-.lr-vv{flex:0 0 auto;margin-left:auto;font-size:12.5px;font-weight:900;line-height:1.4;padding-left:4px}
-.lr-vv.o{color:#ff6b6b}
-.lr-vv.x{color:#38bdf8}
+.lr-vv{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:7px;font-size:12.5px;font-weight:900;line-height:1;letter-spacing:0}
+/* 12/15 ③: 판정 칩과 '정답' 배지를 한 덩어리로 — 칩만 남고 배지가 아래 줄로 떨어지지 않게 */
+.lr-vw{flex:0 0 auto;margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+.lr-vv.o{color:#8ee8c4;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.5)}
+.lr-vv.x{color:#cdefff;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.5)}
 .lr-vans{flex:0 0 auto;font-style:normal;font-size:11px;font-weight:900;color:#0b0d10;background:#8ee8c4;
   border-radius:6px;padding:1px 5px;margin-left:3px;align-self:center}
 .lr-mn{margin:10px 0 2px;padding:8px 10px;border-radius:11px;background:rgba(255,194,75,.07);
