@@ -4607,11 +4607,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $$('#qBody .opt').forEach(function (b) {
       var i = Number(b.getAttribute('data-i'));
       b.disabled = true;
-      if (i === q.a) { b.classList.add('ok'); if (neg) b.classList.add('neg'); }
+      if (i === q.a && q.fx !== '-') { b.classList.add('ok'); if (neg) b.classList.add('neg'); }
     });
     var idkBtn = $('#qIdk');
     if (idkBtn) idkBtn.disabled = true;
-    if (!right && btn) btn.classList.add('no');
+    if (!right && btn && q.fx !== '-') btn.classList.add('no');
     if (it.retry) { QS.rTot++; if (right) QS.rOk++; }
     if (right) { sfx('ok'); if (it.retry) confetti(18); }
     else { sfx('no'); if (!QS.pre) markStemClue(q); }
@@ -4649,6 +4649,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (QS.locked) return;
     var it = QS.items[QS.i], q = it.q;
     if (it.resp) return;                 /* 이미 푼 문제는 다시 채점하지 않는다 */
+    /* 12/14: 출제 오류·정답 없음 문항(fx '-')은 채점 기록을 남기지 않는다 — 오답노트·간격 복습에 넣으면
+       외울 정답이 없는 문제를 1·3·7·21일마다 다시 풀게 된다. 예전에 담긴 것도 여기서 빼 준다(직접 담은 🤔는 둔다) */
+    if (q.fx === '-') {
+      var w0 = S.wrong && S.wrong[q.i];
+      if (w0 && !w0.mark) delete S.wrong[q.i];
+      if (S.qd && S.qd[q.i]) delete S.qd[q.i];
+      save();
+      return answerFree(oi, btn, idk);
+    }
     if (it.retry || QS.pre) return answerFree(oi, btn, idk);
     QS.locked = true;
     var neg = negStmt(q);
