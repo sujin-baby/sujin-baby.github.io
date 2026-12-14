@@ -100,7 +100,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   })();
 
   /* ---------- 시험 일정 ---------- */
-  var DTARGET = '2027-08-21';            // 2027년 2차 순경 필기 (예상일)
+  var DTARGET = '2027-08-21';            // 2027년 2차 경행경채 필기 (예상일)
   var GTELP = '2026-11-29';              // 2026-12-04 합격한 지텔프 응시일 — 화면에서는 더 쓰지 않는다
   var ENDLESS = 999;                     // [끝까지] — 체크한 진도 안에서만, 개수 상한만 없앤다(99 상한 없음)
 
@@ -600,7 +600,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function renderDday() {
     var iso = S.dday || DTARGET;
     $('#ddayNum').textContent = ddayLabel(iso).replace(/^D-/, '');
-    $('#ddayTitle').textContent = '2027년 2차 순경 필기';
+    $('#ddayTitle').textContent = '2027년 2차 경행경채 필기';
     $('#ddaySub').textContent = iso + ' (' + weekday(iso) + ') · ' + (S.ddayNote || '예상일');
     $('#ddayLeft').textContent = daysTo(iso) >= 0 ? daysTo(iso) + '일 남음' : Math.abs(daysTo(iso)) + '일 지남';
     /* 지텔프 탭의 1줄 요약에 순경 D-day 를 같이 보여 준다 */
@@ -611,7 +611,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#sheetIn').innerHTML =
       '<button class="sheet-close" data-close="1">✕</button>' +
       '<div class="sheet-num">D-DAY 설정</div>' +
-      '<div class="sheet-title">2027년 2차 순경 필기 날짜</div>' +
+      '<div class="sheet-title">2027년 2차 경행경채 필기 날짜</div>' +
       '<div class="sheet-meta">기본값 2027-08-21은 최근 3년 2차 필기일(2024.8.17 / 2025.8.30 / 2026.8.22)이 모두 8월 토요일이었던 것을 근거로 한 <b>예상일</b>입니다. 2027년 1월 경찰청 공고가 나오면 날짜를 눌러 고쳐 주세요.</div>' +
       '<input type="date" id="ddayInput" class="date-input" value="' + iso + '">' +
       '<button class="btn primary" id="ddaySave">이 날짜로 저장</button>' +
@@ -940,7 +940,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else if (iso < t) h += '<span class="cd-pill">지난 날</span>';
     else h += '<span class="cd-pill fut">' + dayDiff(t, iso) + '일 뒤</span>';
     h += '</div>';
-    if (iso === info.target) h += '<div class="cd-exam red">🏁 2027년 2차 순경 필기 시험일 — 최종 목표</div>';
+    if (iso === info.target) h += '<div class="cd-exam red">🏁 2027년 2차 경행경채 필기 시험일 — 최종 목표</div>';
     if (done.length) {
       h += '<div class="cd-sec">✅ 이 날 들은 강의 ' + done.length + '</div>';
       groupByCourse(done).forEach(function (g) { h += cdRow(g, doneSet); });
@@ -1008,7 +1008,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#sheetIn').innerHTML =
       '<button class="sheet-close" data-close="1">✕</button>' +
       '<div class="sheet-num">학습 계획표</div>' +
-      '<div class="sheet-title">2027년 2차 시험까지 달력 계획</div>' +
+      '<div class="sheet-title">2027년 2차 경행경채 시험까지 달력 계획</div>' +
       '<div class="plan-rate"><b>하루 강의</b>' +
       '<button class="rate-chip" data-per="1">1강</button>' +
       '<button class="rate-chip" data-per="2">2강</button>' +
@@ -2984,7 +2984,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (mode === 'speed') n = Math.min(pool.length, 60);
     if (mode === 'weakUnit') n = Math.min(pool.length, 20);
     if (mode === 'pre') n = Math.min(pool.length, 3);
-    if (mode === 'wrong') n = Math.min(pool.length, opt.cap || WRONG_CAP);
+    if (mode === 'wrong') n = Math.min(pool.length, opt.cap || Math.min(WRONG_CAP, S.qlen));
     var pick;
     if (mode === 'gp') pick = pool.slice();
     else if (opt.keepOrder) pick = pool.slice(0, n);   /* 회차별 기출은 실제 시험 번호 순서 그대로 */
