@@ -8653,11 +8653,12 @@ function onAdminEdit(e) {
   //  (예전엔 30초만 기다리고 조용히 안 해서 공지 붙여넣기가 배정에 안 들어갔음, 10/20)
   const sh0 = e.range.getSheet(), nm0 = sh0.getName(), a10 = e.range.getA1Notation();
   const action = (nm0 === EDIT_TAB && /^(B1|E1|E2|G2|I2)$/.test(a10)) || (nm0 === CONFIG.LIST_SHEET && (e.range.getColumn() === lc_('진행일') || e.range.getColumn() === lc_('목표인원'))) ||
-    (nm0 === DASH_TAB && (e.range.getColumn() === 2 || e.range.getColumn() === 13)) || (nm0 === DASH_TAB && e.range.getColumn() === 1 && isRvRow_(e.range.getRow())) ||
+    (nm0 === DASH_TAB && (e.range.getColumn() === 2 || e.range.getColumn() === 13 || e.range.getColumn() === DASH_POSTPONE_COL)) || (nm0 === DASH_TAB && e.range.getColumn() === 1 && isRvRow_(e.range.getRow())) ||
     (nm0 === DASH_TAB && e.range.getColumn() === TAK_CUT_COL && isTakCutRow_(e.range.getRow()));
   if (!action) return;
   const props = PropertiesService.getScriptProperties();
   if (nm0 === EDIT_TAB && a10 !== 'B1') { try { sh0.getRange('G1').setValue('⏳ 처리 중… (자동 확인이 돌고 있으면 1~2분 걸려요)'); } catch (err) {} }
+  if (nm0 === DASH_TAB && e.range.getColumn() === DASH_POSTPONE_COL && String(e.value).toUpperCase() === 'TRUE') { try { e.source.toast('⏳ 내일로 미루는 중… (자동 확인이 돌고 있으면 1~2분 걸려요)', '내일로 미룸', 30); } catch (err) {} }
   try { props.setProperty('WANT_LOCK', String(Date.now())); } catch (e) {}   // 저장 공간이 차도 직접 하는 일은 되게 (11/24 폼수정 탭이 안 불러와졌음)
   let ran = false, out;
   try { out = locked_(function () { ran = true; props.deleteProperty('WANT_LOCK'); return onAdminEditInner_(e); }, 270000); }
@@ -8803,6 +8804,16 @@ function onAdminEditInner_(e) {
       note_('택배시트 마감 시각: ' + t + ' → ' + msg + more);
       return;
     }
+  }
+  if (sh.getName() === DASH_TAB && e.range.getColumn() === DASH_POSTPONE_COL && e.range.getRow() >= 2 && e.range.getNumRows() === 1) {
+    // 한눈에 탭 '내일로 미룸' 체크 → 그 진행을 다음 진행일로 (12/14 사용자: 재고가 없어 못 산 날 매번 말하지 않게)
+    if (String(e.value).toUpperCase() !== 'TRUE') return;
+    let msg = '';
+    try { msg = dashPostpone_(String(sh.getRange(e.range.getRow(), 2).getValue())); } catch (err) { msg = '⚠ 내일로 미루기 실패: ' + (err && err.message || err) + ' → 클로드에게 말해 주세요'; }
+    try { e.range.setValue(false); } catch (err) {}
+    try { e.source.toast(msg, '내일로 미룸', 30); } catch (err) {}
+    note_('한눈에 내일로 미룸: ' + msg);
+    return;
   }
   if (sh.getName() === DASH_TAB && e.range.getColumn() === 13 && e.range.getRow() >= 2) {
     // 한눈에 탭 '택배 옮김' 체크 → 진행목록에 저장
@@ -14671,7 +14682,7 @@ function dashStatus_(r) {
 }
 // 한눈에 진행 줄 색: 내일(+1)·모레(+2)·… 다음 진행일까지 날짜마다 다른 색 (오늘은 연두 #d9ead3, 진행완료 회색·빨강·주황·노랑 알림 색과 안 겹치게)
 const DASH_DAY_COLORS = ['#cfe2f3', '#d9d2e9', '#ead1dc', '#d0e0e3', '#fce5cd', '#e6e6e6', '#f3f3f3'];
-const DASH_VER = '44';   // 44: P열 모집완료 체크박스 (11/24) · 43: 내일부터 다음 진행일까지 날짜마다 다른 색 (11/20) · 42: 주말 진행도 다음 진행일까지 하늘색 (11/20) · 41: 의뢰 총건수 = 리뷰 구성 화면 링크 (11/19) · 40: 택배 옮김 머리글에 오늘 옮길 진행 수·인원 (11/18)
+const DASH_VER = '45';   // 45: Q열 내일로 미룸 체크박스 (12/14) · 44: P열 모집완료 체크박스 (11/24) · 43: 내일부터 다음 진행일까지 날짜마다 다른 색 (11/20) · 42: 주말 진행도 다음 진행일까지 하늘색 (11/20) · 41: 의뢰 총건수 = 리뷰 구성 화면 링크 (11/19) · 40: 택배 옮김 머리글에 오늘 옮길 진행 수·인원 (11/18)
 // 한눈에 '리뷰 취합할 것' 칸에 보일 것: 의뢰 전체 리뷰가 끝난(RVRPT_) 의뢰 중 업체 전송 체크 안 했거나 체크한 지 3일 안 된 것. 최근 40일 진행만, 기대평 빼고
 //  날마다 취합하던 줄은 없앰 (사용자 요청 10/26: 날짜별로 말고 한 캠페인이 다 끝나면 그때 한 번에)
 function rvItems_(allRuns, props) {
@@ -14915,11 +14926,12 @@ function buildDashboard_(force) {
   const q = function (t) { return '"' + String(t).replace(/"/g, '""') + '"'; };
   // D = 의뢰서 총 구매 건수, E = 그날 목표 (그날 하루 받을 인원)
   // K = 상품 페이지 링크(글자는 플랫폼: 쿠팡·네이버·올리브영·토스 …). 택배시트 링크는 아래 줄 월급시트 옆에 하나만 (사용자 요청 10/21)
-  const head = ['진행일', '방제', '상태', '의뢰 총건수', '그날 목표', '신청', '남은', '마감 시각', '명단', '폼', '상품', '틀린 옵션', '택배 옮김', '확인 필요', '메모', '모집완료'];
+  const head = ['진행일', '방제', '상태', '의뢰 총건수', '그날 목표', '신청', '남은', '마감 시각', '명단', '폼', '상품', '틀린 옵션', '택배 옮김', '확인 필요', '메모', '모집완료', '내일로 미룸'];
   let obNotices = []; try { const ob0 = outboxSheet_(), ol0 = ob0.getLastRow(); if (ol0 >= 2) obNotices = ob0.getRange(2, 4, ol0 - 1, 2).getValues().filter(function (v) { return /🐥\s*상품번호/.test(String(v[1])); }); } catch (e) {}
   let errs = {};
   try { errs = JSON.parse(props.getProperty('RUN_ERRORS') || '{}'); } catch (e) {}
   sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#efe6f7');
+  try { sh.getRange(1, DASH_POSTPONE_COL).setNote('재고가 없어 오늘(또는 그날) 못 사는 진행을 체크하면 다음 진행일로 미뤄요.\n· 방제 날짜·진행목록·안 보낸 공지·일정·월급시트가 같이 바뀌고, 같은 의뢰 뒤 진행도 겹치면 하루씩 밀려요.\n· 신청이 한 명이라도 있으면 안 미뤄요 (산 만큼 마감은 클로드에게).\n· 카톡방 이름 바꾸기는 할 일에 적혀요.'); } catch (e) {}
   // 택배 옮김 머리글에 오늘 택배시트로 옮길 진행 수·인원 합 (11/18 사용자: 복붙하다 하나 빼먹을까 봐). 체크칸·신청 수를 보는 수식이라 바로 바뀜
   try {
     const nR = Math.max(runs.length + 1, 2), A = 'A2:A' + nR, M = 'M2:M' + nR, F = 'F2:F' + nR;
@@ -15021,6 +15033,8 @@ function buildDashboard_(force) {
       sh.getRange(rr, 15).clearContent();
     }
     sh.getRange(rr, 16).insertCheckboxes().setValue(!!(savedRecruit[bTitle] || savedRecruit[memoKey_(r)]));
+    // Q칸 '내일로 미룸': 오늘·앞으로의 진행만 체크칸 (체크하면 다음 진행일로, 신청 0명일 때만)
+    try { const qc = sh.getRange(rr, DASH_POSTPONE_COL); qc.clearContent(); qc.clearDataValidations(); if (r['진행일'] instanceof Date && dayStart_(r['진행일']) >= today_().getTime()) { qc.insertCheckboxes(); qc.setValue(false); } } catch (e) {}
     if (x.chk) {
       const c = colLetter_(x.chk), rg = c + (x.top + 2) + ':' + c + (x.top + 1 + x.n);
       // 틀린 게 없으면 빈칸 (11/8 사용자: 0이 최근 진행에만 있다가 없어져 헷갈림. 숫자는 틀린 게 있을 때만)
@@ -15758,6 +15772,59 @@ function dashRunOf_(runs, t) {
   if (ex.length) return ex[ex.length - 1];
   const sm = runs.filter(function (x) { return x['진행 상태'] !== '종료' && sameRunTitle_(x['명단 제목'], t); });
   return sm.length === 1 ? sm[0] : null;
+}
+// 한눈에 Q칸 '내일로 미룸' (12/14 사용자: "아텍스 20명 오늘도 밀릴거같은데 매번 너한테 말해야해? … 내일로 밀릴경우 미룰수있게")
+//  오늘·앞으로의 진행 중 아직 한 명도 신청 안 한 것만, 다음 진행일로 옮김 (moveRunDate_: 방제 날짜·진행목록·안 보낸 메시지·일정·월급시트,
+//  같은 명단 시트 뒤 진행·대기 일정도 겹치면 하루씩). 명단 시트·폼·폴더 이름은 그대로(11/16 규칙), 카톡방 이름은 '할 일'로
+//  폼 설명이 이 의뢰의 공지 그대로면(스크립트가 넣은 것) 옮긴 뒤 가장 가까운 진행 공지로. 손으로 고친 설명은 안 건드림
+const DASH_POSTPONE_COL = 17;
+function dashPostpone_(t) {
+  t = String(t || '').trim();
+  if (!t || t.charAt(0) === '■') return '진행 줄이 아니에요.';
+  const runs = readRuns_(), r = dashRunOf_(runs, t);
+  if (!r) return '⚠ 진행을 못 찾았어요: ' + t + ' (한눈에가 다시 그려진 뒤 다시 체크해 주세요)';
+  const bare = bareTitle_(r['명단 제목']);
+  if (r['진행 상태'] === '종료') return '⚠ ' + bare + ' 은(는) 이미 종료라 안 미뤘어요.';
+  if (!(r['진행일'] instanceof Date) || dayStart_(r['진행일']) < today_().getTime()) return '⚠ ' + bare + ' 은(는) 지난 진행이라 안 미뤘어요 (오늘·앞으로의 진행만).';
+  // 신청이 한 명이라도 있으면 안 미룸 (산 사람이 있으면 산 만큼 마감이 맞음). 폼·명단에서 바로 셈 (진행목록 인원은 15분 늦을 수 있음)
+  let got;
+  try { got = runCount_(runs, r); } catch (err) { return '⚠ 신청 수를 못 읽어서 안 미뤘어요: ' + err.message; }
+  if (got > 0 || Number(r['인원']) > 0) return '⚠ ' + bare + ' 은(는) 이미 ' + Math.max(got, Number(r['인원']) || 0) + '명 신청해서 안 미뤘어요. 산 만큼만 마감하려면 클로드에게 말해 주세요.';
+  const to = nextWorkday_(r['진행일']);
+  // 옮기기 전 폼 설명이 이 명단 시트 진행들 방 공지 중 하나 그대로인지 (스크립트가 넣은 설명인지)
+  const fid = String(r['폼ID'] || ''), sid = String(r['시트ID'] || '');
+  const same = function (a, b) { return String(a).replace(/\s+/g, '') === String(b).replace(/\s+/g, ''); };
+  let autoDesc = false;
+  if (fid) {
+    try {
+      const cur = String(FormApp.openById(fid).getDescription() || ''), rooms = {};
+      runs.forEach(function (x) { if (String(x['폼ID']) === fid || (sid && String(x['시트ID']) === sid)) { rooms[String(x['카톡방'] || bareTitle_(x['명단 제목']))] = 1; rooms[bareTitle_(x['명단 제목'])] = 1; } });
+      const ob = outboxSheet_(), ol = ob.getLastRow(), v = ol >= 2 ? ob.getRange(2, 1, ol - 1, 6).getValues() : [];
+      autoDesc = !!cur.trim() && v.some(function (x) { return x[2] === '방 공지' && rooms[String(x[3])] && same(formDesc_(String(x[4])), cur); });
+    } catch (err) { autoDesc = false; }
+  }
+  let msg;
+  globalThis.__NO_FILE_RENAME = true;
+  try { msg = moveRunDate_(r, to); } finally { globalThis.__NO_FILE_RENAME = false; }
+  // 옮긴 결과 확인
+  const r2 = readRuns_().filter(function (x) { return x.row === r.row; })[0];
+  if (!r2 || !(r2['진행일'] instanceof Date) || dayStart_(r2['진행일']) !== to.getTime()) return '⚠ 옮긴 결과가 이상해요 → 클로드에게 말해 주세요. ' + msg;
+  let fd = '';
+  if (fid && autoDesc) {
+    try {
+      const all = readRuns_().filter(function (x) { return String(x['폼ID']) === fid && x['진행 상태'] !== '종료' && x['진행일'] instanceof Date && dayStart_(x['진행일']) >= today_().getTime(); })
+        .sort(function (a, b) { return a['진행일'] - b['진행일'] || a.row - b.row; });
+      const near = all[0];
+      if (near) {
+        const room = String(near['카톡방'] || bareTitle_(near['명단 제목'])), nb = bareTitle_(near['명단 제목']);
+        const ob = outboxSheet_(), ol = ob.getLastRow(), v = ol >= 2 ? ob.getRange(2, 1, ol - 1, 6).getValues() : [];
+        const n = v.filter(function (x) { return x[2] === '방 공지' && (String(x[3]) === room || String(x[3]) === nb) && String(x[4]).trim(); }).pop();
+        if (n) { FormApp.openById(fid).setDescription(formDesc_(String(n[4]))); formDescForget_(fid); fd = ' · 폼 설명 = ' + nb + ' 공지'; }
+      }
+    } catch (err) { fd = ' · ⚠ 폼 설명 못 고침: ' + err.message; }
+  } else if (fid) fd = ' · 폼 설명은 그대로 (손으로 고친 글이라)';
+  try { PropertiesService.getScriptProperties().deleteProperty('DASH_SIG'); } catch (err) {}
+  return msg + fd + ' · 카톡방 이름은 할 일에 적었어요 (명단 시트·폼 이름은 그대로)';
 }
 function dashListStale_(runs) {
   const props = PropertiesService.getScriptProperties();
