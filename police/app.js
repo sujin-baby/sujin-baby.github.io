@@ -2258,7 +2258,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       lecLbl = '최근 체크한 ' + (gp ? 'G-POINT' : '강의');
       note = '오늘은 아직 체크한 ' + (gp ? '포인트' : '강의') + '가 없어 ' + lt.date.slice(5).replace('-', '/') + '에 체크한 ' + fmtNums(lt.nums, c) + '(으)로 복습합니다.';
     }
-    /* ▶ 오늘 공부 이어서 — 큰 버튼 하나로 ① 복습 묶음 → ② 오늘 강의 문제 → ③ 두문자 5장 (2026-12-06)
+    /* ▶ 오늘 공부 이어서 — 큰 버튼 하나로 ① 오답 복습 → ② 오늘 강의 문제 → ③ 누적 복습 (v7.3.37, 복습 탭 추천 순서와 같게)
        · 아래 '…문제만 바로 풀기'는 복습을 건너뛰고 오늘 강의 문제만 풀 때 (피클·수진 님 요청으로 남겨 둠) */
     btn.classList.toggle('flow', !!lecLbl);
     if (lecLbl) {
@@ -4228,7 +4228,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '오답 ' + r.total + '문제' + tail;
   }
 
-  /* ▶ 오늘 공부 이어서 (2026-12-06 · 피클·수진 님 합의)
+  /* v7.3.37 (수진 님 12/14 "복습탭 추천순서로 가"): ③을 두문자 5장 → 누적 복습(오래된 것부터)으로 바꿨다.
+     복습 탭 '추천 순서' 1·2·3번과 같은 길 — 세 묶음이면 오늘 목표 30문제가 찬다. 아래는 처음 만든 때의 설명
+     ▶ 오늘 공부 이어서 (2026-12-06 · 피클·수진 님 합의)
      · 첫 화면 큰 버튼 하나가 ① 오늘 복습 묶음 → ② 오늘 강의 문제 → ③ 두문자 5장(가리고 맞히기) 순서로 이어 준다
        복습일이 된 것부터(간격 반복) → 새 내용 → 마지막에 짧은 인출 연습. 매번 '뭐부터 하지?'를 고르지 않게 한다
      · 기록은 S.flow에 날짜와 함께 — 자정이 지나면 새로 시작
@@ -4239,7 +4241,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var FLOW_MN = 5;
   function flowRec() {
     var t = todayStr();
-    if (!S.flow || S.flow.d !== t) S.flow = { d: t, s2: 0, mn: 0 };
+    if (!S.flow || S.flow.d !== t) S.flow = { d: t, s2: 0, s3: 0 };
     return S.flow;
   }
   /* ③ 두문자 흐름에서 지금 화면에 뜨는 카드 수 — 과목에 5장보다 적게 있으면
@@ -4250,22 +4252,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mnFlowNeed() { var n = mnFlowDeck().length; return n ? Math.min(FLOW_MN, n) : 0; }
   function mnFlowNote() {
+    return '';   /* v7.3.37: 두문자는 '오늘 공부 이어서' 단계에서 빠졌다 */
     var need = mnFlowNeed(), n = Math.min(flowRec().mn || 0, need || FLOW_MN);
     if (!need || n >= need) return '';
     return '<div class="mn-flow">▶ 오늘 공부 ③ 두문자 <b>' + n + ' / ' + need + '장</b> — ' + need + '장을 떠올리고 열어 보면 오늘 몫 끝</div>';
   }
   function flowSteps() {
-    var f = flowRec(), rs = rvStatus(), need = mnFlowNeed(), mn = Math.min(f.mn || 0, need || FLOW_MN);
+    var f = flowRec(), rs = rvStatus();
     return [
       { k: 'rv', n: '오답 복습' + (rs.left.length ? ' ' + rs.left.length : ''), done: !rs.left.length },
       { k: 'lec', n: '오늘 강의 문제', done: !!f.s2 },
-      { k: 'mn', n: '두문자 ' + (mn ? mn + '/' : '') + (need || FLOW_MN) + '장', done: !need || mn >= need }
+      { k: 'all', n: '누적 복습', done: !!f.s3 }
     ];
   }
   function flowNext() { return flowSteps().filter(function (x) { return !x.done; })[0] || null; }
   function flowGo(k) {
     if (k === 'rv') return startSession('wrong', { flow: 1 });
     if (k === 'lec') return startSession('today', { flow: 1 });
+    if (k === 'all') return startSession('all', { flow: 1 });
     if (k === 'mn') {
       /* 이번만 가리기 — 평소 설정(police-mn-hide)은 건드리지 않는다 */
       MN.hide = true; MN.shown = {}; MN.edit = ''; MN.form = false;
@@ -4284,6 +4288,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     startSession('all');
   }
   function flowMnSeen() {
+    return;   /* v7.3.37: 두문자 단계 없음 */
     var f = flowRec(), need = mnFlowNeed() || FLOW_MN;
     if ((f.mn || 0) >= need) return;
     f.mn = (f.mn || 0) + 1; save();
@@ -6587,6 +6592,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (S.days[todayStr()]) S.days[todayStr()].xp = (S.days[todayStr()].xp || 0) + bonus;
     /* ▶ 오늘 공부 ②: 오늘 강의 문제를 끝까지 풀었다 */
     if (QS.mode === 'today' || QS.mode === 'lecture') flowRec().s2 = 1;
+    /* ▶ 오늘 공부 ③: 누적 복습을 끝까지 풀었다 (흐름 밖에서 풀어도 인정) */
+    if (QS.mode === 'all') flowRec().s3 = 1;
     var fromFlow = !!(QS.opt && QS.opt.flow), fnx = fromFlow ? flowNext() : null;
     save();
     sfx('done'); confetti(70);
@@ -6607,7 +6614,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return QS.wrongIds.indexOf(q.i) >= 0 || !!(w && w.guess && w.d === todayStr());
       })) +
       (fnx ? '<button class="btn primary wide" id="qFlowNext">' +
-        (fnx.k === 'rv' ? '▶ 이어서 ① ' + esc(fnx.n) + '문제' : fnx.k === 'lec' ? '▶ 다음 ② 오늘 강의 문제' : '▶ 다음 ③ 두문자 ' + (mnFlowNeed() || FLOW_MN) + '장 가리고 맞히기') + '</button>' : '') +
+        (fnx.k === 'rv' ? '▶ 이어서 ① ' + esc(fnx.n) + '문제' : fnx.k === 'lec' ? '▶ 다음 ② 오늘 강의 문제' : '▶ 다음 ③ 누적 복습 · 오래된 것부터') + '</button>' : '') +
       (QS.wrongIds.length ? '<button class="btn ghost wide" id="qRetryWrong">🩹 틀린 ' + QS.wrongIds.length + '문제 바로 복습</button>' : '') +
       '<button class="btn ' + (fnx ? 'ghost' : 'primary') + ' wide" id="qAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
@@ -12153,7 +12160,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       $('#fcKnown').disabled = true; $('#fcHard').disabled = true;
       return;
     }
-    $('#fcKnown').disabled = false; $('#fcHard').disabled = false;
+    /* v7.3.37 (수진 님 12/14 확인): 카드를 뒤집어 답을 확인하기 전에는 '외웠음·헷갈림'을 누를 수 없게.
+       떠올려 보지 않고 매긴 '외웠다'는 실제보다 부풀려져(Nelson & Dunlosky 1991) 못 외운 카드가 복습에서 빠진다 */
+    $('#fcKnown').disabled = !CF.flipped; $('#fcHard').disabled = !CF.flipped;
     var card = CF.deck[CF.i];
     $('#cfMeta').textContent = (CF.i + 1) + ' / ' + CF.deck.length + '장';
     $('#fcTag').textContent = card.tag;
@@ -12165,7 +12174,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function cfAnswer(known) {
     var card = CF.deck[CF.i];
-    if (!card) return;
+    if (!card || !CF.flipped) return;
     S.cards = S.cards || {};
     S.cards[card.id] = known ? 'ok' : 'hard';
     if (!known) CF.hard.push(card);
