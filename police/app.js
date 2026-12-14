@@ -3630,6 +3630,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           return hit ? cmpBlockHtml(q) : '';
         })() +
         mnHtml +
+        chkNoteHtml(q) +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
         '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
@@ -5141,6 +5142,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return out;
   }
 
+  /* ⚠️ 확인 필요 — 출제 정답이 의심되는 문항(q.chk)
+     12/14 수진 님: "출처대로 X로 두고 하단에 정답 잘못된 거 같으니 확인 필요라고 적어 놔"
+     · 정답·판정은 출처 그대로 두고, 해설 맨 아래에만 안내를 붙인다 (정답을 바꾸면 오답노트·정답률이 흔들린다)
+     · q.fx '-' (정답 없음)와는 다른 경우다 — 그건 보기가 모두 옳아 정답 자체가 없는 문항이라 '정답표'로 낸다 */
+  function chkNoteHtml(q) {
+    if (!q || !q.chk) return '';
+    return '<div class="fb-law fb-chk"><b>⚠️ 확인 필요</b>' + esc(String(q.chk)) + '</div>';
+  }
   /* 🎨 형광펜 색 뜻 — v7.3(12/09 수진 님 "해설 밑에 진통 톡톡이 모든 해설에 다 써져 있어 보기 불편하고 다른 암기에 방해돼")
      · v7.2까지는 해설마다 범례 줄을 붙였다 → 같은 설명이 매번 반복되면 읽을 거리만 늘고 본문 기억을 방해한다
        (중복 효과 redundancy effect·외재적 인지 부하 — Sweller 2011, Mayer 2009 '군더더기 빼기')
@@ -5578,6 +5587,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         (isPol ? hlText(revChoiceTxt(exBody)) : esc(exBody)) + '</div>';
     }
     if (src) h += '<div class="fb-src">' + esc(src) + '</div>';
+    h += chkNoteHtml(q);   /* 해설 맨 아래 — 정답이 의심되는 문항 안내 (12/14) */
     h += pnTipHtml(q.i, h);
     HL_SEEN = null;
     return h;
@@ -8035,6 +8045,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var st = fullSent(q.q);
       var oxw = cardWhy(q, -1), ox = cfStripM(oxw);
       var ob = (v || '') + (ox ? (v ? ' · ' : '') + ox : '') || fullSent(cfStripM(q.e));
+      /* 정답이 의심되는 문항은 카드 뒷면에도 한 줄로 알린다 — X 판정을 그대로 외우지 않게 (12/14) */
+      if (q.chk) { var ck = '⚠️ 확인 필요(정답이 의심되는 문항)'; ob += (ob ? ' · ' : '') + ck; if (oxw) oxw += ' · ' + ck; }
       if (st) out.push({ id: 'q-' + q.i, tag: tag, front: '⭕/❌ ' + cardFront(st), back: ob, bh: (v && oxw) ? v + ' · ' + oxw : '' });
       return out;
     }

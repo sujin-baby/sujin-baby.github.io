@@ -2967,6 +2967,9 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
   background:rgba(245,185,66,.08);font-size:12.5px;line-height:1.6;color:var(--ink2);text-align:left}
 .fb-law b{display:block;color:#F5C76A;font-weight:800;margin-bottom:2px}
 .ox-fb .fb-law{margin:8px 0 0}
+/* ⚠️ 확인 필요 — 출제 정답이 의심되는 문항 (12/14) · 해설 맨 아래 */
+.fb-law.fb-chk{border-left-color:#FF8A8A;background:rgba(255,138,138,.10)}
+.fb-law.fb-chk b{color:#FFB3B3}
 
 /* 🎲 찍어서 맞힘 · 😮 확신 오답 버튼 (2026-12-06) — 오답노트 버튼과 반반 */
 .fb-foot.has-self #fbMark{flex:1 1 0;width:auto;min-width:0}
