@@ -5893,6 +5893,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (k < 0) continue;
         if (a - k >= 0 && out.substr(a - k, w.length) === w) { keep[i] = false; return; }
       }
+      /* 괄호의 앞·뒤 경계가 낱말 한가운데를 자르는 경우 (…[[각 행위마다 보강증거]]가 필요해요) 도 괄호를 푼다 */
+      for (j = 0; j < words.length; j++) {
+        w = words[j];
+        var from = 0, at;
+        while ((at = out.indexOf(w, from)) >= 0) {
+          if ((a > at && a < at + w.length) || (b[1] > at && b[1] < at + w.length)) { keep[i] = false; return; }
+          from = at + 1;
+        }
+      }
     });
     var res = '', p = 0;
     brs.forEach(function (b, i) {
