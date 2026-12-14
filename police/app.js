@@ -5869,6 +5869,38 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function kwWords(map) { return Object.keys(map || {}).filter(function (w) { return w && w.length >= 1; }).sort(function (a, b) { return b.length - a.length; }); }
   /* 해설 글에서 핵심 단어를 [[단어]]로 감싼다. 핵심 단어를 품은 긴 [[핵심구]]는 괄호를 풀어 단어 표시가 묻히지 않게 */
+  /* 12/15: q.kw 낱말이 기존 [[핵심구]] 괄호를 걸쳐 있으면 그 괄호를 풀어 낱말이 통째로 칠해지게 한다
+     (전에는 '특히 강제수사의 [[경우에 강조된다]]'에서 낱말 앞부분이 안 칠해지고 괄호 안만 초록으로 남았다) */
+  function kwUnwrapKwBrackets(s, words) {
+    var reB = /\[\[([^\[\]\n]{1,70})\]\]/g, m, pos = 0, out = '', brs = [];
+    s = String(s || '');
+    while ((m = reB.exec(s))) {
+      out += s.slice(pos, m.index);
+      var a = out.length;
+      out += m[1];
+      brs.push([a, out.length, m[1]]);
+      pos = m.index + m[0].length;
+    }
+    out += s.slice(pos);
+    if (!brs.length) return s;
+    var keep = brs.map(function () { return true; });
+    brs.forEach(function (b, i) {
+      var inner = b[2], a = b[0], j, w, k;
+      if (HL_KW[inner]) return;                                   /* 괄호 안이 그대로 q.kw 낱말 */
+      for (j = 0; j < words.length; j++) if (inner.indexOf(words[j]) >= 0) { keep[i] = false; return; }
+      for (j = 0; j < words.length; j++) {                        /* 낱말이 괄호를 걸쳐 있음 */
+        w = words[j]; k = w.indexOf(inner);
+        if (k < 0) continue;
+        if (a - k >= 0 && out.substr(a - k, w.length) === w) { keep[i] = false; return; }
+      }
+    });
+    var res = '', p = 0;
+    brs.forEach(function (b, i) {
+      res += out.slice(p, b[0]) + (keep[i] ? '[[' + out.slice(b[0], b[1]) + ']]' : out.slice(b[0], b[1]));
+      p = b[1];
+    });
+    return res + out.slice(p);
+  }
   function kwWrap(s) {
     var words = kwWords(HL_KW);
     if (!words.length) return s;
@@ -5884,10 +5916,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return pre + '[[' + w + ']]';
       });
     }
-    s = String(s || '').replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner) {
-      if (HL_KW[inner]) return m0;
-      return re.test(inner) ? inner : m0;
-    });
+    s = kwUnwrapKwBrackets(s, words);
     return s.split(/(\[\[[^\[\]\n]{1,70}\]\])/g).map(function (part, i) {
       if (i % 2) return part;
       return mark(part);
