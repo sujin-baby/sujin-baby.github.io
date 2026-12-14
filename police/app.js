@@ -11113,7 +11113,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $$('.lr-opt', card).forEach(function (b) {
       if (b.querySelector('.lr-vv')) return;
       var i = Number(b.getAttribute('data-oi'));
-      var isRight = (i === correct) ? vNeg : !vNeg;
+      var isRight = (i === correct) ? !vNeg : vNeg;   /* 12/15 고침: 부정형이면 정답 보기가 '틀린 문장'(X), 나머지가 옳은 문장(O) — 12/07부터 거꾸로였음 */
       var wrap = document.createElement('span');
       wrap.className = 'lr-vw';   /* 12/15 ③: 판정 칩 + '정답' 배지를 한 덩어리로 묶어 줄바꿈 방지 */
       var span = document.createElement('span');
@@ -11250,9 +11250,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         } else if (LR.sol && i === correct) cls += ' ans';
         var vh = '';
         if (showV) {
-          var isRight = (i === correct) ? vNeg : !vNeg;   /* 부정형 문제면 정답 보기가 '틀린 문장' */
-          vh = '<span class="lr-vw"><span class="lr-vv ' + (isRight ? 'o' : 'x') + '">' + (isRight ? 'O' : 'X') + '</span></span>';
-          if (i === correct) vh = vh.replace('</span>', '<em class="lr-vans">정답</em></span>');
+          var isRight = (i === correct) ? !vNeg : vNeg;   /* 부정형 문제면 정답 보기가 '틀린 문장' (12/15 고침: 12/07부터 거꾸로였음) */
+          /* 12/15: '정답' 배지는 칩 안이 아니라 칩 옆에 (다른 그리기 경로 lrPaintVerdicts 와 같게) */
+          vh = '<span class="lr-vw"><span class="lr-vv ' + (isRight ? 'o' : 'x') + '">' + (isRight ? 'O' : 'X') + '</span>' +
+            (i === correct ? '<em class="lr-vans">정답</em>' : '') + '</span>';
         }
         h += '<button class="' + cls + '" type="button" data-lopt="' + esc(st.k) + '" data-oi="' + i + '">' +
           '<b>' + esc(mark) + '</b><span>' + esc(body) + '</span>' + vh + '</button>';
