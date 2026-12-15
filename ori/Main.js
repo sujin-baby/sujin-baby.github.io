@@ -1818,7 +1818,7 @@ function diag_(p) {
   } catch (e) { out.tabErr = String(e); }
   // &dashrow=N: 한눈에 탭 N행부터 4줄 수식·보이는 값 (읽기만, 10/28 #REF! 원인 보기)
   if (p.dashrow) try {
-    const dsh = adminSs_().getSheetByName(DASH_TAB), r0 = Number(p.dashrow), lc = Math.min(dsh.getLastColumn(), 14);
+    const dsh = adminSs_().getSheetByName(DASH_TAB), r0 = Number(p.dashrow), lc = Math.min(dsh.getLastColumn(), 17);
     const fm = dsh.getRange(r0, 1, 4, lc).getFormulas(), dv = dsh.getRange(r0, 1, 4, lc).getDisplayValues();
     out.dashRows = fm.map(function (row, i) { return (r0 + i) + ': ' + row.map(function (f, j) { return colLetter_(j + 1) + '=' + String(dv[i][j]).slice(0, 30) + (f ? ' {' + f.slice(0, 600) + '}' : ''); }).join(' | '); });
   } catch (e) { out.dashErr = String(e); }
