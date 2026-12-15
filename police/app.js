@@ -6279,8 +6279,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      그 낱말 자체는 긍정도 부정도 아니다 (28곳 중 사람이 고른 5개 마킹).
      '범죄능력이 없어서'·'계속범이 아니에요'처럼 결론을 가르는 말은 그대로 둔다 */
   var PN_NEUTRAL_U = { '임의성이': 1, '수박': 1, '지정': 1, '일정한 주거': 1 };
-  function pnShape(cls, w, isKw, reason, foll) {
+  function pnShape(cls, w, isKw, reason, foll, v) {
     if (cls !== 'hl-pos' && cls !== 'hl-neg') return '';
+    if (v === 'pu' || v === 'nu') return ' hl-u';
     /* 구·절·문장 전체가 긍정·부정인 경우(뒤에서 정해진 것)는 밑줄만 */
     if (reason !== 'kw' && reason !== 'table' && reason !== 'prev-repl') return ' hl-u';
     if (PN_NEUTRAL_U[w] && /^\s*(?:[이가]\s*)?없/.test(String(foll || ''))) return ' hl-u';   /* '임의성이 없어'·'지정이 없으면'·'수박이 없어지면' */
@@ -6478,7 +6479,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function pnTake(pm, ph) {
     return (pm && pm[ph] && pm[ph].length) ? pm[ph].shift() : '';
   }
-  function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v; return x === 'p' ? 'hl-pos' : (x === 'n' ? 'hl-neg' : 'hl-key'); }
+  function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v; return (x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key'); }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
     /* [[핵심구문]] → 긍정 빨강(hl-pos) / 부정 파랑(hl-neg) / 그 밖은 핵심 키워드 민트. 대괄호는 화면에 남기지 않는다
@@ -6490,7 +6491,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* v7.3.86: 하나하나 대조해서 '표시 안 함'으로 정한 말 — v7.3.90: 자리를 막아 둔다 (전에는 안쪽 '성립하지 않는다'에 함정 규칙이 파랑을 다시 칠했다) */
       if (d && d.v === '-') { cands.push([at, at + inner.length, 'hl-no', 9]); return inner; }
       /* 긍정·부정 핵심구는 학자명·학파 낱말보다 먼저 — 색이 곧 뜻이라 중간이 끊기면 안 된다 */
-      cands.push([at, at + inner.length, cls, cls === 'hl-key' ? 1 : 6, !plain && !!(HL_KW && HL_KW[inner]), plain ? '' : (d && d.r)]);
+      cands.push([at, at + inner.length, cls, cls === 'hl-key' ? 1 : 6, !plain && !!(HL_KW && HL_KW[inner]), plain ? '' : (d && d.r), plain ? '' : (d && d.v)]);
       return inner;
     });
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
@@ -6542,7 +6543,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var w = raw.slice(r[0], r[1]);
       if (r[2] === 'hl-no') { out += '<span class="hl-no">' + esc(w) + '</span>'; pos = r[1]; return; }
       var dcd = (r[4] === 'table' || r[4] === 'kw') && pnPri();
-      out += (hlSeen(w) && !r[3] && !dcd) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3], r[4], raw.slice(r[1], r[1] + 16)) + (r[3] ? ' kw' : '') + (dcd ? ' pnt' : '') + (w.length > 14 ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
+      out += (hlSeen(w) && !r[3] && !dcd) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3], r[4], raw.slice(r[1], r[1] + 16), r[6]) + (r[3] ? ' kw' : '') + (dcd ? ' pnt' : '') + (w.length > 14 ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
       pos = r[1];
     });
     out += esc(raw.slice(pos));
