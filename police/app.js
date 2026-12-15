@@ -3617,6 +3617,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (exTxt) exTxt = String(exTxt).replace(/^\s*예\s*\)\s*/, '');
     exTxt = oxExNovel(exTxt, why);   /* v7.2: 해설과 겹치는 말은 빼고 새 내용만 */
     var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? pnWith({ a: q.oxs || '', key: pnKeyQ(q), s: q.s }, function () { return kwWith(kwm, function () { return hlText(exTxt); }); }) : esc(exTxt)) + '</div>') : '';
+    if (it.q.s !== 'gtelp' && it.q.s !== 'pol') {   /* v7.3.87: 해설·쉬운 예를 한 해설로 보고 낱말당 도형 한 번 */
+      var wx = hlShapeOnce(whyHtml + '\u0007' + exHtml).split('\u0007');
+      if (wx.length === 2) { whyHtml = wx[0]; exHtml = wx[1]; }
+    }
     var whyPlain = String(why || '').replace(/\[\[|\]\]/g, '');
     var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + whyPlain) : '';
     var mns = mnFor(q, oxScopeTxt);
@@ -5237,7 +5241,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function expHtml(q, it, wrong) {
     var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
-    return pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong); }); });
+    var out = pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong); }); });
+    return (q && q.s !== 'pol') ? hlShapeOnce(out) : out;   /* v7.3.87: 낱말당 도형 한 번 (경찰학은 진도 전이라 그대로) */
   }
   function expHtml0(q, it, wrong) {
     var raw = String(q.eh || q.e || '').replace(/\r/g, '').trim();
@@ -6309,6 +6314,55 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var out = '', pos = 0;
     list.forEach(function (x) {
       out += s.slice(pos, x.i) + (keep[x.i] ? x.full : x.inner);
+      pos = x.i + x.len;
+    });
+    return out + s.slice(pos);
+  }
+  /* ---------- ⭕/△ 해설마다 낱말당 한 번 (v7.3.87 · 수진 님 12/15 "처음 한 번보다 제일 핵심 되는 구절에 있는 단어로" → '진행해') ----------
+     수진 님 기준: 파랑 = 핵심 단어 세모·나머지 밑줄 / 빨강 = 핵심 단어 동그라미·나머지 밑줄.
+     같은 낱말이 한 해설에 여러 번 나오면 도형은 한 자리에만 두고, 나머지는 같은 색 밑줄로 바꾼다.
+     도형을 둘 자리 순서 ① 바르게 고친 문장·시험에 나오는 문장 상자 ② 같은 문장에 빨강·파랑 결론 밑줄이 있는 곳 ③ 처음 나온 곳
+     (도형이 여러 개면 어느 것도 튀지 않는다 — 고립 효과. 색은 그대로 두어 뜻은 매번 보인다) */
+  function hlShapeOnce(html) {
+    var s = String(html == null ? '' : html);
+    if (!/class="[^"]*\bhl-[ot]\b/.test(s)) return s;
+    var re = /<mark class="([^"]*)"([^>]*)>([\s\S]*?)<\/mark>/g, m, all = [];
+    while ((m = re.exec(s))) all.push({ i: m.index, len: m[0].length, cls: m[1], rest: m[2], inner: m[3] });
+    /* ① 결론 상자 범위 */
+    var boxes = [], bre = /class="(fb-fix-t|fb-key)"/g, bm;
+    while ((bm = bre.exec(s))) {
+      var close = bm[1] === 'fb-key' ? '</p>' : '</div>', z = s.indexOf(close, bm.index);
+      boxes.push([bm.index, z < 0 ? s.length : z]);
+    }
+    function inBox(x) { return boxes.some(function (b) { return x.i > b[0] && x.i < b[1]; }); }
+    /* ② 문장 범위 — 줄바꿈·블록 태그·문장 끝(. ? !)에서 끊는다 */
+    var cuts = [0], cre = /<br\s*\/?>|<\/?(?:div|p|li)\b[^>]*>|\n|[.?!](?=\s|<|$)/g, cm;
+    while ((cm = cre.exec(s))) cuts.push(cm.index);
+    cuts.push(s.length);
+    function sentOf(i) { var a = 0, k; for (k = 0; k < cuts.length && cuts[k] <= i; k++) a = k; return a; }
+    all.forEach(function (x) { x.sent = sentOf(x.i); x.shape = /\bhl-[ot]\b/.test(x.cls); x.concl = /\bhl-(?:pos|neg)\b/.test(x.cls) && /\bhl-u\b/.test(x.cls); });
+    var groups = {};
+    all.forEach(function (x, k) {
+      if (!x.shape) return;
+      var key = (/\bhl-pos\b/.test(x.cls) ? 'p' : 'n') + '\u0001' + x.inner.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      (groups[key] = groups[key] || []).push(k);
+    });
+    var demote = {};
+    Object.keys(groups).forEach(function (key) {
+      var g = groups[key];
+      if (g.length < 2) return;
+      var pick = g.filter(function (k) { return inBox(all[k]); })[0];
+      if (pick == null) pick = g.filter(function (k) {
+        return all.some(function (y, j) { return j !== k && y.concl && y.sent === all[k].sent; });
+      })[0];
+      if (pick == null) pick = g[0];
+      g.forEach(function (k) { if (k !== pick) demote[k] = 1; });
+    });
+    if (!Object.keys(demote).length) return s;
+    var out = '', pos = 0;
+    all.forEach(function (x, k) {
+      out += s.slice(pos, x.i);
+      out += demote[k] ? '<mark class="' + x.cls.replace(/\bhl-[ot]\b/, 'hl-u') + '"' + x.rest + '>' + x.inner + '</mark>' : s.slice(x.i, x.i + x.len);
       pos = x.i + x.len;
     });
     return out + s.slice(pos);
@@ -11047,7 +11101,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* v7.3.23: 빈칸 지문(it.f)도 사람이 정한 ⭕/△ 표(PN_OX)를 쓴다 — 전에는 O/X 지문에만 표를 적용해
        빈칸 지문 해설이 기계 규칙('…아니라' 뒤 낱말은 빨강)으로 색이 붙었다 (cr17#07 '살인죄') */
     var isOx = it.k === 's' && !it.sec;
-    return pnWith(isOx ? { a: it.a, key: bid + '#' + it.n } : null, function () { return lrExpHtml0(it, bid); });
+    var out = pnWith(isOx ? { a: it.a, key: bid + '#' + it.n } : null, function () { return lrExpHtml0(it, bid); });
+    return /^pol/.test(String(bid || '')) ? out : hlShapeOnce(out);   /* v7.3.87: 낱말당 도형 한 번 */
   }
   function lrExpHtml0(it, bid) {
     var e = it.e;
