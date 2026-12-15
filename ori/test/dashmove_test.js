@@ -107,11 +107,18 @@ try {
   // 6) 한눈에 다시 그리기: Q칸 머리글, 오늘·앞으로 진행만 체크칸(false), 지난 진행은 빈칸
   {
     const { env, G } = setup();
+    const dsh0 = new H.Sheet(G('DASH_TAB'), [[]]); env.__ss.sheets[G('DASH_TAB')] = dsh0;
+    dsh0.getRange(13, 17).setValue('· 옛 확인 결과 글');   // 12/15 전 Q칸 확인 결과 자리
     let e = ''; try { G('buildDashboard_(true)'); } catch (x) { e = String(x.stack || x); }
     ok(!e, '한눈에 오류 ' + e);
     const sh = env.__ss.sheets[G('DASH_TAB')];
     ok(sh.getRange(1, 17).getValue() === '내일로 미룸', '머리글 ' + sh.getRange(1, 17).getValue());
     const got = {}; for (let i = 2; i <= 4; i++) got[String(sh.getRange(i, 2).getValue())] = sh.getRange(i, 17).getValue();
+    ok(sh.getRange(13, 17).getValue() === '', '옛 확인 결과 글 지움: ' + sh.getRange(13, 17).getValue());
+    // 15분 확인 결과는 R칸 (Q칸 체크칸을 안 덮음)
+    G("report_('시험', true)");
+    ok(/자동 확인|시험/.test(String(sh.getRange(1, 18).getValue())), '확인 결과 R1: ' + sh.getRange(1, 18).getValue());
+    ok(sh.getRange(1, 17).getValue() === '내일로 미룸' && sh.getRange(2, 17).getValue() === false, '확인 결과가 Q칸을 안 덮음: ' + sh.getRange(1, 17).getValue() + '/' + sh.getRange(2, 17).getValue());
     ok(got[T14] === false && got['#12.15 ' + C + ' 17'] === false && got['#12.11 ' + C + ' 20'] === '', 'Q칸 ' + JSON.stringify(got));
   }
 } catch (x) { fails.push('예외 ' + (x.stack || x)); }

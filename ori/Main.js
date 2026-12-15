@@ -97,17 +97,17 @@ function report_(name, ok) {
   const text = head + (lines.length ? '\n' + lines.join('\n') : '');
   // 원격 점검(?p=diag)용: 최근 확인 결과 15개 (6시간 보관)
   try { const c = CacheService.getScriptCache(); let log = []; try { log = JSON.parse(c.get('REPORT_LOG') || '[]'); } catch (e) {} log.unshift(text.slice(0, 1500)); c.put('REPORT_LOG', JSON.stringify(log.slice(0, 15)), 21600); } catch (e) {}
-  // 한눈에 Q1은 한 줄 요약, 자세한 건 Q2부터 한 줄씩 (위 표 옆이라 잘 보이게)
+  // 한눈에 R1은 한 줄 요약, 자세한 건 R2부터 한 줄씩 (위 표 옆이라 잘 보이게). 12/15: Q칸은 '내일로 미룸' 체크칸이 돼서 Q → R
   try {
     const d = adminSs_().getSheetByName(DASH_TAB);
     if (d) {
-      d.getRange(1, 17).setValue(head).setFontColor(notes.length || ok === false ? '#b91c1c' : '#2f7a2f').setFontWeight('bold').setWrap(false);
+      d.getRange(1, DASH_REPORT_COL).setValue(head).setFontColor(notes.length || ok === false ? '#b91c1c' : '#2f7a2f').setFontWeight('bold').setWrap(false);
       // 왼쪽(위 표 바로 아래 줄)에도 같은 한 줄 + 자세한 건 메모(마우스 올리면 보임)
       const bar = Number(PropertiesService.getScriptProperties().getProperty('DASH_BAR_ROW')) || 0;
       PropertiesService.getScriptProperties().setProperty('LAST_REPORT', head);
       if (bar) d.getRange(bar, 8).setValue(head).clearNote().setFontColor(notes.length || ok === false ? '#b91c1c' : '#2f7a2f').setFontWeight('bold').setWrap(false).setHorizontalAlignment('left');
-      d.getRange(2, 17, 12, 1).clearContent();
-      if (lines.length) d.getRange(2, 17, Math.min(lines.length, 12), 1).setValues(lines.slice(0, 12).map(function (x) { return [x.slice(0, 120)]; }))
+      d.getRange(2, DASH_REPORT_COL, 12, 1).clearContent();
+      if (lines.length) d.getRange(2, DASH_REPORT_COL, Math.min(lines.length, 12), 1).setValues(lines.slice(0, 12).map(function (x) { return [x.slice(0, 120)]; }))
         .setFontColor('#555555').setFontWeight('normal').setWrap(false).setHorizontalAlignment('left');
     }
   } catch (e) {}
@@ -1818,7 +1818,7 @@ function diag_(p) {
   } catch (e) { out.tabErr = String(e); }
   // &dashrow=N: 한눈에 탭 N행부터 4줄 수식·보이는 값 (읽기만, 10/28 #REF! 원인 보기)
   if (p.dashrow) try {
-    const dsh = adminSs_().getSheetByName(DASH_TAB), r0 = Number(p.dashrow), lc = Math.min(dsh.getLastColumn(), 17);
+    const dsh = adminSs_().getSheetByName(DASH_TAB), r0 = Number(p.dashrow), lc = Math.min(dsh.getLastColumn(), 18);
     const fm = dsh.getRange(r0, 1, 4, lc).getFormulas(), dv = dsh.getRange(r0, 1, 4, lc).getDisplayValues();
     out.dashRows = fm.map(function (row, i) { return (r0 + i) + ': ' + row.map(function (f, j) { return colLetter_(j + 1) + '=' + String(dv[i][j]).slice(0, 30) + (f ? ' {' + f.slice(0, 600) + '}' : ''); }).join(' | '); });
   } catch (e) { out.dashErr = String(e); }
@@ -2224,7 +2224,7 @@ function diag_(p) {
       out.mypay = dv.map(function (x, i) { return (i + 1) + ': ' + x.join(' | ').slice(0, 160) + ' ‖ E ' + (ev[i][0] instanceof Date ? '날짜' : typeof ev[i][0]) + ' ' + ef[i][0]; }); }
   } catch (e) { out.mypayErr = String(e); }
   if (p.dtab) try { const d = adminSs_().getSheetByName(DASH_TAB); if (d) out.dtab = d.getRange(1, 1, Math.max(d.getLastRow(), 1), 6).getDisplayValues().map(function (x, i) { return (i + 1) + ': ' + x.join(' | '); }).filter(function (x) { return x.indexOf(String(p.dtab)) >= 0; }).slice(0, 40); } catch (e) { out.dtabErr = String(e); }
-  try { const d = adminSs_().getSheetByName(DASH_TAB); if (d) out.dashQ = d.getRange(1, 17, 13, 1).getValues().map(function (x) { return String(x[0]); }).filter(Boolean); } catch (e) {}
+  try { const d = adminSs_().getSheetByName(DASH_TAB); if (d) out.dashQ = d.getRange(1, DASH_REPORT_COL, 13, 1).getValues().map(function (x) { return String(x[0]); }).filter(Boolean); } catch (e) {}
   return out;
 }
 
@@ -3725,7 +3725,7 @@ function step_(what) {
   if (now - (globalThis.__ORI_Q1AT || 0) >= 20000) try {
     globalThis.__ORI_Q1AT = now;
     const d = adminSs_().getSheetByName(DASH_TAB);
-    if (d) d.getRange(1, 17).setValue('⏳ ' + Utilities.formatDate(new Date(globalThis.__ORI_T0 || Date.now()), CONFIG.TIMEZONE, 'HH:mm') + ' 확인 중: ' + what).setFontColor('#9a6700');
+    if (d) d.getRange(1, DASH_REPORT_COL).setValue('⏳ ' + Utilities.formatDate(new Date(globalThis.__ORI_T0 || Date.now()), CONFIG.TIMEZONE, 'HH:mm') + ' 확인 중: ' + what).setFontColor('#9a6700');
   } catch (e) {}
 }
 // 직접 하는 일(폼수정 탭·새 진행 만들기)이 잠금을 기다리면 지금 멈추고 넘김 (step_과 같음, 긴 단계 안에서 씀)
@@ -14931,6 +14931,8 @@ function buildDashboard_(force) {
   let errs = {};
   try { errs = JSON.parse(props.getProperty('RUN_ERRORS') || '{}'); } catch (e) {}
   sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#efe6f7');
+  // Q2:Q13은 12/15 전까지 15분 확인 결과 글 자리(그 확인이 매번 비우던 칸이라 다른 게 없음) → 옛 글·체크칸을 비우고 아래에서 진행 줄만 체크칸
+  try { sh.getRange(2, DASH_POSTPONE_COL, 12, 1).clearContent(); sh.getRange(2, DASH_POSTPONE_COL, 12, 1).clearDataValidations(); } catch (e) {}
   try { sh.getRange(1, DASH_POSTPONE_COL).setNote('재고가 없어 오늘(또는 그날) 못 사는 진행을 체크하면 다음 진행일로 미뤄요.\n· 방제 날짜·진행목록·안 보낸 공지·일정·월급시트가 같이 바뀌고, 같은 의뢰 뒤 진행도 겹치면 하루씩 밀려요.\n· 신청이 한 명이라도 있으면 안 미뤄요 (산 만큼 마감은 클로드에게).\n· 카톡방 이름 바꾸기는 할 일에 적혀요.'); } catch (e) {}
   // 택배 옮김 머리글에 오늘 택배시트로 옮길 진행 수·인원 합 (11/18 사용자: 복붙하다 하나 빼먹을까 봐). 체크칸·신청 수를 보는 수식이라 바로 바뀜
   try {
@@ -15777,7 +15779,7 @@ function dashRunOf_(runs, t) {
 //  오늘·앞으로의 진행 중 아직 한 명도 신청 안 한 것만, 다음 진행일로 옮김 (moveRunDate_: 방제 날짜·진행목록·안 보낸 메시지·일정·월급시트,
 //  같은 명단 시트 뒤 진행·대기 일정도 겹치면 하루씩). 명단 시트·폼·폴더 이름은 그대로(11/16 규칙), 카톡방 이름은 '할 일'로
 //  폼 설명이 이 의뢰의 공지 그대로면(스크립트가 넣은 것) 옮긴 뒤 가장 가까운 진행 공지로. 손으로 고친 설명은 안 건드림
-const DASH_POSTPONE_COL = 17;
+const DASH_POSTPONE_COL = 17, DASH_REPORT_COL = 18;   // Q 내일로 미룸 · R 15분 확인 결과 (12/15 전엔 Q가 확인 결과 자리)
 function dashPostpone_(t) {
   t = String(t || '').trim();
   if (!t || t.charAt(0) === '■') return '진행 줄이 아니에요.';
