@@ -11,7 +11,7 @@ function setup(o) {
   const G = k => vm.runInContext(k, env);
   const LH = G('LIST_HEADER'), mk = x => LH.map(h => x[h] !== undefined ? x[h] : '');
   const base = { '시트ID': 'S1', '폼ID': 'F1', '시트 링크': 'https://docs.google.com/spreadsheets/d/S1/edit', '총건수': 80, '캠페인': C };
-  const R = (day, t, id, goal, got, stt, k) => mk(Object.assign({}, base, { '진행일': new Date(2026, 11, day), '명단 제목': t + ' (뽀짝오리)', '카톡방': t, '요청ID': id, '목표인원': goal, '인원': got, '진행 상태': stt, '일차': k }));
+  const R = (day, t, id, goal, got, stt, k) => mk(Object.assign({}, base, { '진행일': new Date(2026, 11, day), '명단 제목': t + ' (뽀짝오리)', '카톡방': t, '요청ID': id, '목표인원': goal, '인원': got, '진행 상태': stt, '일차': k }, (o.close14 && id === 'q-3') ? { '마감 시각': new Date(2026, 11, 14, 15, 0) } : {}));
   env.__ss.sheets['진행목록'] = new H.Sheet('진행목록', [LH.slice(),
     R(15, '#12.15 ' + C + ' 17', 'q-4', 17, 0, '진행예정', 4),
     R(14, '#12.14 ' + C + ' 20', 'q-3', 20, o.col14 || 0, o.end14 ? '종료' : '진행중', 3),
@@ -120,6 +120,14 @@ try {
     ok(/자동 확인|시험/.test(String(sh.getRange(1, 18).getValue())), '확인 결과 R1: ' + sh.getRange(1, 18).getValue());
     ok(sh.getRange(1, 17).getValue() === '내일로 미룸' && sh.getRange(2, 17).getValue() === false, '확인 결과가 Q칸을 안 덮음: ' + sh.getRange(1, 17).getValue() + '/' + sh.getRange(2, 17).getValue());
     ok(got[T14] === false && got['#12.15 ' + C + ' 17'] === false && got['#12.11 ' + C + ' 20'] === '', 'Q칸 ' + JSON.stringify(got));
+  }
+  // 7) 체크칸은 미룰 수 있는 줄만: 오늘 신청 있는 줄·마감한(진행완료) 줄은 빈칸
+  for (const [o, nm] of [[{ col14: 3 }, '신청 3명'], [{ close14: true }, '마감함']]) {
+    const { env, G } = setup(o);
+    G('buildDashboard_(true)');
+    const sh = env.__ss.sheets[G('DASH_TAB')], got = {};
+    for (let i = 2; i <= 4; i++) got[String(sh.getRange(i, 2).getValue())] = sh.getRange(i, 17).getValue();
+    ok(got[T14] === '' && got['#12.15 ' + C + ' 17'] === false, nm + ': Q칸 ' + JSON.stringify(got));
   }
 } catch (x) { fails.push('예외 ' + (x.stack || x)); }
 console.log(fails.length ? 'XX 내일로 미룸 시험 실패\n' + fails.join('\n') : '✓ 내일로 미룸 시험 통과');

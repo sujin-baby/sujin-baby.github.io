@@ -14682,7 +14682,7 @@ function dashStatus_(r) {
 }
 // 한눈에 진행 줄 색: 내일(+1)·모레(+2)·… 다음 진행일까지 날짜마다 다른 색 (오늘은 연두 #d9ead3, 진행완료 회색·빨강·주황·노랑 알림 색과 안 겹치게)
 const DASH_DAY_COLORS = ['#cfe2f3', '#d9d2e9', '#ead1dc', '#d0e0e3', '#fce5cd', '#e6e6e6', '#f3f3f3'];
-const DASH_VER = '45';   // 45: Q열 내일로 미룸 체크박스 (12/14) · 44: P열 모집완료 체크박스 (11/24) · 43: 내일부터 다음 진행일까지 날짜마다 다른 색 (11/20) · 42: 주말 진행도 다음 진행일까지 하늘색 (11/20) · 41: 의뢰 총건수 = 리뷰 구성 화면 링크 (11/19) · 40: 택배 옮김 머리글에 오늘 옮길 진행 수·인원 (11/18)
+const DASH_VER = '46';   // 46: 확인 결과 Q → R로 옮긴 뒤 한 번 다시 그림, 미룰 수 있는 줄(진행중·진행예정·신청 0명)만 체크칸 (12/15) · 45: Q열 내일로 미룸 체크박스 (12/14) · 44: P열 모집완료 체크박스 (11/24) · 43: 내일부터 다음 진행일까지 날짜마다 다른 색 (11/20) · 42: 주말 진행도 다음 진행일까지 하늘색 (11/20) · 41: 의뢰 총건수 = 리뷰 구성 화면 링크 (11/19) · 40: 택배 옮김 머리글에 오늘 옮길 진행 수·인원 (11/18)
 // 한눈에 '리뷰 취합할 것' 칸에 보일 것: 의뢰 전체 리뷰가 끝난(RVRPT_) 의뢰 중 업체 전송 체크 안 했거나 체크한 지 3일 안 된 것. 최근 40일 진행만, 기대평 빼고
 //  날마다 취합하던 줄은 없앰 (사용자 요청 10/26: 날짜별로 말고 한 캠페인이 다 끝나면 그때 한 번에)
 function rvItems_(allRuns, props) {
@@ -15035,8 +15035,8 @@ function buildDashboard_(force) {
       sh.getRange(rr, 15).clearContent();
     }
     sh.getRange(rr, 16).insertCheckboxes().setValue(!!(savedRecruit[bTitle] || savedRecruit[memoKey_(r)]));
-    // Q칸 '내일로 미룸': 오늘·앞으로의 진행만 체크칸 (체크하면 다음 진행일로, 신청 0명일 때만)
-    try { const qc = sh.getRange(rr, DASH_POSTPONE_COL); qc.clearContent(); qc.clearDataValidations(); if (r['진행일'] instanceof Date && dayStart_(r['진행일']) >= today_().getTime()) { qc.insertCheckboxes(); qc.setValue(false); } } catch (e) {}
+    // Q칸 '내일로 미룸': 미룰 수 있는 줄만 체크칸 = 오늘·앞으로의 진행 중 진행중·진행예정이고 신청 0명 (12/15 사용자 화면: 진행완료 줄에도 칸이 있어 헷갈림)
+    try { const qc = sh.getRange(rr, DASH_POSTPONE_COL); qc.clearContent(); qc.clearDataValidations(); if (dashCanPostpone_(r)) { qc.insertCheckboxes(); qc.setValue(false); } } catch (e) {}
     if (x.chk) {
       const c = colLetter_(x.chk), rg = c + (x.top + 2) + ':' + c + (x.top + 1 + x.n);
       // 틀린 게 없으면 빈칸 (11/8 사용자: 0이 최근 진행에만 있다가 없어져 헷갈림. 숫자는 틀린 게 있을 때만)
@@ -15779,6 +15779,10 @@ function dashRunOf_(runs, t) {
 //  오늘·앞으로의 진행 중 아직 한 명도 신청 안 한 것만, 다음 진행일로 옮김 (moveRunDate_: 방제 날짜·진행목록·안 보낸 메시지·일정·월급시트,
 //  같은 명단 시트 뒤 진행·대기 일정도 겹치면 하루씩). 명단 시트·폼·폴더 이름은 그대로(11/16 규칙), 카톡방 이름은 '할 일'로
 //  폼 설명이 이 의뢰의 공지 그대로면(스크립트가 넣은 것) 옮긴 뒤 가장 가까운 진행 공지로. 손으로 고친 설명은 안 건드림
+function dashCanPostpone_(r) {
+  const st = dashStatus_(r);
+  return r['진행일'] instanceof Date && dayStart_(r['진행일']) >= today_().getTime() && (st === '진행중' || st === '진행예정') && !(Number(r['인원']) > 0);
+}
 const DASH_POSTPONE_COL = 17, DASH_REPORT_COL = 18;   // Q 내일로 미룸 · R 15분 확인 결과 (12/15 전엔 Q가 확인 결과 자리)
 function dashPostpone_(t) {
   t = String(t || '').trim();
