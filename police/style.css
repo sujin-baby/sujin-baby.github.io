@@ -3555,3 +3555,22 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .rvp-list span{color:var(--ink3);font-weight:700}
 .rvp-why{margin:10px 0 0;padding-top:9px;border-top:1px solid var(--line);
   font-size:11.5px;line-height:1.55;color:var(--ink3);word-break:keep-all}
+
+/* v7.3.89 🖍 내가 칠하는 표시 — 해설 글자를 고르면 화면 아래 칠하기 막대 */
+.um-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:4px;
+  padding:6px;border-radius:14px;background:rgba(17,24,39,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.45);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.um-bar.hidden{display:none}
+.um-b{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:4px 0;border:0;border-radius:10px;background:rgba(255,255,255,.06);color:#e5e7eb;font:inherit;cursor:pointer}
+.um-b:active{background:rgba(255,255,255,.16)}
+.um-b .um-g{font-size:15px;line-height:1.6;font-weight:700}
+.um-b .um-g mark.hl-o,.um-b .um-g mark.hl-t{margin:0 .5em}
+.um-b i{font-style:normal;font-size:10px;line-height:1.1;color:#cbd5e1;white-space:nowrap}
+.um-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.um-row{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.um-row.sent{opacity:.6}
+.um-rt{flex:1;min-width:0;font-size:13px;line-height:1.5}
+.um-ctx{font-size:12px;color:#94a3b8;word-break:break-all}
+.um-ctx u{color:#fde68a;text-decoration-thickness:2px}
+.um-del{flex:none;min-width:40px;min-height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.06);color:inherit;font-size:16px}

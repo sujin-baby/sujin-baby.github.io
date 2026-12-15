@@ -3654,6 +3654,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
         '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
         '</div>';
+      fbEl.setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 — 문제은행과 같은 키라 같은 문장이면 같이 보인다 */
+      umPaintZone(fbEl);
       syncOxMark(q);
       /* 답한 뒤에는 문장의 핵심 단어에도 ⭕/△ (답하기 전엔 정답이 새므로 그리지 않는다) */
       var stEl = $('#oxBody .ox-stmt');
@@ -3967,6 +3969,274 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var neu = tmp.querySelector('#qStem');
     if (neu) st.parentNode.replaceChild(neu, st);
     stemKwPaint(q);   /* 갈아 끼운 지문에도 조건 낱말 ⭕/△ 다시 */
+  }
+
+  /* ============================================================
+     🖍 내가 칠하는 표시 (v7.3.89 · 수진 님 12/15 "내가 수동으로 형광펜이나 동그라미·세모 칠할 수 있게 해,
+        다음에 너나 피클이 볼 때 그거 보고 참고나 수정할 수 있게")
+     · 해설(문제은행·오답노트·OX 카드·자료실·미니 모의고사 결과)에서 글자를 길게 눌러 고르면 화면 아래에 칠하기 막대가 뜬다
+       빨강 ⭕ · 빨강 밑줄 · 파랑 △ · 파랑 밑줄 · 초록 형광 · 보라 형광 · 지우기
+     · 저장: S.um[구역 키] = [{ t 고른 글자, pre·post 앞뒤 12글자(자리 찾기), c 'R'|'B'|'G'|'P'|'-'(지움), sh 'o'|'t'|'u', at 날짜, sent 보냈는지 }]
+       - 구역 키는 PN_OX 문항 표와 같은 키: 문제은행 'q:<문항 id>' · 자료실 '<책 id>#<번호>' (예 'cr39#11', 쌍둥이 lib- 문항도 같은 키)
+       - 기기(localStorage S)에 저장되고 💾 백업 파일에도 같이 들어간다
+     · 그리기: 해설을 다 그린 뒤 그 구역 글자에서 pre+t+post 자리를 찾아 그 글자만 내 표시로 바꾼다.
+       겹친 자동 표시는 그 글자만큼만 걷어 내고 바깥 부분은 남긴다 (남은 부분의 ⭕/△는 같은 색 밑줄로). 내 표시가 자동 표시를 이긴다
+     · 보내기: 기록 탭 '🖍 내가 칠한 표시' → 슬랙 #업무로 공유(안 되면 복사). 클로드·피클은 그 글을 읽고
+       PN_OX 표·q.kw·'낱말@문맥'에 반영하거나, 기준에 안 맞으면 이유를 적어 답한다 (ori/CLAUDE_HANDOVER.md '수동 표시')
+     ============================================================ */
+  var UM = { sel: null, hideT: null };
+  var UM_CLS = { R: 'hl-pos', B: 'hl-neg', G: 'hl-key', P: 'hl-scholar' };
+  var UM_NAME = { R: '빨강', B: '파랑', G: '초록', P: '보라' };
+  var UM_SHN = { o: '⭕', t: '△', u: '밑줄' };
+  var UM_BTNS = [
+    ['R', 'o', '<mark class="hl-pos hl-o">가</mark>', '빨강⭕'],
+    ['R', 'u', '<mark class="hl-pos hl-u">가</mark>', '빨강 밑줄'],
+    ['B', 't', '<mark class="hl-neg hl-t">가</mark>', '파랑△'],
+    ['B', 'u', '<mark class="hl-neg hl-u">가</mark>', '파랑 밑줄'],
+    ['G', 'u', '<mark class="hl-key">가</mark>', '초록'],
+    ['P', 'u', '<mark class="hl-scholar">가</mark>', '보라'],
+    ['-', 'u', '🧽', '지우기']
+  ];
+  function umList(key) { return (S.um && key && S.um[key]) || []; }
+  function umText(z) { return z.textContent || ''; }
+  /* 저장된 표시가 지금 그 구역 글자의 어디인지 — 앞뒤 글자까지 맞는 자리 → 뒤만 → 앞만 → 바로 앞뒤 4글자.
+     낱말만 같은 다른 자리(예: 반대 결론인 다른 보기 줄)에는 칠하지 않는다 — 앞뒤가 하나도 안 맞으면 -1 */
+  function umFind(txt, r) {
+    var i, pre = r.pre || '', post = r.post || '', p4 = pre.slice(-4), q4 = post.slice(0, 4);
+    if (!r.t) return -1;
+    if (!pre && !post) return txt.indexOf(r.t);
+    i = txt.indexOf(pre + r.t + post); if (i >= 0) return i + pre.length;
+    if (post) { i = txt.indexOf(r.t + post); if (i >= 0) return i; }
+    if (pre) { i = txt.indexOf(pre + r.t); if (i >= 0) return i + pre.length; }
+    if (q4) { i = txt.indexOf(r.t + q4); if (i >= 0) return i; }
+    if (p4) { i = txt.indexOf(p4 + r.t); if (i >= 0) return i + p4.length; }
+    return -1;
+  }
+  function umNodes(z) {
+    var w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT, null, false), out = [], pos = 0, n;
+    while ((n = w.nextNode())) { out.push({ n: n, s: pos, e: pos + n.data.length }); pos += n.data.length; }
+    return out;
+  }
+  /* [s,e) 글자를 cls 표시로 감싼다 — 글자 마디(굵은 글씨 등) 경계를 넘으면 마디마다 */
+  function umWrap(z, s, e, cls) {
+    if (e <= s) return;
+    umNodes(z).forEach(function (x) {
+      var a = Math.max(s, x.s), b = Math.min(e, x.e), node = x.n;
+      if (a >= b) return;
+      if (b < x.e) node.splitText(b - x.s);
+      if (a > x.s) node = node.splitText(a - x.s);
+      if (!node.data.trim()) return;
+      var m = document.createElement('mark');
+      m.className = cls;
+      node.parentNode.insertBefore(m, node);
+      m.appendChild(node);
+    });
+  }
+  /* [s,e)와 겹친 표시를 걷어 낸다 — 겹치지 않은 바깥 부분은 같은 색으로 다시 감싼다 (⭕/△는 밑줄로) */
+  function umClear(z, s, e) {
+    var nodes = umNodes(z), redo = [];
+    $$('mark', z).forEach(function (m) {
+      var tn = nodes.filter(function (x) { return m.contains(x.n); });
+      if (!tn.length || !m.parentNode) return;
+      var ms = tn[0].s, me = tn[tn.length - 1].e;
+      if (me <= s || ms >= e) return;
+      var cls = String(m.className || '').replace(/\bhl-[ot]\b/, 'hl-u').replace(/\s*\bum\b/, '');
+      if (ms < s) redo.push([ms, s, cls]);
+      if (me > e) redo.push([e, me, cls]);
+      while (m.firstChild) m.parentNode.insertBefore(m.firstChild, m);
+      m.parentNode.removeChild(m);
+    });
+    z.normalize();
+    redo.forEach(function (r) { if (r[2]) umWrap(z, r[0], r[1], r[2]); });
+  }
+  function umCls(r, nx) {
+    var c = UM_CLS[r.c] || 'hl-key';
+    if (r.c === 'R' || r.c === 'B') c += ' hl-' + (r.sh === 'o' || r.sh === 't' ? r.sh : 'u') + (r.sh === 'o' || r.sh === 't' ? kwSizeCls(r.t, nx) : '');
+    return c + ' um';
+  }
+  function umPut(z, s, r) {
+    var e = s + r.t.length;
+    umClear(z, s, e);
+    if (r.c !== '-') umWrap(z, s, e, umCls(r, umText(z).charAt(e)));
+  }
+  function umPaintZone(z) {
+    if (!z || !z.getAttribute) return;
+    var L = umList(z.getAttribute('data-um'));
+    L.forEach(function (r) { var s = umFind(umText(z), r); if (s >= 0) umPut(z, s, r); });
+  }
+  function umPaintAll(root) {
+    if (!root || !S.um) return;
+    if (root.getAttribute && root.getAttribute('data-um')) umPaintZone(root);
+    $$('[data-um]', root).forEach(umPaintZone);
+  }
+  /* 지금 고른 글자 — 표시할 수 있는 구역([data-um]) 안이고 1~120글자일 때만 */
+  function umSelInfo() {
+    var sel = window.getSelection && window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    var rg = sel.getRangeAt(0), raw = rg.toString(), t = raw.trim();
+    if (!t || t.length > 120 || /\n/.test(t)) return null;
+    var c = rg.commonAncestorContainer, z = c && (c.nodeType === 1 ? c : c.parentNode);
+    z = z && z.closest ? z.closest('[data-um]') : null;
+    if (!z) return null;
+    var pr = document.createRange();
+    pr.setStart(z, 0);
+    pr.setEnd(rg.startContainer, rg.startOffset);
+    var txt = umText(z), s = pr.toString().length + (raw.length - raw.replace(/^\s+/, '').length);
+    if (txt.substr(s, t.length) !== t) { s = txt.indexOf(t); if (s < 0) return null; }
+    return { z: z, key: z.getAttribute('data-um'), s: s, e: s + t.length, t: t,
+      pre: txt.slice(Math.max(0, s - 12), s), post: txt.slice(s + t.length, s + t.length + 12) };
+  }
+  function umBar() {
+    var b = $('#umBar');
+    if (b) return b;
+    b = document.createElement('div');
+    b.id = 'umBar';
+    b.className = 'um-bar hidden';
+    b.innerHTML = UM_BTNS.map(function (x) {
+      return '<button type="button" class="um-b" data-umc="' + x[0] + '" data-umsh="' + x[1] + '"><span class="um-g">' + x[2] + '</span><i>' + x[3] + '</i></button>';
+    }).join('') + '<button type="button" class="um-b um-send" data-umsend="1"><span class="um-g">📤</span><i>보내기</i></button>';
+    document.body.appendChild(b);
+    $$('.um-b', b).forEach(function (btn) {
+      btn.onmousedown = function (ev) { ev.preventDefault(); };   /* 컴퓨터에서 누르는 순간 고른 글자가 풀리지 않게 */
+      btn.onclick = function () {
+        if (btn.getAttribute('data-umsend')) { umBarShow(false); umOpenSheet(); return; }
+        umAct(btn.getAttribute('data-umc'), btn.getAttribute('data-umsh'));
+      };
+    });
+    return b;
+  }
+  function umBarShow(on) {
+    var b = umBar();
+    b.classList.toggle('hidden', !on);
+  }
+  function umAct(c, sh) {
+    var x = UM.sel;
+    if (!x || !x.z || !document.body.contains(x.z)) { toast('칠할 글자를 다시 길게 눌러 골라 주세요'); return; }
+    if (!S.um) S.um = {};
+    var txt = umText(x.z), L = umList(x.key), had = 0, keep = [];
+    /* 겹친 내 표시는 새것으로 바꾼다 — 겹치지 않은 바깥 부분은 따로 남긴다 (화면의 umClear와 똑같이 ⭕/△는 밑줄로) */
+    function part(r, a, b) {
+      while (a < b && /\s/.test(txt.charAt(a))) a++;
+      while (b > a && /\s/.test(txt.charAt(b - 1))) b--;
+      if (b <= a) return;
+      keep.push({ t: txt.slice(a, b), pre: txt.slice(Math.max(0, a - 12), a), post: txt.slice(b, b + 12), c: r.c,
+        sh: (r.sh === 'o' || r.sh === 't') ? 'u' : r.sh, at: r.at, sent: false });
+    }
+    L.forEach(function (r) {
+      var s = umFind(txt, r), e = s + r.t.length;
+      if (s < 0 || s >= x.e || e <= x.s) { keep.push(r); return; }
+      had++;
+      if (s < x.s) part(r, s, x.s);
+      if (e > x.e) part(r, x.e, e);
+    });
+    L = keep;
+    if (c === '-' && had) {
+      umClear(x.z, x.s, x.e);
+      toast('내 표시를 지웠어요 · 다시 열면 원래 표시로 보여요');
+    } else {
+      var r = { t: x.t, pre: x.pre, post: x.post, c: c, sh: (c === 'R' || c === 'B') ? sh : 'u', at: todayStr(), sent: false };
+      L.push(r);
+      umPut(x.z, x.s, r);
+      toast(c === '-' ? '이 글자의 표시를 뺐어요 · 기록 탭 🖍에서 보내면 클로드·피클이 봐요' : '칠했어요 · 기록 탭 🖍에서 보내면 클로드·피클이 봐요');
+    }
+    if (L.length) S.um[x.key] = L; else delete S.um[x.key];
+    save();
+    try { window.getSelection().removeAllRanges(); } catch (e) {}
+    UM.sel = null;
+    umBarShow(false);
+    umBadge();
+  }
+  function umRows(onlyNew) {
+    var out = [], k;
+    for (k in (S.um || {})) (S.um[k] || []).forEach(function (r, i) { if (!onlyNew || !r.sent) out.push({ k: k, i: i, r: r }); });
+    return out;
+  }
+  function umWhere(k) { return /^q:/.test(k) ? '문제 ' + k.slice(2) : '자료실 ' + k; }
+  function umDesc(r) { return r.c === '-' ? '표시 빼기' : (UM_NAME[r.c] || '') + ' ' + (r.c === 'R' || r.c === 'B' ? UM_SHN[r.sh] || '밑줄' : '형광'); }
+  function umMsg(rows) {
+    var lines = ['[수동 표시] ' + todayStr() + ' · ' + rows.length + '개 — 수진 님이 앱에서 직접 칠한 표시예요. 클로드·피클은 참고해서 반영하거나, 기준에 안 맞으면 이유를 적어 주세요.'];
+    rows.forEach(function (x) {
+      lines.push('• ' + umWhere(x.k) + ' | …' + x.r.pre + '［' + x.r.t + '］' + x.r.post + '… → ' + umDesc(x.r));
+    });
+    lines.push('```' + JSON.stringify(rows.map(function (x) { return { k: x.k, t: x.r.t, pre: x.r.pre, post: x.r.post, c: x.r.c, sh: x.r.sh, at: x.r.at }; })) + '```');
+    return lines.join('\n');
+  }
+  function umBadge() {
+    var n = umRows(false).length, b = $('#umOpen');
+    if (b) b.textContent = '🖍 내가 칠한 표시 · ' + n + '개' + (umRows(true).length ? ' (안 보낸 것 ' + umRows(true).length + ')' : '');
+  }
+  function umCopy(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    else fallback();
+  }
+  function umMarkSent(rows) { rows.forEach(function (x) { x.r.sent = true; }); save(); umBadge(); }
+  function umOpenSheet() {
+    var all = umRows(false), fresh = umRows(true);
+    var h = '<button class="sheet-close" data-close="1">✕</button>' +
+      '<div class="sheet-num">클로드·피클에게</div><div class="sheet-title">🖍 내가 칠한 표시</div>' +
+      '<div class="sheet-meta">해설 글자를 <b>길게 눌러 고르면</b> 아래에 칠하기 막대가 떠요. 칠한 표시는 이 기기에 저장되고 백업 파일에도 들어가요. ' +
+      '<b>슬랙 #업무</b>로 보내면 클로드·피클이 보고 앱 전체에 반영하거나, 기준과 다르면 이유를 알려 드려요.</div>';
+    if (!all.length) h += '<p class="note-mini">아직 칠한 표시가 없어요.</p>';
+    else {
+      h += '<div class="um-list">' + all.map(function (x) {
+        return '<div class="um-row' + (x.r.sent ? ' sent' : '') + '"><div class="um-rt"><b>' + esc(umWhere(x.k)) + '</b> · ' + esc(umDesc(x.r)) + (x.r.sent ? ' · 보냄' : '') +
+          '<div class="um-ctx">…' + esc(x.r.pre) + '<u>' + esc(x.r.t) + '</u>' + esc(x.r.post) + '…</div></div>' +
+          '<button class="um-del" data-umdel="' + esc(x.k) + '|' + x.i + '" aria-label="지우기">🗑</button></div>';
+      }).join('') + '</div>' +
+        '<div class="cta-row">' +
+        '<button class="btn primary" id="umShare">📤 슬랙으로 보내기 · ' + (fresh.length ? '새 ' + fresh.length : '전체 ' + all.length) + '개</button>' +
+        '<button class="btn ghost" id="umCopy">📋 복사</button></div>' +
+        '<p class="tiny">보내기 화면에서 Slack → #업무를 고르세요. 공유가 안 되면 복사해서 #업무에 붙여 넣어 주세요.</p>' +
+        '<button class="btn ghost wide" id="umClearSent">보낸 표시 지우기 (클로드·피클이 반영한 뒤)</button>';
+    }
+    $('#sheetIn').innerHTML = h;
+    $('#sheet').classList.remove('hidden');
+    var rows = fresh.length ? fresh : all, msg = umMsg(rows);
+    var sh = $('#umShare');
+    if (sh) sh.onclick = function () {
+      if (navigator.share) {
+        navigator.share({ text: msg }).then(function () { umMarkSent(rows); toast('보냈어요 · 클로드·피클이 다음 작업 때 봐요'); umOpenSheet(); }, function () {});
+      } else umCopy(msg, function (ok) { if (ok) { umMarkSent(rows); umOpenSheet(); } toast(ok ? '복사했어요 · 슬랙 #업무에 붙여 넣어 주세요' : '복사에 실패했어요'); });
+    };
+    var cp = $('#umCopy');
+    if (cp) cp.onclick = function () { umCopy(msg, function (ok) { if (ok) { umMarkSent(rows); umOpenSheet(); } toast(ok ? '복사했어요 · 슬랙 #업무에 붙여 넣어 주세요' : '복사에 실패했어요'); }); };
+    var cs = $('#umClearSent');
+    if (cs) cs.onclick = function () {
+      if (!confirm('보낸 표시를 이 기기에서 지울까요? 클로드·피클이 앱에 반영한 것은 그대로 보여요.')) return;
+      var k;
+      for (k in (S.um || {})) { S.um[k] = S.um[k].filter(function (r) { return !r.sent; }); if (!S.um[k].length) delete S.um[k]; }
+      save(); umBadge(); umOpenSheet();
+    };
+    $$('#sheetIn [data-umdel]').forEach(function (b) {
+      b.onclick = function () {
+        var p = b.getAttribute('data-umdel').split('|'), L = umList(p[0]);
+        L.splice(Number(p[1]), 1);
+        if (!L.length) delete S.um[p[0]];
+        save(); umBadge(); umOpenSheet();
+        toast('지웠어요 · 다시 열면 원래 표시로 보여요');
+      };
+    });
+  }
+  function umInit() {
+    umBar();
+    document.addEventListener('selectionchange', function () {
+      var info = umSelInfo();
+      clearTimeout(UM.hideT);
+      if (info) { UM.sel = info; umBarShow(true); }
+      else UM.hideT = setTimeout(function () { UM.sel = null; umBarShow(false); }, 700);
+    });
+    var ob = $('#umOpen');
+    if (ob) ob.onclick = function () { sfx('tap'); umOpenSheet(); };
+    umBadge();
   }
 
   /* ============================================================
@@ -4907,6 +5177,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢'));
     el.querySelector('.fb-head').innerHTML = '<span>' + headTxt + '</span>';
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok) + hlQuizBtnHtml();
+    el.querySelector('.fb-text').setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 */
+    umPaintZone(el.querySelector('.fb-text'));
     bindMnNo(el.querySelector('.fb-text'), q);
     bindHlQuiz(el.querySelector('.fb-text'), el.querySelector('.fb-scroll'), q);   /* 🙈 키워드 가리기 → 채점 */
     /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
@@ -7295,6 +7567,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   if (_stFile) _stFile.onchange = function () { if (this.files && this.files[0]) importState(this.files[0]); this.value = ''; };
   renderBackupNote();
   backupNag();
+  umInit();   /* v7.3.89 🖍 내가 칠하는 표시 */
 
   /* ---------- 새 기능 바인딩 ---------- */
   var _libBtn = $('#libBtn');
@@ -11254,7 +11527,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!ans && !hasExp) return '';
     var open = lrSolIsOpen(st.k, st.done);
     var h = '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (open ? ' open' : '') + '>' + lrSumHtml(it, open) +
-      '<div class="lr-solb">';
+      '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">';
     h += lrOxAnsBox(it);
     h += lrLawHtml(p, it);
     if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + lrLinesHtml(ans, true, p.i) + '</div></div>';
@@ -11367,10 +11640,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.s && it.s.length) {
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb">' + lrAnsBox(it) + lrLawHtml(p, it) + lrLinesHtml(it.s, true, p.i) + lrEthHtml(it) + lrMnHtml(p, it) +
+        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + lrLinesHtml(it.s, true, p.i) + lrEthHtml(it) + lrMnHtml(p, it) +
         lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
-      h += '<div class="lr-solb lr-akeyonly">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrMnHtml(p, it) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div>';
+      h += '<div class="lr-solb lr-akeyonly" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrMnHtml(p, it) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div>';
     }
     h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);
@@ -11587,6 +11860,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var body = $('#lrBody');
     body.innerHTML = h;
     lrStmtKwPaintAll(body);   /* v7.3.11 답했거나 해설을 편 OX 카드의 지문에 조건 낱말 ⭕/△ */
+    umPaintAll(body);   /* v7.3.89 🖍 내가 칠한 표시 */
     body.scrollTop = 0;
     body.classList.toggle('lr-onebody', LR.view === 'one');
     bindMemo(body);
@@ -11616,6 +11890,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var body = $('#lrBody');
     body.innerHTML = h;
     lrStmtKwPaintAll(body);   /* v7.3.11 답했거나 해설을 편 OX 카드의 지문에 조건 낱말 ⭕/△ */
+    umPaintAll(body);   /* v7.3.89 🖍 내가 칠한 표시 */
     body.scrollTop = 0;
     bindMemo(body);
     lrMemoPaint();
@@ -11769,6 +12044,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
     }
     if (it.k !== 'q') lrStmtKwPaint(card);   /* v7.3.11 답하면 지문의 조건 낱말 ⭕/△ */
+    umPaintAll(card);   /* v7.3.89 🖍 */
     var hh = card.querySelector('.lr-hh');
     var old = hh ? hh.querySelector('.lr-ans') : null;
     var tmp = document.createElement('div');
@@ -12050,6 +12326,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       if (d.open && key) lrPaintVerdicts(key);
       if (d.open && d.closest) lrStmtKwPaint(d.closest('.lr-item'));   /* v7.3.11 해설을 펴면 지문에도 */
+      if (d.open) umPaintAll(d);   /* v7.3.89 🖍 */
       /* v7.3.1: 자료실 해설은 접힌 채 그려져 '처음 한 번' 색 안내가 한 번도 안 떴다 (코코 검수 12/09) — 펼칠 때 붙인다 */
       if (d.open && key && !d.querySelector('.pn-tip')) {
         var sb = d.querySelector('.lr-solb');
@@ -13101,7 +13378,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<summary><span class="mi-no">' + (idx + 1) + '</span>' +
         '<span class="mi-st">' + esc(q.q) + '</span>' +
         '<span class="mi-res">' + (x.pick == null ? '–' : right ? 'O' : 'X') + '</span></summary>' +
-        '<div class="mi-body">' +
+        '<div class="mi-body" data-um="' + esc(pnKeyQ(q)) + '">' +
         '<div class="mi-row"><span>내 답</span><b class="' + (right ? 'ok' : 'no') + '">' + esc(pickTxt) + '</b></div>' +
         (right ? '' : '<div class="mi-stem">' + stemHtml(q.q, q, true) + '</div>') +
         expHtml(q, x, !right) +
@@ -13126,6 +13403,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<h3 class="mini-h">문항별 채점 · 해설 <span>틀린 문항은 펼쳐져 있어요</span></h3>' +
       '<div class="mini-breakdown">' + list + '</div>';
     $('#qBody').innerHTML = h;
+    umPaintAll($('#qBody'));   /* v7.3.89 🖍 */
     $('#qBody').scrollTop = 0;
     $('#qFb').classList.add('hidden');
     var wrongNow = r.wrongIds.slice(), cfgNow = MINI.cfg;    var rw = $('#mRetryWrong');
@@ -13298,6 +13576,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     body.innerHTML = h;
     lrStmtKwPaintAll(body);   /* v7.3.11 답했거나 해설을 편 OX 카드의 지문에 조건 낱말 ⭕/△ */
+    umPaintAll(body);   /* v7.3.89 🖍 내가 칠한 표시 */
     $$('#sBody [data-qid]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-qid');
