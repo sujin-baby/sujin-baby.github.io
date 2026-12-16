@@ -11091,7 +11091,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      수진 님 12/05: "강의에서 강의자료에 있는 프린트 설명해 주니까 그거 앱에 가져와줘 메모도 할 수 있게 해주고"
      수진 님 12/05(2): "각 문제마다 메모 넣어주고 형사법 프린트도 넣어줘"
      수진 님 12/05(3): "이것도 내가 직접 풀 수 있게 해 틀리면 오답노트 담아지고 그런 식으로"
-     · 박상민 범죄학 11월 프린트 4권  (lib.js window.LIBPARK)
+     · 박상민 범죄학 11월 프린트 5권  (lib.js window.LIBPARK)
      · 신광은 형사법 프린트 54권     (lib.js window.LIBCRIM — 총론·각론·형소법 수사·증거·기출총정리·모의고사)
      · 카드를 누르면 그 자리에서 보기를 골라 풀 수 있고, 틀리면 오답노트에 자동으로 담긴다
      · 프린트 전체 메모 = S.memos['lib:<id>'] / 카드 메모 = S.memos['lib:<id>:q01']
@@ -11103,7 +11103,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: 'crim', data: CRIM, subj: '형사법', name: '신광은 형사법 프린트',
       note: '11월 강좌 자료실 프린트예요 — 형법 각론(26.11) · 형소법 증거(26.11) · 기출총정리(26.11).' },
     { id: 'park', data: PARK, subj: '범죄학', name: '박상민 11월 프린트',
-      note: '[올인원] 2027 박상민 범죄학 기본+심화(26년 11월) 강의자료 4권이에요.' }
+      note: '[올인원] 2027 박상민 범죄학 기본+심화(26년 11월) 강의자료 5권이에요.' }
   ];
   var PRINT_BY = {}, PRINT_LIB = {}, PLIB_BY = {}, LIBITEM = {};
   PLIBS.forEach(function (lib) {
