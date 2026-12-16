@@ -2708,6 +2708,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-omr.full .omr-b{min-width:0;width:100%}
 .lr-omr .omr-b.okc{color:#0b0d10;background:rgba(52,211,153,.85);border-color:rgba(52,211,153,.85)}
 .lr-omr .omr-b.noc{color:#fff;background:rgba(239,68,68,.82);border-color:rgba(239,68,68,.82)}
+.lr-omr .omr-b.pkc{color:#0b0d10;background:rgba(110,139,255,.85);border-color:rgba(110,139,255,.85)}   /* 빈칸 여러 개 — 골랐지만 채점 못 함 */
 .lr-omr .omr-b.wr{color:var(--ink2);border-color:var(--line2);background:rgba(255,255,255,.04)}
 .lr-omr .omr-b.wr::after{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;
   background:#ff9f43;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
@@ -3388,6 +3389,10 @@ body.kbmemo .feedback{display:none !important}
 
 /* v7.3.11 지문(문제 문장)에 조건 낱말 ⭕/△ — 모양이 윗줄 글자와 닿지 않게 줄 간격 넉넉히 */
 :is(.lr-body p,.q-text,.q-bt):has(.hl-o,.hl-t){line-height:1.95}
+/* 🖍 내가 칠하는 표시 구역 — 아이폰에서 길게 눌러 글자를 고를 수 있게 선택을 열어 둔다 (12/17 IMG_5133) */
+.lr-body[data-um],.lr-body[data-um] p,.lr-solb[data-um],.lr-solb[data-um] p,.lr-solb[data-um] li,
+.fb-text[data-um],.fb-text[data-um] span,.fb-text[data-um] p,.q-text[data-um],.q-box[data-um],.q-bt,.mi-body[data-um]{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* v7.3.11 지문 조건 낱말이 긴 구절일 때 (수진 님 12/12 — '의료인이나 의료법인이 아닌 자'에 세모)
    · 세모·타원을 구절 길이만큼 늘이면 빗변·곡선이 글자를 가로질러 읽기 어렵다 (화면 확인)
@@ -3587,6 +3592,12 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .lr-fbtn.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.16);color:var(--ink)}
 .lr-fbtn.no{border-color:rgba(255,90,90,.6);background:rgba(255,90,90,.14);color:var(--ink)}
 .lr-fbtn.ans{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+/* 12/17 빈칸이 둘 이상 — 묶음마다 줄을 나눠 고르게 한다 (수진 님 IMG_5139·IMG_5145) */
+.lr-fbg{display:flex;flex-wrap:wrap;gap:6px}
+.lr-fbg .lr-fbtn{width:auto;flex:1 1 auto;min-width:0}
+.lr-fbg-n{margin:6px 0 0;font-size:11px;font-weight:900;letter-spacing:.02em;color:var(--ink3)}
+.lr-fbg-n:first-child{margin-top:0}
+.lr-fbtn.pick{border-color:rgba(110,139,255,.62);background:rgba(110,139,255,.16);color:var(--ink)}
 .lr-fans{flex:0 0 auto;font-style:normal;font-size:10.5px;font-weight:900;color:#8ee8c4;padding-top:2px}
 .lr-rb.on{border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.10)}
 .lr-reset{flex:0 0 auto;font-size:10.5px;font-weight:900;color:var(--ink3);background:var(--card2);
