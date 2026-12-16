@@ -3597,3 +3597,15 @@ mark.kw.kwl.kwj{margin-right:.34em}
   border:1px solid rgba(255,194,75,.4);padding:3px 8px;border-radius:8px}
 .qmemo-f .qmemo-s{margin-right:auto}
 .lr-msheet-f span#lrMemoSheetS{margin-right:auto}
+
+/* v7.3.99: 🎯 확신해요 토글 · 표본 부족 표시 · 쌍둥이 지문 버튼 */
+.sure-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.sure-toggle{font-size:12px;font-weight:900;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--ink2);line-height:1.2}
+.sure-toggle.on{background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.6);color:#8ee8c4}
+.sure-toggle:disabled{opacity:.55}
+.sure-hint{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.weak-item.low .wk-low{color:var(--ink3);font-size:11px;font-weight:900;white-space:nowrap;min-width:0}
+.weak-item.low .wk-bar{display:none}
+.ic-row.low .ic-track{display:none}
+.ic-row.low .ic-p.na{flex:0 0 auto;white-space:nowrap;font-size:11px}
+.fb-foot #fbTwin{flex:1 1 100%;width:auto;padding:11px 12px;font-size:12.5px;font-weight:800}

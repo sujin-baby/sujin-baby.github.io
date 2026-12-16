@@ -206,6 +206,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.lans || typeof S.lans !== 'object') S.lans = {};
     /* 📄 자료실 해설 열림 상태 — { 'lib:cr21:s08': true } (카드별로 직접 접고 편 것을 기억) */
     if (!S.lopen || typeof S.lopen !== 'object') S.lopen = {};
+    /* ↺ 초기화한 프린트 — { cr17: 1 } (초기화한 권은 옛 쌍둥이 기록에서 되살리지 않는다 · 12/16) */
+    if (!S.lreset || typeof S.lreset !== 'object') S.lreset = {};
+    /* ↺ 초기화 당시 이미 쌍둥이 기록이 있던 칸 — 다시 풀기 전까지 옛 기록으로 되살리지 않는다 */
+    if (!S.lsup || typeof S.lsup !== 'object') S.lsup = {};
     /* 🎯 7일 지연 재시험 기록 { 'YYYY-MM-DD': [본 수, 맞힌 수] } */
     if (!S.ret7 || typeof S.ret7 !== 'object') S.ret7 = {};
     if (!S.memLog || typeof S.memLog !== 'object') S.memLog = {};
@@ -376,14 +380,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       oxStreak = (Number(r[5]) || 0) + 1;
       if (oxStreak < 2) { step = prevStep; }
       else { oxStreak = 0; step = Math.min(QD_GAP.length, prevStep + 1); }
-      due = srsDay(QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)]);
+      var gox = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
+      if (opt && opt.sure) gox = Math.round(gox * 1.5);   /* 🎯 확신하고 맞힌 OX → 다음 간격 ×1.5 */
+      due = srsDay(gox);
     } else {
       oxStreak = 0;
       step = Math.min(QD_GAP.length, prevStep + 1);
       var w0 = S.wrong && S.wrong[q.i];
       var g = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
       if (w0 && (w0.c || 0) >= 3) g = Math.max(1, Math.round(g / 2));
-      else if (opt && opt.sure) g = Math.round(g * 1.5);
+      if (opt && opt.sure) g = Math.round(g * 1.5);
       due = srsDay(g);
     }
     S.qd[q.i] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0)];
@@ -1578,7 +1584,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!box) return;
     var rows = weakRows();
     var cap = '형사법·경찰학·범죄학';
-    var ranked = rows.filter(function (r) { return r.a >= 3; })
+    var ranked = rows.filter(function (r) { return r.a >= WEAK_MIN_N; })
       .sort(function (x, y) { return (x.ok / x.a) - (y.ok / y.a); });
     var top = {};
     ranked.slice(0, 2).forEach(function (r) { top[r.k] = 1; });
@@ -1587,11 +1593,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (r.a) any = true;
       var pct = r.a ? Math.round(r.ok / r.a * 100) : 0;
       var lv = pct < 70 ? 'red' : pct < 85 ? 'yel' : 'grn';
+      var low = r.a > 0 && r.a < WEAK_MIN_N;
       var hot = !!top[r.k];
-      h += '<button class="ic-row' + (hot ? ' hot' : '') + (r.a ? '' : ' na') + '" data-k="' + esc(r.k) + '">' +
+      h += '<button class="ic-row' + (hot ? ' hot' : '') + (r.a ? '' : ' na') + (low ? ' low' : '') + '" data-k="' + esc(r.k) + '">' +
         '<span class="ic-n">' + esc(r.name) + '</span>' +
-        '<span class="ic-track"><i class="' + (r.a ? lv : '') + '" style="width:' + (r.a ? Math.max(4, pct) : 0) + '%"></i></span>' +
-        (r.a ? '<b class="ic-p ' + lv + '">' + pct + '%</b><span class="ic-fr">(' + r.ok + '/' + r.a + ')</span><em class="ic-w">오답 ' + r.w + '</em>'
+        '<span class="ic-track"><i class="' + (r.a && !low ? lv : '') + '" style="width:' + (r.a && !low ? Math.max(4, pct) : 0) + '%"></i></span>' +
+        (r.a ? (low ? '<b class="ic-p na">표본 부족</b><span class="ic-fr">(' + r.a + '문항)</span>' : '<b class="ic-p ' + lv + '">' + pct + '%</b><span class="ic-fr">(' + r.ok + '/' + r.a + ')</span>') + '<em class="ic-w">오답 ' + r.w + '</em>'
              : '<b class="ic-p na">미풀이</b>') +
         (hot ? '<span class="ic-fire">집중</span>' : '') +
         '</button>';
@@ -2174,7 +2181,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (st >= MEM_ST) mem++;
       else if (st >= 1) learn++;
     });
-    return { tot: tot, mem: mem, learn: learn, seen: seen, pct: tot ? Math.round(mem / tot * 100) : 0 };
+    /* v7.3.99: 분모 분리 — 전체 대비 %(pct)와 함께 '지금까지 푼 문항 중 숙달 %'(pctSeen)를 따로 보여 준다 */
+    return { tot: tot, mem: mem, learn: learn, seen: seen,
+      pct: tot ? Math.round(mem / tot * 100) : 0,
+      pctSeen: seen ? Math.round(mem / seen * 100) : 0 };
   }
   function paintPassReady() {
     var el = $('#passReady');
@@ -2183,8 +2193,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var v = $('#prrVal'), bar = $('#prrBar'), sub = $('#prrSub');
     if (v) v.textContent = p.pct + '%';
     if (bar) bar.style.width = Math.max(1.5, p.pct) + '%';
-    if (sub) sub.textContent = '21일 이상 간격으로 맞힘 ' + p.mem.toLocaleString() + ' / ' + p.tot.toLocaleString() + '문항' +
-      (p.learn ? ' · 익히는 중 ' + p.learn.toLocaleString() : '');
+    if (sub) {
+      var seenTxt = p.seen
+        ? ('지금 푼 ' + p.seen.toLocaleString() + '문항 중 숙달 ' + p.pctSeen + '% (' + p.mem.toLocaleString() + '/' + p.seen.toLocaleString() + ')')
+        : '아직 푼 문항 없음 — 문제를 풀면 여기에 숙달 %가 따로 나와요';
+      sub.textContent = '전체 ' + p.tot.toLocaleString() + '문항 대비 21일+ 간격 맞힘 ' + p.mem.toLocaleString() + ' · ' + seenTxt +
+        (p.learn ? ' · 익히는 중 ' + p.learn.toLocaleString() : '');
+    }
   }
 
   /* ---------- 첫 화면 컴팩트 대시보드 ---------- */
@@ -2702,17 +2717,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- stats ---------- */
+  /* v7.3.99: 푼 문항이 적은 단원은 0%·100%로 단정하지 않고 ‘표본 부족 (N문항)’으로 표시한다 */
+  var WEAK_MIN_N = 10;
   function weakUnits() {
     var arr = [];
     Object.keys(S.unit).forEach(function (k) {
       var v = S.unit[k];
-      if (!v || v.a < 3) return;
+      if (!v || v.a < 1) return;
       var parts = k.split(':'), cid = parts[0], ui = Number(parts[1]);
       var c = COURSE[cid];
       if (!c || !c.units[ui]) return;
-      arr.push({ k: k, cid: cid, ui: ui, acc: v.ok / v.a, a: v.a, name: SUBJ[c.sub].name + ' · ' + c.units[ui].n });
+      arr.push({ k: k, cid: cid, ui: ui, acc: v.ok / v.a, a: v.a, low: v.a < WEAK_MIN_N, name: SUBJ[c.sub].name + ' · ' + c.units[ui].n });
     });
-    arr.sort(function (x, y) { return x.acc - y.acc; });
+    /* 모수가 충분한 단원을 먼저(오답률 높은 순), 표본 부족 단원은 뒤에 */
+    arr.sort(function (x, y) { return (x.low ? 1 : 0) - (y.low ? 1 : 0) || x.acc - y.acc; });
     return arr.slice(0, 3);
   }
 
@@ -2891,11 +2909,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     // 약점 단원
     var wk = $('#stWeak'); wk.innerHTML = '';
     var ws = weakUnits();
-    if (!ws.length) wk.innerHTML = '<div class="empty">문제를 3개 이상 풀면 약한 단원이 여기 표시돼요.</div>';
+    if (!ws.length) wk.innerHTML = '<div class="empty">문제를 풀면 약한 단원이 여기 표시돼요 (10문항 미만은 표본 부족으로 표시).</div>';
     ws.forEach(function (w) {
       var d = document.createElement('div');
-      d.className = 'weak-item';
-      d.innerHTML = '<span class="wk-name">' + esc(w.name) + '</span><span class="wk-bar"><i style="width:' + Math.round(w.acc * 100) + '%"></i></span><b>' + Math.round(w.acc * 100) + '%</b><i class="wk-n">' + w.a + '문제</i>';
+      d.className = 'weak-item' + (w.low ? ' low' : '');
+      if (w.low) {
+        d.innerHTML = '<span class="wk-name">' + esc(w.name) + '</span><b class="wk-low">표본 부족</b><i class="wk-n">(' + w.a + '문항)</i>';
+      } else {
+        d.innerHTML = '<span class="wk-name">' + esc(w.name) + '</span><span class="wk-bar"><i style="width:' + Math.round(w.acc * 100) + '%"></i></span><b>' + Math.round(w.acc * 100) + '%</b><i class="wk-n">' + w.a + '문제</i>';
+      }
       wk.appendChild(d);
     });
     // 오답노트
@@ -3459,6 +3481,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var it = OX.items[OX.i];
     if (!it) { finishOx(); return; }
     OX.locked = false;
+    OX.sure = false;
     $('#oxCount').textContent = (OX.i + 1) + ' / ' + OX.items.length;
     var bar = $('#oxBar');
     if (bar) bar.style.width = Math.min(100, (OX.i + 1) / Math.max(1, OX.items.length) * 100) + '%';
@@ -3486,6 +3509,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') +
       (srcKind(it.q) ? '<span class="src-cls ' + srcKind(it.q).k + ' q-srcmini">' + srcKind(it.q).t + '</span> ' : '') +
       esc(tag) + '</div>' +
+      sureRowHtml('oxSure') +
       '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
@@ -3497,6 +3521,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       b.onclick = function () { answerOx(b.getAttribute('data-ox'), b); };
     });
     bindMemo($('#oxBody'));
+    bindSureToggle('#oxSure', function (on) { OX.sure = on; });
     var idkBtn = $('#oxIdk');
     if (idkBtn) idkBtn.onclick = function () { answerOx('IDK', null); };
   }
@@ -3580,6 +3605,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!it) return;
     var isIdk = val === 'IDK';
     var right = !isIdk && val === it.ans;
+    var sureNow = !!OX.sure && !isIdk;
+    lockSureToggle('#oxSure', sureNow);
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.disabled = true;
       if (b.getAttribute('data-ox') === it.ans) b.classList.add('right');
@@ -3593,7 +3620,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var day = dayRec();
     S.ans++; day.ans = (day.ans || 0) + 1;
     if (q.s) S.lastSubj[q.s] = todayStr();
-    qdMark(q, right);
+    qdMark(q, right, { sure: sureNow });
     var uk = qUnitKey(q);
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
     u.a++;
@@ -3604,7 +3631,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       gain = 4;
       sfx('ok');
     } else {
-      addWrong(q);
+      var oxw = addWrong(q);
+      if (sureNow) { oxw.conf = 1; toast('😮 확신 오답으로 저장했어요 · 복습 때 먼저 내요'); }
       gain = 1;
       sfx('no');
     }
@@ -4431,7 +4459,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   function renderQ() {
     var it = QS.items[QS.i], q = it.q;
-    QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1;
+    QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1; QS.sure = false;
     document.body.classList.toggle('boss', !!it.boss);
     $('#qBar').style.width = (QS.i / QS.items.length * 100) + '%';
     $('#qCount').textContent = it.retry ? ('🔁 ' + (QS.i - QS.base + 1) + '/' + (QS.items.length - QS.base)) : ((QS.i + 1) + '/' + (QS.base || QS.items.length));
@@ -4449,6 +4477,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini">' + sk.t + '</span>' : '') +
       '<span class="q-tag">' + esc(tag) + '</span>' +
       '<button class="hint-btn" id="qHint">💡 힌트</button></div>' +
+      sureRowHtml('qSure') +
       stemHtml(q.q) +
       '<div id="hintBox"></div><div class="opts">';
     it.order.forEach(function (oi, idx) {
@@ -4468,6 +4497,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var hb = $('#qHint');
     if (hb) hb.onclick = useHint;
+    bindSureToggle('#qSure', function (on) { QS.sure = on; });
     var ib = $('#qIdk');
     if (ib) ib.onclick = answerIdk;
     if (it.hintHtml && it.hintUsed) {
@@ -4485,6 +4515,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 지나간 문제를 다시 열어 내가 고른 보기·정답·해설을 그대로 본다
      · 되살리기만 하고 answer()를 다시 부르지 않으므로 P·통계가 두 번 쌓이지 않는다
      ============================================================ */
+  /* v7.3.99: 🎯 확신해요 토글 — 답하기 전에 켜 두면 맞혔을 때 다음 간격 ×1.5, 틀리면 자동으로 😮 확신 오답(w.conf=1)
+     · 매번 누를 필요 없이 기본은 꺼짐 — 선택형 토글이라 부담 없이 쓸 수 있다 */
+  function sureRowHtml(id) {
+    return '<div class="sure-row"><button class="sure-toggle" id="' + id + '" type="button" aria-pressed="false">🎯 확신해요</button>' +
+      '<span class="sure-hint">켜고 맞히면 다음 간격 ×1.5 · 틀리면 😮 확신 오답으로 저장</span></div>';
+  }
+  function paintSure(b, on) {
+    if (!b) return;
+    b.classList.toggle('on', !!on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? '🎯 확신해요 ✓' : '🎯 확신해요';
+  }
+  function bindSureToggle(sel, set) {
+    var b = $(sel);
+    if (!b) return;
+    b.onclick = function () {
+      if (b.disabled) return;
+      var on = !b.classList.contains('on');
+      paintSure(b, on);
+      if (set) set(on);
+      sfx('tap');
+    };
+  }
+  function lockSureToggle(sel, on) {
+    var b = $(sel);
+    if (!b) return;
+    b.disabled = true;
+    paintSure(b, !!on);
+  }
   function restoreAnswer(it, q) {
     var r = it.resp;
     QS.locked = true;
@@ -4497,6 +4556,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var ib = $('#qIdk');
     if (ib) ib.disabled = true;
+    lockSureToggle('#qSure', !!r.sure);
     if (!QS.speed) fb(r.right, q, r.gain, r.bonus, !!r.idk);
     QS.sel = r.oi;
   }
@@ -5099,7 +5159,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.s) S.lastSubj[q.s] = todayStr();
     var treeBefore = memTier(q) === 3;   /* v7.3.3: 🌳 기준이 S.qd 단계라 qdMark 전에 본다 */
     var hintNow = !!(it.hintUsed || QS.hintUsed);
-    qdMark(q, right, { hint: hintNow });
+    var sureNow = !!QS.sure && !idk;
+    lockSureToggle('#qSure', sureNow);
+    qdMark(q, right, { hint: hintNow, sure: sureNow });
     // 단원별 정답 집계
     var uk = qUnitKey(q);
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
@@ -5135,7 +5197,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       QS.combo = 0;
       var lossP = idk ? 1 : 3;
       QS.xp += lossP; S.xp += lossP; day.xp = (day.xp || 0) + lossP;
-      addWrong(q);
+      var owNew = addWrong(q);
+      if (sureNow) { owNew.conf = 1; toast('😮 확신 오답으로 저장했어요 · 복습 때 먼저 내요'); }
       if (QS.wrongIds.indexOf(q.i) < 0) QS.wrongIds.push(q.i);
       setCombo(0, 0);
       markStemClue(q);                 /* 🖍️ 틀렸으니 지문 단서에 형광펜 */
@@ -5152,7 +5215,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     QS.best = Math.max(QS.best || 0, QS.combo);
     if (QS.combo > (S.bestCombo || 0)) { S.bestCombo = QS.combo; }
-    it.resp = { oi: idk ? -1 : oi, right: right, gain: (right ? total : (idk ? 1 : 3)), bonus: (right ? bonus : 0), idk: !!idk };
+    it.resp = { oi: idk ? -1 : oi, right: right, gain: (right ? total : (idk ? 1 : 3)), bonus: (right ? bonus : 0), idk: !!idk, sure: sureNow };
     syncQNav();
     save();
     renderHud(); renderQuest(); renderMascot(); renderChallenges(); renderPass(); renderDash();
@@ -5278,6 +5341,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     foot.appendChild(b);
     return b;
   }
+  /* v7.3.99: 3회 이상 틀린 문항 + 자료실 쌍둥이(tw)가 있으면 피드백 아래 ‘쌍둥이 지문으로 점검’ 버튼 */
+  function ensureFbTwin() {
+    var b = $('#fbTwin');
+    if (b) return b;
+    var foot = $('#qFb .fb-foot');
+    if (!foot) return null;
+    b = document.createElement('button');
+    b.className = 'btn ghost twin-chip hidden';
+    b.id = 'fbTwin';
+    b.type = 'button';
+    foot.appendChild(b);
+    return b;
+  }
+  function setupFbTwin(q) {
+    var b = ensureFbTwin();
+    if (!b) return;
+    var w = S.wrong && S.wrong[q.i];
+    var rep = !!(w && ((w.c || 0) >= 3 || w.rep));
+    var tws = rep ? twinLibFor(q.i) : [];
+    if (!tws.length) { b.classList.add('hidden'); b.onclick = null; return; }
+    b.classList.remove('hidden');
+    b.textContent = '🔗 쌍둥이 지문으로 한 번 더 (' + tws.length + ')';
+    var key = tws[0];
+    b.onclick = function () { sfx('tap'); openLibItemKey(key); };
+  }
   function fb(ok, q, gain, bonus, idk) {
     initFbDrag();
     var el = $('#qFb');
@@ -5312,6 +5400,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b = $('#fbNext');
     if (b) b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
     syncFbMark(q);
+    setupFbTwin(q);
     setupSelfChip(ensureFbSelf(), q, ok, idk, function () {
       syncFbMark(q);
       /* 찍은 문제로 표시하면 위의 '정복 1/3' 안내도 바로 바꾼다 */
@@ -7420,10 +7509,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var lh = '';
       RT_SUBJ.forEach(function (s) {
         var acc = subjAcc(s.id), L = lightOf(acc);
+        var lowRt = acc && acc.a < WEAK_MIN_N;
         lh += '<span class="rt-lt ' + L.c + '" title="' + esc(s.n) + ' ' +
-          (acc ? acc.a + '문제 · 정답률 ' + L.p : '기록 없음') + '">' +
+          (acc ? acc.a + '문제 · ' + (lowRt ? '표본 부족 (' + acc.a + '문항)' : '정답률 ' + L.p) : '기록 없음') + '">' +
           '<span class="rt-ltn"><i>' + L.t + '</i>' + esc(s.n) + '</span>' +
-          (L.p ? '<em>' + L.p + '</em>' : '') + '</span>';
+          (L.p ? '<em>' + (lowRt ? '표본 부족' : L.p) + '</em>' : '') + '</span>';
       });
       lt.innerHTML = lh;
     }
@@ -11162,6 +11252,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     addWrong(tq);
     return 'wrong';
   }
+  /* v7.3.99: 문제은행 문항 → 자료실 쌍둥이 되찾기 (3회 이상 틀린 문항을 복습할 때 한 번 더 점검) */
+  var TWINLIB_BY_Q = null;
+  function twinLibFor(qid) {
+    if (!TWINLIB_BY_Q) {
+      TWINLIB_BY_Q = {};
+      Object.keys(LIBITEM).forEach(function (k) {
+        var r = LIBITEM[k];
+        if (!r || !r.it || !r.it.tw) return;
+        if (r.it.k !== 'q' && r.it.k !== 's') return;
+        if ((r.it.a || '').trim() === '' && !r.it.f) return;
+        (TWINLIB_BY_Q[r.it.tw] || (TWINLIB_BY_Q[r.it.tw] = [])).push(k);
+      });
+    }
+    return TWINLIB_BY_Q[qid] || [];
+  }
+  function openLibItemKey(key) {
+    var rec = LIBITEM[key];
+    if (!rec) return;
+    var id = rec.p.i;
+    openLibRead(id);
+    var p = PRINT_BY[id];
+    if (!p) return;
+    var list = lrTabList(lrFlat(p));
+    var j = -1;
+    for (var i = 0; i < list.length; i++) if (itemKeyFor(p, list[i].it) === key) { j = i; break; }
+    if (j >= 0) { LR.tab = 'all'; LR.view = 'one'; LR.idx = j; lrRender(); }
+  }
   function libTwinMark(it, on) {
     var tq = libTwin(it);
     if (!tq) return;
@@ -11575,6 +11692,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!key || LR.mode === 'wrong') return;
     if (!S.lans || typeof S.lans !== 'object') S.lans = {};
     if (val === undefined) delete S.lans[key]; else S.lans[key] = val;
+    /* 다시 풀기 시작하면 초기화·억제 표시를 해제 */
+    if (LR.id && S.lreset && S.lreset[LR.id]) delete S.lreset[LR.id];
+    if (S.lsup && S.lsup[key]) delete S.lsup[key];
     save();
   }
   function lrSolRemember(key, open) {
@@ -11603,11 +11723,48 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     Object.keys(LROPEN || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete LROPEN[k]; });
     Object.keys(S.lopen || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete S.lopen[k]; });
     Object.keys(LR.ans || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete LR.ans[k]; });
+    /* v7.3.99: 초기화한 프린트는 옛 쌍둥이 기록(S.qd)에서 다시 살아나지 않는다 */
+    if (!S.lreset || typeof S.lreset !== 'object') S.lreset = {};
+    if (!S.lsup || typeof S.lsup !== 'object') S.lsup = {};
+    S.lreset[id] = 1;
+    var p = PRINT_BY[id];
+    if (p) (p.x || []).forEach(function (it) {
+      if (it.k !== 'q' && it.k !== 's') return;
+      var key = itemKeyFor(p, it);
+      if (it.tw && S.qd && S.qd[it.tw]) S.lsup[key] = 1;
+    });
     LR.sol = false;
     save();
     lrRender();
     toast(n ? ('이 프린트 풀이를 처음부터 다시 할 수 있어요 (' + n + '개 지움)') : '이 프린트에는 지울 풀이가 없어요');
     sfx('tap');
+  }
+  /* v7.3.99: 12/16 아침 이전에 푼 자료실 기록은 S.lans에 없다 — 연결된 쌍둥이 문제은행 기록(S.qd[tw]·S.qok[tw])이
+     마지막에 맞힘이고 오답노트에 없으면, 그 칸을 정답으로 되살려 답안 표시 그리드에 초록색을 유지한다 */
+  function lrCorrectToken(it) {
+    if (it.k === 'q') { var ci = libCorrectIdx(it); return ci >= 0 ? String(ci) : ''; }
+    if (it.f) return lrFillAns(it);
+    return (it.a || '').trim();
+  }
+  function lrRestoreFromTwins(p) {
+    if (!p) return 0;
+    if (S.lreset && S.lreset[p.i]) return 0;
+    var n = 0;
+    (p.x || []).forEach(function (it) {
+      if (it.k !== 'q' && it.k !== 's') return;
+      var key = itemKeyFor(p, it);
+      if (LR.ans[key] !== undefined) return;
+      if (S.lsup && S.lsup[key]) return;
+      if (!it.tw) return;
+      var r = S.qd && S.qd[it.tw];
+      var okTwin = r ? (Number(r[2]) === 1) : !!(S.qok && S.qok[it.tw] > 0);
+      if (!okTwin) return;
+      if (S.wrong && (S.wrong[key] || S.wrong[it.tw])) return;
+      var tok = lrCorrectToken(it);
+      if (tok === '') return;
+      LR.ans[key] = tok; n++;
+    });
+    return n;
   }
   function libCorrectIdx(it) {
     var a = (it.a || '').trim();
@@ -12271,6 +12428,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one';
     /* 지난번에 푼 답안(초록·빨강)을 그대로 불러온다 — 창을 닫거나 날이 바뀌어도 남는다 (12/16) */
     Object.keys(S.lans || {}).forEach(function (k) { if (k.indexOf('lib:' + id + ':') === 0) LR.ans[k] = S.lans[k]; });
+    /* v7.3.99: S.lans 생기기 전(12/15 이전)에 푼 칸은 쌍둥이 기록에서 되살린다 */
+    lrRestoreFromTwins(PRINT_BY[id]);
     var el = $('#libRead');
     if (!el) return;
     el.classList.remove('hidden');
