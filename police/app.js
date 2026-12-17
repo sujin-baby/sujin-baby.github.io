@@ -11704,7 +11704,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return h + '</div>';
     }).join('');
   }
-  var LR = { id: '', sol: false, ans: {}, mode: 'print', back: null, tab: 'all', view: 'one', idx: 0 };
+  var LR = { id: '', sol: false, ans: {}, hist: {}, mode: 'print', back: null, tab: 'all', view: 'one', idx: 0 };
   var CIRC5 = '①②③④⑤⑥⑦⑧⑨⑩';
   /* ---------- 📄 자료실 빈칸(it.f) ----------
      · 자료실 빈칸 지문은 정답이 `it.s`에만 있어서, 전에는 직접 골라 풀 방법이 없고
@@ -11856,6 +11856,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 오답 다시 풀기(LR.mode === 'wrong')는 연습이라 기록을 남기지 않는다 — 프린트 풀이만 저장 */
   function lrAnsRemember(key, val) {
     if (!key || LR.mode === 'wrong') return;
+    if (val === undefined) delete LR.hist[key]; else LR.hist[key] = val;
     if (!S.lans || typeof S.lans !== 'object') S.lans = {};
     if (val === undefined) delete S.lans[key]; else S.lans[key] = val;
     /* 다시 풀기 시작하면 초기화·억제 표시를 해제 */
@@ -11889,6 +11890,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     Object.keys(LROPEN || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete LROPEN[k]; });
     Object.keys(S.lopen || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete S.lopen[k]; });
     Object.keys(LR.ans || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete LR.ans[k]; });
+    Object.keys(LR.hist || {}).forEach(function (k) { if (k.indexOf(pre) === 0) delete LR.hist[k]; });
     /* v7.3.99: 초기화한 프린트는 옛 쌍둥이 기록(S.qd)에서 다시 살아나지 않는다 */
     if (!S.lreset || typeof S.lreset !== 'object') S.lreset = {};
     if (!S.lsup || typeof S.lsup !== 'object') S.lsup = {};
@@ -11919,7 +11921,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     (p.x || []).forEach(function (it) {
       if (it.k !== 'q' && it.k !== 's') return;
       var key = itemKeyFor(p, it);
-      if (LR.ans[key] !== undefined) return;
+      if (LR.hist[key] !== undefined) return;
       if (S.lsup && S.lsup[key]) return;
       if (!it.tw) return;
       var r = S.qd && S.qd[it.tw];
@@ -11928,7 +11930,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (S.wrong && (S.wrong[key] || S.wrong[it.tw])) return;
       var tok = lrCorrectToken(it);
       if (tok === '') return;
-      LR.ans[key] = tok; n++;
+      LR.hist[key] = tok; n++;
     });
     return n;
   }
@@ -12452,7 +12454,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '';
     list.forEach(function (x, j) {
       var it = x.it, k = itemKeyFor(p, it);
-      var picked = LR.ans[k], has = picked !== undefined, right = false;
+      var picked = LR.ans[k] !== undefined ? LR.ans[k] : LR.hist[k], has = picked !== undefined, right = false;
       var pst = has ? lrPickState(it, picked) : '';
       if (has) right = pst === 'ok';
       var wr = !!((S.wrong || {})[k]);
@@ -12501,7 +12503,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var done = 0, wr = 0;
       list.forEach(function (x) {
         var it = x.it, k = itemKeyFor(PRINT_BY[LR.id] || { i: '' }, it);
-        if (LR.ans[k] !== undefined) done++;
+        if (LR.ans[k] !== undefined || LR.hist[k] !== undefined) done++;
         if ((S.wrong || {})[k]) wr++;
       });
       sub.textContent = done + ' / ' + total + ' 확인' + (wr ? ' · 오답 ' + wr : '');
@@ -12684,9 +12686,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function openLibRead(id) {
     if (!PRINT_BY[id]) return;
-    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one'; LR.sol = false; LROPEN = {};
-    /* 지난번에 푼 답안(초록·빨강)을 그대로 불러온다 — 창을 닫거나 날이 바뀌어도 남는다 (12/16) */
-    Object.keys(S.lans || {}).forEach(function (k) { if (k.indexOf('lib:' + id + ':') === 0) LR.ans[k] = S.lans[k]; });
+    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.hist = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one'; LR.sol = false; LROPEN = {};
+    /* 들어갈 때마다 문제는 백지로 다시 풀 수 있게 두고, 아래 번호표(초록·오답 점)에만 지난 기록을 불러온다 */
+    Object.keys(S.lans || {}).forEach(function (k) { if (k.indexOf('lib:' + id + ':') === 0) LR.hist[k] = S.lans[k]; });
     /* v7.3.99: S.lans 생기기 전(12/15 이전)에 푼 칸은 쌍둥이 기록에서 되살린다 */
     lrRestoreFromTwins(PRINT_BY[id]);
     var el = $('#libRead');
@@ -12981,11 +12983,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrRedoOne(key) {
     if (!key) return;
     delete LR.ans[key];
-    if (S.lans) delete S.lans[key];
     delete LROPEN[key];
     if (S.lopen) delete S.lopen[key];
-    if (!S.lsup || typeof S.lsup !== 'object') S.lsup = {};
-    S.lsup[key] = 1;
     save();
     var body = $('#lrBody'), top = body ? body.scrollTop : 0;
     lrRender();
@@ -13237,25 +13236,60 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
   })();
 
-  /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 복사 지원) ---------- */
+  /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 이어서 대화 + 복사 지원) ---------- */
   var AI_KEY_LS = 'police_gemini_key';
   var AI_CTX = { title: '', promptText: '' };
+  var AI_CHAT = [];
   function cleanTxt(v) {
     return String(Array.isArray(v) ? v.join('\n') : (v || '')).replace(/\[\[|\]\]/g, '').trim();
+  }
+  function fmtAiHtml(txt) {
+    var s = String(txt || '').replace(/^---+$/gm, '').replace(/^#{1,6}\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  }
+  function renderAiChat(pendingQ, errMsg) {
+    var ansEl = $('#aiAns');
+    if (!ansEl) return;
+    if (!AI_CHAT.length && !pendingQ) {
+      var hasKey = !!(localStorage.getItem(AI_KEY_LS) || '').trim();
+      ansEl.innerHTML = '<p class="ai-ph">' + (hasKey
+        ? '위 빠른 질문 버튼을 누르거나 궁금한 점을 직접 적어 주세요. 답변 뒤에도 이어서 질문할 수 있어요.'
+        : '위 안내에서 무료 Gemini API 키를 1회만 입력하거나, 아래 📋 복사로 바로 질문할 수 있어요.') + '</p>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < AI_CHAT.length; i++) {
+      var m = AI_CHAT[i];
+      if (m.role === 'user') {
+        html += '<div class="ai-turn"><div class="ai-turn-u">Q. ' + esc(m.text) + '</div>';
+        var next = AI_CHAT[i + 1];
+        if (next && next.role === 'model') {
+          html += '<div class="ai-turn-m">' + fmtAiHtml(next.text) + '</div></div>';
+          i++;
+        } else {
+          html += '</div>';
+        }
+      }
+    }
+    if (pendingQ) {
+      html += '<div class="ai-turn"><div class="ai-turn-u">Q. ' + esc(pendingQ) + '</div>' +
+        (errMsg ? '<p class="ai-err">오류: ' + esc(errMsg) + '</p>' : '<p class="ai-ph">답변 중…</p>') + '</div>';
+    }
+    ansEl.innerHTML = html;
+    ansEl.scrollTop = ansEl.scrollHeight;
   }
   function openAiSheet(title, promptText) {
     AI_CTX.title = title || '현재 문제';
     AI_CTX.promptText = promptText || '';
+    AI_CHAT = [];
     var sh = $('#aiSheet');
     if (!sh) return;
     $('#aiCtx').textContent = '포함됨: ' + AI_CTX.title;
     var hasKey = !!(localStorage.getItem(AI_KEY_LS) || '').trim();
     $('#aiKeyBox').classList.toggle('hidden', hasKey);
     $('#aiKeyIn').value = localStorage.getItem(AI_KEY_LS) || '';
-    $('#aiAns').innerHTML = '<p class="ai-ph">' + (hasKey
-      ? '위 빠른 질문 버튼을 누르거나 궁금한 점을 직접 적어 주세요.'
-      : '위 안내에서 무료 Gemini API 키를 1회만 입력하거나, 아래 📋 복사로 바로 질문할 수 있어요.') + '</p>';
     $('#aiIn').value = '';
+    renderAiChat();
     sh.classList.remove('hidden');
     sfx('tap');
   }
@@ -13292,26 +13326,32 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       toast('먼저 Gemini 무료 API 키를 입력하거나 📋 복사를 써 주세요');
       return;
     }
-    var ansEl = $('#aiAns'), btn = $('#aiSendBtn');
-    ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><p class="ai-ph">답변을 정리하고 있어요…</p>';
+    var btn = $('#aiSendBtn');
     if (btn) btn.disabled = true;
-    var sysPrompt = '너는 한국 경찰공무원(경행경채) 시험 수험생을 돕는 친절한 법학/범죄학 튜터다. 아래 문제와 해설을 바탕으로 수험생의 질문에 핵심만 쉽고 정확하게 한국어로 답해라. 판례의 결론과 핵심 이유를 분명히 구분해 설명한다.';
-    var fullPrompt = sysPrompt + '\n\n' + AI_CTX.promptText + '\n\n[수험생 질문]\n' + q;
+    $('#aiIn').value = '';
+    renderAiChat(q);
+    var sysPrompt = '너는 한국 경찰공무원(경행경채) 수험생을 돕는 핵심 튜터다. 인사말, 자기소개("안녕하세요", "튜터입니다"), 서론("질문해주신 내용...", "결론부터 말씀드리면"), 구분선(---), 마크다운 제목(###)은 절대 쓰지 마라. 첫 문장부터 바로 핵심 답과 이유를 쉬운 한국어로 짧고 정확하게 답해라.';
+    var apiText = AI_CHAT.length === 0 ? (AI_CTX.promptText + '\n\n[질문]\n' + q) : q;
+    var contents = AI_CHAT.map(function (m) {
+      return { role: m.role, parts: [{ text: m.apiText || m.text }] };
+    });
+    contents.push({ role: 'user', parts: [{ text: apiText }] });
     var models = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
     function callGem(idx) {
       var model = models[idx];
       return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: contents
+        })
       }).then(function (res) {
         return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
       }).then(function (r) {
         var emsg = (r.data && r.data.error && r.data.error.message) || '';
         var badKey = /API key not valid|API_KEY_INVALID|permission_denied/i.test(emsg);
-        if (!r.ok && !badKey && idx + 1 < models.length) {
-          return callGem(idx + 1);
-        }
+        if (!r.ok && !badKey && idx + 1 < models.length) return callGem(idx + 1);
         return r;
       });
     }
@@ -13319,16 +13359,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (btn) btn.disabled = false;
       if (!r.ok || !r.data || !r.data.candidates || !r.data.candidates[0]) {
         var msg = (r.data && r.data.error && r.data.error.message) ? r.data.error.message : '응답을 받지 못했어요';
-        ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><p class="ai-err">오류: ' + esc(msg) + '<br>키가 맞는지 확인하거나 📋 복사로 물어보세요.</p>';
+        renderAiChat(q, msg);
         return;
       }
       var parts = (r.data.candidates[0].content && r.data.candidates[0].content.parts) || [];
       var txt = parts.map(function (p) { return p.text || ''; }).join('\n').trim();
-      var html = esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-      ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><div>' + html + '</div>';
+      AI_CHAT.push({ role: 'user', text: q, apiText: apiText });
+      AI_CHAT.push({ role: 'model', text: txt });
+      renderAiChat();
     }).catch(function (err) {
       if (btn) btn.disabled = false;
-      ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><p class="ai-err">네트워크 오류: ' + esc(String(err && err.message || err)) + '</p>';
+      renderAiChat(q, String(err && err.message || err));
     });
   }
   (function bindAiSheet() {
@@ -13345,19 +13386,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       localStorage.setItem(AI_KEY_LS, v);
       $('#aiKeyBox').classList.add('hidden');
       toast('API 키를 이 기기에 저장했어요');
+      renderAiChat();
       sfx('ok');
     };
     $('#aiChips').addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-aiq]') : null;
       if (!b) return;
       var q = b.getAttribute('data-aiq');
-      $('#aiIn').value = q;
       sendAiQuestion(q);
     });
     $('#aiSendBtn').onclick = function () { sendAiQuestion(); };
+    $('#aiIn').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAiQuestion(); }
+    });
     $('#aiCopyBtn').onclick = function () {
       var q = ($('#aiIn').value || '').trim() || '이 문제가 왜 정답인지 쉽게 설명해 주세요.';
-      var txt = AI_CTX.promptText + '\n\n[질문] ' + q;
+      var txt = AI_CTX.promptText + '\n\n[질문]\n' + q;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(function () { toast('문제+질문을 복사했어요! 원하는 AI에 붙여넣으세요'); }).catch(function () { toast('복사 실패'); });
       } else toast('복사 기능을 지원하지 않는 브라우저예요');
