@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612180115">
+<link rel="stylesheet" href="style.css?v=202612180140">
 </head>
 <body>
 
@@ -554,9 +554,22 @@
       <button id="audioSheetX" class="ai-close" type="button">닫기</button>
     </div>
     <div class="au-pod">
-      <div class="au-pod-t">🎙️ 사람 목소리 팟캐스트 · 화면 꺼도 재생</div>
-      <div class="au-pod-s">Ep.1 형사법 횡령·신용카드 핵심 4선 (2분 15초)</div>
-      <audio id="auPod" controls preload="metadata" src="audio/ep01.mp3?v=202612180115"></audio>
+      <div class="au-pod-t">🎙️ 사람 목소리 팟캐스트 · 5편 연속 재생 (총 28분)</div>
+      <div class="au-pod-s" id="auPodNow">Ep.1 형사법 횡령·신용카드 · 2분 15초 · 1/5편</div>
+      <div class="au-eps" id="auEps">
+        <button class="au-ep on" type="button" data-ep="0"><b>Ep.1</b><span class="au-ep-t">형사법 횡령·신용카드</span><span class="au-ep-d">2:15</span><span class="au-ep-st">⏸ 여기서 멈춤</span></button>
+        <button class="au-ep" type="button" data-ep="1"><b>Ep.2</b><span class="au-ep-t">형사법 사기·배임·장물</span><span class="au-ep-d">6:41</span><span class="au-ep-st"></span></button>
+        <button class="au-ep" type="button" data-ep="2"><b>Ep.3</b><span class="au-ep-t">형소법 증거</span><span class="au-ep-d">6:37</span><span class="au-ep-st"></span></button>
+        <button class="au-ep" type="button" data-ep="3"><b>Ep.4</b><span class="au-ep-t">범죄학 이론·학자</span><span class="au-ep-d">6:30</span><span class="au-ep-st"></span></button>
+        <button class="au-ep" type="button" data-ep="4"><b>Ep.5</b><span class="au-ep-t">범죄학 통계·유형</span><span class="au-ep-d">6:12</span><span class="au-ep-st"></span></button>
+      </div>
+      <audio id="auPod" controls preload="metadata" playsinline src="audio/ep01.mp3?v=202612180140"></audio>
+      <div class="au-pod-ctl">
+        <button class="au-btn" id="auPodPrev" type="button">◀ 이전 편</button>
+        <button class="au-btn" id="auPodNext" type="button">다음 편 ▶</button>
+        <button class="au-chip on" id="auPodRep" type="button">🔁 반복 ON</button>
+      </div>
+      <p class="au-pod-hint">재생만 누르고 화면을 꺼 두세요. 5편이 끝나면 1편부터 다시 이어집니다.</p>
     </div>
     <div class="au-tabs" id="auTabs">
       <button class="on" type="button" data-aum="wrong">🩹 내 오답</button>
@@ -583,8 +596,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612180115"></script>
-<script src="data.js?v=202612180115"></script>
-<script src="app.js?v=202612180115"></script>
+<script src="lib.js?v=202612180140"></script>
+<script src="data.js?v=202612180140"></script>
+<script src="app.js?v=202612180140"></script>
 </body>
 </html>

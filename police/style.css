@@ -3736,3 +3736,16 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .au-pod-t{font-size:12.5px;font-weight:900;color:#ddd6fe;margin-bottom:2px}
 .au-pod-s{font-size:11.5px;color:var(--ink2);margin-bottom:7px}
 .au-pod audio{width:100%;height:36px;display:block}
+.au-eps{display:flex;flex-direction:column;gap:5px;margin:2px 0 8px}
+.au-ep{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.28);border-radius:9px;padding:7px 9px;color:var(--ink2);font:inherit;cursor:pointer}
+.au-ep b{font-size:10.5px;font-weight:900;color:#c4b5fd}
+.au-ep-t{font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.au-ep-d{font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.au-ep-st{display:none;font-size:10px;font-weight:900;color:#6ee7b7;white-space:nowrap}
+.au-ep.on{border-color:#7c3aed;background:linear-gradient(135deg,rgba(124,58,237,.38),rgba(14,165,233,.22))}
+.au-ep.on .au-ep-d{display:none}
+.au-ep.on .au-ep-st{display:block}
+.au-pod-ctl{display:flex;gap:6px;margin-top:8px}
+.au-pod-ctl .au-btn{flex:1;font-size:11.5px;padding:7px 4px}
+.au-pod-ctl .au-chip{flex:0 0 auto;font-size:11px;padding:7px 9px}
+.au-pod-hint{margin:7px 0 0;font-size:10.5px;line-height:1.4;color:var(--ink3)}

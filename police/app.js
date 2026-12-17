@@ -13268,6 +13268,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function auClean(s) {
     return String(s || '').replace(/\[\[|\]\]/g, '').replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  /* 글자 수로 뚝 자르지 않고 문장 끝에서 자른다 — 말이 중간에 끊기지 않게. */
+  function auClip(s, max) {
+    s = String(s || '').trim();
+    if (s.length <= max) return s;
+    var parts = s.match(/[^.!?。]+[.!?。]?/g) || [s];
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!out) {
+        if (p.length > max) return p.trim();
+        out = p;
+      } else if ((out + p).length <= max) {
+        out += p;
+      } else {
+        break;
+      }
+    }
+    return (out || s.slice(0, max)).trim();
+  }
   function auBuildList(mode) {
     var out = [];
     function addOxItems(pool, tag) {
@@ -13276,7 +13295,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!q) return;
         var a = (x.o && x.a !== undefined && x.o[x.a]) ? auClean(x.o[x.a]) : (x.ox ? (x.ox + '입니다.') : '');
         var exp = auClean(Array.isArray(x.e) ? x.e[0] : (x.e || x.exp || x.fx || ''));
-        if (exp.length > 180) exp = exp.slice(0, 180);
+        exp = auClip(exp, 180);
         out.push({ tag: tag, q: q, a: (a ? '정답은 ' + a + '. ' : '') + exp });
       });
     }
@@ -13294,7 +13313,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!q) return;
         var ans = x.a === 'O' ? 'O, 옳은 지문입니다.' : 'X, 틀린 지문입니다.';
         var exp = auClean(x.e || x.fx || '');
-        if (exp.length > 160) exp = exp.slice(0, 160);
+        exp = auClip(exp, 160);
         out.push({ tag: '⭕ 1줄 OX', q: q, a: ans + (exp ? ' ' + exp : '') });
       });
     }
@@ -13428,12 +13447,120 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     };
     try {
       if ('mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('play', function () { AU.playing = true; auPlayCur(); });
-        navigator.mediaSession.setActionHandler('pause', function () { AU.playing = false; auStopSpeech(); auPaint(true); });
-        navigator.mediaSession.setActionHandler('previoustrack', function () { $('#auPrev').click(); });
-        navigator.mediaSession.setActionHandler('nexttrack', function () { $('#auNext').click(); });
+        navigator.mediaSession.setActionHandler('play', function () {
+          if (podActive()) { var a = $('#auPod'); if (a) a.play(); return; }
+          AU.playing = true; auPlayCur();
+        });
+        navigator.mediaSession.setActionHandler('pause', function () {
+          if (podActive()) { var a = $('#auPod'); if (a) a.pause(); return; }
+          AU.playing = false; auStopSpeech(); auPaint(true);
+        });
+        navigator.mediaSession.setActionHandler('previoustrack', function () {
+          if (podActive()) { podPrev(); return; }
+          $('#auPrev').click();
+        });
+        navigator.mediaSession.setActionHandler('nexttrack', function () {
+          if (podActive()) { podNext(false); return; }
+          $('#auNext').click();
+        });
       }
     } catch (e) {}
+  })();
+
+  /* ---------- 🎙️ 사람 목소리 팟캐스트 5편 · 연속 재생 ---------- */
+  var PD = {
+    cur: 0, repeat: true, playing: false, ver: '202612180140',
+    eps: [
+      { t: 'Ep.1 형사법 횡령·신용카드', f: 'audio/ep01.mp3', d: '2분 15초' },
+      { t: 'Ep.2 형사법 사기·배임·장물', f: 'audio/ep02.mp3', d: '6분 41초' },
+      { t: 'Ep.3 형소법 증거', f: 'audio/ep03.mp3', d: '6분 37초' },
+      { t: 'Ep.4 범죄학 이론·학자', f: 'audio/ep04.mp3', d: '6분 30초' },
+      { t: 'Ep.5 범죄학 통계·유형', f: 'audio/ep05.mp3', d: '6분 12초' }
+    ]
+  };
+  function podAudioEl() { return $('#auPod'); }
+  function podActive() {
+    var a = podAudioEl();
+    if (!a) return false;
+    return (PD.playing && !a.paused) || !!a.currentTime;
+  }
+  function podPaint() {
+    var a = podAudioEl();
+    var live = !!(a && PD.playing && !a.paused);
+    $$('#auEps .au-ep').forEach(function (b, i) {
+      var on = i === PD.cur;
+      b.classList.toggle('on', on);
+      var st = b.querySelector('.au-ep-st');
+      if (st) st.textContent = on ? (live ? '▶ 재생 중' : '⏸ 여기서 멈춤') : '';
+    });
+    var now = $('#auPodNow');
+    if (now) now.textContent = PD.eps[PD.cur].t + ' · ' + PD.eps[PD.cur].d + ' · ' + (PD.cur + 1) + '/5편';
+    var rep = $('#auPodRep');
+    if (rep) { rep.classList.toggle('on', PD.repeat); rep.textContent = PD.repeat ? '🔁 반복 ON' : '🔁 반복 OFF'; }
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: PD.eps[PD.cur].t,
+          artist: '경찰 인출 라디오',
+          album: '사람 목소리 팟캐스트 5편 · 총 28분'
+        });
+      }
+    } catch (e) {}
+  }
+  function podLoad(i, play) {
+    var a = podAudioEl(); if (!a) return;
+    PD.cur = ((i % PD.eps.length) + PD.eps.length) % PD.eps.length;
+    a.src = PD.eps[PD.cur].f + '?v=' + PD.ver;
+    PD.playing = !!play;
+    podPaint();
+    if (play) {
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { PD.playing = false; podPaint(); });
+    }
+  }
+  function podNext(auto) {
+    if (PD.cur === PD.eps.length - 1) {
+      if (!PD.repeat) {
+        PD.playing = false;
+        var stopEl = podAudioEl();
+        if (stopEl && !stopEl.paused) stopEl.pause();
+        podPaint();
+        return;
+      }
+      podLoad(0, true);
+      return;
+    }
+    podLoad(PD.cur + 1, true);
+  }
+  function podPrev() { podLoad(PD.cur - 1, true); }
+  (function bindPodcast() {
+    var a = podAudioEl(); if (!a) return;
+    var box = $('#auEps');
+    if (box) {
+      box.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-ep]') : null;
+        if (!b) return;
+        var i = parseInt(b.getAttribute('data-ep'), 10) || 0;
+        if (i === PD.cur && !a.paused) { a.pause(); return; }
+        if (typeof auStopSpeech === 'function') auStopSpeech();
+        AU.playing = false;
+        podLoad(i, true);
+        sfx('tap');
+      });
+    }
+    a.addEventListener('play', function () {
+      PD.playing = true;
+      if (typeof auStopSpeech === 'function') auStopSpeech();
+      AU.playing = false;
+      podPaint();
+    });
+    a.addEventListener('pause', function () { PD.playing = false; podPaint(); });
+    a.addEventListener('ended', function () { podNext(true); });
+    a.addEventListener('loadedmetadata', podPaint);
+    if ($('#auPodPrev')) $('#auPodPrev').onclick = function () { podPrev(); sfx('tap'); };
+    if ($('#auPodNext')) $('#auPodNext').onclick = function () { podNext(false); sfx('tap'); };
+    if ($('#auPodRep')) $('#auPodRep').onclick = function () { PD.repeat = !PD.repeat; podPaint(); sfx('tap'); };
+    podPaint();
   })();
 
   /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 이어서 대화 + 복사 지원) ---------- */
