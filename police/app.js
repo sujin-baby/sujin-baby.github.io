@@ -13567,25 +13567,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* === 스테이지 토스/다크 미니멀 갱신 === */
   function renderStageV2() {
-    var cid = S.curri[S.subj], c = COURSE[cid];
+    var c = curCourse();
     var dEl = $('#topDday');
     if (dEl) {
-      var ddayTxt = ($('#ddayNum') && $('#ddayNum').textContent) ? ('D-' + $('#ddayNum').textContent) : '';
-      var g = todayGoal(), done = todayCount();
-      dEl.textContent = (ddayTxt ? ddayTxt + ' · ' : '') + '오늘 ' + done + '/' + g;
+      var ddayTxt = ($('#ddayNum') && $('#ddayNum').textContent && $('#ddayNum').textContent !== '0') ? ('D-' + $('#ddayNum').textContent) : '';
+      var gb = ($('#gbText') && $('#gbText').textContent) ? $('#gbText').textContent.replace(/\s*문제$/, '').replace(/\s+/g, '') : '0/30';
+      dEl.textContent = (ddayTxt ? ddayTxt + ' · ' : '') + '오늘 ' + gb;
     }
+    var ic = $('#insightCard'), sqw = $('#sqWeak');
+    if (ic && !(sqw && sqw.classList.contains('on'))) ic.classList.add('hidden');
     var pool = scopeQPool(S.subj);
-    var learning = 0, mastered = 0;
+    var learning = 0;
     pool.forEach(function (q) {
       var lv = (S.qd && S.qd[q.i]) ? (S.qd[q.i].lv || 0) : 0;
-      if (S.qok[q.i] || S.wrong[q.i] || lv > 0) learning++;
-      if (lv >= 3) mastered++;
+      if ((S.qok && S.qok[q.i]) || (S.wrong && S.wrong[q.i]) || lv > 0) learning++;
     });
     var mn = $('#stageMasterNum');
     if (mn) mn.textContent = String(learning);
     var mb = $('#stmBar');
     if (mb && c) {
-      var dc = doneCount(cid);
+      var dc = checkedNums(c.id).length;
       var pct = c.total ? Math.min(100, Math.round(dc * 100 / c.total)) : 0;
       mb.style.width = pct + '%';
       var ms = $('#stageMasterSub');
