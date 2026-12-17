@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612180050">
+<link rel="stylesheet" href="style.css?v=202612180100">
 </head>
 <body>
 
@@ -249,6 +249,11 @@
     <button class="mode-card ox-btn" id="mOx">
       <span class="mode-ico">⭕</span>
       <span class="mode-body"><b>1줄 OX 회독</b><i id="mOxTxt">시간 제한 없이 한 문장씩 O/X</i></span>
+      <span class="mode-go">›</span>
+    </button>
+    <button class="mode-card audio-btn" id="mAudio">
+      <span class="mode-ico">🎧</span>
+      <span class="mode-body"><b>귀로 듣기 · 인출 라디오</b><i id="mAudioTxt">운전·육아 중 이어폰으로 오답·판례·두문자 듣기</i></span>
       <span class="mode-go">›</span>
     </button>
   </div>
@@ -540,8 +545,41 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612180050"></script>
-<script src="data.js?v=202612180050"></script>
-<script src="app.js?v=202612180050"></script>
+
+<div class="ai-sheet hidden" id="audioSheet" role="dialog" aria-modal="true" aria-labelledby="audioSheetTitle">
+  <div class="ai-sheet-bg" id="audioSheetBg"></div>
+  <div class="ai-sheet-p audio-p">
+    <div class="ai-sheet-h">
+      <b id="audioSheetTitle">🎧 귀로 듣기 · 인출 라디오</b>
+      <button id="audioSheetX" class="ai-close" type="button">닫기</button>
+    </div>
+    <div class="au-tabs" id="auTabs">
+      <button class="on" type="button" data-aum="wrong">🩹 내 오답</button>
+      <button type="button" data-aum="ox">⭕ 1줄 OX</button>
+      <button type="button" data-aum="mn">🔤 두문자</button>
+      <button type="button" data-aum="mix">🔁 전체 섞기</button>
+    </div>
+    <div class="au-card" id="auCard">
+      <div class="au-meta" id="auMeta">재생 버튼을 누르면 이어서 읽어드려요</div>
+      <div class="au-q" id="auQ">문제·판례를 먼저 들려주고, 2초 생각할 텀 뒤에 정답과 핵심 이유를 말해줘요.</div>
+      <div class="au-a hidden" id="auA"></div>
+    </div>
+    <div class="au-opts">
+      <button class="au-chip on" id="auGapBtn" type="button">⏸ 2초 생각 텀 ON</button>
+      <button class="au-chip" id="auRateBtn" type="button">⚡ 속도 1.1x</button>
+      <span class="au-cnt" id="auCnt">0 / 0</span>
+    </div>
+    <div class="au-ctrls">
+      <button class="au-btn" id="auPrev" type="button">⏮ 이전</button>
+      <button class="au-btn play" id="auPlay" type="button">▶ 재생</button>
+      <button class="au-btn" id="auNext" type="button">⏭ 다음</button>
+    </div>
+    <p class="au-tip">아이폰 사파리는 화면이 완전히 꺼지면 음성이 멈출 수 있어요. 운전·육아 중엔 화면 밝기를 낮춘 채 켜두시면 계속 들려요.</p>
+  </div>
+</div>
+
+<script src="lib.js?v=202612180100"></script>
+<script src="data.js?v=202612180100"></script>
+<script src="app.js?v=202612180100"></script>
 </body>
 </html>

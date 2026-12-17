@@ -13262,6 +13262,180 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
   })();
 
+
+  /* ---------- 🎧 귀로 듣기 · 인출 라디오 (운전·육아용) ---------- */
+  var AU = { mode: 'wrong', list: [], idx: 0, playing: false, gap: true, rates: [0.9, 1.0, 1.1, 1.25, 1.4], rIdx: 2, timer: 0, runId: 0 };
+  function auClean(s) {
+    return String(s || '').replace(/\[\[|\]\]/g, '').replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function auBuildList(mode) {
+    var out = [];
+    function addOxItems(pool, tag) {
+      pool.forEach(function (x) {
+        var q = auClean(x.q || x.t || '');
+        if (!q) return;
+        var a = (x.o && x.a !== undefined && x.o[x.a]) ? auClean(x.o[x.a]) : (x.ox ? (x.ox + '입니다.') : '');
+        var exp = auClean(Array.isArray(x.e) ? x.e[0] : (x.e || x.exp || x.fx || ''));
+        if (exp.length > 180) exp = exp.slice(0, 180);
+        out.push({ tag: tag, q: q, a: (a ? '정답은 ' + a + '. ' : '') + exp });
+      });
+    }
+    if (mode === 'wrong' || mode === 'mix') {
+      var wpool = [];
+      (D.questions || []).forEach(function (q) { if (S.wrong && S.wrong[q.i]) wpool.push(q); });
+      if (!wpool.length) wpool = scopeQPool(S.subj).slice(0, 20);
+      addOxItems(wpool.slice(0, 40), '🩹 내 오답·약점');
+    }
+    if (mode === 'ox' || mode === 'mix') {
+      var oxList = (typeof oxPool === 'function') ? oxPool() : [];
+      if (!oxList.length && D.ox) oxList = D.ox.slice(0, 30);
+      oxList.slice(0, 50).forEach(function (x) {
+        var q = auClean(x.q || x.t || '');
+        if (!q) return;
+        var ans = x.a === 'O' ? 'O, 옳은 지문입니다.' : 'X, 틀린 지문입니다.';
+        var exp = auClean(x.e || x.fx || '');
+        if (exp.length > 160) exp = exp.slice(0, 160);
+        out.push({ tag: '⭕ 1줄 OX', q: q, a: ans + (exp ? ' ' + exp : '') });
+      });
+    }
+    if (mode === 'mn' || mode === 'mix') {
+      var mns = (typeof mnList === 'function') ? mnList() : [];
+      mns.slice(0, 40).forEach(function (m) {
+        var key = auClean(m.k || m.t || '');
+        var mean = auClean(m.m || m.d || '');
+        if (key && mean) out.push({ tag: '🔤 두문자 암기', q: '두문자, ' + key, a: mean });
+      });
+    }
+    if (!out.length) {
+      out.push({ tag: '안내', q: '체크한 진도나 오답이 아직 없어요.', a: '스테이지에서 1강을 체크하거나 문제를 몇 개 풀고 다시 눌러 주세요.' });
+    }
+    if (mode === 'mix') out = shuffle(out);
+    return out;
+  }
+  function auPaint(showAns) {
+    var cur = AU.list[AU.idx];
+    $('#auCnt').textContent = AU.list.length ? ((AU.idx + 1) + ' / ' + AU.list.length) : '0 / 0';
+    $('#auPlay').textContent = AU.playing ? '⏸ 일시정지' : '▶ 재생';
+    if (!cur) return;
+    $('#auMeta').textContent = cur.tag;
+    $('#auQ').textContent = cur.q;
+    var aEl = $('#auA');
+    aEl.textContent = cur.a || '';
+    aEl.classList.toggle('hidden', !showAns || !cur.a);
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: cur.tag, artist: '경찰 인출 라디오', album: cur.q.slice(0, 30) });
+      }
+    } catch (e) {}
+  }
+  function auStopSpeech() {
+    AU.runId++;
+    clearTimeout(AU.timer);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function auSpeakText(txt, cb) {
+    if (!window.speechSynthesis || !txt) { cb(); return; }
+    var id = AU.runId;
+    var u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ko-KR';
+    u.rate = AU.rates[AU.rIdx] || 1.1;
+    var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    for (var i = 0; i < voices.length; i++) {
+      if (voices[i].lang && voices[i].lang.indexOf('ko') === 0) { u.voice = voices[i]; break; }
+    }
+    u.onend = function () { if (AU.runId === id && AU.playing) cb(); };
+    u.onerror = function () { if (AU.runId === id && AU.playing) cb(); };
+    window.speechSynthesis.speak(u);
+  }
+  function auPlayCur() {
+    if (!AU.playing || !AU.list.length) return;
+    auStopSpeech();
+    var id = AU.runId;
+    var cur = AU.list[AU.idx];
+    auPaint(false);
+    auSpeakText(cur.q, function () {
+      if (AU.runId !== id || !AU.playing) return;
+      var wait = AU.gap ? 2000 : 400;
+      AU.timer = setTimeout(function () {
+        if (AU.runId !== id || !AU.playing) return;
+        auPaint(true);
+        auSpeakText(cur.a, function () {
+          if (AU.runId !== id || !AU.playing) return;
+          AU.timer = setTimeout(function () {
+            if (AU.runId !== id || !AU.playing) return;
+            AU.idx = (AU.idx + 1) % AU.list.length;
+            auPlayCur();
+          }, 900);
+        });
+      }, wait);
+    });
+  }
+  function openAudioSheet() {
+    var sh = $('#audioSheet');
+    if (!sh) return;
+    AU.playing = false;
+    auStopSpeech();
+    AU.list = auBuildList(AU.mode);
+    AU.idx = 0;
+    auPaint(false);
+    sh.classList.remove('hidden');
+    sfx('tap');
+  }
+  (function bindAudioSheet() {
+    var ma = $('#mAudio');
+    if (ma) ma.onclick = openAudioSheet;
+    var sh = $('#audioSheet');
+    if (!sh) return;
+    function closeAu() { AU.playing = false; auStopSpeech(); sh.classList.add('hidden'); }
+    $('#audioSheetBg').onclick = closeAu;
+    $('#audioSheetX').onclick = closeAu;
+    $('#auTabs').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-aum]') : null;
+      if (!b) return;
+      AU.mode = b.getAttribute('data-aum');
+      $$('#auTabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      AU.list = auBuildList(AU.mode);
+      AU.idx = 0;
+      if (AU.playing) auPlayCur(); else auPaint(false);
+      sfx('tap');
+    });
+    $('#auGapBtn').onclick = function () {
+      AU.gap = !AU.gap;
+      $('#auGapBtn').classList.toggle('on', AU.gap);
+      $('#auGapBtn').textContent = AU.gap ? '⏸ 2초 생각 텀 ON' : '⏸ 2초 생각 텀 OFF';
+      sfx('tap');
+    };
+    $('#auRateBtn').onclick = function () {
+      AU.rIdx = (AU.rIdx + 1) % AU.rates.length;
+      $('#auRateBtn').textContent = '⚡ 속도 ' + AU.rates[AU.rIdx] + 'x';
+      if (AU.playing) auPlayCur();
+      sfx('tap');
+    };
+    $('#auPlay').onclick = function () {
+      if (!window.speechSynthesis) { toast('이 브라우저는 음성 읽기를 지원하지 않아요'); return; }
+      AU.playing = !AU.playing;
+      if (AU.playing) auPlayCur(); else { auStopSpeech(); auPaint(true); }
+    };
+    $('#auPrev').onclick = function () {
+      if (!AU.list.length) return;
+      AU.idx = (AU.idx - 1 + AU.list.length) % AU.list.length;
+      if (AU.playing) auPlayCur(); else auPaint(false);
+    };
+    $('#auNext').onclick = function () {
+      if (!AU.list.length) return;
+      AU.idx = (AU.idx + 1) % AU.list.length;
+      if (AU.playing) auPlayCur(); else auPaint(false);
+    };
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.setActionHandler('play', function () { AU.playing = true; auPlayCur(); });
+        navigator.mediaSession.setActionHandler('pause', function () { AU.playing = false; auStopSpeech(); auPaint(true); });
+        navigator.mediaSession.setActionHandler('previoustrack', function () { $('#auPrev').click(); });
+        navigator.mediaSession.setActionHandler('nexttrack', function () { $('#auNext').click(); });
+      }
+    } catch (e) {}
+  })();
+
   /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 이어서 대화 + 복사 지원) ---------- */
   var AI_KEY_LS = 'police_gemini_key';
   var AI_CTX = { title: '', promptText: '' };
