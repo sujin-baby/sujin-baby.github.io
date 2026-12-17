@@ -25,4 +25,9 @@ cases.forEach(([name, rs, tok, n, want]) => {
 });
 console.log('titleCount_ 10.29 3명 =', G("titleCount_({ '명단 제목': '10.29 백발백중 도서 기대평 41', '플랫폼': '기대평' }, 3)"), '/ 11.6 =', G("expPlanCount_('11.6', 3)"));
 console.log('expPer_ 가격 "14000, 13000" =', G("expPer_({ '가격': '14000, 13000' })"), '/ "14,000" =', G("expPer_({ '가격': '14,000' })"));
+const t1 = G("expTotal_({ '진행일': new Date(2026, 9, 26) })");
+const t2 = G("expTotal_({ '진행일': new Date(2026, 10, 17) })");
+const t3 = G("expTotal_({ '진행일': new Date(2026, 11, 18) })");
+console.log('expTotal_ 1차/2차/3차 =', t1, t2, t3);
+if (t1 !== 405 || t2 !== 135 || t3 !== 360) ok = false;
 process.exit(ok ? 0 : 1);

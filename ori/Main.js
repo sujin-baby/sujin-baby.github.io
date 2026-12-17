@@ -15490,6 +15490,7 @@ function expAnswers_(r, runs) {
  * 지난번과 같은 폼·같은 명단 시트(탭만 나눔: 예전 명단 탭은 '명단 (1차 10.26~11.06)'으로 가림). 리뷰비 9건 9,000원
  */
 const EXP2_FROM = new Date(2026, 10, 17);
+const EXP3_FROM = new Date(2026, 11, 18);
 const EXP2_LINKS = [
   ['예스24', '짱 시험유형 1-1', 'https://www.yes24.com/product/goods/200928851'],
   ['예스24', '짱 시험유형 2-1', 'https://www.yes24.com/product/goods/200929119'],
@@ -15502,10 +15503,14 @@ const EXP2_LINKS = [
   ['교보문고', '짱 시험유형 3-1', 'https://product.kyobobook.co.kr/detail/S000221974789']
 ];
 const EXP2_DAYS = ['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-23'], EXP2_PER_DAY = 3;
-function expBatch_(r) { return r && r['진행일'] instanceof Date && dayStart_(r['진행일']) >= EXP2_FROM.getTime() ? 2 : 1; }
+function expBatch_(r) {
+  if (!(r && r['진행일'] instanceof Date)) return 1;
+  const t = dayStart_(r['진행일']);
+  return t >= EXP3_FROM.getTime() ? 3 : (t >= EXP2_FROM.getTime() ? 2 : 1);
+}
 function expSameBatch_(x, r) { return expBatch_(x) === expBatch_(r); }
-// 기대평 의뢰 전체 건수 (1차 27링크 × 15 = 405, 2차 9링크 × 15 = 135)
-function expTotal_(r) { return (expBatch_(r) === 2 ? EXP2_LINKS.length : EXP_LINKS.length) * 15; }
+// 기대평 의뢰 전체 건수 (1차 27링크 × 15 = 405, 2차 9링크 × 15 = 135, 3차 18링크 × 20 = 360)
+function expTotal_(r) { const b = expBatch_(r); return b === 3 ? 360 : (b === 2 ? EXP2_LINKS.length : EXP_LINKS.length) * 15; }
 function expFee2_() { const n = EXP2_LINKS.length; return '총 ' + n + '건, ' + (n * 1000).toLocaleString('en-US') + '원'; }
 function expNotice2_() {
   const n = EXP2_LINKS.length;
