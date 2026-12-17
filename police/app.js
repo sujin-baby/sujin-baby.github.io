@@ -13685,8 +13685,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     openAiSheet(p.t + ' · ' + it.n + '번', lines.join('\n\n'));
   }
   function openAiFromQuiz() {
-    if (!QS || !QS.pool || !QS.pool.length) return;
-    var q = QS.pool[QS.idx];
+    if (!QS || !QS.items || !QS.items.length) return;
+    var it = QS.items[QS.i];
+    var q = it && it.q ? it.q : it;
     if (!q) return;
     var lines = ['[과목/문항] ' + (SUBJ[q.s] ? SUBJ[q.s].name : q.s) + ' (' + q.i + ')'];
     if (q.q) lines.push('[문제]\n' + cleanTxt(q.q));
