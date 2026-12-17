@@ -272,8 +272,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   function save() {
     scopeCache = null;
-    try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {}
-    flashSaved();
+    try {
+      localStorage.setItem(SKEY, JSON.stringify(S));
+      flashSaved();
+    } catch (e) {
+      flashSaveFail();
+    }
   }
   function flashSaved() {
     var el = document.getElementById('saveBadge');
@@ -282,6 +286,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el.innerHTML = '✅ 저장됨';
     clearTimeout(el._h);
     el._h = setTimeout(function () { el.classList.remove('on'); el.innerHTML = '💾 자동저장'; }, 1300);
+  }
+  function flashSaveFail() {
+    var el = document.getElementById('saveBadge');
+    if (el) {
+      el.classList.add('on');
+      el.innerHTML = '⚠️ 저장 실패';
+      clearTimeout(el._h);
+      el._h = setTimeout(function () { el.classList.remove('on'); el.innerHTML = '💾 자동저장'; }, 3000);
+    }
+    try { toast('저장 공간이 부족해 기록을 저장하지 못했어요. 내보내기로 백업해 주세요.'); } catch (e) {}
   }
   /* 기록 JSON 내보내기 / 불러오기 (브라우저를 바꿔도 이어서) */
   function exportState() {
@@ -11359,9 +11373,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var k = itemKeyFor(p, it), w = S.wrong[k] || { c: 0 };
     w.c = (w.c || 0) + 1;
     w.d = todayStr();
+    w.st = 0;
+    w.due = srsDay(SRS_GAP[0]);
+    delete w.okd;
     w.lib = 1; w.vol = p.i; w.no = it.n; w.kind = it.k;
     S.wrong[k] = w;
     save();
+  }
+  function libWrongStepOnRight(key) {
+    if (!S.wrong || !S.wrong[key] || !S.wrong[key].c) return '';
+    var lw = S.wrong[key];
+    if (!wrongDue(lw) || lw.okd === todayStr()) return 'wait';
+    lw.st = (lw.st || 0) + 1;
+    lw.okd = todayStr();
+    if (lw.st >= SRS_GAP.length) {
+      delete S.wrong[key];
+      return 'grad';
+    }
+    var gapN = SRS_GAP[lw.st];
+    if ((lw.c || 0) >= 3) gapN = Math.max(1, Math.round(gapN / 2));
+    lw.due = srsDay(gapN);
+    delete lw.next;
+    return 'step';
   }
   function libWrongToggle(p, it, force) {
     var k = itemKeyFor(p, it), on = !!S.wrong[k];
@@ -12782,6 +12815,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         toast('틀렸어요 · 오답노트에 담았어요' + (twr ? ' · 내일 복습 탭 🩹에 나와요' : ''));
         sfx('tap');
       } else {
+        if (!twr) twr = libWrongStepOnRight(key);
         save();
         toast('정답이에요' + (twr === 'step' || twr === 'grad' ? ' · ' + (twr === 'grad' ? '🎓 오답 졸업' : '🩹 오답 복습 한 단계') : ''));
       }
@@ -12854,20 +12888,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       toast('틀렸어요 · 오답노트에 담았어요' + (twr ? ' · 내일 복습 탭 🩹에 나와요' : ''));
       sfx('tap');
     } else {
-      if (!twr && S.wrong && S.wrong[key] && S.wrong[key].c) {
-        var lw = S.wrong[key];
-        if (!lw.st) lw.st = 0;
-        if (lw.st >= 5) {
-          delete S.wrong[key];
-          twr = 'grad';
-        } else {
-          lw.st++;
-          var gDays = SRS_GAP[lw.st] || 90;
-          var dt = new Date(); dt.setDate(dt.getDate() + gDays);
-          lw.next = dt.toISOString().slice(0, 10);
-          twr = 'step';
-        }
-      }
+      if (!twr) twr = libWrongStepOnRight(key);
       save();
       toast('정답이에요' + (twr === 'step' || twr === 'grad' ? ' · ' + (twr === 'grad' ? '🎓 오답 졸업' : '🩹 오답 복습 한 단계') : '') +
         (libWrongIs(p, it) ? ' · 오답노트에서 빼려면 🔖를 누르세요' : ''));
@@ -14362,7 +14383,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var day = dayRec(), ok = 0, wrongIds = [], tot = MINI.items.length, earned = 0;
     MINI.items.forEach(function (it) {
       var q = it.q;
+      var uk = qUnitKey(q);
+      var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
+      var nk = q.gp ? (q.c + ':gp' + q.gp) : (q.c + ':u' + q.u);
+      var nd = S.node[nk] || (S.node[nk] = { a: 0, ok: 0 });
       if (it.pick == null) {
+        S.ans++; day.ans = (day.ans || 0) + 1;
+        u.a++; nd.a++;
+        qdMark(q, false);
         addWrong(q);
         wrongIds.push(q.i);
         it.gain = 0;
@@ -14370,17 +14398,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       var right = it.pick === q.a;
       S.ans++; day.ans = (day.ans || 0) + 1;
-      qdMark(q, right);
-      var uk = qUnitKey(q);
-      var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
+      qdMark(q, right, { hint: !!it.hintUsed });
       u.a++;
-      var nk = q.gp ? (q.c + ':gp' + q.gp) : (q.c + ':u' + q.u);
-      var nd = S.node[nk] || (S.node[nk] = { a: 0, ok: 0 });
       nd.a++;
       if (right) {
         ok++; S.ok++; u.ok++; nd.ok++; day.ok = (day.ok || 0) + 1;
         S.qok[q.i] = (S.qok[q.i] || 0) + 1;
-        clearWrongOnRight(q);
+        clearWrongOnRight(q, !!it.hintUsed);
         S.xp += 10; day.xp = (day.xp || 0) + 10;
         earned += 10; it.gain = 10;
       } else {
