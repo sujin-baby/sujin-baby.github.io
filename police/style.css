@@ -2675,6 +2675,14 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-mn-row{font-size:12.8px;line-height:1.55;color:#f0e6cf;letter-spacing:-.25px}
 .lr-mn-row b{color:#fff;font-weight:900;margin-right:6px}
 .lr-mn-row i{font-style:normal;color:#ded2b4}
+/* 🔎 쉬운 예 — 자료실 문항 공통 (v7.3.101 · 수진 님 12/17) · 문제은행 .fb-ex와 같은 계열 색 */
+.lr-ex{margin:10px 0 2px;padding:8px 10px;border-radius:11px;background:rgba(120,200,255,.07);
+  border:1px solid rgba(120,200,255,.22);font-size:12.8px;line-height:1.66;color:var(--ink);
+  letter-spacing:-.2px;word-break:keep-all}
+.lr-ex-k{display:inline-block;margin-right:6px;font-size:11.5px;font-weight:900;color:#8ecbff}
+#quiz .lr-ex{background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+#quiz .lr-ex-k{color:var(--ink2)}
+:is(.lr-ex):has(.hl-o,.hl-t){line-height:1.95}
 
 /* --- 📄 프린트 한 장씩 보기 — 모의고사와 같은 진행바·답안 표시 그리드 (수진 님 12/06 IMG_4153) --- */
 .lr-count{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--ink2);letter-spacing:.2px}
