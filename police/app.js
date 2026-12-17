@@ -107,9 +107,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 커리큘럼 3트랙 (기본+심화 / 네친구 / 기출이론) ---------- */
   var CURRI_TRACKS = [
-    { id: 'basic', n: '📖 기본+심화', short: '기본+심화' },
-    { id: 'ne4', n: '📑 네친구 (요약)', short: '네친구' },
-    { id: 'gichul', n: '🎯 기출이론', short: '기출이론' }
+    { id: 'basic', n: '기본+심화', short: '기본+심화' },
+    { id: 'ne4', n: '네친구 (요약)', short: '네친구' },
+    { id: 'gichul', n: '기출이론', short: '기출이론' }
   ];
   var TRACK_MAP = {
     cri: { basic: 'cri', ne4: 'c3747', gichul: 'c4035' },
@@ -1624,14 +1624,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var wUnits = (typeof weakTopList === 'function') ? weakTopList(5) : [];
     if (wUnits.length) {
-      h += '<div class="ic-cap" style="margin-top:10px">많이 틀린 단원 TOP ' + wUnits.length + ' (누르면 바로 풀기)</div>';
+      h += '<div class="ic-wu-cap">많이 틀린 단원 TOP ' + wUnits.length + ' · 누르면 바로 풀기</div>';
       wUnits.forEach(function (w, idx) {
         var c = COURSE[w.cid];
         var sNm = c && SUBJ[c.sub] ? SUBJ[c.sub].name : '';
         var uNm = (c && c.units[w.ui]) ? c.units[w.ui].n : '';
         var uStat = S.unit && S.unit[w.cid + ':' + w.ui];
         var uPct = (uStat && uStat.a) ? Math.round(uStat.ok * 100 / uStat.a) : null;
-        h += '<button class="ic-row hot" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
+        h += '<button class="ic-row hot wu" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
           '<span class="ic-n">' + (idx + 1) + '. ' + esc(sNm + ' · ' + uNm) + '</span>' +
           (uPct !== null ? '<b class="ic-p ' + (uPct < 70 ? 'red' : 'yel') + '">' + uPct + '%</b>' : '') +
           '<em class="ic-w">오답 ' + w.wrong + '</em>' +
@@ -2037,10 +2037,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     D.subjects.forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'stab' + (s.id === S.subj ? ' on' : '');
-      if (s.id === S.subj) b.style.background = fillOn(s.color);
+      if (s.id === S.subj) b.style.background = '#3b7df6';
       b.setAttribute('data-sub', s.id);
       b.setAttribute('aria-label', s.name + ' · ' + s.teacher);
-      b.innerHTML = '<span class="si">' + s.emoji + '</span><b>' + s.name + '</b>';
+      b.innerHTML = '<b>' + s.name + '</b>';
       b.onclick = function () {
         if (S.subj === s.id) return;
         S.subj = s.id; save(); sfx('tap');
