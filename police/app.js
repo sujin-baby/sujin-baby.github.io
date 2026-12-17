@@ -11724,8 +11724,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!gs || !gs[gi]) return null;
     var txt = lrFillAnsText(it);
     if (!txt) return null;
-    /* '→'·'또는'으로 경우를 나눠 쓴 정답은 어느 빈칸만으로는 못 정한다 (cr21#06 — 전에/중에 둘 다 정답) */
-    if (/→|또는/.test(txt)) return null;
+    /* '→'으로 경우를 나눠 쓴 정답은 어느 빈칸만으로는 못 정한다 (cr21#06 — 전에/중에 둘 다 정답)
+       v7.3.103 (12/17): '또는'을 통째로 거르던 규칙을 뺐다 — 정답 문장 안의 보통 단어 '작위 또는 부작위'(cr21#08)까지
+       보류가 되어, 빈칸을 정확히 골라도 '골랐어요'(pkc)로만 뜨던 버그. 경우 나누기는 아래 hits 검사가 잡는다 */
+    if (/→/.test(txt)) return null;
     var norm = lrFillNorm(txt), hits = [];
     gs[gi].forEach(function (o) { if (norm.indexOf(lrFillNorm(o)) >= 0) hits.push(o); });
     if (hits.length !== 1) return null;

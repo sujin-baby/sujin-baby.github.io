@@ -3628,3 +3628,22 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .ic-row.low .ic-track{display:none}
 .ic-row.low .ic-p.na{flex:0 0 auto;white-space:nowrap;font-size:11px}
 .fb-foot #fbTwin{flex:1 1 100%;width:auto;padding:11px 12px;font-size:12.5px;font-weight:800}
+
+/* ============================================================
+   v7.3.103 (2026-12-17) 손가락이 비껴가지 않게 — 접근성 실측 교정
+   · Muse AI v3 실측: 🎯 확신해요 92×28px, 자료실 😊/😵 36px, ↺ 초기화 21px
+   · 12/07 방식 그대로: 보이는 모양은 그대로 두고 누르는 판(::after)만 38~44px로 넓힌다
+   · 답안 번호(omr-b)는 12/09 수진 님 요청으로 격자 고정·44px 판을 뺀 상태라 손대지 않는다
+   ============================================================ */
+.sure-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;font-size:12.5px}
+.sure-hint{font-size:10.5px;line-height:1.5}
+.lr-rb{min-height:40px;padding:8px 12px;font-size:12px}
+.lr-reset{position:relative;display:inline-flex;align-items:center;min-height:30px;padding:5px 9px}
+.lr-reset::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100%,44px);height:max(100%,44px);border-radius:10px;background:transparent}
+.lr-nav button::after{top:-7px;bottom:-7px}          /* 41 → 44 */
+.lr-chiprow{padding:8px 0 9px;margin:-8px 0 -9px}    /* 판을 넓히려고 줄에 준 여백은 음수 margin으로 되돌린다 */
+.lr-chip::after{top:-8px;bottom:-9px}                /* 31 → 41 */
+.lr-vseg button::after{top:-8px;bottom:-8px}         /* 34 → 38 */
+.q-close{min-width:40px;min-height:40px}
+.mo-legend .lg.pk{background:rgba(110,139,255,.85)}  /* 답안 표시 범례 — 채점 보류(빈칸) */
