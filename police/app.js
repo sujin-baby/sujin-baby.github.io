@@ -6542,8 +6542,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var end = off + m0.length;
       if (/[가-힣]/.test(whole.charAt(end)) && !kwEndOk(whole.slice(end, end + 4))) return m0;
       var cls = pnCls(v);   /* 12/15: 'pu'/'nu' = 죄명·법적 결론어 — 도형 없이 빨강/파랑 밑줄 */
-      /* 12/11 기준 — 지문에 칠하는 핵심 단어도 '낱말'만 ⭕/△, 구는 밑줄 (해설과 같은 규칙) */
-      return pre + '<mark class="' + cls + pnShape(cls, w, true, 'kw', whole.slice(end, end + 16), v) + ' kw' + kwSizeCls(w, whole.charAt(end)) + '">' + w + '</mark>';
+      var sp = pnShape(cls, w, true, 'kw', whole.slice(end, end + 16), v);
+      if (sp === ' hl-o' || sp === ' hl-t') sp = ' hl-u';   /* 12/17: 문제 지문에는 도형 없이 밑줄만, 도형은 해설에만 */
+      return pre + '<mark class="' + cls + sp + ' kw' + kwSizeCls(w, whole.charAt(end)) + '">' + w + '</mark>';
     });
   }   /* HL_PN = {a:'O'|'X', key} OX 지문 해설을 그리는 동안만 / HL_PNM = 한 줄의 판정 목록 */
   /* ---------- v7.3.11 지문(문제 문장)의 '결론을 가르는 조건 낱말'에 ⭕/△ (수진 님 12/12 IMG_4788·4789) ----------
@@ -6553,20 +6554,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        (v7.3.1 '틀린 문장에는 안 칠함'은 이 기준으로 바꿈 — 그때 걱정은 틀린 문장의 주장 쪽 낱말에 빨강이 붙는 것)
      · 답하기 전·해설을 펴기 전에는 그리지 않는다 (정답이 새지 않게)
      · 이미 그려진 화면의 글자 마디(text node)만 감싸므로 다른 형광펜·태그는 그대로 */
-  function kwPaintEl(el, map) {
+  function kwPaintEl(el, map, noShape) {
     if (!el || !map || !el.ownerDocument) return 0;
     var words = kwWords(map).filter(function (w) { return map[w] === 'p' || map[w] === 'n' || map[w] === 'pu' || map[w] === 'nu' || map[w] === ''; });
     if (!words.length) return 0;
     var doc = el.ownerDocument, n = 0;
-    /* 도형(⭕/△)을 둘 낱말과 그렇지 않은 낱말(밑줄·초록)을 나눠 두 번에 칠한다.
-       12/17 수진 님 IMG_5135: '대답하는 과정에서'에 밑줄을 치면 그 안의 '대답'에 세모를 못 넣었다
-       (이미 형광펜 안이라 건너뜀) → 밑줄 친 글자 안에도 도형 낱말은 한 번 더 칠한다
-       ('대답' 세모 + '대답하는 과정에서' 밑줄이 같이 보인다) */
     var shapeW = {};
-    words.forEach(function (w) {
-      var c = pnCls(map[w]), sp = pnShape(c, w, true, 'kw', '', map[w]);
-      if (sp === ' hl-o' || sp === ' hl-t') shapeW[w] = 1;
-    });
+    if (!noShape) {
+      words.forEach(function (w) {
+        var c = pnCls(map[w]), sp = pnShape(c, w, true, 'kw', '', map[w]);
+        if (sp === ' hl-o' || sp === ' hl-t') shapeW[w] = 1;
+      });
+    }
     function pass(shapesOnly) {
       var ws = words.filter(function (w) { return !!shapeW[w] === shapesOnly; });
       if (!ws.length) return;
@@ -6588,7 +6587,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           if (/[가-힣]/.test(s0.charAt(end)) && !kwEndOk(s0.slice(end, end + 4))) return m0;
           var cls = pnCls(map[w]);   /* v7.3.12 '' = 초록 형광펜 · 12/15 'pu'/'nu' = 밑줄 */
           var sp = pnShape(cls, w, true, 'kw', s0.slice(end, end + 16), map[w]);
-          /* 지문에서는 같은 낱말이 여러 번 나와도 모든 자리에 같은 도형(⭕/△)으로 통일 (12/17 cr44#03 '주식') */
+          if (noShape && (sp === ' hl-o' || sp === ' hl-t')) sp = ' hl-u';
           html += esc(s0.slice(pos, a)) + '<mark class="' + cls + sp + ' kw' + kwSizeCls(w, s0.charAt(end)) + (w.length > 14 ? ' hl-l' : '') + '" data-kw="1">' + esc(w) + '</mark>';
           pos = end; hit = true; n++;
           return m0;
@@ -6610,7 +6609,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var map = kwMap(q);
     if (!map) return;
     $$('#quiz .q-text, #quiz .q-bt').forEach(function (el) {
-      if (!el.querySelector('mark.kw')) kwPaintEl(el, map);
+      if (!el.querySelector('mark.kw')) kwPaintEl(el, map, true);
     });
   }
   /* 자료실 OX 카드 — 위 지문과 아래 해설을 같은 낱말·같은 색으로 (v7.3.14, 수진 님 12/12 "왜 위는 세모고 아래는 그린색형광밑줄이야")
@@ -6633,8 +6632,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (own) { for (k in own) { map[k] = own[k]; has = true; } }
     if (tbl) { for (k in tbl) { if (!Object.prototype.hasOwnProperty.call(map, k)) { map[k] = tbl[k]; has = true; } } }
     if (has && !body.querySelector('mark.kw')) {
-      kwPaintEl(body, map);
-      if (sol && own) kwPaintEl(sol, own);   /* 해설에도 같은 낱말이 있으면 같은 색 (이미 칠해진 곳은 건드리지 않는다) */
+      kwPaintEl(body, map, true);
+      if (sol && own) kwPaintEl(sol, own);   /* 해설에는 도형 포함 그대로 */
     }
     if (sol && !body.querySelector('mark.kw') && !has) {
       var sm = {};
@@ -6643,7 +6642,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!w || w.length < 2 || w.length > 24) return;
         sm[w] = m.classList.contains('hl-o') ? 'p' : (m.classList.contains('hl-t') ? 'n' : '');
       });
-      if (Object.keys(sm).length) kwPaintEl(body, sm);
+      if (Object.keys(sm).length) kwPaintEl(body, sm, true);
     }
   }
   function lrStmtKwPaintAll(root) {
