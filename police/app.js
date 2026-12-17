@@ -2714,6 +2714,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (wHead && wHead.classList && wHead.classList.contains('sec-title')) wHead.classList.toggle('hidden', isGp);
     if ($('#weakTop')) $('#weakTop').classList.toggle('hidden', isGp);
     renderWeakTop();
+    var rvp = $('#rvPrints');
+    if (rvp) {
+      var ph = printRowsHtml('crim') + printRowsHtml('park');
+      rvp.innerHTML = ph;
+      bindParkRows(rvp);
+    }
   }
 
   /* ---------- stats ---------- */
@@ -11217,14 +11223,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '<a class="lib-all" href="' + LIB_FOLDER + '" target="_blank" rel="noopener">' +
       '<b>📂 구글 드라이브 폴더 전체 열기</b><i>미래인재경찰 자료실 ↗</i></a>' +
       '<p class="lib-sub">자료실 주인의 구글 드라이브에만 있는 파일이라, 폰에서 같은 구글 계정으로 로그인해야 바로 열려요. ' +
-      '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.</p>';
+      '2026년 2차 통합 시험지는 <b>헌법 1~20번을 뺀 편집본</b>만 올렸어요.</p>' +
+      '<button class="lib-move-box" type="button" id="libGoReview"><div><b>📄 인강 프린트 문제 (OX 지문 · 위클리 테스트)</b><i>문제 풀기는 복습 탭으로 옮겼어요</i></div><span>복습 탭 가기 ›</span></button>';
     if (!groups.length) {
-      h += printRowsHtml('crim') + printRowsHtml('park');
       h += '<div class="lib-group"><div class="lib-gh">' + esc(s ? s.name : '') + ' <span>0개</span></div>' +
         '<p class="lib-sub">' + esc(s ? s.name : '지금 과목') + ' 자료는 아직 없어요. 자료실은 형사법·경찰학·범죄학 강의 자료를 모아 둬요.</p></div>';
       return h;
     }
-    h += printRowsHtml('crim') + printRowsHtml('park');
     var tot = 0, openedSub = 0;
     groups.forEach(function (g) {
       tot += g.rows.length;
@@ -11394,28 +11399,58 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (p.k === 'mo') return '모의';
     return shortTitle(p) || p.n;
   }
+  var PR_KIND = 'all';   /* 'all' | 'ox' | 'test' — OX 지문과 위클리 테스트 분리 (2026-12-18) */
+  function lrPrintKind(p) {
+    return /테스트|모의고사/.test(String((p && p.t) || '')) ? 'test' : 'ox';
+  }
   function printRowsHtml(which) {
     var lib = PLIB_BY[which];
     if (!lib || !lib.data.length) return '';
     var nm = SUBJ[S.subj] ? SUBJ[S.subj].name : '';
     if (nm !== lib.subj) return '';
     var nw = libWrongTotal();
+    var nOx = 0, nTest = 0;
+    lib.data.forEach(function (p) { if (lrPrintKind(p) === 'test') nTest++; else nOx++; });
     var h = '<div class="lib-group park-group"><div class="lib-gh">📄 ' + esc(lib.name) +
       ' <span>' + lib.data.length + '권</span></div>' +
       '<p class="lib-sub">' + esc(lib.note) + ' 카드를 눌러 <b>그 자리에서 풀 수 있고</b>, 틀리면 오답노트에 담겨요.</p>';
+    if (nTest > 0) {
+      h += '<div class="pr-kfilters">' +
+        '<button type="button" class="pr-kf' + (PR_KIND === 'all' ? ' on' : '') + '" data-pkf="all">전체 ' + lib.data.length + '</button>' +
+        '<button type="button" class="pr-kf' + (PR_KIND === 'ox' ? ' on' : '') + '" data-pkf="ox">⭕ OX 지문 ' + nOx + '</button>' +
+        '<button type="button" class="pr-kf' + (PR_KIND === 'test' ? ' on' : '') + '" data-pkf="test">📝 위클리 테스트 ' + nTest + '</button>' +
+      '</div>';
+    }
     if (nw) h += '<button class="lib-row lib-wrong-row" type="button" id="libWrongGo"><span class="lw-tag w">🩹</span>' +
       '<span class="lw-body"><b>프린트 오답 ' + nw + '문제 다시 풀기</b><i>틀린 문제·담아 둔 문제를 여기서 바로 풀어요</i></span>' +
       '<span class="lw-go">풀기 ›</span></button>';
+    function renderFilteredRows(rows) {
+      var list = (PR_KIND === 'all') ? rows : rows.filter(function (p) { return lrPrintKind(p) === PR_KIND; });
+      if (!list.length) return '';
+      if (PR_KIND !== 'all') return list.map(function (p) { return printRowHtml(lib, p); }).join('');
+      var oxList = list.filter(function (p) { return lrPrintKind(p) === 'ox'; });
+      var testList = list.filter(function (p) { return lrPrintKind(p) === 'test'; });
+      if (oxList.length && testList.length) {
+        return '<div class="pr-subgrp-h">⭕ OX 지문 · 보충 (' + oxList.length + '권)</div>' +
+          oxList.map(function (p) { return printRowHtml(lib, p); }).join('') +
+          '<div class="pr-subgrp-h">📝 위클리 테스트 (' + testList.length + '권)</div>' +
+          testList.map(function (p) { return printRowHtml(lib, p); }).join('');
+      }
+      return list.map(function (p) { return printRowHtml(lib, p); }).join('');
+    }
     var groups = Object.keys(lib.byGroup);
     if (groups.length <= 1) {
-      h += '<div class="lib-rows">' + lib.data.map(function (p) { return printRowHtml(lib, p); }).join('') + '</div></div>';
+      h += '<div class="lib-rows">' + renderFilteredRows(lib.data) + '</div></div>';
       return h;
     }
     groups.forEach(function (g, gi) {
       var rows = lib.byGroup[g];
+      var body = renderFilteredRows(rows);
+      if (!body) return;
+      var cnt = (PR_KIND === 'all') ? rows.length : rows.filter(function (p) { return lrPrintKind(p) === PR_KIND; }).length;
       h += '<details class="pr-grp"' + (gi === 0 ? ' open' : '') + '><summary class="pr-gsum">' +
-        esc(g) + ' <span>' + rows.length + '권</span><i class="lib-chev">▾</i></summary>' +
-        '<div class="lib-rows">' + rows.map(function (p) { return printRowHtml(lib, p); }).join('') + '</div></details>';
+        esc(g) + ' <span>' + cnt + '권</span><i class="lib-chev">▾</i></summary>' +
+        '<div class="lib-rows">' + body + '</div></details>';
     });
     h += '</div>';
     return h;
@@ -11931,8 +11966,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 문제 카드 — 보기를 직접 눌러 푼다 */
   /* 해설·빈칸 정답 토글 — 열림/닫힘 상태를 카드별로 기억하고, 라벨도 함께 바꾼다
      (수진 님 12/05: '한 번 더 클릭하면 해석 안 보이게 해줘') */
-  var LROPEN = (S.lopen && typeof S.lopen === 'object') ? S.lopen : {};
-  function lrSolIsOpen(key, done) { return LROPEN[key] !== undefined ? LROPEN[key] : !!done; }
+  var LROPEN = {};
+  function lrSolIsOpen(key, done) { return !!(LR.sol || LROPEN[key] === true); }
   function lrSolLabel(it, open) {
     if (it.f) return open ? '정답·해설 접기' : '빈칸 정답 보기';
     return open ? '해설 접기' : '해설 보기';
@@ -12267,9 +12302,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(it.s, true, p.i); }) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) +
         lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
-      h += '<div class="lr-solb lr-akeyonly" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div>';
+      var qOpen2 = lrSolIsOpen(st.k, st.done);
+      h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen2 ? ' open' : '') + '>' + lrSumHtml(it, qOpen2) +
+        '<div class="lr-solb lr-akeyonly" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     }
-    h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
+    h += '<div class="lr-tools">' + lrRedoBtn(p, it, st) + lrAiBtn(p, it) + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);
     return h + '</div>';
   }
@@ -12317,9 +12354,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }
     h += lrSolBlock(p, it, st);
-    h += '<div class="lr-tools">' + lrWrongBtn(p, it) + '</div>';
+    h += '<div class="lr-tools">' + lrRedoBtn(p, it, st) + lrAiBtn(p, it) + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);
     return h + '</div>';
+  }
+  function lrRedoBtn(p, it, st) {
+    if (!st || st.picked === undefined) return '';
+    return '<button class="lr-rbtn" type="button" data-lredo="' + esc(st.k) + '">↺ 다시 풀기</button>';
+  }
+  function lrAiBtn(p, it) {
+    return '<button class="lr-aibtn" type="button" data-lai="' + esc(itemKeyFor(p, it)) + '">🤖 AI 질문</button>';
   }
   function lrWrongBtn(p, it, isSec) {
     var on = libWrongIs(p, it);
@@ -12342,7 +12386,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (it.imc ? '<figcaption>' + esc(it.imc) + '</figcaption>' : '') + '</figure>';
     /* 보충지문에도 쉬운 해설을 붙인다 (수진 님 12/06 "보충지문은 해설이 비어 있다") */
     h += lrSolBlock(p, it, lrAnsState(p, it));
-    h += '<div class="lr-tools">' + lrWrongBtn(p, it, true) + '</div>';
+    h += '<div class="lr-tools">' + lrAiBtn(p, it) + lrWrongBtn(p, it, true) + '</div>';
     h += lrInlineMemo(p, it);
     return h + '</div>';
   }
@@ -12638,7 +12682,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function openLibRead(id) {
     if (!PRINT_BY[id]) return;
-    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one';
+    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one'; LR.sol = false; LROPEN = {};
     /* 지난번에 푼 답안(초록·빨강)을 그대로 불러온다 — 창을 닫거나 날이 바뀌어도 남는다 (12/16) */
     Object.keys(S.lans || {}).forEach(function (k) { if (k.indexOf('lib:' + id + ':') === 0) LR.ans[k] = S.lans[k]; });
     /* v7.3.99: S.lans 생기기 전(12/15 이전)에 푼 칸은 쌍둥이 기록에서 되살린다 */
@@ -12719,14 +12763,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tmp = document.createElement('div');
     tmp.innerHTML = lrBadgeHtml(p, it, { done: true, picked: arr, correct: '', right: right });
     if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
-    var det = card.querySelector('details.lr-sol');
-    if (det) {
-      det.open = true;
-      LROPEN[key] = true;
-      lrSolRemember(key, true);
-      var sm = det.querySelector('summary');
-      if (sm) sm.textContent = sm.getAttribute('data-lo') || '해설 접기';
-    }
     if (stt === 'pick') {
       save();
       toast('빈칸을 다 골랐어요 · 정답을 펼쳐 확인해 보세요');
@@ -12796,13 +12832,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tmp = document.createElement('div');
     tmp.innerHTML = lrBadgeHtml(p, it, { done: true, picked: val, correct: correct, right: right });
     if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
-    var det = card.querySelector('details.lr-sol');
-    if (det) {
-      det.open = true;
-      LROPEN[key] = true;
-      lrSolRemember(key, true);
-      var sm = det.querySelector('summary');   /* 프로그램으로 열어도 라벨이 '해설 접기'로 바뀌게 */
-      if (sm) sm.textContent = sm.getAttribute('data-lo') || '해설 접기';
+    var tools = card.querySelector('.lr-tools');
+    if (tools && !tools.querySelector('[data-lredo]')) {
+      tools.insertAdjacentHTML('afterbegin', '<button class="lr-rbtn" type="button" data-lredo="' + esc(key) + '">↺ 다시 풀기</button>');
     }
     var twr = libTwinAnswer(it, right);   /* 🔗 문제은행 쌍둥이에도 같은 기록 */
     if (!right) {
@@ -12908,8 +12940,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       b._pk = true;
       b.onclick = function () { openLibRead(b.getAttribute('data-pk')); };
     });
+    $$('[data-pkf]', root || document).forEach(function (b) {
+      if (b._pkf) return;
+      b._pkf = true;
+      b.onclick = function () {
+        PR_KIND = b.getAttribute('data-pkf') || 'all';
+        var rvp = $('#rvPrints');
+        if (rvp) { rvp.innerHTML = printRowsHtml('crim') + printRowsHtml('park'); bindParkRows(rvp); }
+        sfx('tap');
+      };
+    });
     var g = $('#libWrongGo', root || document);
     if (g && !g._pk) { g._pk = true; g.onclick = function () { openLibWrong(); }; }
+  }
+  function lrRedoOne(key) {
+    if (!key) return;
+    delete LR.ans[key];
+    if (S.lans) delete S.lans[key];
+    delete LROPEN[key];
+    if (S.lopen) delete S.lopen[key];
+    if (!S.lsup || typeof S.lsup !== 'object') S.lsup = {};
+    S.lsup[key] = 1;
+    save();
+    var body = $('#lrBody'), top = body ? body.scrollTop : 0;
+    lrRender();
+    if (body) body.scrollTop = top;
+    toast('이 문제만 다시 풀 수 있어요');
+    sfx('tap');
   }
   (function bindLibRead() {
     var el = $('#libRead');
@@ -13040,6 +13097,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (smm) { if (LR.mode === 'wrong') lrInlineMemoOpen(smm.getAttribute('data-smk')); else lrOpenMemo(); return; }
       var sh = t.closest ? t.closest('[data-lshow]') : null;
       if (sh) { return; }
+      var rd = t.closest ? t.closest('[data-lredo]') : null;
+      if (rd) { lrRedoOne(rd.getAttribute('data-lredo')); return; }
+      var ai = t.closest ? t.closest('[data-lai]') : null;
+      if (ai) { openAiFromLib(ai.getAttribute('data-lai')); return; }
       var w = t.closest ? t.closest('[data-lw]') : null;
       if (w) {
         var wk = w.getAttribute('data-lw'), wre = LIBITEM[wk];
@@ -13141,7 +13202,129 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (t) openLibRead(t.getAttribute('data-pk'));
       var g = e.target.closest ? e.target.closest('#libWrongGo') : null;
       if (g) openLibWrong();
+      var rv = e.target.closest ? e.target.closest('#libGoReview') : null;
+      if (rv) {
+        var rtab = $('.tab[data-view="review"]');
+        if (rtab) rtab.click();
+        var rvp = $('#rvPrints');
+        if (rvp) setTimeout(function () { try { rvp.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }, 80);
+      }
     });
+  })();
+
+  /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 복사 지원) ---------- */
+  var AI_KEY_LS = 'police_gemini_key';
+  var AI_CTX = { title: '', promptText: '' };
+  function cleanTxt(v) {
+    return String(Array.isArray(v) ? v.join('\n') : (v || '')).replace(/\[\[|\]\]/g, '').trim();
+  }
+  function openAiSheet(title, promptText) {
+    AI_CTX.title = title || '현재 문제';
+    AI_CTX.promptText = promptText || '';
+    var sh = $('#aiSheet');
+    if (!sh) return;
+    $('#aiCtx').textContent = '포함됨: ' + AI_CTX.title;
+    var hasKey = !!(localStorage.getItem(AI_KEY_LS) || '').trim();
+    $('#aiKeyBox').classList.toggle('hidden', hasKey);
+    $('#aiKeyIn').value = localStorage.getItem(AI_KEY_LS) || '';
+    $('#aiAns').innerHTML = '<p class="ai-ph">' + (hasKey
+      ? '위 빠른 질문 버튼을 누르거나 궁금한 점을 직접 적어 주세요.'
+      : '위 안내에서 무료 Gemini API 키를 1회만 입력하거나, 아래 📋 복사로 바로 질문할 수 있어요.') + '</p>';
+    $('#aiIn').value = '';
+    sh.classList.remove('hidden');
+    sfx('tap');
+  }
+  function openAiFromLib(key) {
+    var rec = LIBITEM[key];
+    if (!rec) return;
+    var p = rec.p, it = rec.it;
+    var lines = ['[출제 프린트] ' + p.t + ' (' + it.n + '번, p.' + it.p + ')'];
+    var stem = cleanTxt(it.q || it.t || '');
+    if (stem) lines.push('[지문/문제]\n' + stem);
+    if (it.o && it.o.length) lines.push('[보기]\n' + it.o.map(cleanTxt).join('\n'));
+    if (it.a) lines.push('[정답] ' + it.a);
+    if (it.s && it.s.length) lines.push('[핵심 답안]\n' + cleanTxt(it.s));
+    if (it.e && (Array.isArray(it.e) ? it.e.length : String(it.e).trim())) lines.push('[앱 해설]\n' + cleanTxt(it.e));
+    openAiSheet(p.t + ' · ' + it.n + '번', lines.join('\n\n'));
+  }
+  function openAiFromQuiz() {
+    if (!QS || !QS.pool || !QS.pool.length) return;
+    var q = QS.pool[QS.idx];
+    if (!q) return;
+    var lines = ['[과목/문항] ' + (SUBJ[q.s] ? SUBJ[q.s].name : q.s) + ' (' + q.i + ')'];
+    if (q.q) lines.push('[문제]\n' + cleanTxt(q.q));
+    if (q.o && q.o.length) lines.push('[보기]\n' + q.o.map(function (o, i) { return (i + 1) + ') ' + cleanTxt(o); }).join('\n'));
+    if (q.a !== undefined && q.o && q.o[q.a]) lines.push('[정답] ' + (q.a + 1) + ') ' + cleanTxt(q.o[q.a]));
+    if (q.exp) lines.push('[앱 해설]\n' + cleanTxt(q.exp));
+    openAiSheet(cleanTxt(q.q).slice(0, 34) + '…', lines.join('\n\n'));
+  }
+  function sendAiQuestion(qText) {
+    var q = String(qText || $('#aiIn').value || '').trim();
+    if (!q) { toast('질문을 입력해 주세요'); return; }
+    var key = (localStorage.getItem(AI_KEY_LS) || '').trim();
+    if (!key) {
+      $('#aiKeyBox').classList.remove('hidden');
+      toast('먼저 Gemini 무료 API 키를 입력하거나 📋 복사를 써 주세요');
+      return;
+    }
+    var ansEl = $('#aiAns'), btn = $('#aiSendBtn');
+    ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><p class="ai-ph">답변을 정리하고 있어요…</p>';
+    if (btn) btn.disabled = true;
+    var sysPrompt = '너는 한국 경찰공무원(경행경채) 시험 수험생을 돕는 친절한 법학/범죄학 튜터다. 아래 문제와 해설을 바탕으로 수험생의 질문에 핵심만 쉽고 정확하게 한국어로 답해라. 판례의 결론과 핵심 이유를 분명히 구분해 설명한다.';
+    var fullPrompt = sysPrompt + '\n\n' + AI_CTX.promptText + '\n\n[수험생 질문]\n' + q;
+    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    }).then(function (r) {
+      if (btn) btn.disabled = false;
+      if (!r.ok || !r.data || !r.data.candidates || !r.data.candidates[0]) {
+        var msg = (r.data && r.data.error && r.data.error.message) ? r.data.error.message : '응답을 받지 못했어요';
+        ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><p class="ai-err">오류: ' + esc(msg) + '<br>키가 맞는지 확인하거나 📋 복사로 물어보세요.</p>';
+        return;
+      }
+      var parts = (r.data.candidates[0].content && r.data.candidates[0].content.parts) || [];
+      var txt = parts.map(function (p) { return p.text || ''; }).join('\n').trim();
+      var html = esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+      ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><div>' + html + '</div>';
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      ansEl.innerHTML = '<p class="ai-qecho">질문: ' + esc(q) + '</p><p class="ai-err">네트워크 오류: ' + esc(String(err && err.message || err)) + '</p>';
+    });
+  }
+  (function bindAiSheet() {
+    var fbAi = $('#fbAi');
+    if (fbAi) fbAi.onclick = openAiFromQuiz;
+    var sh = $('#aiSheet');
+    if (!sh) return;
+    $('#aiSheetBg').onclick = function () { sh.classList.add('hidden'); };
+    $('#aiSheetX').onclick = function () { sh.classList.add('hidden'); };
+    $('#aiKeyBtn').onclick = function () { $('#aiKeyBox').classList.toggle('hidden'); sfx('tap'); };
+    $('#aiKeySave').onclick = function () {
+      var v = ($('#aiKeyIn').value || '').trim();
+      if (!v) { localStorage.removeItem(AI_KEY_LS); toast('저장된 키를 지웠어요'); $('#aiKeyBox').classList.add('hidden'); return; }
+      localStorage.setItem(AI_KEY_LS, v);
+      $('#aiKeyBox').classList.add('hidden');
+      toast('API 키를 이 기기에 저장했어요');
+      sfx('ok');
+    };
+    $('#aiChips').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-aiq]') : null;
+      if (!b) return;
+      var q = b.getAttribute('data-aiq');
+      $('#aiIn').value = q;
+      sendAiQuestion(q);
+    });
+    $('#aiSendBtn').onclick = function () { sendAiQuestion(); };
+    $('#aiCopyBtn').onclick = function () {
+      var q = ($('#aiIn').value || '').trim() || '이 문제가 왜 정답인지 쉽게 설명해 주세요.';
+      var txt = AI_CTX.promptText + '\n\n[질문] ' + q;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast('문제+질문을 복사했어요! 원하는 AI에 붙여넣으세요'); }).catch(function () { toast('복사 실패'); });
+      } else toast('복사 기능을 지원하지 않는 브라우저예요');
+    };
   })();
 
   /* ---------- 암기·자료 탭 ---------- */
