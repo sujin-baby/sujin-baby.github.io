@@ -1622,7 +1622,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         (hot ? '<span class="ic-fire">집중</span>' : '') +
         '</button>';
     });
+    var wUnits = (typeof weakTopList === 'function') ? weakTopList(5) : [];
+    if (wUnits.length) {
+      h += '<div class="ic-cap" style="margin-top:10px">많이 틀린 단원 TOP ' + wUnits.length + ' (누르면 바로 풀기)</div>';
+      wUnits.forEach(function (w, idx) {
+        var c = COURSE[w.cid];
+        var sNm = c && SUBJ[c.sub] ? SUBJ[c.sub].name : '';
+        var uNm = (c && c.units[w.ui]) ? c.units[w.ui].n : '';
+        var uStat = S.unit && S.unit[w.cid + ':' + w.ui];
+        var uPct = (uStat && uStat.a) ? Math.round(uStat.ok * 100 / uStat.a) : null;
+        h += '<button class="ic-row hot" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
+          '<span class="ic-n">' + (idx + 1) + '. ' + esc(sNm + ' · ' + uNm) + '</span>' +
+          (uPct !== null ? '<b class="ic-p ' + (uPct < 70 ? 'red' : 'yel') + '">' + uPct + '%</b>' : '') +
+          '<em class="ic-w">오답 ' + w.wrong + '</em>' +
+          '<span class="ic-fire">풀기 ›</span>' +
+          '</button>';
+      });
+    }
     box.innerHTML = h;
+    $$('#icRows [data-wcid]').forEach(function (b) {
+      b.onclick = function () { sfx('tap'); startSession('weakUnit', { cid: b.getAttribute('data-wcid'), u: Number(b.getAttribute('data-wu')) }); };
+    });
     /* v7.3.12 (수진 님 "불필요한 위젯이 시선을 빼앗지 않게") — 아직 한 문제도 안 풀었으면
        '미풀이 · 미풀이 · 미풀이' 세 줄짜리 빈 카드가 홈 맨 위를 차지한다. 내용이 없으면 카드째 숨깐다 */
     var card = $('#insightCard');
