@@ -3778,3 +3778,14 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .st-qbtn{background:#151c2c;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 6px;color:#e2e8f0;font-size:12.5px;font-weight:700;cursor:pointer;text-align:center}
 .st-qbtn:active{transform:scale(.98)}
 .st-qbtn.on{border-color:#3b7df6;color:#93c5fd;background:rgba(59,125,246,.12)}
+
+/* === 2026-12-18 UI/UX·학습과학 2차 정돈 === */
+.stm-course-info{margin-bottom:8px}
+.stm-cname{font-size:13.5px;font-weight:800;color:#e2e8f0;line-height:1.4;word-break:keep-all;margin-bottom:2px}
+.stm-cmeta{font-size:11.5px;color:var(--ink3);line-height:1.35}
+#fcKnown:disabled,#fcHard:disabled{opacity:.28!important;filter:grayscale(.75);cursor:not-allowed!important;box-shadow:none!important;background:#1e293b!important;border-color:rgba(255,255,255,.08)!important;color:#94a3b8!important}
+#fcKnown:not(:disabled){background:#3b7df6!important;border-color:#60a5fa!important;color:#fff!important;box-shadow:0 6px 18px rgba(59,125,246,.32)}
+.btn.primary,.q-next,.au-btn.play{background:#3b7df6!important;border-color:#60a5fa!important;color:#fff!important}
+.curritabs button.on{border-color:#64748b!important;color:#fff!important;background:rgba(255,255,255,.1)!important}
+.memo-seg button.on,.lr-kbtn.on{background:#3b7df6!important;border-color:#60a5fa!important;color:#fff!important}
+.pr-lwrap .pr-wrong{display:none!important}

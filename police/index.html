@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612180155">
+<link rel="stylesheet" href="style.css?v=202612180205">
 </head>
 <body>
 
@@ -43,9 +43,13 @@
     <div class="stm-k">지금 익히는 중</div>
     <div class="stm-num-row"><b id="stageMasterNum">0</b><span>문항 · 숙달까지 가는 중</span></div>
     <div class="stm-bar"><i id="stmBar"></i></div>
+    <div class="stm-course-info">
+      <div class="stm-cname" id="stageMasterSub">강좌 정보</div>
+      <div class="stm-cmeta" id="stageMasterMeta"></div>
+    </div>
     <div class="stm-foot">
-      <span id="stageMasterSub">강좌 진행 중</span>
-      <button class="stm-course" id="courseBtn" type="button">강좌 ▾</button>
+      <span id="stageMasterLec">0 / 0강 진행 중</span>
+      <button class="stm-course" id="courseBtn" type="button">강좌 변경 ▾</button>
     </div>
   </section>
 
@@ -222,18 +226,16 @@
   <p class="page-sub" id="reviewSub">들은 강의에서만 문제가 나옵니다.</p>
 
   <!-- 🧠 뇌과학 추천 루틴 (v7.3.28) — 어떤 버튼을 어떤 순서로 누를지 헷갈리지 않게 맨 위에 한 장만 -->
-  <details class="rv-plan" id="rvPlan" open>
-    <summary><span class="rvp-t">🧠 추천 순서 — 이 순서로 푸세요</span><span class="rvp-s">10문제씩 · 섞기 ON</span></summary>
+  <details class="rv-plan" id="rvPlan">
+    <summary><span class="rvp-t">🧠 추천 순서</span><span class="rvp-s">10문제씩 · 섞기 ON</span></summary>
     <div class="rvp-body">
-      <p class="rvp-set"><b>설정</b> 문제 수 <b>10문제</b> · 다른 과목까지 섞기 <b>ON</b><i>프린트 쌍둥이 593개도 아래 1·3·4번에 자동으로 섞여 나와요</i></p>
       <ol class="rvp-list">
-        <li><b>오답 집중 복습</b> <span>— 10문제 · 틀린 것 먼저</span></li>
-        <li><b>오늘 들은 강의</b> <span>— 10문제 · 배운 날 바로 한 번 떠올리기</span></li>
-        <li><b>누적 복습 · 오래된 것부터</b> <span>— 10문제 · 잊을 때쯤 다시 꺼내기</span></li>
-        <li><b>1줄 OX 회독</b> <span>— 남는 시간에 · 빠르고 가벼운 쟁점 확인</span></li>
-        <li><b>프린트 오답 · 미니 모의고사</b> <span>— 주 1~2회 점검</span></li>
+        <li><b>오답 집중 복습</b> <span>— 틀린 것 먼저</span></li>
+        <li><b>오늘 들은 강의</b> <span>— 배운 날 바로 인출</span></li>
+        <li><b>누적 복습</b> <span>— 오래된 것부터</span></li>
+        <li><b>1줄 OX 회독</b> <span>— 틈날 때 가볍게</span></li>
+        <li><b>프린트 오답 · 미니 모의고사</b> <span>— 주 1~2회</span></li>
       </ol>
-      <p class="rvp-why">1~3번이면 오늘 목표 30문제가 차요. 틀린 것과 방금 배운 것을 먼저 꺼내고, 오래된 것은 잊을 때쯤 다시 꺼낼 때 가장 오래 남아요.</p>
     </div>
   </details>
 
@@ -586,7 +588,7 @@
         <button class="au-ep" type="button" data-ep="3"><b>Ep.4</b><span class="au-ep-t">범죄학 이론·학자</span><span class="au-ep-d">6:30</span><span class="au-ep-st"></span></button>
         <button class="au-ep" type="button" data-ep="4"><b>Ep.5</b><span class="au-ep-t">범죄학 통계·유형</span><span class="au-ep-d">6:12</span><span class="au-ep-st"></span></button>
       </div>
-      <audio id="auPod" controls preload="metadata" playsinline src="audio/ep01.mp3?v=202612180155"></audio>
+      <audio id="auPod" controls preload="metadata" playsinline src="audio/ep01.mp3?v=202612180205"></audio>
       <div class="au-pod-ctl">
         <button class="au-btn" id="auPodPrev" type="button">◀ 이전 편</button>
         <button class="au-btn" id="auPodNext" type="button">다음 편 ▶</button>
@@ -619,8 +621,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612180155"></script>
-<script src="data.js?v=202612180155"></script>
-<script src="app.js?v=202612180155"></script>
+<script src="lib.js?v=202612180205"></script>
+<script src="data.js?v=202612180205"></script>
+<script src="app.js?v=202612180205"></script>
 </body>
 </html>

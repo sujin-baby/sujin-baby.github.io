@@ -13589,8 +13589,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var dc = checkedNums(c.id).length;
       var pct = c.total ? Math.min(100, Math.round(dc * 100 / c.total)) : 0;
       mb.style.width = pct + '%';
-      var ms = $('#stageMasterSub');
-      if (ms) ms.textContent = c.name.replace(/^\[[^\]]+\]\s*/, '').slice(0, 22) + ' ' + dc + '/' + c.total + '강 진행 중';
+      var ms = $('#stageMasterSub'), mm = $('#stageMasterMeta'), ml = $('#stageMasterLec');
+      if (ms) ms.textContent = c.name;
+      if (mm) mm.textContent = ($('#heroMeta') && $('#heroMeta').textContent) ? $('#heroMeta').textContent : '';
+      if (ml) ml.textContent = dc + ' / ' + c.total + (isGP(c) ? ' 포인트' : '강') + ' 진행 중';
     }
   }
   (function bindStageV2() {
