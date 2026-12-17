@@ -12763,6 +12763,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tmp = document.createElement('div');
     tmp.innerHTML = lrBadgeHtml(p, it, { done: true, picked: arr, correct: '', right: right });
     if (old && tmp.firstChild) hh.replaceChild(tmp.firstChild, old);
+    var tools = card.querySelector('.lr-tools');
+    if (tools && !tools.querySelector('[data-lredo]')) {
+      tools.insertAdjacentHTML('afterbegin', '<button class="lr-rbtn" type="button" data-lredo="' + esc(key) + '">↺ 다시 풀기</button>');
+    }
     if (stt === 'pick') {
       save();
       toast('빈칸을 다 골랐어요 · 정답을 펼쳐 확인해 보세요');
