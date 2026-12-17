@@ -287,6 +287,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     clearTimeout(el._h);
     el._h = setTimeout(function () { el.classList.remove('on'); el.innerHTML = '💾 자동저장'; }, 1300);
   }
+  var _lastSaveFailT = 0;
   function flashSaveFail() {
     var el = document.getElementById('saveBadge');
     if (el) {
@@ -295,7 +296,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       clearTimeout(el._h);
       el._h = setTimeout(function () { el.classList.remove('on'); el.innerHTML = '💾 자동저장'; }, 3000);
     }
-    try { toast('저장 공간이 부족해 기록을 저장하지 못했어요. 내보내기로 백업해 주세요.'); } catch (e) {}
+    var now = Date.now();
+    if (now - _lastSaveFailT > 15000) {
+      _lastSaveFailT = now;
+      try { toast('저장 공간이 부족해 기록을 저장하지 못했어요. 내보내기로 백업해 주세요.'); } catch (e) {}
+    }
   }
   /* 기록 JSON 내보내기 / 불러오기 (브라우저를 바꿔도 이어서) */
   function exportState() {
@@ -12811,7 +12816,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else {
       var twr = libTwinAnswer(it, right);
       if (!right) {
-        if (!S.wrong[key] || !S.wrong[key].c) libWrongAdd(p, it); else save();
+        if (!twr) libWrongAdd(p, it); else save();
         toast('틀렸어요 · 오답노트에 담았어요' + (twr ? ' · 내일 복습 탭 🩹에 나와요' : ''));
         sfx('tap');
       } else {
@@ -12883,7 +12888,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var twr = libTwinAnswer(it, right);   /* 🔗 문제은행 쌍둥이에도 같은 기록 */
     if (!right) {
-      if (!S.wrong[key] || !S.wrong[key].c) libWrongAdd(p, it);
+      if (!twr) libWrongAdd(p, it);
       else save();
       toast('틀렸어요 · 오답노트에 담았어요' + (twr ? ' · 내일 복습 탭 🩹에 나와요' : ''));
       sfx('tap');
