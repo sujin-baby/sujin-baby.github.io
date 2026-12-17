@@ -387,7 +387,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var oxStreak = Number(r[5]) || 0;
     var step = prevStep, due, gapIdx;
     if (!right) {
-      step = 0; oxStreak = 0; due = srsDay(1);
+      step = Math.max(0, prevStep - 2); oxStreak = 0; due = srsDay(QD_GAP[Math.min(step, QD_GAP.length - 1)] || 1);
     } else if (hold) {
       due = (r[3] && r[3] > t) ? r[3] : srsDay(QD_GAP[Math.min(Math.max(prevStep, 1), QD_GAP.length - 1)]);
     } else if (hint) {
@@ -400,7 +400,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (oxStreak < 2) { step = prevStep; }
       else { oxStreak = 0; step = Math.min(QD_GAP.length, prevStep + 1); }
       var gox = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
-      if (opt && opt.sure) gox = Math.round(gox * 1.5);   /* 🎯 확신하고 맞힌 OX → 다음 간격 ×1.5 */
+      if (opt && opt.sure && step > prevStep) gox = Math.round(gox * 1.5);   /* 🎯 OX는 2연속 정답으로 단계 상승 시에만 ×1.5 */
       due = srsDay(gox);
     } else {
       oxStreak = 0;
@@ -4800,7 +4800,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function addWrong(q) {
     rvTouch(q);
     var w = S.wrong[q.i] || { c: 0 };
-    var o = { c: (w.c || 0) + 1, d: todayStr(), st: 0, due: srsDay(SRS_GAP[0]) };
+    var nextSt = Math.max(0, (w.st || 0) - 2);
+    var o = { c: (w.c || 0) + 1, d: todayStr(), st: nextSt, due: srsDay(SRS_GAP[Math.min(nextSt, SRS_GAP.length - 1)]) };
     if (w.mark) o.mark = true;
     if (o.c >= 3) o.rep = 1;   /* v7.3.97: 같은 문항 3회 이상 오답 → 우선 복습·간격 절반 */
     if (w.conf) o.conf = 1;   /* 😮 확신 오답 표시는 졸업할 때까지 남긴다 */
@@ -11379,8 +11380,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var k = itemKeyFor(p, it), w = S.wrong[k] || { c: 0 };
     w.c = (w.c || 0) + 1;
     w.d = todayStr();
-    w.st = 0;
-    w.due = srsDay(SRS_GAP[0]);
+    var nextLSt = Math.max(0, (w.st || 0) - 2);
+    w.st = nextLSt;
+    w.due = srsDay(SRS_GAP[Math.min(nextLSt, SRS_GAP.length - 1)]);
     delete w.okd;
     w.lib = 1; w.vol = p.i; w.no = it.n; w.kind = it.k;
     S.wrong[k] = w;
