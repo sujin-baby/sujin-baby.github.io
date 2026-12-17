@@ -12727,14 +12727,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var gi = Number(b.getAttribute('data-fg'));
       if (!(gi >= 0)) return;
       var v = b.getAttribute('data-fv'), cur = picks[gi];
+      var pickedThis = cur !== undefined && cur !== null && cur !== '';
       var isAns = ansAll[gi] !== null && ansAll[gi] !== undefined;
       var right = isAns && lrFillNorm(v) === lrFillNorm(ansAll[gi]);
       b.classList.remove('ok', 'no', 'ans', 'pick');
       if (cur === v) b.classList.add(right ? 'ok' : (isAns ? 'no' : 'pick'));
-      else if (picks.length && right) b.classList.add('ans');
+      else if (pickedThis && right) b.classList.add('ans');
       var em = b.querySelector('.lr-fans');
-      if (right && picks.length && !em) b.insertAdjacentHTML('beforeend', '<em class="lr-fans">정답</em>');
-      else if ((!right || !picks.length) && em) b.removeChild(em);
+      if (pickedThis && right && !em) b.insertAdjacentHTML('beforeend', '<em class="lr-fans">정답</em>');
+      else if ((!pickedThis || !right) && em) b.removeChild(em);
     });
   }
   /* 빈칸 하나를 골랐을 때 — 모든 빈칸을 고르면 채점하고 해설을 펴 준다 */
@@ -12789,6 +12790,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       wb.classList.toggle('on', on);
       wb.innerHTML = lrWrongBtn(p, it, !!it.sec).replace(/^<button[^>]*>/, '').replace(/<\/button>$/, '');
     }
+    var det = card.querySelector('details.lr-sol');
+    if (det) { det.open = true; LROPEN[key] = true; }
     if (LR.mode !== 'wrong' && PRINT_BY[LR.id]) lrNavPaint(lrTabList(lrFlat(PRINT_BY[LR.id])));
   }
   /* 보기·O/X 채점 */
@@ -12874,6 +12877,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       wb.classList.toggle('on', on);
       wb.innerHTML = lrWrongBtn(p, it, !!it.sec).replace(/^<button[^>]*>/, '').replace(/<\/button>$/, '');
     }
+    var det = card.querySelector('details.lr-sol');
+    if (det) { det.open = true; LROPEN[key] = true; }
     /* 답안 표시 그리드에도 바로 반영 (모의고사와 같은 초록·빨강) */
     if (LR.mode !== 'wrong' && PRINT_BY[LR.id]) lrNavPaint(lrTabList(lrFlat(PRINT_BY[LR.id])));
   }
@@ -13292,7 +13297,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (btn) btn.disabled = true;
     var sysPrompt = '너는 한국 경찰공무원(경행경채) 시험 수험생을 돕는 친절한 법학/범죄학 튜터다. 아래 문제와 해설을 바탕으로 수험생의 질문에 핵심만 쉽고 정확하게 한국어로 답해라. 판례의 결론과 핵심 이유를 분명히 구분해 설명한다.';
     var fullPrompt = sysPrompt + '\n\n' + AI_CTX.promptText + '\n\n[수험생 질문]\n' + q;
-    var models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+    var models = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
     function callGem(idx) {
       var model = models[idx];
       return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
@@ -13303,8 +13308,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
       }).then(function (r) {
         var emsg = (r.data && r.data.error && r.data.error.message) || '';
-        if (!r.ok && idx + 1 < models.length && (/no longer available|not found|is not supported|deprecated/i.test(emsg) || r.status === 404 || r.status === 400)) {
-          if (!/API key not valid|API_KEY_INVALID/i.test(emsg)) return callGem(idx + 1);
+        var badKey = /API key not valid|API_KEY_INVALID|permission_denied/i.test(emsg);
+        if (!r.ok && !badKey && idx + 1 < models.length) {
+          return callGem(idx + 1);
         }
         return r;
       });
