@@ -14,14 +14,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612180140">
+<link rel="stylesheet" href="style.css?v=202612180150">
 </head>
 <body>
 
 <header class="top">
   <div class="brand"><span class="brand-dot">🎯</span><span class="brand-txt">인강 복습</span></div>
   <div class="hud">
-    <button id="rankBadge" class="rank-badge" aria-label="내 계급">👮 순경</button>
+    <button id="topDday" class="top-dday" type="button" title="시험일·목표 설정">D-0 · 오늘 0/30</button>
+    <button id="rankBadge" class="rank-badge hidden" aria-label="내 계급">👮 순경</button>
     <div class="hud-chip hud-xp" title="포인트"><span>⚡</span><b id="xpN">0</b></div>
     <button id="searchBtn" class="hud-btn" aria-label="키워드 검색">🔍</button>
     <button id="mute" class="hud-btn" aria-label="소리 켜기/끄기">🔊</button>
@@ -31,8 +32,30 @@
 <nav class="subtabs" id="subtabs"></nav>
 <nav class="curritabs" id="curriTabs" aria-label="커리큘럼 단계 선택"></nav>
 
-<main id="view-stage" class="view">
-  <section class="goalbar" id="goalBar" aria-label="오늘의 학습 목표">
+<main id="view-stage" class="view stage-v2">
+  <section class="st-top-actions">
+    <button class="btn primary st-main-cta" id="ctaToday">▶ 오늘 공부 이어서</button>
+    <button class="cta-lec hidden" id="ctaLecOnlyOld">오늘 강의 문제만 바로 풀기 ›</button>
+    <button class="wake-btn st-wake" id="wakeBtn" type="button"><span class="wk-t"><b>1분 깨우기 · OX 5문장</b><i>세 과목 섞어서 가볍게</i></span><span class="wk-go">›</span></button>
+  </section>
+
+  <section class="st-master" id="stageMasterCard">
+    <div class="stm-k">지금 익히는 중</div>
+    <div class="stm-num-row"><b id="stageMasterNum">0</b><span>문항 · 숙달까지 가는 중</span></div>
+    <div class="stm-bar"><i id="stmBar"></i></div>
+    <div class="stm-foot">
+      <span id="stageMasterSub">강좌 진행 중</span>
+      <button class="stm-course" id="courseBtn" type="button">강좌 ▾</button>
+    </div>
+  </section>
+
+  <section class="st-quick" id="stageQuickRow">
+    <button class="st-qbtn" id="sqWeak" type="button">내 약점 ›</button>
+    <button class="st-qbtn" id="sqMemo" type="button">오늘의 암기 ›</button>
+    <button class="st-qbtn" id="sqPlan" type="button">학습 계획 ›</button>
+  </section>
+
+  <section class="goalbar hidden" id="goalBar" aria-label="오늘의 학습 목표">
     <div class="gb-top">
       <span class="gb-label">오늘 목표</span>
       <b id="gbText">0 / 30문제</b>
@@ -41,11 +64,11 @@
     </div>
     <div class="gb-track"><i id="gbFill"></i></div>
     <div class="gb-done hidden" id="gbDone">오늘 목표 달성 · 이 정도면 충분해요</div>
-    <button class="wake-btn" id="wakeBtn" type="button"><span class="wk-ico">⚡</span><span class="wk-t"><b>1분 깨우기 · OX 5문장</b><i>켜자마자 이것부터 — 세 과목 섞어서</i></span><span class="wk-go">›</span></button>
+    <button class="wake-btn" id="wakeBtnOld" type="button"><span class="wk-ico">⚡</span><span class="wk-t"><b>1분 깨우기 · OX 5문장</b><i>켜자마자 이것부터 — 세 과목 섞어서</i></span><span class="wk-go">›</span></button>
   </section>
 
   <!-- 경찰 3과목 탭: 순경 필기 D-day 카드 -->
-  <section class="dday slim" id="ddayCard">
+  <section class="dday slim hidden" id="ddayCard">
     <div class="dday-main">
       <div class="dday-badge"><span>D-</span><b id="ddayNum">0</b></div>
       <div class="dday-info">
@@ -67,7 +90,7 @@
     </div>
   </section>
 
-  <section class="insight" id="insightCard" aria-label="내 약점 한눈에 보기">
+  <section class="insight hidden" id="insightCard" aria-label="내 약점 한눈에 보기">
     <div class="ic-head">
       <b>내 약점 한눈에</b>
       <span id="icNote">정답률 낮은 순 · (맞힌/푼)</span>
@@ -75,14 +98,14 @@
     <div class="ic-rows" id="icRows"></div>
   </section>
 
-  <section class="hero" id="hero">
+  <section class="hero hidden" id="hero">
     <div class="hero-head">
       <div>
         <div class="hero-sub" id="heroSub">형사법 · 신광은</div>
         <h1 class="hero-name" id="heroName">형법 [총론]</h1>
         <div class="hero-meta" id="heroMeta"></div>
       </div>
-      <button class="course-btn" id="courseBtn">강좌<span id="courseChev">▾</span></button>
+      <button class="course-btn" id="courseBtnOld">강좌<span id="courseChev">▾</span></button>
     </div>
     <div class="hero-prog">
       <div class="bar"><i id="progBar"></i></div>
@@ -95,7 +118,7 @@
       <b class="prr-v" id="prrVal">0%</b>
       <i class="prr-sub" id="prrSub">전체 3,458문항 대비 21일+ 간격 맞힘 0 · 아직 푼 문항 없음 — 문제를 풀면 여기에 숙달 %가 따로 나와요</i>
     </div>
-    <button class="btn primary" id="ctaToday">오늘 들은 강의 문제 풀기</button>
+    <button class="btn primary" id="ctaTodayOld">오늘 들은 강의 문제 풀기</button>
     <button class="cta-lec hidden" id="ctaLecOnly">오늘 강의 문제만 바로 풀기 ›</button>
     <!-- 🧠 오늘의 암기 — 보조 카드라 한 덩어리로 접어 둔다. 누르면 답이 열리고 채점이 붙는다 (v7.3.15 첫화면 다이어트) -->
     <div class="mascot-row">
@@ -563,7 +586,7 @@
         <button class="au-ep" type="button" data-ep="3"><b>Ep.4</b><span class="au-ep-t">범죄학 이론·학자</span><span class="au-ep-d">6:30</span><span class="au-ep-st"></span></button>
         <button class="au-ep" type="button" data-ep="4"><b>Ep.5</b><span class="au-ep-t">범죄학 통계·유형</span><span class="au-ep-d">6:12</span><span class="au-ep-st"></span></button>
       </div>
-      <audio id="auPod" controls preload="metadata" playsinline src="audio/ep01.mp3?v=202612180140"></audio>
+      <audio id="auPod" controls preload="metadata" playsinline src="audio/ep01.mp3?v=202612180150"></audio>
       <div class="au-pod-ctl">
         <button class="au-btn" id="auPodPrev" type="button">◀ 이전 편</button>
         <button class="au-btn" id="auPodNext" type="button">다음 편 ▶</button>
@@ -596,8 +619,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612180140"></script>
-<script src="data.js?v=202612180140"></script>
-<script src="app.js?v=202612180140"></script>
+<script src="lib.js?v=202612180150"></script>
+<script src="data.js?v=202612180150"></script>
+<script src="app.js?v=202612180150"></script>
 </body>
 </html>

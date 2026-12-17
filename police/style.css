@@ -3749,3 +3749,32 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .au-pod-ctl .au-btn{flex:1;font-size:11.5px;padding:7px 4px}
 .au-pod-ctl .au-chip{flex:0 0 auto;font-size:11px;padding:7px 9px}
 .au-pod-hint{margin:7px 0 0;font-size:10.5px;line-height:1.4;color:var(--ink3)}
+
+/* === 스테이지 토스/다크 미니멀 개편 (v202612180150) === */
+.top-dday{background:none;border:0;color:var(--ink2);font-size:12.5px;font-weight:700;padding:4px 6px;cursor:pointer;white-space:nowrap}
+.hud-xp{display:none}
+.curritabs{padding:2px 16px 8px;gap:6px}
+.curritabs button{font-size:12px;padding:6px 12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.1);color:var(--ink3)}
+.curritabs button.on{border-color:#3b82f6;color:#fff;background:rgba(59,130,246,.14)}
+.st-top-actions{padding:6px 0 12px;display:flex;flex-direction:column;gap:10px}
+.st-main-cta{width:100%;padding:18px 16px;border-radius:18px;background:#3b7df6;border:0;box-shadow:0 8px 24px rgba(59,125,246,.28);font-size:16px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:4px}
+.st-main-cta .ct-main{font-size:17px;font-weight:900;color:#fff}
+.st-main-cta .ct-steps{font-size:12px;font-weight:600;color:rgba(255,255,255,.86)}
+.st-wake{width:100%;margin:0;padding:14px 16px;border-radius:16px;background:#151c2c;border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;text-align:left}
+.st-wake .wk-t{display:flex;flex-direction:column;gap:3px}
+.st-wake .wk-t b{font-size:14.5px;font-weight:800;color:#f1f5f9}
+.st-wake .wk-t i{font-style:normal;font-size:12px;color:var(--ink3)}
+.st-wake .wk-go{font-size:18px;color:var(--ink3)}
+.st-master{background:#151c2c;border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.stm-k{font-size:12.5px;font-weight:700;color:var(--ink3);margin-bottom:8px}
+.stm-num-row{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.stm-num-row b{font-size:30px;font-weight:900;color:#fff;letter-spacing:-0.5px;line-height:1}
+.stm-num-row span{font-size:13px;color:var(--ink2);font-weight:600}
+.stm-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
+.stm-bar i{display:block;height:100%;width:0%;border-radius:999px;background:#3b7df6;transition:width .35s ease}
+.stm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink3);font-weight:600}
+.stm-course{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--ink2);font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
+.st-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.st-qbtn{background:#151c2c;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 6px;color:#e2e8f0;font-size:12.5px;font-weight:700;cursor:pointer;text-align:center}
+.st-qbtn:active{transform:scale(.98)}
+.st-qbtn.on{border-color:#3b7df6;color:#93c5fd;background:rgba(59,125,246,.12)}

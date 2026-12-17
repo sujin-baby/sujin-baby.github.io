@@ -7640,6 +7640,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     renderTodayPlan(); renderShield(); rebuildMemo(); renderRoutine(); focusDraw(); renderPassRoutine();
     renderInsight(); syncBookBadges();
     if (!$('#view-memo').classList.contains('hidden')) renderMemo();
+    renderStageV2();
   }
 
   /* ---------- events ---------- */
@@ -13561,6 +13562,51 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if ($('#auPodNext')) $('#auPodNext').onclick = function () { podNext(false); sfx('tap'); };
     if ($('#auPodRep')) $('#auPodRep').onclick = function () { PD.repeat = !PD.repeat; podPaint(); sfx('tap'); };
     podPaint();
+  })();
+
+
+  /* === 스테이지 토스/다크 미니멀 갱신 === */
+  function renderStageV2() {
+    var cid = S.curri[S.subj], c = COURSE[cid];
+    var dEl = $('#topDday');
+    if (dEl) {
+      var ddayTxt = ($('#ddayNum') && $('#ddayNum').textContent) ? ('D-' + $('#ddayNum').textContent) : '';
+      var g = todayGoal(), done = todayCount();
+      dEl.textContent = (ddayTxt ? ddayTxt + ' · ' : '') + '오늘 ' + done + '/' + g;
+    }
+    var pool = scopeQPool(S.subj);
+    var learning = 0, mastered = 0;
+    pool.forEach(function (q) {
+      var lv = (S.qd && S.qd[q.i]) ? (S.qd[q.i].lv || 0) : 0;
+      if (S.qok[q.i] || S.wrong[q.i] || lv > 0) learning++;
+      if (lv >= 3) mastered++;
+    });
+    var mn = $('#stageMasterNum');
+    if (mn) mn.textContent = String(learning);
+    var mb = $('#stmBar');
+    if (mb && c) {
+      var dc = doneCount(cid);
+      var pct = c.total ? Math.min(100, Math.round(dc * 100 / c.total)) : 0;
+      mb.style.width = pct + '%';
+      var ms = $('#stageMasterSub');
+      if (ms) ms.textContent = c.name.replace(/^\[[^\]]+\]\s*/, '').slice(0, 22) + ' ' + dc + '/' + c.total + '강 진행 중';
+    }
+  }
+  (function bindStageV2() {
+    var td = $('#topDday');
+    if (td) td.onclick = function () { if ($('#ddayEdit')) $('#ddayEdit').click(); };
+    var sqW = $('#sqWeak');
+    if (sqW) sqW.onclick = function () {
+      var ic = $('#insightCard');
+      if (!ic) return;
+      var open = ic.classList.toggle('hidden');
+      sqW.classList.toggle('on', !open);
+      if (!open) ic.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    var sqM = $('#sqMemo');
+    if (sqM) sqM.onclick = function () { sfx('tap'); openMemo('mn'); };
+    var sqP = $('#sqPlan');
+    if (sqP) sqP.onclick = function () { if ($('#planChip')) $('#planChip').click(); };
   })();
 
   /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 이어서 대화 + 복사 지원) ---------- */
