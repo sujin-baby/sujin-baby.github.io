@@ -13748,7 +13748,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return { role: m.role, parts: [{ text: m.apiText || m.text }] };
     });
     contents.push({ role: 'user', parts: [{ text: apiText }] });
-    var models = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+    var models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
     function callGem(idx) {
       var model = models[idx];
       return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
@@ -13771,11 +13771,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (btn) btn.disabled = false;
       if (!r.ok || !r.data || !r.data.candidates || !r.data.candidates[0]) {
         var msg = (r.data && r.data.error && r.data.error.message) ? r.data.error.message : '응답을 받지 못했어요';
+        if (r.status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(msg)) {
+          msg = '무료 API 호출 한도에 잠시 걸렸어요. 1분 뒤 다시 누르거나 아래 📋 복사를 써 주세요.';
+        }
         renderAiChat(q, msg);
         return;
       }
       var parts = (r.data.candidates[0].content && r.data.candidates[0].content.parts) || [];
-      var txt = parts.map(function (p) { return p.text || ''; }).join('\n').trim();
+      var txt = parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim();
       AI_CHAT.push({ role: 'user', text: q, apiText: apiText });
       AI_CHAT.push({ role: 'model', text: txt });
       renderAiChat();
