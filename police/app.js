@@ -13711,9 +13711,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!q) return;
     var lines = ['[과목/문항] ' + (SUBJ[q.s] ? SUBJ[q.s].name : q.s) + ' (' + q.i + ')'];
     if (q.q) lines.push('[문제]\n' + cleanTxt(q.q));
-    if (q.o && q.o.length) lines.push('[보기]\n' + q.o.map(function (o, i) { return (i + 1) + ') ' + cleanTxt(o); }).join('\n'));
-    if (q.a !== undefined && q.o && q.o[q.a]) lines.push('[정답] ' + (q.a + 1) + ') ' + cleanTxt(q.o[q.a]));
-    if (q.exp) lines.push('[앱 해설]\n' + cleanTxt(q.exp));
+    var ord = (it && it.order && q.o && it.order.length === q.o.length)
+      ? it.order
+      : (q.o || []).map(function (_, idx) { return idx; });
+    var keys = ['A', 'B', 'C', 'D'];
+    if (q.o && q.o.length) {
+      lines.push('[보기]\n' + ord.map(function (oi, pos) {
+        return (keys[pos] || (pos + 1)) + ') ' + cleanTxt(q.o[oi]);
+      }).join('\n'));
+    }
+    if (q.a !== undefined && q.o && q.o[q.a]) {
+      var ansPos = ord.indexOf(Number(q.a));
+      var ansLbl = ansPos >= 0 ? (keys[ansPos] || (ansPos + 1)) : (Number(q.a) + 1);
+      lines.push('[정답] ' + ansLbl + ') ' + cleanTxt(q.o[q.a]));
+    }
+    var expTxt = q.e || q.exp;
+    if (expTxt) lines.push('[앱 해설]\n' + cleanTxt(expTxt));
     openAiSheet(cleanTxt(q.q).slice(0, 34) + '…', lines.join('\n\n'));
   }
   function sendAiQuestion(qText) {

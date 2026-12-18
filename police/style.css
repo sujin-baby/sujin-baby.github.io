@@ -3635,7 +3635,7 @@ mark.kw.kwl.kwj{margin-right:.34em}
    · 12/07 방식 그대로: 보이는 모양은 그대로 두고 누르는 판(::after)만 38~44px로 넓힌다
    · 답안 번호(omr-b)는 12/09 수진 님 요청으로 격자 고정·44px 판을 뺀 상태라 손대지 않는다
    ============================================================ */
-.sure-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;font-size:12.5px}
+.sure-toggle{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:44px;padding:0 15px;font-size:12.5px}
 .sure-hint{font-size:10.5px;line-height:1.5}
 .lr-rb{min-height:40px;padding:8px 12px;font-size:12px}
 .lr-reset{position:relative;display:inline-flex;align-items:center;min-height:30px;padding:5px 9px}
