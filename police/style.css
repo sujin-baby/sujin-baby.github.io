@@ -1291,7 +1291,7 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 .fb-drag{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:100%;height:34px;margin:-10px 0 4px;cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
 .fb-drag span{width:min(220px,62%);height:7px;border-radius:999px;background:rgba(148,163,184,.58)}
 .fb-drag:active span{background:rgba(255,255,255,.9);width:min(260px,74%)}
-  .fb-text{font-size:14px;line-height:1.66} .fb-key{font-size:14.5px} }
+  .fb-text{font-size:14px;line-height:1.66} .fb-key{font-size:14.5px}
 
 /* --- 체력: 일상 연습을 그림 + 쉬운 설명 카드로 --- */
 .ph-lead{margin:-2px 0 9px}
