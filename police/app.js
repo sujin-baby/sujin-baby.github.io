@@ -2037,7 +2037,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     D.subjects.forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'stab' + (s.id === S.subj ? ' on' : '');
-      if (s.id === S.subj) b.style.background = '#3b7df6';
+      if (s.id === S.subj) b.style.background = '#2563eb';
       b.setAttribute('data-sub', s.id);
       b.setAttribute('aria-label', s.name + ' · ' + s.teacher);
       b.innerHTML = '<b>' + s.name + '</b>';
