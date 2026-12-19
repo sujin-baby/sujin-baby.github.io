@@ -7455,6 +7455,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function finish() {
     if (!QS || QS.finished) return;
     QS.finished = true;
+    closeAiSheet();   /* 12/19: 세션이 끝나 결과 화면으로 가면 AI 질문 시트도 닫는다 */
     syncQNav();
     if (QS.speed) return finishSpeed();
     if (QS.pre) return finishPre();
@@ -15262,6 +15263,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (hm) hm.onclick = function () { closeMini(); renderAll(); };
   }
   function closeMini() {
+    closeAiSheet();   /* 12/19: 미니 모의고사가 끝날 때도 AI 질문 시트를 닫는다 */
     if (MINI) { clearInterval(MINI.timer); MINI = null; }
     document.body.classList.remove('mini', 'fever', 'boss');
     document.body.style.overflow = '';
