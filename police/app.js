@@ -379,7 +379,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · OX(2지선다)는 찍기 확률 50% — 2회 연속 맞혀야 1단계 (r[5] = 연속 정답 수)
        · 힌트를 본 뒤 맞힌 건 단계를 올리지 않고 다음 간격을 절반으로 (r[6] = 힌트 사용 표시)
        · 같은 문항 3회 이상 오답 이력이면 간격을 절반으로 줄여 더 자주 꺼낸다
-       · 같은 날 두 번째 정답·복습일 전 정답은 단계를 올리지 않는다 (기존 규칙 유지) */
+       · 같은 날 두 번째 정답·복습일 전 정답은 단계를 올리지 않는다 (기존 규칙 유지)
+       · 2026-12-19: 틀린 문제는 단계와 상관없이 다음 날 바로 다시(1일) · 1줄 OX 1회차 정답도 다음 날 2회차 검증 */
     var prevStep = Number(r[4]) || 0, early = !!(r && r[3] && t < r[3]);
     var hold = right && (r && r[0] === t || early);
     var isOx = (q.o && q.o.length === 2) || !!q.oxs;
@@ -387,7 +388,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var oxStreak = Number(r[5]) || 0;
     var step = prevStep, due, gapIdx;
     if (!right) {
-      step = Math.max(0, prevStep - 2); oxStreak = 0; due = srsDay(QD_GAP[Math.min(step, QD_GAP.length - 1)] || 1);
+      /* 12/19: 오답은 단계를 내리되(최대 2단계) 다음 복습일은 무조건 내일 — 틀린 기억 오류는 다음 날 바로 다시 인출한다 */
+      step = Math.max(0, prevStep - 2); oxStreak = 0; due = srsDay(1);
     } else if (hold) {
       due = (r[3] && r[3] > t) ? r[3] : srsDay(QD_GAP[Math.min(Math.max(prevStep, 1), QD_GAP.length - 1)]);
     } else if (hint) {
@@ -401,7 +403,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else { oxStreak = 0; step = Math.min(QD_GAP.length, prevStep + 1); }
       var gox = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
       if (opt && opt.sure && step > prevStep) gox = Math.round(gox * 1.5);   /* 🎯 OX는 2연속 정답으로 단계 상승 시에만 ×1.5 */
-      due = srsDay(gox);
+      /* 12/19: OX 1회차 정답(oxStreak === 1, 단계 미상승)은 다음 날 바로 2회차를 본다 */
+      due = srsDay(oxStreak === 1 ? 1 : gox);
     } else {
       oxStreak = 0;
       step = Math.min(QD_GAP.length, prevStep + 1);
@@ -1630,10 +1633,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var sNm = c && SUBJ[c.sub] ? SUBJ[c.sub].name : '';
         var uNm = (c && c.units[w.ui]) ? c.units[w.ui].n : '';
         var uStat = S.unit && S.unit[w.cid + ':' + w.ui];
-        var uPct = (uStat && uStat.a) ? Math.round(uStat.ok * 100 / uStat.a) : null;
-        h += '<button class="ic-row hot wu" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
+        var uN = (uStat && uStat.a) || 0;
+        var uLow = uN > 0 && uN < WEAK_MIN_N;   /* 12/19: 약점 단원 화면과 같은 기준 — 10문항 미만은 % 대신 '표본 부족 (N문항)' */
+        var uPct = uN ? Math.round(uStat.ok * 100 / uN) : null;
+        h += '<button class="ic-row hot wu' + (uLow ? ' low' : '') + '" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
           '<span class="ic-n">' + (idx + 1) + '. ' + esc(sNm + ' · ' + uNm) + '</span>' +
-          (uPct !== null ? '<b class="ic-p ' + (uPct < 70 ? 'red' : 'yel') + '">' + uPct + '%</b>' : '') +
+          (uLow ? '<b class="ic-p na">표본 부족</b><span class="ic-fr">(' + uN + '문항)</span>'
+                : (uPct !== null ? '<b class="ic-p ' + (uPct < 70 ? 'red' : 'yel') + '">' + uPct + '%</b>' : '')) +
           '<em class="ic-w">오답 ' + w.wrong + '</em>' +
           '<span class="ic-fire">풀기 ›</span>' +
           '</button>';
@@ -2189,7 +2195,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         parts.push(SUBJ[sid].name + ' ' + pc + '%' + (pc < 40 ? '⚠️' : ''));
         if (pc < 40) fail.push(SUBJ[sid].name);
       });
-      $('#passTxt').textContent = p.ans < 10 ? '문제를 10개 이상 풀면 정답률이 안정됩니다'
+      $('#passTxt').textContent = p.ans < 10 ? '문제를 10개 이상 풀면 과목별 정답률을 함께 보여 드려요'
         : (parts.length ? parts.join(' · ') : '지금 정답률 ' + p.acc + '%') + ' · ' + p.band;
       $('#passNeed').textContent = fail.length
         ? '⚠️ 과락 위험: ' + fail.join('·') + ' (40% 미만이면 과목 과락)'
@@ -2211,7 +2217,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function passReady() {
     var tot = 0, mem = 0, learn = 0, seen = 0;
     D.questions.forEach(function (q) {
-      if (String(q.s) === 'gtelp') return;
+      if (String(q.s) === 'gtelp' || q.hide) return;
       tot++;
       var r = S.qd && S.qd[q.i];
       if (!r) return;
@@ -2944,8 +2950,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var r7 = ret7Stats(30);
       var tPct = r7.today && r7.today[0] ? Math.round(r7.today[1] / r7.today[0] * 100) : -1;
       var aPct = r7.n ? Math.round(r7.ok / r7.n * 100) : -1;
-      re.innerHTML = '<div class="ret-h">🎯 일주일 뒤에도 기억함' +
-        '<i>6~10일 전에 본 문항을 오늘 다시 맞혔는지 — 이게 오르면 진짜 외워지고 있는 거예요</i></div>' +
+      re.innerHTML = '<div class="ret-h">🎯 6~10일 지난 문항 재시험 정답률' +
+        '<i>6~10일 전에 본 문항을 오늘 다시 풀었을 때 맞힌 비율이에요 — 오늘 푼 문항 수가 적으면 비율이 크게 흔들려요</i></div>' +
         '<div class="ret-rows">' +
         '<div class="ret-row"><span>오늘</span><b>' + (tPct >= 0 ? tPct + '%' : '–') + '</b><i>' + (r7.today ? r7.today[1] + '/' + r7.today[0] + '문항' : '아직 없음') + '</i></div>' +
         '<div class="ret-row"><span>최근 30일</span><b>' + (aPct >= 0 ? aPct + '%' : '–') + '</b><i>' + (r7.n ? r7.ok + '/' + r7.n + '문항' : '쓰는 중') + '</i></div>' +
@@ -4857,7 +4863,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     rvTouch(q);
     var w = S.wrong[q.i] || { c: 0 };
     var nextSt = Math.max(0, (w.st || 0) - 2);
-    var o = { c: (w.c || 0) + 1, d: todayStr(), st: nextSt, due: srsDay(SRS_GAP[Math.min(nextSt, SRS_GAP.length - 1)]) };
+    /* 12/19: 오답은 다음 날 바로 다시 — 단계를 내려도 복습일이 7~21일 뒤로 밀리지 않게 1일 고정 */
+    var o = { c: (w.c || 0) + 1, d: todayStr(), st: nextSt, due: srsDay(1) };
     if (w.mark) o.mark = true;
     if (o.c >= 3) o.rep = 1;   /* v7.3.97: 같은 문항 3회 이상 오답 → 우선 복습·간격 절반 */
     if (w.conf) o.conf = 1;   /* 😮 확신 오답 표시는 졸업할 때까지 남긴다 */
@@ -11451,7 +11458,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     w.d = todayStr();
     var nextLSt = Math.max(0, (w.st || 0) - 2);
     w.st = nextLSt;
-    w.due = srsDay(SRS_GAP[Math.min(nextLSt, SRS_GAP.length - 1)]);
+    w.due = srsDay(1);   /* 12/19: 자료실 오답도 다음 날 바로 다시 (문제은행 addWrong과 같은 규칙) */
     delete w.okd;
     w.lib = 1; w.vol = p.i; w.no = it.n; w.kind = it.k;
     S.wrong[k] = w;
@@ -14936,7 +14943,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (timer) { timer.textContent = '⏱ ' + fmtDur(r.elapsed); timer.classList.remove('warn'); }
     $('#qCount').textContent = '채점 완료';
     $('#qBar').style.width = '100%';
-    var msg = r.acc === 100 ? '전부 맞혔어요! 실전 감각 최고예요' : r.acc >= 80 ? '합격권이에요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요';
+    var msg = r.acc === 100 ? '전부 맞혔어요! 실전 감각 최고예요' : r.acc >= 80 ? '이 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요';
     var avg = tot ? Math.round(r.elapsed / tot) : 0;
     var list = '';
     MINI.items.forEach(function (x, idx) {
