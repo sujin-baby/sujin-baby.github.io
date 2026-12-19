@@ -3537,14 +3537,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     clearInterval(OX.timer);
     renderOx();
   }
-  /* 12/19 ⑤: 1줄 OX 문장 정렬 — 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순 (같은 순위는 섞인 순서 그대로) */
+  /* 12/19 ⑤: 1줄 OX 문장 정렬 — 복습일 도래(due<=오늘) → 오래된(3일 넘게 안 본) 순 → 안 본 순 → 최근(3일 안) 본 순.
+     (안 본 문장을 최근 본 문장 뒤에 두면 ‘다음 20문장 이어서’가 같은 문장만 다시 꺼낸다 → 안 본 문장을 최근 본 것보다 앞에 둔다) */
+  function oxRankTuple(it) {
+    var t = todayStr(), r = S.qd && S.qd[oxMemoKey(it)];
+    if (!r || !r[0]) return [1, 2, ''];                 /* 안 본 문장 */
+    if (r[3] && r[3] <= t) return [0, 0, r[0]];         /* 복습일 도래 — 먼저, 오래된 순 */
+    return (dayGap(r[0], t) >= 3) ? [1, 1, r[0]] : [1, 3, r[0]];
+  }
   function oxQOrder(a, b) {
-    var t = todayStr();
-    var ra = (S.qd && S.qd[oxMemoKey(a)]) || null, rb = (S.qd && S.qd[oxMemoKey(b)]) || null;
-    var da = (ra && ra[3] && ra[3] <= t) ? 0 : 1, db = (rb && rb[3] && rb[3] <= t) ? 0 : 1;
-    if (da !== db) return da - db;
-    var sa = (ra && ra[0]) ? ra[0] : '9999-99-99', sb = (rb && rb[0]) ? rb[0] : '9999-99-99';
-    if (sa !== sb) return sa < sb ? -1 : 1;
+    var ka = oxRankTuple(a), kb = oxRankTuple(b);
+    for (var i = 0; i < 3; i++) {
+      if (ka[i] === kb[i]) continue;
+      return ka[i] < kb[i] ? -1 : 1;
+    }
     return 0;
   }
   function renderOx() {
@@ -14238,15 +14244,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (card && card.note) h += '<span class="fc-note">' + esc(card.note) + '</span>';
     return '<div class="' + cls + '">' + h + '</div>';
   }
-  /* 12/19 ④: 카드 id 'q-<문항ID>'는 원 문항으로 찾아 S.qd 간격 반복을 읽는다 */
+  /* 12/19 ④: 카드 id 'q-<문항ID>'는 원 문항으로 찾아 S.qd 간격 반복을 읽는다.
+     hard → due<=오늘 → 오래된(3일 넘게 안 본) → 안 본 카드 → 최근(3일 안) 본 카드 */
   function cfCardRank(card) {
     var t = todayStr();
     var hard = (S.cards || {})[card.id] === 'hard' ? 0 : 1;
     var q = /^q-/.test(String(card.id || '')) ? qById(String(card.id).slice(2)) : null;
     var r = q && S.qd ? S.qd[q.i] : null;
-    var due = (r && r[3] && r[3] <= t) ? 0 : 1;
-    var seen = (r && r[0]) ? r[0] : '9999-99-99';
-    return [hard, due, seen];
+    if (!r || !r[0]) return [hard, 1, 2, ''];
+    if (r[3] && r[3] <= t) return [hard, 0, 0, r[0]];
+    return (dayGap(r[0], t) >= 3) ? [hard, 1, 1, r[0]] : [hard, 1, 3, r[0]];
   }
   function cfStart(deck) {
     if (!deck) {
@@ -14319,14 +14326,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 🧩 핵심 빈칸 채우기 ---------- */
   var BQ = null;
-  /* 12/19 ④: 빈칸 후보 정렬 — 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순 */
+  /* 12/19 ④: 빈칸 후보 정렬 — due<=오늘 → 오래된(3일 넘게 안 본) → 안 본 문장 → 최근(3일 안) 본 문장 */
   function blankRank(it) {
     var t = todayStr();
     var q = qById(it && it.id);
     var r = q && S.qd ? S.qd[q.i] : null;
-    var due = (r && r[3] && r[3] <= t) ? 0 : 1;
-    var seen = (r && r[0]) ? r[0] : '9999-99-99';
-    return [due, seen];
+    if (!r || !r[0]) return [1, 2, ''];
+    if (r[3] && r[3] <= t) return [0, 0, r[0]];
+    return (dayGap(r[0], t) >= 3) ? [1, 1, r[0]] : [1, 3, r[0]];
   }
   function startBlank() {
     var d = blankDeck(), items = d.blanks.slice();
