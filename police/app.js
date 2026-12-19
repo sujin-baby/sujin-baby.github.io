@@ -4599,6 +4599,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var s = $('#qSrcCls'); if (s) s.classList.remove('hidden');
   }
   function renderQ() {
+    closeAiSheet();   /* 12/19: 다른 문항으로 넘어가면 열려·접혀 있던 AI 질문 시트를 닫는다 (대화는 문항별로 저장돼 있음) */
     var it = QS.items[QS.i], q = it.q;
     QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1; QS.sure = false;
     document.body.classList.toggle('boss', !!it.boss);
@@ -7550,6 +7551,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   function closeQuiz() {
+    closeAiSheet();   /* 12/19: 문제 풀이를 닫으면 AI 질문 시트도 함께 닫는다 */
     speedStop();
     if (MINI) { clearInterval(MINI.timer); MINI = null; }
     document.body.classList.remove('fever', 'boss', 'mini');
@@ -12885,6 +12887,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function openLibRead(id) {
     if (!PRINT_BY[id]) return;
+    closeAiSheet();   /* 12/19: 다른 프린트가 열리면 AI 질문 시트 닫기 */
     LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.hist = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one'; LR.sol = false; LROPEN = {};
     /* 들어갈 때마다 문제는 백지로 다시 풀 수 있게 두고, 아래 번호표(초록·오답 점)에만 지난 기록을 불러온다 */
     Object.keys(S.lans || {}).forEach(function (k) { if (k.indexOf('lib:' + id + ':') === 0) LR.hist[k] = S.lans[k]; });
@@ -12900,6 +12903,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function openLibWrong() {
     var el = $('#libRead');
     if (!el) return;
+    closeAiSheet();   /* 12/19 */
     LR.mode = 'wrong';
     el.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -12907,6 +12911,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     sfx('tap');
   }
   function closeLibRead() {
+    closeAiSheet();   /* 12/19 */
     lrMemoSheetClose();
     var el = $('#libRead');
     if (el) el.classList.add('hidden');
@@ -13200,6 +13205,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       var b = e.target && e.target.closest ? e.target.closest('[data-lj]') : null;
       if (!b) return;
+      closeAiSheet();   /* 12/19: 다른 카드로 이동하면 AI 질문 시트 닫기 */
       LR.idx = Number(b.getAttribute('data-lj')) || 0;
       lrRender();
       sfx('tap');
@@ -13280,13 +13286,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var chip = t.closest ? t.closest('[data-ltab]') : null;
       if (chip) {
         var tab = chip.getAttribute('data-ltab');
-        if (tab !== LR.tab) { LR.tab = tab; LR.idx = 0; lrRender(); }
+        if (tab !== LR.tab) { closeAiSheet(); LR.tab = tab; LR.idx = 0; lrRender(); }
         sfx('tap'); return true;
       }
       var vw = t.closest ? t.closest('[data-lview]') : null;
       if (vw) {
         var v = vw.getAttribute('data-lview');
-        if (v !== LR.view) { LR.view = v; lrRender(); }
+        if (v !== LR.view) { closeAiSheet(); LR.view = v; lrRender(); }
         sfx('tap'); return true;
       }
       return false;
@@ -13396,8 +13402,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }, true);
     var pv = $('#lrPrev'), nx = $('#lrNext');
-    if (pv) pv.onclick = function () { if (LR.idx > 0) { LR.idx--; lrRender(); } };
-    if (nx) nx.onclick = function () { var n = lrTabList(lrFlat(PRINT_BY[LR.id] || { x: [] })).length; if (LR.idx < n - 1) { LR.idx++; lrRender(); } };
+    if (pv) pv.onclick = function () { if (LR.idx > 0) { closeAiSheet(); LR.idx--; lrRender(); } };
+    if (nx) nx.onclick = function () { var n = lrTabList(lrFlat(PRINT_BY[LR.id] || { x: [] })).length; if (LR.idx < n - 1) { closeAiSheet(); LR.idx++; lrRender(); } };
     /* 👆 자료실 한 장씩 보기 · 1줄 OX — 화면을 좌우로 밀면 이전·다음 (수진 님 12/08) */
     bindSwipeNav($('#libRead'), function () {
       var sh = $('#lrMemoSheet');
@@ -13774,9 +13780,81 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 이어서 대화 + 복사 지원) ---------- */
   var AI_KEY_LS = 'police_gemini_key';
-  var AI_CTX = { title: '', promptText: '' };
+  var AI_HIST_LS = 'police_ai_hist_v1';   /* 12/19 (수진 님 지시): 문항별 AI 대화 내역 — 닫았다 다시 열어도 이어서 */
+  var AI_HIST_MAX = 40;                   /* localStorage에는 최근 40문항까지 */
+  var AI_CTX = { title: '', promptText: '', key: '' };
   var AI_CHAT = [];
+  var AI_COLLAPSED = false;
+  var AI_HIST = (function () {
+    try {
+      var raw = localStorage.getItem(AI_HIST_LS);
+      var o = raw ? JSON.parse(raw) : null;
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch (e) { return {}; }
+  })();
   var AI_WAIT_T = null;   /* 12/19: '답변 중…' → 5초 뒤 '조금 더 확인 중이에요…' 타이머 */
+  function aiHistSave() {
+    try {
+      var ks = Object.keys(AI_HIST);
+      if (ks.length > AI_HIST_MAX) {
+        ks.sort(function (a, b) { return ((AI_HIST[b] && AI_HIST[b].t) || 0) - ((AI_HIST[a] && AI_HIST[a].t) || 0); });
+        ks.slice(AI_HIST_MAX).forEach(function (k) { delete AI_HIST[k]; });
+      }
+      localStorage.setItem(AI_HIST_LS, JSON.stringify(AI_HIST));
+    } catch (e) {
+      /* 용량이 꽉 찼으면 오래된 대화부터 절반 비우고 한 번 더 시도 */
+      try {
+        var ks2 = Object.keys(AI_HIST).sort(function (a, b) { return ((AI_HIST[a] && AI_HIST[a].t) || 0) - ((AI_HIST[b] && AI_HIST[b].t) || 0); });
+        ks2.slice(0, Math.max(1, Math.ceil(ks2.length / 2))).forEach(function (k) { delete AI_HIST[k]; });
+        localStorage.setItem(AI_HIST_LS, JSON.stringify(AI_HIST));
+      } catch (e2) {}
+    }
+  }
+  function aiHistSync() {
+    var k = AI_CTX.key;
+    if (!k) return;
+    if (!AI_CHAT.length) delete AI_HIST[k];
+    else AI_HIST[k] = { t: Date.now(), title: AI_CTX.title, msgs: AI_CHAT.slice() };
+    aiHistSave();
+  }
+  function aiHistFor(key) {
+    var h = key ? AI_HIST[key] : null;
+    return (h && h.msgs && h.msgs.length) ? h.msgs.slice() : [];
+  }
+  function aiTurnCount() {
+    var n = 0;
+    for (var i = 0; i < AI_CHAT.length; i++) if (AI_CHAT[i].role === 'user') n++;
+    return n;
+  }
+  function updateAiBar() {
+    var n = aiTurnCount();
+    var c = $('#aiCount');
+    if (c) { c.textContent = '대화 ' + n + '건'; c.classList.toggle('hidden', !n); }
+    var cl = $('#aiClearBtn');
+    if (cl) cl.classList.toggle('hidden', !AI_CHAT.length);
+  }
+  function setAiCollapsed(c) {
+    var sh = $('#aiSheet');
+    if (!sh) return;
+    AI_COLLAPSED = !!c;
+    sh.classList.toggle('collapsed', AI_COLLAPSED);
+    var t = $('#aiToggle');
+    if (t) { t.textContent = AI_COLLAPSED ? '펴기 ▴' : '접기 ▾'; t.setAttribute('aria-expanded', AI_COLLAPSED ? 'false' : 'true'); }
+    sh.setAttribute('aria-modal', AI_COLLAPSED ? 'false' : 'true');
+    /* 접힌 동안에는 하단 미니바가 문제 풀이·자료실의 이전·다음 버튼을 가리지 않게 자리를 비워 둔다 */
+    document.body.classList.toggle('ai-mini', AI_COLLAPSED && !sh.classList.contains('hidden'));
+  }
+  function closeAiSheet() {
+    var sh = $('#aiSheet');
+    if (sh) {
+      sh.classList.add('hidden');
+      sh.classList.remove('collapsed');
+    }
+    AI_COLLAPSED = false;
+    document.body.classList.remove('ai-mini');
+    var t = $('#aiToggle');
+    if (t) { t.textContent = '접기 ▾'; t.setAttribute('aria-expanded', 'true'); }
+  }
   function cleanTxt(v) {
     return String(Array.isArray(v) ? v.join('\n') : (v || '')).replace(/\[\[|\]\]/g, '').trim();
   }
@@ -13788,6 +13866,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ansEl = $('#aiAns');
     if (!ansEl) return;
     if (AI_WAIT_T) { clearTimeout(AI_WAIT_T); AI_WAIT_T = null; }   /* 새 렌더 전에 이전 대기 타이머 정리 */
+    updateAiBar();
     if (!AI_CHAT.length && !pendingQ) {
       var hasKey = !!(localStorage.getItem(AI_KEY_LS) || '').trim();
       ansEl.innerHTML = '<p class="ai-ph">' + (hasKey
@@ -13824,10 +13903,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }, 5000);
     }
   }
-  function openAiSheet(title, promptText) {
+  function openAiSheet(title, promptText, cacheKey) {
     AI_CTX.title = title || '현재 문제';
     AI_CTX.promptText = promptText || '';
-    AI_CHAT = [];
+    AI_CTX.key = cacheKey || '';
+    /* 12/19: 이 문항(cacheKey)에 저장해 둔 질문·답변을 그대로 되살린다 — 닫았다 다시 열어도 유지 */
+    AI_CHAT = aiHistFor(AI_CTX.key);
     var sh = $('#aiSheet');
     if (!sh) return;
     $('#aiCtx').textContent = '포함됨: ' + AI_CTX.title;
@@ -13835,8 +13916,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#aiKeyBox').classList.toggle('hidden', hasKey);
     $('#aiKeyIn').value = localStorage.getItem(AI_KEY_LS) || '';
     $('#aiIn').value = '';
-    renderAiChat();
     sh.classList.remove('hidden');
+    setAiCollapsed(false);   /* 새로 열 때는 펼친 상태로 */
+    renderAiChat();
     sfx('tap');
   }
   function openAiFromLib(key) {
@@ -13852,7 +13934,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.e && (Array.isArray(it.e) ? it.e.length : String(it.e).trim())) lines.push('[앱 해설]\n' + cleanTxt(it.e));
     var exLib = lrExText(it);   /* 12/19: 자료실 문항의 쉬운 예(it.ex → 쌍둥이 문제 ex)도 함께 넘겨 AI가 해설과 모순되는 말을 못 하게 */
     if (exLib) lines.push('[쉬운 예]\n' + cleanTxt(exLib));
-    openAiSheet(p.t + ' · ' + it.n + '번', lines.join('\n\n'));
+    /* itemKeyFor가 이미 'lib:'로 시작하므로 두 번 붙지 않게 한다 */
+    var cacheKey = key.indexOf('lib:') === 0 ? key : ('lib:' + key);
+    openAiSheet(p.t + ' · ' + it.n + '번', lines.join('\n\n'), cacheKey);
   }
   function openAiFromQuiz() {
     if (!QS || !QS.items || !QS.items.length) return;
@@ -13880,7 +13964,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/19: 쉬운 예(q.ex · 1줄 OX 선지별 oxEx)도 함께 — AI가 쉬운 예와 다른 말을 하던 문제 */
     var exTxt = (it && it.idx != null && q.oxEx && q.oxEx[it.idx]) ? String(q.oxEx[it.idx]) : (q.ex ? String(q.ex) : '');
     if (exTxt) lines.push('[쉬운 예]\n' + cleanTxt(exTxt));
-    openAiSheet(cleanTxt(q.q).slice(0, 34) + '…', lines.join('\n\n'));
+    /* 12/19: 문항 ID(+파생 1줄 OX 선지 번호)를 대화 보존 키로 */
+    var cacheKey = q.i + (it && it.idx != null ? '#ox' + it.idx : '');
+    openAiSheet(cleanTxt(q.q).slice(0, 34) + '…', lines.join('\n\n'), cacheKey);
   }
   function sendAiQuestion(qText) {
     var q = String(qText || $('#aiIn').value || '').trim();
@@ -13894,6 +13980,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var btn = $('#aiSendBtn');
     if (btn) btn.disabled = true;
     $('#aiIn').value = '';
+    /* 12/19: 응답을 기다리는 사이 다른 문항의 AI 질문을 열어도 대화가 섞이지 않게, 보낼 때의 문항·대화를 기억해 둔다 */
+    var reqKey = AI_CTX.key, reqTitle = AI_CTX.title;
+    var reqChat = AI_CHAT.slice();
     renderAiChat(q);
     /* 12/19: AI가 틀린 지문(X)의 함정 문구를 실제 요건처럼 거꾸로 설명한 일(중체포·감금죄) 뒤 법리 정확성 지시를 넣었다 */
     var sysPrompt = '너는 한국 경찰공무원(형사법·범죄학·경찰학) 수험생을 돕는 정확한 튜터다. '
@@ -13902,8 +13991,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       + '함께 제공된 정답·해설·쉬운 예와 모순되는 말을 절대 하지 마라. '
       + '인사말, 자기소개("안녕하세요", "튜터입니다"), 서론("질문해주신 내용...", "결론부터 말씀드리면"), 구분선(---), 마크다운 제목(###)은 절대 쓰지 마라. '
       + '첫 문장부터 바로 핵심 답과 이유를 쉬운 한국어로 짧고 정확하게 답해라.';
-    var apiText = AI_CHAT.length === 0 ? (AI_CTX.promptText + '\n\n[질문]\n' + q) : q;
-    var contents = AI_CHAT.map(function (m) {
+    var apiText = reqChat.length === 0 ? (AI_CTX.promptText + '\n\n[질문]\n' + q) : q;
+    var contents = reqChat.map(function (m) {
       return { role: m.role, parts: [{ text: m.apiText || m.text }] };
     });
     contents.push({ role: 'user', parts: [{ text: apiText }] });
@@ -13962,24 +14051,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (r.status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(msg)) {
           msg = '무료 API 호출 한도에 잠시 걸렸어요. 1분 뒤 다시 누르거나 아래 📋 복사를 써 주세요.';
         }
-        if ($('#aiIn') && !($('#aiIn').value || '').trim()) $('#aiIn').value = q;
-        renderAiChat(q, msg);
+        if (reqKey === AI_CTX.key) {
+          if ($('#aiIn') && !($('#aiIn').value || '').trim()) $('#aiIn').value = q;
+          aiHistSync();   /* 12/19: 오류가 나도 지금까지의 대화는 그대로 저장 */
+          renderAiChat(q, msg);
+        }
         return;
       }
       var parts = (r.data.candidates[0].content && r.data.candidates[0].content.parts) || [];
       var txt = parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim();
-      AI_CHAT.push({ role: 'user', text: q, apiText: apiText });
-      AI_CHAT.push({ role: 'model', text: txt });
-      renderAiChat();
+      var nextChat = reqChat.concat([{ role: 'user', text: q, apiText: apiText }, { role: 'model', text: txt }]);
+      if (reqKey === AI_CTX.key) {
+        AI_CHAT = nextChat;
+        aiHistSync();   /* 12/19: 질문·답변을 문항별 AI_HIST와 localStorage에 저장 */
+        renderAiChat();
+      } else if (reqKey) {
+        /* 기다리는 사이 다른 문항으로 넘어갔으면 그 문항의 저장 내역에만 넣는다 */
+        AI_HIST[reqKey] = { t: Date.now(), title: reqTitle, msgs: nextChat };
+        aiHistSave();
+      }
     }).catch(function (err) {
       if (btn) btn.disabled = false;
       var em = String((err && err.message) || err || '');
       if ((err && err.name === 'AbortError') || /load failed|failed to fetch|networkerror|network request failed|network connection was lost|abort/i.test(em)) {
         em = "네트워크 연결이 잠깐 불안정해 응답을 받지 못했어요. '질문하기'를 한 번 더 눌러 주세요.";
       }
-      /* 실패한 질문을 입력칸이 비어 있을 때만 되돌려 넣어 바로 재전송할 수 있게 한다 */
-      if ($('#aiIn') && !($('#aiIn').value || '').trim()) $('#aiIn').value = q;
-      renderAiChat(q, em);
+      if (reqKey === AI_CTX.key) {
+        /* 실패한 질문을 입력칸이 비어 있을 때만 되돌려 넣어 바로 재전송할 수 있게 한다 */
+        if ($('#aiIn') && !($('#aiIn').value || '').trim()) $('#aiIn').value = q;
+        aiHistSync();   /* 12/19: 오류 시에도 현재 대화 저장 */
+        renderAiChat(q, em);
+      }
     });
   }
   (function bindAiSheet() {
@@ -13987,9 +14089,30 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (fbAi) fbAi.onclick = openAiFromQuiz;
     var sh = $('#aiSheet');
     if (!sh) return;
-    $('#aiSheetBg').onclick = function () { sh.classList.add('hidden'); };
-    $('#aiSheetX').onclick = function () { sh.classList.add('hidden'); };
-    $('#aiKeyBtn').onclick = function () { $('#aiKeyBox').classList.toggle('hidden'); sfx('tap'); };
+    $('#aiSheetBg').onclick = closeAiSheet;
+    $('#aiSheetX').onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); closeAiSheet(); sfx('tap'); };
+    /* 12/19 (수진 님 지시): 상단바(또는 위 손잡이 바)를 탭하면 접기 ↔ 펴기 — 안쪽 버튼은 각자 처리 */
+    var hd = sh.querySelector('.ai-sheet-h');
+    if (hd) hd.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('button')) return;
+      setAiCollapsed(!AI_COLLAPSED);
+      sfx('tap');
+    });
+    var tg = $('#aiToggle');
+    if (tg) tg.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); setAiCollapsed(!AI_COLLAPSED); sfx('tap'); };
+    var gr = $('#aiGrab');
+    if (gr) gr.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); setAiCollapsed(!AI_COLLAPSED); sfx('tap'); };
+    var clr = $('#aiClearBtn');
+    if (clr) clr.onclick = function () {
+      if (!AI_CHAT.length) return;
+      AI_CHAT = [];
+      aiHistSync();
+      renderAiChat();
+      toast('이 문항의 AI 대화를 비웠어요');
+      sfx('tap');
+    };
+    $('#aiKeyBtn').onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); $('#aiKeyBox').classList.toggle('hidden'); sfx('tap'); };
     $('#aiKeySave').onclick = function () {
       var v = ($('#aiKeyIn').value || '').trim();
       if (!v) { localStorage.removeItem(AI_KEY_LS); toast('저장된 키를 지웠어요'); $('#aiKeyBox').classList.add('hidden'); return; }

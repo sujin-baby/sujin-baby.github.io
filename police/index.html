@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612192325">
+<link rel="stylesheet" href="style.css?v=202612192342">
 </head>
 <body>
 
@@ -542,10 +542,13 @@
 <div class="ai-sheet hidden" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="aiSheetTitle">
   <div class="ai-sheet-bg" id="aiSheetBg"></div>
   <div class="ai-sheet-p">
-    <div class="ai-sheet-h">
+    <div class="ai-grab" id="aiGrab" aria-hidden="true"><span></span></div>
+    <div class="ai-sheet-h" id="aiSheetH">
       <b id="aiSheetTitle">🤖 AI에게 바로 질문</b>
+      <span id="aiCount" class="ai-count hidden">대화 0건</span>
+      <button id="aiToggle" class="ai-toggle" type="button" aria-expanded="true" aria-controls="aiSheet">접기 ▾</button>
       <button id="aiKeyBtn" class="ai-keybtn" type="button">🔑 키 설정</button>
-      <button id="aiSheetX" class="ai-close" type="button">닫기</button>
+      <button id="aiSheetX" class="ai-close" type="button" aria-label="AI 질문 닫기">×</button>
     </div>
     <div class="ai-ctx" id="aiCtx">현재 문제 지문·보기·해설이 자동으로 함께 전달돼요</div>
     <div class="ai-keybox hidden" id="aiKeyBox">
@@ -564,6 +567,7 @@
     <div class="ai-askrow">
       <textarea id="aiIn" rows="2" placeholder="이 문제에서 이해 안 되는 부분을 물어보세요"></textarea>
       <div class="ai-askbtns">
+        <button id="aiClearBtn" class="ai-copy ai-clear hidden" type="button">대화 비우기</button>
         <button id="aiCopyBtn" class="ai-copy" type="button" title="Muse AI 등에 붙여넣기용 복사">📋 복사</button>
         <button id="aiSendBtn" class="ai-send" type="button">질문하기</button>
       </div>
@@ -622,8 +626,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612192325"></script>
-<script src="data.js?v=202612192325"></script>
-<script src="app.js?v=202612192325"></script>
+<script src="lib.js?v=202612192342"></script>
+<script src="data.js?v=202612192342"></script>
+<script src="app.js?v=202612192342"></script>
 </body>
 </html>
