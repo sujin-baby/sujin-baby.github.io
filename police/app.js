@@ -13763,9 +13763,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        gemini-3.8-flash(최신 Flash) → gemini-3.6-flash → gemini-3.5-flash-lite → gemini-3.1-flash-lite.
        gemini-2.5-flash·2.5-flash-lite는 2026-10-20 서비스 종료(2.5-flash는 3.5-flash-lite로 자동 연결)라 목록에서 뺐다. */
     var models = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-    function callGem(idx) {
+    /* 12/19: 아이폰 Safari에서 연결이 잠깐 끊기면 fetch 자체가 TypeError: Load failed로 reject되는데
+       callGem 안에 .catch가 없어 재시도·다음 모델 폴백 없이 바로 '오류: Load failed'로 끝났다(수진 님 제보 IMG_5385).
+       같은 모델 1회 자동 재시도(350ms 뒤) → 그래도 실패하면 다음 모델로 폴백 → 모두 소진 시 reject.
+       요청마다 25초 타임아웃(AbortController)을 걸고, 응답은 text() 후 JSON.parse로 비JSON(게이트웨이 오류 페이지 등)도 처리한다. */
+    function callGem(idx, retried) {
       var model = models[idx];
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 25000) : null;
+      var opts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -13773,24 +13779,41 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           contents: contents,
           generationConfig: { temperature: 0.2 }   /* 12/19: 환각(지어낸 요건·조문) 줄이려 낮춤 */
         })
-      }).then(function (res) {
-        return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+      };
+      if (ctrl) opts.signal = ctrl.signal;
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), opts).then(function (res) {
+        return res.text().then(function (t) {
+          if (tid) clearTimeout(tid);
+          var data = null;
+          try { data = JSON.parse(t); } catch (e) { data = null; }
+          return { ok: res.ok, status: res.status, data: data };
+        });
       }).then(function (r) {
         var emsg = (r.data && r.data.error && r.data.error.message) || '';
         /* 12/19: 키 자체가 틀린 오류만 멈추고, 모델 미지원·권한 오류(PERMISSION_DENIED 포함)는 다음 모델로 넘어간다
            (3.8-flash를 앞에 둔 만큼, 무료 키에서 그 모델이 막혀도 3.5-flash-lite까지 내려가게) */
         var badKey = /API key not valid|API_KEY_INVALID/i.test(emsg);
-        if (!r.ok && !badKey && idx + 1 < models.length) return callGem(idx + 1);
+        if (!r.ok && !badKey && idx + 1 < models.length) return callGem(idx + 1, false);
         return r;
+      }).catch(function (err) {
+        if (tid) clearTimeout(tid);
+        if (!retried) {
+          return new Promise(function (resolve) {
+            setTimeout(function () { resolve(callGem(idx, true)); }, 350);
+          });
+        }
+        if (idx + 1 < models.length) return callGem(idx + 1, false);
+        throw err;
       });
     }
-    callGem(0).then(function (r) {
+    callGem(0, false).then(function (r) {
       if (btn) btn.disabled = false;
       if (!r.ok || !r.data || !r.data.candidates || !r.data.candidates[0]) {
         var msg = (r.data && r.data.error && r.data.error.message) ? r.data.error.message : '응답을 받지 못했어요';
         if (r.status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(msg)) {
           msg = '무료 API 호출 한도에 잠시 걸렸어요. 1분 뒤 다시 누르거나 아래 📋 복사를 써 주세요.';
         }
+        if ($('#aiIn') && !($('#aiIn').value || '').trim()) $('#aiIn').value = q;
         renderAiChat(q, msg);
         return;
       }
@@ -13801,7 +13824,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       renderAiChat();
     }).catch(function (err) {
       if (btn) btn.disabled = false;
-      renderAiChat(q, String(err && err.message || err));
+      var em = String((err && err.message) || err || '');
+      if ((err && err.name === 'AbortError') || /load failed|failed to fetch|networkerror|network request failed|network connection was lost|abort/i.test(em)) {
+        em = "네트워크 연결이 잠깐 불안정해 응답을 받지 못했어요. '질문하기'를 한 번 더 눌러 주세요.";
+      }
+      /* 실패한 질문을 입력칸이 비어 있을 때만 되돌려 넣어 바로 재전송할 수 있게 한다 */
+      if ($('#aiIn') && !($('#aiIn').value || '').trim()) $('#aiIn').value = q;
+      renderAiChat(q, em);
     });
   }
   (function bindAiSheet() {
