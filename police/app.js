@@ -13702,6 +13702,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.a) lines.push('[정답] ' + it.a);
     if (it.s && it.s.length) lines.push('[핵심 답안]\n' + cleanTxt(it.s));
     if (it.e && (Array.isArray(it.e) ? it.e.length : String(it.e).trim())) lines.push('[앱 해설]\n' + cleanTxt(it.e));
+    var exLib = lrExText(it);   /* 12/19: 자료실 문항의 쉬운 예(it.ex → 쌍둥이 문제 ex)도 함께 넘겨 AI가 해설과 모순되는 말을 못 하게 */
+    if (exLib) lines.push('[쉬운 예]\n' + cleanTxt(exLib));
     openAiSheet(p.t + ' · ' + it.n + '번', lines.join('\n\n'));
   }
   function openAiFromQuiz() {
@@ -13727,6 +13729,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var expTxt = q.e || q.exp;
     if (expTxt) lines.push('[앱 해설]\n' + cleanTxt(expTxt));
+    /* 12/19: 쉬운 예(q.ex · 1줄 OX 선지별 oxEx)도 함께 — AI가 쉬운 예와 다른 말을 하던 문제 */
+    var exTxt = (it && it.idx != null && q.oxEx && q.oxEx[it.idx]) ? String(q.oxEx[it.idx]) : (q.ex ? String(q.ex) : '');
+    if (exTxt) lines.push('[쉬운 예]\n' + cleanTxt(exTxt));
     openAiSheet(cleanTxt(q.q).slice(0, 34) + '…', lines.join('\n\n'));
   }
   function sendAiQuestion(qText) {
@@ -13742,13 +13747,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (btn) btn.disabled = true;
     $('#aiIn').value = '';
     renderAiChat(q);
-    var sysPrompt = '너는 한국 경찰공무원(경행경채) 수험생을 돕는 핵심 튜터다. 인사말, 자기소개("안녕하세요", "튜터입니다"), 서론("질문해주신 내용...", "결론부터 말씀드리면"), 구분선(---), 마크다운 제목(###)은 절대 쓰지 마라. 첫 문장부터 바로 핵심 답과 이유를 쉬운 한국어로 짧고 정확하게 답해라.';
+    /* 12/19: AI가 틀린 지문(X)의 함정 문구를 실제 요건처럼 거꾸로 설명한 일(중체포·감금죄) 뒤 법리 정확성 지시를 넣었다 */
+    var sysPrompt = '너는 한국 경찰공무원(형사법·범죄학·경찰학) 수험생을 돕는 정확한 튜터다. '
+      + '절대 법조문 요건·판례 결론·조문 번호·판례 번호를 지어내거나 추측하지 마라. 확실하지 않으면 지어내지 말고 모른다고 말해라. '
+      + '틀린 지문(X)의 함정 문구(예: 실제로는 없는 요건을 끼워 넣은 표현)를 그 죄의 실제 요건인 것처럼 거꾸로 설명하지 마라. 실제 조문/판례의 요건이 무엇인지(예: 무엇이 필요하고 무엇은 불필요한지)를 정확히 구분해 설명해라. '
+      + '함께 제공된 정답·해설·쉬운 예와 모순되는 말을 절대 하지 마라. '
+      + '인사말, 자기소개("안녕하세요", "튜터입니다"), 서론("질문해주신 내용...", "결론부터 말씀드리면"), 구분선(---), 마크다운 제목(###)은 절대 쓰지 마라. '
+      + '첫 문장부터 바로 핵심 답과 이유를 쉬운 한국어로 짧고 정확하게 답해라.';
     var apiText = AI_CHAT.length === 0 ? (AI_CTX.promptText + '\n\n[질문]\n' + q) : q;
     var contents = AI_CHAT.map(function (m) {
       return { role: m.role, parts: [{ text: m.apiText || m.text }] };
     });
     contents.push({ role: 'user', parts: [{ text: apiText }] });
-    var models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
+    /* 12/19: 정확도 높은 일반 flash 모델을 먼저, lite는 예비로 — Gemini API 문서(2026-12-19) 기준
+       gemini-3.8-flash(최신 Flash) → gemini-3.6-flash → gemini-3.5-flash-lite → gemini-3.1-flash-lite.
+       gemini-2.5-flash·2.5-flash-lite는 2026-10-20 서비스 종료(2.5-flash는 3.5-flash-lite로 자동 연결)라 목록에서 뺐다. */
+    var models = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
     function callGem(idx) {
       var model = models[idx];
       return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
@@ -13756,13 +13770,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: sysPrompt }] },
-          contents: contents
+          contents: contents,
+          generationConfig: { temperature: 0.2 }   /* 12/19: 환각(지어낸 요건·조문) 줄이려 낮춤 */
         })
       }).then(function (res) {
         return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
       }).then(function (r) {
         var emsg = (r.data && r.data.error && r.data.error.message) || '';
-        var badKey = /API key not valid|API_KEY_INVALID|permission_denied/i.test(emsg);
+        /* 12/19: 키 자체가 틀린 오류만 멈추고, 모델 미지원·권한 오류(PERMISSION_DENIED 포함)는 다음 모델로 넘어간다
+           (3.8-flash를 앞에 둔 만큼, 무료 키에서 그 모델이 막혀도 3.5-flash-lite까지 내려가게) */
+        var badKey = /API key not valid|API_KEY_INVALID/i.test(emsg);
         if (!r.ok && !badKey && idx + 1 < models.length) return callGem(idx + 1);
         return r;
       });
