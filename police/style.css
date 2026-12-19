@@ -3831,3 +3831,22 @@ mark.dw{background:transparent;padding:0 1px;font-weight:800;text-decoration:und
 mark.dw.pos{color:#7fe3b8;text-decoration-color:rgba(52,211,153,.8)}
 mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
 @media(max-width:360px){ .q-stick .q-text{font-size:15px} .q-stick .q-bi{font-size:13px} }
+
+/* 12/19 학습과학 개선 ②③④: 오답 대조 박스 · 미니모의 결과 한 줄 · 빈칸 해설 발췌 · 확신 오답 버튼 */
+.fb-cmp{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}
+.fb-cmp.hidden{display:none}
+.fb-cmp .farow{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;
+  font-size:13px;font-weight:800;line-height:1.45;word-break:keep-all;letter-spacing:-.2px}
+.fb-cmp .farow.no{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.45);color:#ffd6d6}
+.fb-cmp .farow.ok{background:rgba(52,211,153,.13);border:1px solid rgba(52,211,153,.48);color:#c9f5e0}
+.fb-cmp .fa-k{flex:0 0 auto;padding-top:1px;font-size:11px;font-weight:900;opacity:.9;white-space:nowrap}
+.fb-cmp .fa-v{flex:1 1 auto;min-width:0}
+.fb-cmp .fa-l{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;
+  border-radius:6px;font-style:normal;font-size:11px;font-weight:900;margin-right:5px;vertical-align:1px}
+.fb-cmp .farow.no .fa-l{background:#b91c1c;color:#fff}
+.fb-cmp .farow.ok .fa-l{background:#15803d;color:#fff}
+.mini-msg{font-size:13.5px!important;font-weight:800!important;color:var(--ink)!important;margin:-12px 0 14px!important;
+  letter-spacing:-.2px;word-break:keep-all}
+.blank-fb .blank-note{font-size:12.5px;color:var(--ink2);line-height:1.55;margin:0 0 12px;word-break:keep-all}
+.blank-fb .blank-note span{display:inline-block;font-size:11px;font-weight:900;color:var(--gold);margin-right:5px}
+.fb-foot #fbSelf{font-size:12.5px;padding:12px 4px;letter-spacing:-.4px}

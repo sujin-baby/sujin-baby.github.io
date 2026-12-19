@@ -370,7 +370,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function qdMark(q, right, opt) {
     if (!q || q.i == null) return;
     if (!S.qd) S.qd = {};
-    var r = S.qd[q.i] || [];
+    /* 12/19 ①: 파생 1줄 OX 문장은 문장 키(oxMemoKey = q.i + '#o' + idx)로 S.qd를 따로 쌓는다 —
+       부모 4지선다 문항의 S.qd[q.i] 단계를 1문장 오답이 2단계 깎지 않게 */
+    var qkey = (opt && opt.key) ? opt.key : q.i;
+    var r = S.qd[qkey] || [];
     /* 🎯 7일 지연 재시험 측정 — 오늘 날짜로 덮어쓰기 전에 '지난번에 본 날'을 보고 센다 */
     ret7Note(r, !!right);
     var t = todayStr();
@@ -383,7 +386,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · 2026-12-19: 틀린 문제는 단계와 상관없이 다음 날 바로 다시(1일) · 1줄 OX 1회차 정답도 다음 날 2회차 검증 */
     var prevStep = Number(r[4]) || 0, early = !!(r && r[3] && t < r[3]);
     var hold = right && (r && r[0] === t || early);
-    var isOx = (q.o && q.o.length === 2) || !!q.oxs;
+    /* 12/19 ①: 4지선다 파생 OX는 q.o.length가 4라서 isOx가 false였다 → answerOx가 넘기는 opt.ox로 판정 */
+    var isOx = !!(opt && opt.ox) || (q.o && q.o.length === 2) || !!q.oxs;
     var hint = !!(opt && opt.hint);
     var oxStreak = Number(r[5]) || 0;
     var step = prevStep, due, gapIdx;
@@ -414,7 +418,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (opt && opt.sure) g = Math.round(g * 1.5);
       due = srsDay(g);
     }
-    S.qd[q.i] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0)];
+    S.qd[qkey] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0)];
   }
   /* 자가 채점 인출(오늘의 암기·1분 되짚기·키워드 가리기·자료실 빈칸)을 간격 반복에 연결한다 (2026-12-10)
      · 맞힘: S.qd 다음 복습일을 늘리고, 오답노트에 있으면 한 단계 올린다(복습일이 된 경우)
@@ -3518,7 +3522,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!all.length) { toast('OX로 바뀔 경찰 기출 선지가 아직 없어요'); return; }
       toast(wake ? '아직 체크한 진도가 없어 전체에서 5문장 골랐어요' : '체크한 진도에 OX가 없어 전체에서 불러왔어요');
     }
-    var pick = wake ? wakePick(all, WAKE_N) : shuffle(all.slice());
+    var pick;
+    if (wake) pick = wakePick(all, WAKE_N);
+    else {
+      /* 12/19 ⑤: 무작위 전체 대신 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순으로 20문장(RV_CAP)씩 회차 */
+      var ranked = shuffle(all.slice()).sort(oxQOrder);
+      pick = ranked.slice(0, Math.min(RV_CAP, ranked.length));
+    }
     OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null, wake: wake };
     var oxT = $('#oxTitle');
     if (oxT) oxT.textContent = wake ? '⚡ 1분 깨우기' : '⭕ 1줄 OX 회독';
@@ -3526,6 +3536,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#oxq').classList.remove('hidden');
     clearInterval(OX.timer);
     renderOx();
+  }
+  /* 12/19 ⑤: 1줄 OX 문장 정렬 — 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순 (같은 순위는 섞인 순서 그대로) */
+  function oxQOrder(a, b) {
+    var t = todayStr();
+    var ra = (S.qd && S.qd[oxMemoKey(a)]) || null, rb = (S.qd && S.qd[oxMemoKey(b)]) || null;
+    var da = (ra && ra[3] && ra[3] <= t) ? 0 : 1, db = (rb && rb[3] && rb[3] <= t) ? 0 : 1;
+    if (da !== db) return da - db;
+    var sa = (ra && ra[0]) ? ra[0] : '9999-99-99', sb = (rb && rb[0]) ? rb[0] : '9999-99-99';
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    return 0;
   }
   function renderOx() {
     if (!OX || OX.over) return;   /* 시간 종료·결과 화면 뒤에 늦게 도착한 타이머가 결과를 덮지 않게 */
@@ -3554,12 +3574,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (OX.i >= OX.items.length) finishOx(); else renderOx();
       };
     }
-    var tag = SUBJ[it.q.s].name + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : qUnitName(it.q));
+    /* 12/19 ②: 풀기 전에는 과목명만 — 단원명·강좌명은 답한 뒤에 보여 준다(스포일러 방지) */
+    var subjNm = SUBJ[it.q.s] ? SUBJ[it.q.s].name : '';
+    var tag = subjNm + ' · ' + (it.q.gp ? 'G-POINT ' + it.q.gp : qUnitName(it.q));
+    var oxSk = srcKind(it.q);
     /* 12/15 ⑤: 출처 줄은 문장 위가 아니라 답한 뒤 피드백 맨 아래로 (문제은행 4지선다와 같은 기준) */
     $('#oxBody').innerHTML =
       '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') +
-      (srcKind(it.q) ? '<span class="src-cls ' + srcKind(it.q).k + ' q-srcmini">' + srcKind(it.q).t + '</span> ' : '') +
-      esc(tag) + '</div>' +
+      (oxSk ? '<span class="src-cls ' + oxSk.k + ' q-srcmini hidden" id="oxSrcCls">' + oxSk.t + '</span> ' : '') +
+      '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span></div>' +
       sureRowHtml('oxSure') +
       '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
       '<div class="ox-btns">' +
@@ -3671,7 +3694,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var day = dayRec();
     S.ans++; day.ans = (day.ans || 0) + 1;
     if (q.s) S.lastSubj[q.s] = todayStr();
-    qdMark(q, right, { sure: sureNow });
+    /* 12/19 ①: 파생 1줄 OX는 ox:true로 OX 2연속 규칙을 적용하고, S.qd는 문장 단위 키(oxMemoKey)로 기록 */
+    qdMark(q, right, { sure: sureNow, ox: true, key: oxMemoKey(it) });
+    /* 12/19 ②: 답한 뒤에 단원명·분류 배지 공개 */
+    var oxt = $('#oxTagTxt'); if (oxt) oxt.textContent = oxt.getAttribute('data-full') || oxt.textContent;
+    var oxsc = $('#oxSrcCls'); if (oxsc) oxsc.classList.remove('hidden');
     var uk = qUnitKey(q);
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
     u.a++;
@@ -3845,8 +3872,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (OX.wake
         ? '<div class="oxr-btns"><button class="btn ghost" id="oxAgain">5문장 더</button>' +
           '<button class="btn primary" id="oxDone">오늘 공부 이어서 ›</button></div></div>'
-        : '<div class="oxr-btns"><button class="btn ghost" id="oxAgain">한 번 더</button>' +
-          '<button class="btn primary" id="oxDone">닫기</button></div></div>');
+        : '<div class="oxr-btns"><button class="btn primary" id="oxAgain">다음 20문장 이어서</button>' +
+          '<button class="btn ghost" id="oxDone">닫기</button></div></div>');
     var wk = OX.wake;
     $('#oxAgain').onclick = function () { closeOx(); startOx(wk); };
     if (wk) {
@@ -4559,6 +4586,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     grow();
   }
 
+  /* 12/19 ②: 답한 뒤에만 단원명·강좌명·분류 배지 공개 (풀기 전엔 과목명만) */
+  function revealQTag(q) {
+    var t = $('#qTag');
+    if (t) t.textContent = t.getAttribute('data-full') || qTag(q);
+    var s = $('#qSrcCls'); if (s) s.classList.remove('hidden');
+  }
   function renderQ() {
     var it = QS.items[QS.i], q = it.q;
     QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1; QS.sure = false;
@@ -4570,14 +4603,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tag = qTag(q);
     var badge = srcBadge(q);
     var sk = srcKind(q);   /* 12/15 ⑤: 긴 출처 줄은 해설로 보내고, 문제 위에는 짧은 분류 배지만 */
+    var subjNm = SUBJ[q.s] ? SUBJ[q.s].name : '';
     var keys = ['A', 'B', 'C', 'D'];
     var h = '';
     if (it.retry) h += '<div class="rq-head"><span class="rq-ico">🔁</span><span><b>아까 틀린 문제 · 다시 한 번</b><i>' + (it.shuf ? '보기 순서를 바꿨어요 — ' : '') + '왜 그게 답인지 떠올리고 골라 보세요</i></span></div>';
     if (QS.pre) h += '<div class="rq-head pre"><span class="rq-ico">🔮</span><span><b>강의 전 미리 풀기 · 틀려도 괜찮아요</b><i>기록에 안 남아요. 먼저 고민해 두면 강의에서 답이 더 잘 들어와요</i></span></div>';
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
     h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') +
-      (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini">' + sk.t + '</span>' : '') +
-      '<span class="q-tag">' + esc(tag) + '</span></div>' +
+      (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini hidden" id="qSrcCls">' + sk.t + '</span>' : '') +
+      '<span class="q-tag" id="qTag" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span></div>' +
       sureRowHtml('qSure') +
       /* v7.3.101 (12/19 수진 님 IMG_5386·5387): 단원·출처 배지는 스크롤되면 올라가고
          문제 발문(과 힌트 버튼)만 위에 붙어 "가장 적절한 것은?"을 계속 보게 한다 */
@@ -4590,7 +4624,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '</div>';
     /* 🤷 잘 모르겠어요 — 1줄 OX와 같은 자리(보기 바로 아래), 누르면 바로 해설 (수진 님 2026-12-05) */
     h += '<button class="btn ghost q-idk" id="qIdk" type="button">🤷 잘 모르겠어요</button>';
-    h += memoBlock(q.i);              /* 📝 내 메모 — 보기 아래, 문제마다 따로 */
+    h += memoBlock(q.i, { closed: true });   /* 12/19 ②: 풀기 전엔 메모 접힘('메모 있음 · 눌러서 보기') — 답하면 펼쳐 볼 수 있다 */
     $('#qBody').innerHTML = h;
     $('#qBody').scrollTop = 0;
     qStickFit();
@@ -4652,6 +4686,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function restoreAnswer(it, q) {
     var r = it.resp;
     QS.locked = true;
+    revealQTag(q);
     var neg = negStmt(q);
     $$('#qBody .opt').forEach(function (b) {
       var i = Number(b.getAttribute('data-i'));
@@ -4662,7 +4697,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ib = $('#qIdk');
     if (ib) ib.disabled = true;
     lockSureToggle('#qSure', !!r.sure);
-    if (!QS.speed) fb(r.right, q, r.gain, r.bonus, !!r.idk);
+    if (!QS.speed) fb(r.right, q, r.gain, r.bonus, !!r.idk, r.oi);
     QS.sel = r.oi;
   }
 
@@ -4939,7 +4974,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.textContent = ok ? (on ? '🎲 찍은 문제 · 내일 다시' : '🎲 찍어서 맞혔어요')
-      : (on ? '😮 확신 오답 · 먼저 복습' : '😮 확신했는데 틀림');
+      : (on ? '😮 확신 오답 ✓' : '😮 확신 오답');
+    b.setAttribute('aria-label', ok ? '찍어서 맞힌 문제로 표시' : '확신했는데 틀린 문제로 표시 — 오답 복습에서 먼저 내요');
   }
   function setupSelfChip(b, q, ok, idk, after) {
     if (!b) return;
@@ -5185,6 +5221,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function answerFree(oi, btn, idk) {
     var it = QS.items[QS.i], q = it.q;
     QS.locked = true;
+    revealQTag(q);
     var right = !idk && oi === q.a, neg = negStmt(q);
     $$('#qBody .opt').forEach(function (b) {
       var i = Number(b.getAttribute('data-i'));
@@ -5199,7 +5236,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else { sfx('no'); if (!QS.pre) markStemClue(q); }
     stemKwPaint(q);
     it.resp = { oi: idk ? -1 : oi, right: right, gain: 0, bonus: 0, idk: !!idk };
-    fb(right, q, 0, 0, !!idk);
+    fb(right, q, 0, 0, !!idk, oi);
     syncQNav();
   }
   /* 🔁 세션 끝 '틀린 문제 다시 한 번' (v5 · 연속 재학습) — 끝내기 전에 이번에 틀린 문제를 보기 순서를 바꿔 한 번 더.
@@ -5243,6 +5280,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     if (it.retry || QS.pre) return answerFree(oi, btn, idk);
     QS.locked = true;
+    revealQTag(q);
     var neg = negStmt(q);
     var right = !idk && oi === q.a;
     $$('#qBody .opt').forEach(function (b) {
@@ -5299,7 +5337,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 🎮 12/07 콤보·FEVER·보스 연출은 끈다 (포인트는 안에서만 쌓이고 화면엔 안 보인다) */
       sfx('ok');
       if (!QS.speed) confetti(22);
-      if (!QS.speed) fb(true, q, total, 0);
+      if (!QS.speed) fb(true, q, total, 0, false, oi);
     } else {
       QS.combo = 0;
       var lossP = idk ? 1 : 3;
@@ -5312,7 +5350,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       document.body.classList.remove('fever');
       sfx('no');
       if (!QS.speed && !idk) { var qb = $('#quiz'); qb.classList.add('shake'); setTimeout(function () { qb.classList.remove('shake'); }, 320); }
-      if (!QS.speed) fb(false, q, lossP, 0, !!idk);
+      if (!QS.speed) fb(false, q, lossP, 0, !!idk, oi);
     }
     touchStreak();
     if (QS.speed) {
@@ -5473,7 +5511,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var key = tws[0];
     b.onclick = function () { sfx('tap'); openLibItemKey(key); };
   }
-  function fb(ok, q, gain, bonus, idk) {
+  function fb(ok, q, gain, bonus, idk, oi) {
     initFbDrag();
     var el = $('#qFb');
     el.style.height = '';
@@ -5492,6 +5530,24 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + ' 🎉')
         : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢'));
     el.querySelector('.fb-head').innerHTML = '<span>' + headTxt + '</span>';
+    /* 12/19 ③: 오답이면 시트 맨 위(fbHead 바로 아래)에 '내가 고른 선지 ↔ 정답' 대조 — 스크롤 없이 바로 비교 */
+    var cmpEl = el.querySelector('#fbCmp');
+    if (cmpEl) {
+      var pOi = (typeof oi === 'number') ? oi : -1;
+      var showCmp = !ok && !idk && q.fx !== '-' && pOi >= 0 && pOi !== q.a && q.o && q.o[pOi] != null;
+      if (showCmp) {
+        var pDisp = (fbIt && fbIt.order && fbIt.order.indexOf) ? fbIt.order.indexOf(pOi) : pOi;
+        if (pDisp < 0) pDisp = pOi;
+        cmpEl.innerHTML = '<div class="farow no"><span class="fa-k">내가 고른 선지</span><span class="fa-v"><i class="fa-l">' + ('ABCD'.charAt(pDisp) || '?') + '</i>' + esc(q.o[pOi]) + '</span></div>' +
+          '<div class="farow ok"><span class="fa-k">정답</span><span class="fa-v"><i class="fa-l">' + ('ABCD'.charAt(fbAi) || '?') + '</i>' + esc(q.o[q.a] || '') + '</span></div>';
+        cmpEl.classList.remove('hidden');
+      } else {
+        cmpEl.classList.add('hidden');
+        cmpEl.innerHTML = '';
+      }
+    }
+    var scReset = el.querySelector('.fb-scroll');
+    if (scReset) scReset.scrollTop = 0;   /* 해설을 읽다 내린 스크롤이 남지 않게 — 대조 박스가 맨 위에 보이도록 */
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok) + hlQuizBtnHtml();
     el.querySelector('.fb-text').setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 */
     umPaintZone(el.querySelector('.fb-text'));
@@ -8325,6 +8381,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   var MEMO_TURN = 0;
   var MEMO_SRC = null;   /* v7.3.1: 지금 오늘의 암기 줄을 꺼낸 문항 — '몰랐어요'를 누르면 이 문항이 오답 복습에 들어간다 */
+  /* 12/19 ④: 오늘의 암기 후보 정렬 — 복습일 도래(due<=오늘) → 오답노트(약점) → 오래된 순 → 안 본 순 */
+  function memoQOrder(a, b) {
+    var t = todayStr();
+    var ra = S.qd && S.qd[a.i], rb = S.qd && S.qd[b.i];
+    var wa = S.wrong && S.wrong[a.i], wb = S.wrong && S.wrong[b.i];
+    var da = (ra && ra[3] && ra[3] <= t) ? 0 : 1, db = (rb && rb[3] && rb[3] <= t) ? 0 : 1;
+    if (da !== db) return da - db;
+    var waR = wa ? 0 : 1, wbR = wb ? 0 : 1;
+    if (waR !== wbR) return waR - wbR;
+    var sa = (ra && ra[0]) ? ra[0] : '9999-99-99', sb = (rb && rb[0]) ? rb[0] : '9999-99-99';
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    return 0;
+  }
   function memoLine(turn) {
     MEMO_SRC = null;
     var t = todayStr(), sid = S.subj, s = SUBJ[sid];
@@ -8341,11 +8410,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var sp = subjectPool(sid);
     if (!sp.pool.length) return '강의를 체크하면 오늘 외울 한 줄이 여기 나와요.';
-    var n = sp.pool.length, start = (seedOf(t + sid) + turn * 3) % n, fallback = '', fbSrc = null;
+    /* 12/19 ④: 날짜 시드 단순 회전 대신 due<=오늘 → 약점/오래된 순 → 안 본 순 */
+    var pool = sp.pool.slice().sort(memoQOrder);
+    var n = pool.length, start = (turn * 3) % n, fallback = '', fbSrc = null;
     /* 단어만 띄우지 않고 실제로 외울 내용을 꺼낸다 (수진 님 12/03): 두문자 → 쉬운 예 → 해설 핵심 문장
        12/10: 단서가 10자 미만인 줄('셔먼은'·'조례는')은 인출이 아니라 백지 암기라 건너뛰고 다음 후보를 본다 */
     for (var k = 0; k < n && k < 16; k++) {
-      var q = sp.pool[(start + k) % n];
+      var q = pool[(start + k) % n];
       var un = clip(memoChip(q) || qUnitName(q) || s.name, 12);
       var mn = null;
       try { mn = (mnFor(q) || [])[0]; } catch (e) { mn = null; }
@@ -8367,7 +8438,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }
     if (fallback) { MEMO_SRC = fbSrc; return fallback; }
-    var q0 = sp.pool[start];
+    var q0 = pool[start];
     return '『' + clip(qUnitName(q0) || s.name, 12) + '』 복습해 보세요';
   }
   /* 오늘의 암기 줄에서 '보이는 단서' 글자 수 — 10자 미만이면 떠올릴 근거가 없다 */
@@ -11405,10 +11476,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        → 복습 탭의 오답 집중 복습·누적 복습·1줄 OX가 자료실에서 푼 것까지 안다
      · 🔖로 담고 빼는 것도 쌍둥이에 같이 (단, 실제로 틀린 기록이 있는 쌍둥이는 빼지 않는다) */
   var QBYID = null;
+  /* 12/19 ④: 문항 ID로 바로 찾기 (카드·빈칸 간격 반복 후보 정렬·카드→문항 연결에 씀) */
+  function qById(id) {
+    if (!id) return null;
+    if (!QBYID) { QBYID = {}; D.questions.forEach(function (q) { QBYID[q.i] = q; }); }
+    return QBYID[id] || null;
+  }
   function libTwin(it) {
     if (!it || !it.tw) return null;
-    if (!QBYID) { QBYID = {}; D.questions.forEach(function (q) { QBYID[q.i] = q; }); }
-    return QBYID[it.tw] || null;
+    return qById(it.tw);
   }
   function libTwinAnswer(it, right) {
     var tq = libTwin(it);
@@ -14151,16 +14227,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (card && card.note) h += '<span class="fc-note">' + esc(card.note) + '</span>';
     return '<div class="' + cls + '">' + h + '</div>';
   }
+  /* 12/19 ④: 카드 id 'q-<문항ID>'는 원 문항으로 찾아 S.qd 간격 반복을 읽는다 */
+  function cfCardRank(card) {
+    var t = todayStr();
+    var hard = (S.cards || {})[card.id] === 'hard' ? 0 : 1;
+    var q = /^q-/.test(String(card.id || '')) ? qById(String(card.id).slice(2)) : null;
+    var r = q && S.qd ? S.qd[q.i] : null;
+    var due = (r && r[3] && r[3] <= t) ? 0 : 1;
+    var seen = (r && r[0]) ? r[0] : '9999-99-99';
+    return [hard, due, seen];
+  }
   function cfStart(deck) {
     if (!deck) {
       var d = cardDeck();
-      var cards = d.cards.slice();
+      var cards = shuffle(d.cards.slice());
+      /* 12/19 ④: 무순 추출 대신 hard → due<=오늘 → 오래된 순 → 안 본 순 (같은 순위는 섞인 순서 그대로) */
       cards.sort(function (a, b) {
-        var sa = (S.cards || {})[a.id] === 'hard' ? 0 : 1;
-        var sb = (S.cards || {})[b.id] === 'hard' ? 0 : 1;
-        return sa - sb;
+        var ka = cfCardRank(a), kb = cfCardRank(b);
+        for (var i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+        return 0;
       });
-      deck = shuffle(cards);
+      deck = cards;
     }
     CF.deck = deck; CF.i = 0; CF.flipped = false; CF.hard = [];
     cfPaint();
@@ -14182,7 +14269,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#fcKnown').disabled = !CF.flipped; $('#fcHard').disabled = !CF.flipped;
     var card = CF.deck[CF.i];
     $('#cfMeta').textContent = (CF.i + 1) + ' / ' + CF.deck.length + '장';
-    $('#fcTag').textContent = card.tag;
+    /* 12/19 ②: 뒤집기 전에는 과목명만 — 단원명은 카드를 뒤집은 뒤에 공개 */
+    $('#fcTag').textContent = CF.flipped ? card.tag : String(card.tag || '').split(' · ')[0];
     $('#fcFront').textContent = card.front;
     var fLen = String(card.front || '').length;
     $('#fcFront').className = 'fc-face fc-front' + (fLen > 200 ? ' fc-xlong' : fLen > 110 ? ' fc-long' : '') + (/\n/.test(card.front || '') ? ' fc-list' : '');   /* v7.3.7 통합 카드 지문 목록 */
@@ -14195,6 +14283,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     S.cards = S.cards || {};
     S.cards[card.id] = known ? 'ok' : 'hard';
     if (!known) CF.hard.push(card);
+    /* 12/19 ④: 카드 id가 'q-<문항ID>'인 카드는 간격 반복(S.qd)에 그대로 기록 */
+    if (/^q-/.test(String(card.id || ''))) {
+      var cq = qById(String(card.id).slice(2));
+      if (cq) rateRecall(cq, !!known, 'card');
+    }
     save();
     if (known) brkTick();
     sfx(known ? 'tap' : 'no');
@@ -14215,6 +14308,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 🧩 핵심 빈칸 채우기 ---------- */
   var BQ = null;
+  /* 12/19 ④: 빈칸 후보 정렬 — 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순 */
+  function blankRank(it) {
+    var t = todayStr();
+    var q = qById(it && it.id);
+    var r = q && S.qd ? S.qd[q.i] : null;
+    var due = (r && r[3] && r[3] <= t) ? 0 : 1;
+    var seen = (r && r[0]) ? r[0] : '9999-99-99';
+    return [due, seen];
+  }
   function startBlank() {
     var d = blankDeck(), items = d.blanks.slice();
     if (!items.length) {
@@ -14222,11 +14324,30 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return;
     }
     var keys = [];
-    items.forEach(function (it) { if (keys.indexOf(it.key) < 0) keys.push(it.key); });
-    var deck = shuffle(items).slice(0, Math.min(8, items.length));
+    var byUnit = {}, keyUnit = {};
+    items.forEach(function (it) {
+      if (keys.indexOf(it.key) < 0) keys.push(it.key);
+      var q = qById(it.id);
+      var uk = q ? qUnitKey(q) : ('x:' + it.id);
+      keyUnit[it.key] = uk;
+      if (!byUnit[uk]) byUnit[uk] = [];
+      if (byUnit[uk].indexOf(it.key) < 0) byUnit[uk].push(it.key);
+    });
+    /* 12/19 ④: 단순 섞기 대신 due<=오늘·오래된 순·안 본 순으로 상위 8개 (같은 순위는 섞인 순서 그대로) */
+    var ranked = shuffle(items.slice()).sort(function (a, b) {
+      var ka = blankRank(a), kb = blankRank(b);
+      for (var i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+      return 0;
+    });
+    var deck = shuffle(ranked.slice(0, Math.min(8, ranked.length)));
     deck.forEach(function (it) {
-      var others = keys.filter(function (k) { return k !== it.key; });
-      var ch = shuffle(others).slice(0, 3);
+      /* 12/19 ④: 오답 보기 3개는 같은 단원(qUnitKey)의 다른 key에서 먼저 — 부족할 때만 덱 전체에서 보충 */
+      var uk = keyUnit[it.key] || '';
+      var ch = shuffle((byUnit[uk] || []).filter(function (k) { return k !== it.key; })).slice(0, 3);
+      if (ch.length < 3) {
+        var rest = shuffle(keys.filter(function (k) { return k !== it.key && ch.indexOf(k) < 0; }));
+        ch = ch.concat(rest.slice(0, 3 - ch.length));
+      }
       it.choices = shuffle(ch.concat([it.key]));
     });
     BQ = { items: deck, i: 0, ok: 0, locked: false, xp: 0, answered: false };
@@ -14237,7 +14358,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function paintBlank() {
     var it = BQ.items[BQ.i];
     BQ.locked = false; BQ.answered = false;
-    $('#bTitle').textContent = '🧩 빈칸 채우기 · ' + it.tag;
+    /* 12/19 ②: 풀기 전에는 과목명만 — 단원명은 답한 뒤에 보여 준다 */
+    $('#bTitle').textContent = '🧩 빈칸 채우기 · ' + String(it.tag || '').split(' · ')[0];
     $('#bCount').textContent = (BQ.i + 1) + '/' + BQ.items.length;
     $('#bBar').style.width = (BQ.i / BQ.items.length * 100) + '%';
     var h = '<div class="q-tag">빈칸에 들어갈 말을 골라 주세요</div>';
@@ -14265,7 +14387,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       wb.onclick = function () { toggleBlankWrong(wb, it); sfx('tap'); };
     }
   }
-  function blankQ(it) { return D.questions.filter(function (q) { return q.i === it.id; })[0] || null; }
+  function blankQ(it) { return qById(it && it.id); }
   function paintBlankWrong(btn, it) {
     var on = !!(S.wrong || {})[it.id];
     btn.classList.toggle('on', on);
@@ -14307,10 +14429,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     save(); renderHud(); renderQuest(); renderMascot(); renderChallenges(); renderDash();
     var fb = $('#bFb');
     fb.className = 'blank-fb ' + (ok ? 'ok' : 'no');
+    $('#bTitle').textContent = '🧩 빈칸 채우기 · ' + it.tag;   /* 12/19 ②: 답한 뒤 단원명 공개 */
+    var noteK = q0 ? noteForKey(q0, it.key) : '';
     fb.innerHTML = '<b>' + (ok ? '정답이에요!' : '아쉬워요 · 정답: ' + esc(it.key)) + '</b>' +
       '<i>원문 · ' + esc(it.full) + '</i>' +
-      (it.note ? '<em>' + esc(it.note) + '</em>' : '') +
+      (noteK ? '<p class="blank-note"><span>💡 해설 발췌</span>' + esc(noteK) + '</p>' : (it.note ? '<em>' + esc(it.note) + '</em>' : '')) +
+      (q0 ? '<button class="btn ghost wide" id="bOpenQ">원 문제/해설 보기</button>' : '') +
       '<button class="btn primary wide" id="bNext">' + (BQ.i + 1 >= BQ.items.length ? '결과 보기' : '다음') + '</button>';
+    var bOpen = $('#bOpenQ');
+    if (bOpen) bOpen.onclick = function () {
+      if (!q0) return;
+      closeBlank();
+      startSession('ids', { ids: [q0.i], n: 1, noScope: true, title: '🧩 빈칸 원 문제 · 해설' });
+    };
     $('#bNext').onclick = function () {
       if (BQ.i + 1 >= BQ.items.length) return finishBlank();
       BQ.i++; paintBlank();
@@ -14820,7 +14951,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#qBar').style.width = (MINI.i / tot * 100) + '%';
     var badge = srcBadge(q), keys = ['A', 'B', 'C', 'D'];
     var done = MINI.items.filter(function (x) { return x.pick != null; }).length;
-    var h = '<div class="q-tags"><span class="q-tag">' + esc(qTag(q)) + '</span>' +
+    var h = '<div class="q-tags"><span class="q-tag">' + esc(SUBJ[q.s] ? SUBJ[q.s].name : '') + '</span>' +
       '<span class="q-src ' + badge.k + '">' + esc(badge.t) + '</span>' +
       '<button class="hint-btn hidden" id="qHint" aria-hidden="true">힌트</button></div>' +
       '<div class="q-stick" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div></div>' +
@@ -14964,6 +15095,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="sum-emoji">' + (r.acc >= 80 ? '🎉' : r.acc >= 50 ? '💪' : '🌱') + '</div>' +
       '<h2>' + ok + ' / ' + tot + ' 정답</h2>' +
       '<p>' + esc(MINI.cfg.name) + ' · ' + fmtDur(r.elapsed) + ' 사용' + (r.timeUp ? ' (시간 종료)' : '') + '</p>' +
+      '<p class="mini-msg">' + esc(msg) + '</p>' +
       '<div class="mini-score"><b>' + r.acc + '%</b><span>정답률 · 1문항 평균 ' + avg + '초</span></div>' +
       (MINI.cfg.kind === 'gt' ? gtPassHtml(ok, tot) : '') +
       '<div class="rows">' +
