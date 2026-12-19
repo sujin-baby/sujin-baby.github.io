@@ -4023,8 +4023,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<i class="sg-b sg-' + k + '" aria-label="' + (k === 'p' ? '플러스 방향' : '마이너스 방향') + '">' +
         (k === 'p' ? '+' : '−') + '</i></mark>';
     }
-    if (k === 'h') return '<mark class="stem-hl">' + esc(txt) + '</mark>';
-    return esc(txt);
+    if (k === 'h') return '<mark class="stem-hl">' + dirWordHtml(esc(txt)) + '</mark>';
+    return dirWordHtml(esc(txt));
   }
   function hlHtml(s, marks, sg) { return markedHtml(s, marks, sg); }
   /* 🔧 2026-12-10 판례·법령 날짜 보호 — '2007. 6. 29.'의 마침표를 문장 끝으로 오인해
@@ -4050,11 +4050,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
   }
 
+  /* 🧭 발문 방향어 강조 (2026-12-19) — 긴 지문을 스크롤해도 발문이 위에 붙어 있고,
+     고르는 것이 '옳은 것'인지 '옳지 않은 것'인지 한눈에 들어오게 한다
+     · 긍정(적절한 것·옳은 것·해당하는 것…) = 초록 계열, 부정(적절하지 않은 것·옳지 않은 것·틀린 것·해당하지 않는 것…) = 빨강·주황 계열
+     · 바로 뒤에 '것·설명·지문·문장…'이 오는 방향어만 칠한다 (지문 속 "부적절한 청탁" 같은 말은 칠하지 않는다) */
+  var DIR_NEG_SRC = '(?:적절\\s*하지\\s*않은|적절\\s*하지\\s*못한|적절치\\s*않은|부적절한|옳지\\s*않은|옳지\\s*못한|옳바르지\\s*않은|옮지\\s*않은|틀린|틀렸|바르지\\s*않은|바르지\\s*못한|해당\\s*하지\\s*않는|해당되지\\s*않는|잘못된|맞지\\s*않는|거리가\\s*먼|관련(?:이)?\\s*없는|관계\\s*없는|타당하지\\s*않은|적당하지\\s*않은|아닌|바르게\\s*연결되지\\s*않은|바르게\\s*짝지어지지\\s*않은|잘못\\s*(?:연결|짝지|설명|기술)(?:된|한|지은|어진|하여|해)|잘못\\s*연결되지\\s*않은)';
+  var DIR_POS_SRC = '(?:적절한|옳은|옳바른|바른|해당하는|해당되는|맞는|타당한|적당한|(?:적절하게|옳게|올바르게|바르게|타당하게)\\s*(?:된|연결(?:된|한|하여|해|되었|되어)|짝지(?:어진|어|은|어지)|설명(?:한|하여|된)|기술(?:한|하고)|나열(?:한|된)|배열(?:한|된)|표시(?:한|된)|구분(?:한|된)|분류(?:한|된)))';
+  var DIR_NEG_ADV_SRC = '(?:옳지|적절\\s*하지|타당하지)\\s*않게\\s*(?:연결|짝지|설명|기술|나열|배열|표시|구분|분류)[가-힣]*';
+  var DIR_POST_SRC = '\\s*(?:은|는|을|를|이|가|에|으로|과|와)?\\s*(?:것|설명|지문|문장|경우|보기|내용|진술|서술|사례|답|선지|조합|모두|부분)';
+  var DIR_RE = new RegExp('(?:' + DIR_NEG_SRC + '|' + DIR_POS_SRC + ')(?=' + DIR_POST_SRC + ')|' + DIR_NEG_ADV_SRC, 'g');
+  var DIR_NEG_TEST = new RegExp('^(?:' + DIR_NEG_SRC + '|' + DIR_NEG_ADV_SRC + ')$');
+  function dirWordHtml(escaped) {
+    return String(escaped == null ? '' : escaped).replace(DIR_RE, function (m) {
+      return '<mark class="dw ' + (DIR_NEG_TEST.test(m) ? 'neg' : 'pos') + '">' + m + '</mark>';
+    });
+  }
+
   function stemHtml(txt, q, hlOn) {
     var s = brkText(String(txt || ''));
     var marks = hlOn && q && q.hl && q.hl.length ? q.hl : null;
     var sgn = hlOn && q ? sgList(q) : [];
-    var T = function (x) { return (marks || sgn.length) ? markedHtml(x, marks, sgn) : esc(x); };
+    var T = function (x) { return (marks || sgn.length) ? markedHtml(x, marks, sgn) : dirWordHtml(esc(x)); };
     /* 문제은행 지문도 내가 칠하는 표시 구역 (12/17 수진 님 IMG_5133) — 해설(.fb-text)과 키를 나눠 ':b' */
     var umB = (q && q.i) ? ' data-um="' + esc(pnKeyQ(q) + ':b') + '"' : '';
     var p = stemParts(s);
@@ -4079,6 +4095,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var neu = tmp.querySelector('#qStem');
     if (neu) st.parentNode.replaceChild(neu, st);
     stemKwPaint(q);   /* 갈아 끼운 지문에도 조건 낱말 ⭕/△ 다시 */
+  }
+
+  /* 발문 고정 바(.q-stick-in)가 max-height를 넘쳐 안에서 스크롤해야 하는지 (긴 박스형 지문)
+     · 넘칠 때만 .ov — 아래쪽을 흐리게 해 '더 있다'는 걸 보여 준다 */
+  function qStickFit() {
+    var el = $('#qStickIn');
+    if (!el) return;
+    var upd = function () { el.classList.toggle('ov', el.scrollHeight - el.scrollTop > el.clientHeight + 2); };
+    el.onscroll = upd;
+    upd();
+    if (window.ResizeObserver) {
+      try {
+        if (el._ro) el._ro.disconnect();
+        el._ro = new ResizeObserver(upd);
+        el._ro.observe(el);
+      } catch (e) { el._ro = null; }
+    }
   }
 
   /* ============================================================
@@ -4538,10 +4571,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
     h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') +
       (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini">' + sk.t + '</span>' : '') +
-      '<span class="q-tag">' + esc(tag) + '</span>' +
-      '<button class="hint-btn" id="qHint">💡 힌트</button></div>' +
+      '<span class="q-tag">' + esc(tag) + '</span></div>' +
       sureRowHtml('qSure') +
-      stemHtml(q.q, q) +
+      /* v7.3.101 (12/19 수진 님 IMG_5386·5387): 단원·출처 배지는 스크롤되면 올라가고
+         문제 발문(과 힌트 버튼)만 위에 붙어 "가장 적절한 것은?"을 계속 보게 한다 */
+      '<div class="q-stick" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div>' +
+      '<button class="hint-btn" id="qHint" type="button">💡 힌트</button></div>' +
       '<div id="hintBox"></div><div class="opts">';
     it.order.forEach(function (oi, idx) {
       h += '<button class="opt" data-i="' + oi + '"><span class="k">' + keys[idx] + '</span><span>' + esc(q.o[oi]) + '</span></button>';
@@ -4552,6 +4587,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += memoBlock(q.i);              /* 📝 내 메모 — 보기 아래, 문제마다 따로 */
     $('#qBody').innerHTML = h;
     $('#qBody').scrollTop = 0;
+    qStickFit();
     $('#qFb').classList.add('hidden');
     syncFbMark(q);                      /* 새 문제로 넘어가면 담기 버튼도 그 문제 상태로 */
     bindMemo($('#qBody'));
@@ -5437,6 +5473,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el.style.maxHeight = '';
     el.classList.remove('hidden', 'ok', 'no');
     el.classList.add(ok ? 'ok' : 'no');
+    setTimeout(qStickFit, 30);   /* 해설 시트가 열리면 발문 바가 짙어져 내부 스크롤 여부를 다시 본다 */
     var fbIt = QS && QS.items ? QS.items[QS.i] : null;
     var fbAi = Number(q.a) || 0;
     if (fbIt && fbIt.order && fbIt.order.indexOf) { var fk = fbIt.order.indexOf(q.a); if (fk >= 0) fbAi = fk; }
@@ -7036,11 +7073,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!opts.length) return;
       var ok = null;
       opts.forEach(function (o) { if (o.classList.contains('ok')) ok = o; });
-      var bar = $('#qBody .q-tags');
+      var stick = bd.querySelector('.q-stick');      /* v7.3.101: 위에 붙은 발문 바 */
+      var bar = stick || bd.querySelector('.q-tags');
       for (var round = 0; round < 3; round++) {
         var br = bd.getBoundingClientRect();
         if (br.height < 80) return;
-        var barH = bar ? Math.max(0, bar.getBoundingClientRect().bottom - br.top) : 0;   /* 위에 붙은 배지 줄 높이 */
+        var barH = stick ? stick.offsetHeight : (bar ? Math.max(0, bar.getBoundingClientRect().bottom - br.top) : 0);   /* 위에 붙은 발문·배지 줄 높이 */
         var maxS = Math.max(0, bd.scrollHeight - bd.clientHeight);
         var delta = 0;
         if (ok) {
@@ -7053,10 +7091,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
             var q = opts[i].getBoundingClientRect();
             if (q.top < br.bottom - 0.5 && q.bottom > br.bottom + 0.5) { delta = q.bottom - br.bottom + 10; break; }
           }
+          /* 반토막 난 보기를 마저 보여 주려다가 정답 보기를 발문 바 뒤로 밀어 넣지 않는다 (pinned 발문 바 12/19) */
+          if (delta > 0 && ok && stick) {
+            var okGap = ok.getBoundingClientRect().top - (br.top + barH + 6);
+            if (okGap < delta) delta = Math.max(0, okGap);
+          }
         }
         /* 정답 보기를 보여주려고 문제 지문의 첫 줄까지 화면 밖으로 밀지 않는다
-           (수진 님: 긴 지문인데 마지막 한 문장만 보여 '한 문장짜리 문제'로 보임) */
-        if (delta > 0) {
+           (수진 님: 긴 지문인데 마지막 한 문장만 보여 '한 문장짜리 문제'로 보임)
+           → v7.3.101부터 발문은 .q-stick으로 위에 붙어 있어 사라지지 않으므로 이 제한은 발문이 고정되지 않았을 때만 */
+        if (delta > 0 && !stick) {
           var stEl = bd.querySelector('.q-text') || bd.querySelector('.q-box');
           if (stEl) {
             var room = (stEl.getBoundingClientRect().top - br.top) - barH;
@@ -14767,7 +14811,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '<div class="q-tags"><span class="q-tag">' + esc(qTag(q)) + '</span>' +
       '<span class="q-src ' + badge.k + '">' + esc(badge.t) + '</span>' +
       '<button class="hint-btn hidden" id="qHint" aria-hidden="true">힌트</button></div>' +
-      stemHtml(q.q, q) + '<div id="hintBox"></div><div class="opts mini-opts">';
+      '<div class="q-stick" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div></div>' +
+      '<div id="hintBox"></div><div class="opts mini-opts">';
     q.o.forEach(function (o, i) {
       h += '<button class="opt' + (it.pick === i ? ' picked' : '') + '" data-i="' + i + '">' +
         '<span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
@@ -14785,6 +14830,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       memoBlock(q.i);
     $('#qBody').innerHTML = h;
     $('#qBody').scrollTop = 0;
+    qStickFit();
     bindMemo($('#qBody'));
     $$('#qBody .opt').forEach(function (b) {
       b.onclick = function () { miniPick(Number(b.getAttribute('data-i'))); };

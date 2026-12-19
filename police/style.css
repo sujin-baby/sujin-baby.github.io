@@ -972,7 +972,7 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 .lib-all i{font-style:normal;font-size:11px;color:var(--ink3)}
 
 /* --- 퀴즈: 힌트권 · 보스 --- */
-.q-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0 8px;box-shadow:0 8px 12px -12px rgba(0,0,0,.85)}
+.q-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;padding:3px 0}
 .hint-btn{margin-left:auto;font-size:11.5px;font-weight:900;color:#08110d;background:var(--gold);
   border-radius:99px;padding:5px 10px;white-space:nowrap}
 .hint-btn:disabled{background:var(--card3);color:var(--ink3)}
@@ -2978,10 +2978,10 @@ mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radiu
    · 보기 방식 버튼(한 장씩/전체)은 둥근 테두리를 overflow:hidden으로 자르던 것을 버튼 모서리 둥글리기로 바꿨다
    · 답안 번호(omr-b)는 아래 '그 밖의 작은 버튼' 블록에서 세로로만 44px (좌우로 넓히면 옆 번호를 먹는다)
    · 문제 위 💡 힌트 버튼은 화면 위에 붙는 고정 바 안이라 그 바 밖으로는 못 넓힌다(아래 문제 글을 가리면 안 돼서) */
-.q-tags .hint-btn,.lr-top .lr-solbtn,.lr-chip,.lr-vseg button,.lr-nav button,.lr-foot button,.lr-foot a{position:relative}
-.q-tags .hint-btn::after,.lr-top .lr-solbtn::after,.lr-chip::after,.lr-vseg button::after,
+.q-tags .hint-btn,.q-stick .hint-btn,.lr-top .lr-solbtn,.lr-chip,.lr-vseg button,.lr-nav button,.lr-foot button,.lr-foot a{position:relative}
+.q-tags .hint-btn::after,.q-stick .hint-btn::after,.lr-top .lr-solbtn::after,.lr-chip::after,.lr-vseg button::after,
 .lr-nav button::after,.lr-foot button::after,.lr-foot a::after{content:'';position:absolute}
-.q-tags .hint-btn::after{top:-3px;bottom:-3px;left:-8px;right:-8px}            /* 22 → 28 */
+.q-tags .hint-btn::after,.q-stick .hint-btn::after{top:-3px;bottom:-3px;left:-8px;right:-8px}            /* 22 → 28 */
 .lr-top .lr-solbtn::after{top:-10px;bottom:-11px;left:-6px;right:-6px}        /* 23 → 44 */
 .lr-chiprow{padding:4px 0 5px;margin:-4px 0 -5px}
 .lr-chip::after{top:-4px;bottom:-5px;left:-2px;right:-2px}                   /* 25 → 34 */
@@ -3806,3 +3806,28 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .ic-row.wu{padding:8px 8px!important;gap:6px!important;min-height:36px!important}
 .ic-row.wu .ic-n{flex:1 1 auto!important;min-width:0!important;width:auto!important;flex-basis:auto!important;font-size:12.5px!important;font-weight:700!important;color:#e6edf7!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ic-row.wu .ic-p,.ic-row.wu .ic-w,.ic-row.wu .ic-fire{flex:0 0 auto!important}
+
+/* === v202612192225: 긴 지문 스크롤 시 문제 발문(제목) 고정 + 발문 방향어 강조 (수진 님 IMG_5386·5387) ===
+   · 위 ① 단원·출처 배지(.q-tags)는 스크롤되면 그대로 올라가고, 발문(.q-stick)만 top:0에 붙는다
+   · 발문 오른쪽에 💡 힌트 버튼을 한 줄로 — 스크롤해도 힌트를 바로 누를 수 있다
+   · 아주 긴 박스형 지문은 max-height 안에서 내부 스크롤(.ov면 아래를 흐리게), 해설 시트가 열리면 더 좁힌다 */
+.q-stick{position:sticky;top:0;z-index:7;display:flex;align-items:flex-start;gap:8px;
+  margin:0 -14px 10px;padding:7px 14px 9px;background:var(--bg);
+  border-bottom:1px solid rgba(255,255,255,.07);box-shadow:0 8px 12px -12px rgba(0,0,0,.85)}
+.q-stick-in{flex:1 1 auto;min-width:0;max-height:30vh;overflow-y:auto;scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch}
+.q-stick-in.ov{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 16px),rgba(0,0,0,.18));
+  mask-image:linear-gradient(180deg,#000 calc(100% - 16px),rgba(0,0,0,.18))}
+.q-stick .q-text{margin:0;font-size:15.5px;line-height:1.55}
+.q-stick .q-text + .q-box{margin-top:6px}
+.q-stick .q-box{margin:0;padding:0 9px;border-radius:11px}
+.q-stick .q-bi{padding:6px 0;font-size:13.5px;line-height:1.55}
+.q-stick .q-bk{min-width:19px;height:19px;font-size:10.5px}
+.q-stick .hint-btn{flex:0 0 auto;margin:1px 0 0;font-size:11px;padding:4px 8px;border-radius:99px}
+#quiz:has(#qFb:not(.hidden)) .q-stick-in{max-height:15vh}   /* 해설 시트 열림 — 선지 읽을 자리 확보 */
+/* ② 발문 방향어 — 긍정(적절한·옳은·해당하는…) 초록 계열, 부정(적절하지 않은·옳지 않은·틀린·해당하지 않는…) 빨강·주황 계열 */
+mark.dw{background:transparent;padding:0 1px;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;
+  text-underline-offset:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.dw.pos{color:#7fe3b8;text-decoration-color:rgba(52,211,153,.8)}
+mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
+@media(max-width:360px){ .q-stick .q-text{font-size:15px} .q-stick .q-bi{font-size:13px} }
