@@ -13770,6 +13770,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var AI_KEY_LS = 'police_gemini_key';
   var AI_CTX = { title: '', promptText: '' };
   var AI_CHAT = [];
+  var AI_WAIT_T = null;   /* 12/19: '답변 중…' → 5초 뒤 '조금 더 확인 중이에요…' 타이머 */
   function cleanTxt(v) {
     return String(Array.isArray(v) ? v.join('\n') : (v || '')).replace(/\[\[|\]\]/g, '').trim();
   }
@@ -13780,6 +13781,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function renderAiChat(pendingQ, errMsg) {
     var ansEl = $('#aiAns');
     if (!ansEl) return;
+    if (AI_WAIT_T) { clearTimeout(AI_WAIT_T); AI_WAIT_T = null; }   /* 새 렌더 전에 이전 대기 타이머 정리 */
     if (!AI_CHAT.length && !pendingQ) {
       var hasKey = !!(localStorage.getItem(AI_KEY_LS) || '').trim();
       ansEl.innerHTML = '<p class="ai-ph">' + (hasKey
@@ -13807,6 +13809,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     ansEl.innerHTML = html;
     ansEl.scrollTop = ansEl.scrollHeight;
+    /* 12/19: 5초를 넘기면 '조금 더 확인 중이에요…'로 바뀌어 멈춘 것처럼 보이지 않게 */
+    if (pendingQ && !errMsg) {
+      AI_WAIT_T = setTimeout(function () {
+        AI_WAIT_T = null;
+        var ph = ansEl.querySelector('.ai-ph');
+        if (ph) ph.textContent = '조금 더 확인 중이에요…';
+      }, 5000);
+    }
   }
   function openAiSheet(title, promptText) {
     AI_CTX.title = title || '현재 문제';
@@ -13891,18 +13901,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return { role: m.role, parts: [{ text: m.apiText || m.text }] };
     });
     contents.push({ role: 'user', parts: [{ text: apiText }] });
-    /* 12/19: 정확도 높은 일반 flash 모델을 먼저, lite는 예비로 — Gemini API 문서(2026-12-19) 기준
-       gemini-3.8-flash(최신 Flash) → gemini-3.6-flash → gemini-3.5-flash-lite → gemini-3.1-flash-lite.
-       gemini-2.5-flash·2.5-flash-lite는 2026-10-20 서비스 종료(2.5-flash는 3.5-flash-lite로 자동 연결)라 목록에서 뺐다. */
-    var models = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-    /* 12/19: 아이폰 Safari에서 연결이 잠깐 끊기면 fetch 자체가 TypeError: Load failed로 reject되는데
-       callGem 안에 .catch가 없어 재시도·다음 모델 폴백 없이 바로 '오류: Load failed'로 끝났다(수진 님 제보 IMG_5385).
-       같은 모델 1회 자동 재시도(350ms 뒤) → 그래도 실패하면 다음 모델로 폴백 → 모두 소진 시 reject.
-       요청마다 25초 타임아웃(AbortController)을 걸고, 응답은 text() 후 JSON.parse로 비JSON(게이트웨이 오류 페이지 등)도 처리한다. */
-    function callGem(idx, retried) {
+    /* 12/19 (수진 님 제보 IMG_5395): 12/18 무료 키에서 실제로 즉시 동작한 건 gemini-3.5-flash-lite였다.
+       3.8-flash를 맨 앞에 둔 뒤부터 1분+ 지연·Load failed — 정확한 모델을 먼저, 나머지는 예비로 둔다. */
+    var models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
+    /* 12/19: 타임아웃 8초(기존 25초) · 전체 예산 20초 · 같은 모델 재시도 없이 곧바로(150ms 뒤) 다음 모델 폴백.
+       request마다 8초 AbortController 타임아웃을 걸고, 응답은 text() 후 JSON.parse로 비JSON(게이트웨이 오류 페이지 등)도 처리한다. */
+    var AI_TRY_MS = 8000, AI_TOTAL_MS = 20000, AI_T0 = Date.now();
+    function callGem(idx) {
       var model = models[idx];
+      var left = AI_TOTAL_MS - (Date.now() - AI_T0);
+      if (left <= 500) {
+        var te = new Error('AI timeout'); te.name = 'AbortError'; return Promise.reject(te);
+      }
       var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      var tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 25000) : null;
+      var tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, Math.min(AI_TRY_MS, left)) : null;
       var opts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -13922,23 +13934,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         });
       }).then(function (r) {
         var emsg = (r.data && r.data.error && r.data.error.message) || '';
-        /* 12/19: 키 자체가 틀린 오류만 멈추고, 모델 미지원·권한 오류(PERMISSION_DENIED 포함)는 다음 모델로 넘어간다
-           (3.8-flash를 앞에 둔 만큼, 무료 키에서 그 모델이 막혀도 3.5-flash-lite까지 내려가게) */
+        /* 12/19: 키 자체가 틀린 오류만 멈추고, 모델 미지원·권한 오류(PERMISSION_DENIED 포함)는 다음 모델로 넘어간다 */
         var badKey = /API key not valid|API_KEY_INVALID/i.test(emsg);
-        if (!r.ok && !badKey && idx + 1 < models.length) return callGem(idx + 1, false);
+        if (!r.ok && !badKey && idx + 1 < models.length) return callGem(idx + 1);
         return r;
       }).catch(function (err) {
         if (tid) clearTimeout(tid);
-        if (!retried) {
+        /* 12/19: 타임아웃·네트워크 오류는 같은 모델에서 기다리지 않고 곧바로 다음 모델로 폴백 */
+        if (idx + 1 < models.length) {
           return new Promise(function (resolve) {
-            setTimeout(function () { resolve(callGem(idx, true)); }, 350);
+            setTimeout(function () { resolve(callGem(idx + 1)); }, 150);
           });
         }
-        if (idx + 1 < models.length) return callGem(idx + 1, false);
         throw err;
       });
     }
-    callGem(0, false).then(function (r) {
+    callGem(0).then(function (r) {
       if (btn) btn.disabled = false;
       if (!r.ok || !r.data || !r.data.candidates || !r.data.candidates[0]) {
         var msg = (r.data && r.data.error && r.data.error.message) ? r.data.error.message : '응답을 받지 못했어요';
