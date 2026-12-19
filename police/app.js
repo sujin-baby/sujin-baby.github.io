@@ -7083,7 +7083,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var delta = 0;
         if (ok) {
           var r = ok.getBoundingClientRect();
-          if (r.bottom > br.bottom - 10) delta = (ok === opts[opts.length - 1]) ? (maxS - bd.scrollTop) : (r.bottom - (br.bottom - 10));
+          var avail = br.bottom - 10 - (br.top + barH + 6);
+          if (r.height > avail) {
+            /* 정답 보기가 남은 자리보다 길면(해설 시트가 열렸을 때) 보기 첫줄이 붙은 발문 바 아래에 오게 */
+            var topGap = r.top - (br.top + barH + 6);
+            if (Math.abs(topGap) > 1) delta = topGap;
+          } else if (r.bottom > br.bottom - 10) delta = (ok === opts[opts.length - 1]) ? (maxS - bd.scrollTop) : (r.bottom - (br.bottom - 10));
           else if (r.top < br.top + barH + 6) delta = -((br.top + barH + 6) - r.top);
         }
         if (!delta) {
