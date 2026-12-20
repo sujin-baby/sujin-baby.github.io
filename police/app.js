@@ -1653,6 +1653,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $$('#icRows [data-wcid]').forEach(function (b) {
       b.onclick = function () { sfx('tap'); startSession('weakUnit', { cid: b.getAttribute('data-wcid'), u: Number(b.getAttribute('data-wu')) }); };
     });
+    /* 📊 12/20 2순위: 학습 데이터 가시화 — 안 본 문항 · 하루 상한에 밀린 복습 · 확신 오답 많은 단원 TOP */
+    var dst = insightDataSummary();
+    if (dst.has) any = true;
+    var dataEl = $('#icData');
+    if (dataEl) {
+      dataEl.innerHTML = insightDataHtml(dst);
+      $$('#icData [data-cf]').forEach(function (b) {
+        b.onclick = function () { sfx('tap'); startConfUnit(b.getAttribute('data-cf')); };
+      });
+    }
     /* v7.3.12 (수진 님 "불필요한 위젯이 시선을 빼앗지 않게") — 아직 한 문제도 안 풀었으면
        '미풀이 · 미풀이 · 미풀이' 세 줄짜리 빈 카드가 홈 맨 위를 차지한다. 내용이 없으면 카드째 숨깐다 */
     var card = $('#insightCard');
@@ -1683,6 +1693,81 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
   }
 
+  /* ---------- 📊 학습 데이터 가시화 (12/20 2순위) ----------
+     · 안 본 문항: 배운 범위(체크한 진도 문제) 중 S.qok·S.wrong·S.qd 기록이 하나도 없는 문항
+     · 밀린 복습: 오늘 복습일이 된 오답 중 하루 상한 RV_CAP(20)개를 넘어 오늘 묶음에서 밀린 수 (rvStatus)
+     · 확신 오답(conf) 많은 단원 TOP: 😮 확신 오답으로 표시한 문항을 단원(주제)별로 묶어 많은 순 */
+  function confTopList(limit) {
+    var by = {};
+    D.questions.forEach(function (q) {
+      var w = S.wrong && S.wrong[q.i];
+      if (!w || !w.conf || q.gp) return;
+      var tk = qTopic(q), k = tk.cid + ':' + tk.ui;
+      var e = by[k] || (by[k] = { k: k, n: 0 });
+      e.n++;
+    });
+    var out = [];
+    Object.keys(by).forEach(function (k) {
+      var e = by[k], pp = e.k.split(':'), c = COURSE[pp[0]], ui = Number(pp[1]);
+      if (!c || !c.units || !c.units[ui]) return;
+      e.name = (SUBJ[c.sub] ? SUBJ[c.sub].name + ' · ' : '') + c.units[ui].n;
+      out.push(e);
+    });
+    out.sort(function (a, b) { return b.n - a.n; });
+    return out.slice(0, limit || 3);
+  }
+  function insightDataSummary() {
+    var pool = allScopePool().filter(function (q) { return q.s !== 'gtelp'; });
+    var unseen = 0;
+    pool.forEach(function (q) { if (!S.qok[q.i] && !S.wrong[q.i] && !(S.qd && S.qd[q.i])) unseen++; });
+    var rs = rvStatus();
+    var left = rs.left.length, over = rs.over.length;
+    var conf = confTopList(3);
+    var daysLeft = dayGap(todayStr(), S.dday || DTARGET);
+    var has = pool.length > 0 || left > 0 || over > 0 || conf.length > 0;
+    return { poolN: pool.length, unseen: unseen, left: left, over: over, conf: conf, daysLeft: daysLeft, has: has };
+  }
+  function insightDataHtml(st) {
+    if (!st) return '';
+    var h = '<div class="ic-cap">학습 데이터</div>';
+    var unseenSub = st.poolN
+      ? ('배운 범위 ' + st.poolN + '문항 중' + (st.daysLeft > 0 && st.unseen ? ' · D-' + st.daysLeft + '이면 하루 ' + Math.ceil(st.unseen / st.daysLeft) + '문항' : ''))
+      : '강의를 체크하면 배운 범위가 잡혀요';
+    var overSub = (st.over
+      ? ('오늘 복습 남음 ' + st.left + ' · 하루 상한 ' + RV_CAP + '개에 밀림')
+      : (st.left ? ('오늘 복습 남음 ' + st.left + ' · 하루 상한 ' + RV_CAP + '개')
+        : ('밀린 복습 없음 · 하루 상한 ' + RV_CAP + '개')));
+    h += '<div class="icd-grid">' +
+      '<div class="icd-cell"><span class="icd-k">안 본 문항</span><b class="icd-v">' + st.unseen.toLocaleString('ko-KR') +
+      (st.poolN ? '<small> / ' + st.poolN.toLocaleString('ko-KR') + '</small>' : '') + '</b><i class="icd-s">' + esc(unseenSub) + '</i></div>' +
+      '<div class="icd-cell"><span class="icd-k">밀린 복습</span><b class="icd-v">' + st.over + '<small>개</small></b><i class="icd-s">' + esc(overSub) + '</i></div>' +
+      '</div>';
+    h += '<div class="icd-conf"><span class="icd-k">확신 오답 많은 단원</span>';
+    if (st.conf.length) {
+      st.conf.forEach(function (c, i) {
+        h += '<button class="icd-conf-row" type="button" data-cf="' + esc(c.k) + '"><span>' + (i + 1) + '. ' + esc(c.name) + '</span><b>' + c.n + '개 ›</b></button>';
+      });
+      h += '<i class="icd-s">누르면 그 단원의 확신 오답만 다시 풀어요</i>';
+    } else {
+      h += '<i class="icd-s">아직 없음 — 답하기 전 🎯 확신해요를 켜고 틀리거나 😮 확신 오답을 누르면 여기 쌓여요</i>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function startConfUnit(uk) {
+    if (!uk) return;
+    var ids = [];
+    D.questions.forEach(function (q) {
+      var w = S.wrong && S.wrong[q.i];
+      if (!w || !w.conf || q.gp) return;
+      var tk = qTopic(q);
+      if (tk.cid + ':' + tk.ui === uk) ids.push(q.i);
+    });
+    if (!ids.length) { toast('이 단원에 확신 오답이 없어요'); return; }
+    var p = uk.split(':'), c = COURSE[p[0]], u = Number(p[1]);
+    var nm = c && SUBJ[c.sub] ? SUBJ[c.sub].name + ' · ' + unitName(p[0], u) : uk;
+    startSession('ids', { ids: ids, n: Math.min(ids.length, 20), noScope: true, title: '😮 확신 오답 · ' + nm });
+  }
   /* ============================================================
      🎯 지텔프 D-3 · 43점 안전빵 대시보드 (2026-11-26 신설)
      · 순경 합격선 = 3영역 합 129점(평균 43점). 문법 26문항은 100점 환산(1개≈3.85점)
@@ -2755,6 +2840,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var mb = $('#mMiniTxt');
     if (mb) mb.textContent = S.miniRuns ? '지금까지 ' + S.miniRuns + '회 · 타이머 · OMR' : '타이머 · OMR · 제출 후 일괄 채점';
+    var rgT = $('#mRangeTxt');
+    if (rgT) {
+      var rgN = rangePool(null).length;
+      rgT.textContent = rgN ? ('배운 범위 ' + rgN + '문항 중 · 40문항 40분 · 미풀이 50% + 오래된 50%') : '진도 체크한 강의에서만 · 40문항 40분';
+    }
     var eb = $('#mExamTxt');
     if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') : '기출 데이터 확인 중'; }
     var isGp = S.subj === 'gtelp';
@@ -3013,7 +3103,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🤔 헷갈려서 담음' + (w.guess ? ' · 🎲 찍음' : '') + '</span>'
         : (w.guess && !cN)
         ? '<span class="wi-tag mk">' + esc(qLabel(q)) + ' · 🎲 찍어서 맞힘' + srsTag(w) + '</span>'
-        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.conf ? ' · 😮 확신 오답' : '') + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + '</span>';
+        : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.conf ? ' · 😮 확신 오답' : '') + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + (w.why ? ' · 🏷 ' + whyLabel(w.why) : '') + '</span>';
       var d = document.createElement('div');
       d.className = 'wrong-item';
       d.innerHTML = '<div class="wi-head">' + tag +
@@ -3512,6 +3602,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 오답이 늘 맨 앞에 오지 않게 섞는다 */
     return shuffle(out);
   }
+  /* 12/20 1순위: 같은 부모 문항에서 파생된 1줄 OX 선지가 한 회차 안에 겹치지 않게
+     · 4지선다 문항 하나(q.i)에서 나온 OX 문장은 최대 4개 — 부모(q.i)마다 한 회차에 한 문장만 뽑는다
+     · 서로 다른 부모만으로 개수가 모자랄 때만 남은 문장으로 채운다 (그래도 회차는 n개) */
+  function pickOnePerParent(list, n, parentOf) {
+    var seen = {}, out = [], rest = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var pid = parentOf ? parentOf(it) : ((it && it.q && it.q.i) || (it && it.st) || ('#' + i));
+      if (seen[pid]) { rest.push(it); continue; }
+      seen[pid] = 1;
+      if (out.length < n) out.push(it);
+    }
+    for (var j = 0; j < rest.length && out.length < n; j++) out.push(rest[j]);
+    return out;
+  }
   function startOx(wake) {
     wake = wake === true;
     var sid = wake ? null : (S.mix ? null : (S.subj === 'gtelp' ? null : S.subj));
@@ -3527,7 +3632,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else {
       /* 12/19 ⑤: 무작위 전체 대신 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순으로 20문장(RV_CAP)씩 회차 */
       var ranked = shuffle(all.slice()).sort(oxQOrder);
-      pick = ranked.slice(0, Math.min(RV_CAP, ranked.length));
+      pick = pickOnePerParent(ranked, Math.min(RV_CAP, ranked.length));
     }
     OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null, wake: wake };
     var oxT = $('#oxTitle');
@@ -3716,6 +3821,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       sfx('ok');
     } else {
       var oxw = addWrong(q);
+      if (isIdk && !oxw.why) oxw.why = 'unknown';   /* 🤷 잘 모르겠어요 = 몰라서 */
       if (sureNow) { oxw.conf = 1; toast('😮 확신 오답으로 저장했어요 · 복습 때 먼저 내요'); }
       gain = 1;
       sfx('no');
@@ -3796,6 +3902,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         mnHtml +
         chkNoteHtml(q) +
         (it.q.src ? '<div class="ox-src">' + srcChipHtml(it.q) + '</div>' : '') +
+        (!right ? whyBoxHtml(q) : '') +
         '<div class="ox-fb-actions">' +
         '<button class="fb-mark" id="oxMark" type="button"></button>' +
         '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
@@ -3803,6 +3910,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       fbEl.setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 — 문제은행과 같은 키라 같은 문장이면 같이 보인다 */
       umPaintZone(fbEl);
       syncOxMark(q);
+      var oxWhy = fbEl.querySelector('.why-box');
+      if (oxWhy) bindWhy(oxWhy, q, function () { renderStats(); });
       /* 답한 뒤에는 문장의 핵심 단어에도 ⭕/△ (답하기 전엔 정답이 새므로 그리지 않는다) */
       var stEl = $('#oxBody .ox-stmt');
       /* v7.3.1: 틀린(X) 문장에는 칠하지 않는다 — 틀린 문장 속 낱말에 빨강 ⭕이 붙으면 그 틀린 문장을 '맞다'로 외울 수 있다
@@ -4910,6 +5019,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (w.mark) o.mark = true;
     if (o.c >= 3) o.rep = 1;   /* v7.3.97: 같은 문항 3회 이상 오답 → 우선 복습·간격 절반 */
     if (w.conf) o.conf = 1;   /* 😮 확신 오답 표시는 졸업할 때까지 남긴다 */
+    if (w.why) o.why = w.why;   /* 🏷 오답 원인 태그(몰라서·헷갈려서·실수)는 또 틀려도 남긴다 */
     S.wrong[q.i] = o;
     /* 🩹 지텔프 문항을 틀리면 그 문항의 💡 3초 컷 공식이 암기장 맨 위에 쌓인다 (미니 모의고사도 같은 길) */
     if (q.s === 'gtelp' && gbookAdd(q)) gbNotify();
@@ -5003,6 +5113,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           var o = { c: (w && w.c) || 0, d: todayStr(), st: 0, due: srsDay(SRS_GAP[0]), guess: 1 };
           if (w && w.mark) o.mark = true;
           if (w && w.conf) o.conf = 1;
+          if (w && w.why) o.why = w.why;
           S.wrong[q.i] = o;
           toast('🎲 운으로 맞힌 건 기억이 아니라서 내일 다시 낼게요');
         }
@@ -5017,6 +5128,62 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       renderStats(); renderReview(); renderDash();
       sfx('tap');
     };
+  }
+  /* ============================================================
+     🏷 오답 원인 태그 (12/20 2순위) — 몰라서 / 헷갈려서 / 실수
+     · S.wrong[q.i].why 에 저장 (unknown / confused / slip)
+     · 원인마다 처방이 달라 한 줄 안내를 같이 보여 준다
+     · 오답 시트(fb)·1줄 OX 오답·범위 모의 결과에서 한 번 탭으로 붙인다
+     ============================================================ */
+  var WHY_OPTS = [
+    { k: 'unknown', l: '몰라서', tip: '해설·강의 다시 보기' },
+    { k: 'confused', l: '헷갈려서', tip: '비교·대비로 짚어 보기' },
+    { k: 'slip', l: '실수', tip: '지문 꼼꼼히 읽기' }
+  ];
+  function whyOpt(k) { for (var i = 0; i < WHY_OPTS.length; i++) if (WHY_OPTS[i].k === k) return WHY_OPTS[i]; return null; }
+  function whyLabel(k) { var o = whyOpt(k); return o ? o.l : ''; }
+  function whyOf(q) { var w = q && S.wrong && S.wrong[q.i]; return (w && w.why) || ''; }
+  function whyInnerHtml(q) {
+    var cur = whyOf(q), op = whyOpt(cur);
+    return '<span class="why-q">왜 틀렸나요?</span>' +
+      '<div class="why-chips">' + WHY_OPTS.map(function (o) {
+        var on = cur === o.k;
+        return '<button type="button" class="why-chip' + (on ? ' on' : '') + '" data-why="' + o.k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(o.l) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="why-tip' + (op ? '' : ' hidden') + '">' + (op ? esc(op.l + ' → ' + op.tip) : '') + '</div>';
+  }
+  function whyBoxHtml(q) { return '<div class="why-box" data-why-i="' + esc(q.i) + '">' + whyInnerHtml(q) + '</div>'; }
+  function paintWhy(root, q) {
+    if (!root || !q) return;
+    var cur = whyOf(q), op = whyOpt(cur);
+    $$('.why-chip', root).forEach(function (b) {
+      var on = b.getAttribute('data-why') === cur;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var tip = root.querySelector('.why-tip');
+    if (tip) { tip.textContent = op ? (op.l + ' → ' + op.tip) : ''; tip.classList.toggle('hidden', !op); }
+  }
+  function bindWhy(root, q, after) {
+    if (!root || !q) return;
+    $$('.why-chip', root).forEach(function (b) {
+      b.onclick = function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        var k = b.getAttribute('data-why'), w = S.wrong[q.i];
+        if (!w) return;
+        if (w.why === k) delete w.why; else w.why = k;
+        save(); paintWhy(root, q); sfx('tap');
+        if (after) after(k);
+      };
+    });
+    paintWhy(root, q);
+  }
+  function bindWhyBoxes(root, resolve) {
+    if (!root) return;
+    $$('.why-box[data-why-i]', root).forEach(function (box) {
+      var q = resolve ? resolve(box.getAttribute('data-why-i')) : null;
+      if (q) bindWhy(box, q);
+    });
   }
   function toggleFbMark() {
     if (!QS || !QS.items) return;
@@ -5350,6 +5517,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var lossP = idk ? 1 : 3;
       QS.xp += lossP; S.xp += lossP; day.xp = (day.xp || 0) + lossP;
       var owNew = addWrong(q);
+      if (idk && !owNew.why) owNew.why = 'unknown';   /* 🤷 잘 모르겠어요 = 몰라서 (결과 시트에서 바꿀 수 있어요) */
       if (sureNow) { owNew.conf = 1; toast('😮 확신 오답으로 저장했어요 · 복습 때 먼저 내요'); }
       if (QS.wrongIds.indexOf(q.i) < 0) QS.wrongIds.push(q.i);
       setCombo(0, 0);
@@ -5569,6 +5737,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       wp.textContent = wm;
       wp.classList.toggle('hidden', !wm);
       wp.classList.toggle('done', !!(QS && QS.items[QS.i] && QS.items[QS.i].wrongMsgDone));
+    }
+    /* 🏷 12/20 2순위: 오답이면 원인 태그(몰라서·헷갈려서·실수)를 한 번 탭으로 — 정답이면 숨긴다 */
+    var whyEl = el.querySelector('#fbWhy');
+    if (whyEl) {
+      if (!ok) {
+        whyEl.innerHTML = whyInnerHtml(q);
+        whyEl.classList.remove('hidden');
+        bindWhy(whyEl, q, function () { renderStats(); });
+      } else {
+        whyEl.classList.add('hidden');
+        whyEl.innerHTML = '';
+      }
     }
     var b = $('#fbNext');
     if (b) b.textContent = QS.i + 1 >= QS.items.length ? '결과 보기 →' : '다음 문제 →';
@@ -8037,6 +8217,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 미니 모의고사 · 2026년 2차 기출 · 키워드 검색 진입 */
   var _mMini = $('#mMini');
   if (_mMini) _mMini.onclick = function () { sfx('tap'); openMiniSheet(); };
+  var _mRange = $('#mRange');
+  if (_mRange) _mRange.onclick = function () { sfx('tap'); openRangeSheet(); };
   var _mExam = $('#mExamBank');
   if (_mExam) _mExam.onclick = function () { sfx('tap'); openExamBankSheet(); };
   var _sBtn = $('#searchBtn');
@@ -14905,6 +15087,117 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     save();
   }
+  /* ---------- 🧭 범위 모의 (12/20 3순위) ----------
+     · 진도 체크(스테이지 '이 강의 들었어요 ✓' → S.checked[cid][n], isChecked)한 강의가 여는 문제(poolForLecture) 안에서만 뽑는다
+       (COURSE[cid].lec[i].d 는 업로드 날짜 문자열이라 진도가 아니다 — 실제 진도는 isChecked(cid,n))
+     · 체크한 강의가 없는 과목(지금은 경찰학)은 자동으로 빠지고, 나중에 체크하면 자동으로 들어온다
+     · 미풀이 50% + 오래된 문항 50%, 단원별 골고루(라운드로빈), 기본 40문항 40분(1문항 1분)
+     · 같은 부모 문항 중복 방지 장치(pickOnePerParent)를 그대로 쓴다 */
+  function rangePool(sids) {
+    var out = [], seen = {};
+    D.subjects.forEach(function (s) {
+      if (s.id === 'gtelp') return;
+      if (sids && sids.length && sids.indexOf(s.id) < 0) return;
+      s.courses.forEach(function (c) {
+        if (!c.lec || isGP(c)) return;
+        checkedNums(c.id).forEach(function (n) {
+          if (!isChecked(c.id, n)) return;
+          poolForLecture(c.id, n).forEach(function (q) {
+            if (q.s !== s.id || q.gp || (q.o || []).length !== 4) return;
+            if (seen[q.i]) return;
+            seen[q.i] = 1; out.push(q);
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function rangeLastSeen(q) { var r = S.qd && S.qd[q.i]; return (r && r[0]) || ''; }
+  function rangeIsFresh(q) { return !S.qok[q.i] && !S.wrong[q.i] && !(S.qd && S.qd[q.i]); }
+  function rangeBalanced(list, want) {
+    if (want <= 0 || !list.length) return [];
+    var by = {}, order = [];
+    list.forEach(function (q) { var k = qUnitKey(q); if (!by[k]) { by[k] = []; order.push(k); } by[k].push(q); });
+    order = shuffle(order);
+    var out = [], round = 0;
+    while (out.length < want && round < 100) {
+      var took = false;
+      for (var j = 0; j < order.length && out.length < want; j++) {
+        var arr = by[order[j]];
+        if (round < arr.length) { out.push(arr[round]); took = true; }
+      }
+      if (!took) break;
+      round++;
+    }
+    return out;
+  }
+  function rangePick(pool, n) {
+    n = Math.min(n, pool.length);
+    var freshList = [], oldList = [];
+    pool.forEach(function (q) { if (rangeIsFresh(q)) freshList.push(q); else oldList.push(q); });
+    freshList = shuffle(freshList.slice());
+    oldList = shuffle(oldList.slice()).sort(function (a, b) {
+      var x = rangeLastSeen(a) || '', y = rangeLastSeen(b) || '';
+      return x < y ? -1 : (x > y ? 1 : 0);
+    });
+    var wantNew = Math.round(n / 2), wantOld = n - wantNew;
+    if (freshList.length < wantNew) { wantNew = freshList.length; wantOld = n - wantNew; }
+    if (oldList.length < wantOld) { wantOld = oldList.length; wantNew = n - wantOld; }
+    var pickedNew = rangeBalanced(freshList, wantNew);
+    var pickedOld = rangeBalanced(oldList, wantOld);
+    var kind = {};
+    pickedNew.forEach(function (q) { kind[q.i] = 'new'; });
+    pickedOld.forEach(function (q) { kind[q.i] = 'old'; });
+    /* 같은 부모 문항 중복 방지 장치 재사용 — 4지선다는 q.i 가 곧 부모라서 겹치지 않게 한 번 더 거른다 */
+    var merged = pickOnePerParent(shuffle(pickedNew.concat(pickedOld)), n, function (q) { return q.i; });
+    return { picked: merged, kind: kind, nNew: pickedNew.length, nOld: pickedOld.length };
+  }
+  var RANGE_SID = '';
+  function rangeCounts() {
+    return [['crim', '형사법'], ['pol', '경찰학'], ['cri', '범죄학']].map(function (x) {
+      return { sid: x[0], name: x[1], n: rangePool([x[0]]).length };
+    });
+  }
+  function openRangeSheet() {
+    var counts = rangeCounts();
+    if (counts.every(function (x) { return !x.n; })) {
+      toast('아직 진도 체크한 강의가 없어요 · 스테이지에서 강의를 체크하면 그 범위로 범위 모의가 열려요');
+      return;
+    }
+    if (RANGE_SID && !rangePool([RANGE_SID]).length) RANGE_SID = '';
+    var pool = rangePool(RANGE_SID ? [RANGE_SID] : null);
+    var n = Math.min(40, pool.length);
+    var sec = n;  /* 1문항 1분 → 40문항 40분 */
+    var sNm = RANGE_SID ? ((counts.filter(function (x) { return x.sid === RANGE_SID; })[0] || {}).name || '') : '';
+    var h = '<button class="sheet-close" data-close="1">✕</button>' +
+      '<div class="sheet-num">배운 범위 점검</div><div class="sheet-title">🧭 범위 모의</div>' +
+      '<div class="sheet-meta">진도 체크한 <b>강의 범위</b> 안에서만 뽑아요. 진도를 체크하지 않은 과목은 자동으로 빠지고, 나중에 체크하면 자동으로 들어와요.<br><b>미풀이 50% + 오래된 문항 50%</b> · 단원별 골고루 · 40문항 40분(1문항 1분)</div>' +
+      '<div class="chip-row rg-sids">' +
+      '<button class="chip' + (!RANGE_SID ? ' on' : '') + '" data-rgsid="">전체 ' + rangePool(null).length + '</button>' +
+      counts.map(function (x) {
+        return '<button class="chip' + (RANGE_SID === x.sid ? ' on' : '') + '" data-rgsid="' + x.sid + '"' + (x.n ? '' : ' disabled') + '>' + esc(x.name) + ' ' + x.n + '</button>';
+      }).join('') + '</div>';
+    if (!pool.length) {
+      h += '<p class="note-mini">고른 과목에는 체크한 진도 문제가 없어요.</p>';
+    } else {
+      h += '<div class="mini-pick"><button class="mini-opt" data-rangestart="1">' +
+        '<span class="mo-top"><b>' + esc('범위 모의 ' + n + '문항' + (sNm ? ' · ' + sNm : '')) + '</b>' +
+        '<i>' + sec + '분 · 미풀이 50% + 오래된 문항 50% · 단원별 골고루</i></span>' +
+        '<span class="mo-go">시작 ›</span></button></div>' +
+        (pool.length < 40 ? '<p class="note-mini">배운 범위 문제가 ' + pool.length + '문항이라 ' + pool.length + '문항으로 진행해요. 강의를 더 체크하면 40문항으로 늘어나요.</p>' : '');
+    }
+    h += '<p class="note-mini">배운 범위 안에서만 낸 <b>범위 모의</b>예요 — 실제 시험 점수·합격 예측이 아니에요. 결과는 과목·단원별, 미풀이/오래된 문항 정답률로 나눠 보여 주고, 틀린 문항은 오답노트에 담겨 내일 다시 나오며 원인 태그(몰라서·헷갈려서·실수)를 바로 붙일 수 있어요.</p>';
+    $('#sheetIn').innerHTML = h;
+    $('#sheet').classList.remove('hidden');
+    $$('#sheetIn [data-rgsid]').forEach(function (b) {
+      b.onclick = function () { sfx('tap'); RANGE_SID = b.getAttribute('data-rgsid') || ''; openRangeSheet(); };
+    });
+    var st = $('#sheetIn [data-rangestart]');
+    if (st) st.onclick = function () {
+      var cfg = { id: 'range' + n + (RANGE_SID || 'all'), name: '범위 모의 ' + n + '문항' + (sNm ? ' · ' + sNm : ''), n: n, sec: 60, kind: 'range', sids: RANGE_SID ? [RANGE_SID] : null };
+      closeSheet(); sfx('tap'); startMini(cfg);
+    };
+  }
   function gtPick(n) {
     var pool = D.questions.filter(function (q) { return q.s === 'gtelp' && q.gp; });
     var byU = {};
@@ -15003,13 +15296,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function startMini(cfg) {
     if (!cfg) return;
-    var picked = [], note = '';
+    var picked = [], note = '', rkind = null;
     if (cfg.kind === 'gt') {
       picked = gtPick(cfg.n);
       note = '실전 단원 비율 ' + gtMix(cfg.n).join('·') + ' · 순서 랜덤';
     } else if (cfg.kind === 'exam') {
       picked = examBank(null, cfg.ex).slice(0, cfg.n);
       note = exLabel(cfg.ex || examSets()[0]) + ' 기출';
+    } else if (cfg.kind === 'range') {
+      var rp = rangePick(rangePool(cfg.sids), cfg.n);
+      picked = rp.picked; rkind = rp.kind;
+      note = '미풀이 ' + rp.nNew + ' + 오래된 ' + rp.nOld;
     } else {
       /* 실전 모의고사이므로 2지선다 OX 문항은 빼고 실제 시험형 4지선다만 낸다 */
       var is4 = function (q) { return (q.o || []).length === 4; };
@@ -15031,15 +15328,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#quiz').classList.remove('hidden');
     $('#qFb').classList.add('hidden');
     $('#qCombo').classList.add('hidden');
-    $('#qTitle').innerHTML = '🎯 미니 모의고사 · ' + esc(cfg.name);
+    $('#qTitle').innerHTML = (cfg.kind === 'range' ? '🧭 ' : '🎯 미니 모의고사 · ') + esc(cfg.name);
     $('#qBar').style.width = '0%';
     MINI = {
-      cfg: cfg, items: picked.map(function (q) { return { q: q, pick: null }; }),
+      cfg: cfg, items: picked.map(function (q) { return { q: q, pick: null, rkind: rkind ? (rkind[q.i] || 'new') : '' }; }),
       i: 0, note: note, over: false, confirm: false, sec: sec,
       startedAt: Date.now(), end: Date.now() + sec * 1000, timer: null, result: null
     };
-    /* 기출 100문항(ex100)은 실제 시험 순서 고정이라 중복 판정에서 빼고, 미니 모의고사만 출제 기록 */
-    if (cfg.kind !== 'exam') miniMarkSeen(picked);
+    /* 기출 100문항(ex100)은 실제 시험 순서 고정이라 중복 판정에서 빼고, 미니 모의·범위 모의만 출제 기록 */
+    if (cfg.kind !== 'exam' && cfg.kind !== 'range') miniMarkSeen(picked);
     clearInterval(MINI.timer);
     MINI.timer = setInterval(miniTick, 250);
     miniTick();
@@ -15191,7 +15488,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var acc = tot ? Math.round(ok / tot * 100) : 0;
     var bonus = acc === 100 ? 20 : 10;
     S.xp += bonus; day.xp = (day.xp || 0) + bonus;
-    S.miniRuns = (S.miniRuns || 0) + 1;
+    if (MINI.cfg.kind !== 'range') S.miniRuns = (S.miniRuns || 0) + 1;   /* 범위 모의는 미니 모의 횟수에 안 섞는다 */
     S.miniBest = S.miniBest || {};
     var mk = MINI.cfg.id;
     var prevBest = S.miniBest[mk] || 0;
@@ -15212,14 +15509,50 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     sfx(acc >= 80 ? 'done' : 'tap');
     if (acc >= 80) confetti(60);
   }
+  /* 🧭 범위 모의 결과 — 과목·단원별 정답률 + 미풀이 / 오래된 문항 정답률 분리 (실전 점수·합격권 표현 금지) */
+  function rangeResultHtml(r) {
+    var items = MINI.items, nTot = 0, nOk = 0, oTot = 0, oOk = 0;
+    var bySub = {}, byUnit = {};
+    items.forEach(function (x) {
+      var q = x.q, ok = x.pick != null && x.pick === q.a;
+      if (x.rkind === 'old') { oTot++; if (ok) oOk++; } else { nTot++; if (ok) nOk++; }
+      var sn = SUBJ[q.s] ? SUBJ[q.s].name : q.s;
+      var sb = bySub[q.s] || (bySub[q.s] = { name: sn, ok: 0, tot: 0 });
+      sb.tot++; if (ok) sb.ok++;
+      var un = sn + ' · ' + (qUnitName(q) || '단원');
+      var ub = byUnit[un] || (byUnit[un] = { name: un, ok: 0, tot: 0 });
+      ub.tot++; if (ok) ub.ok++;
+    });
+    function pct(ok, tot) { return tot ? Math.round(ok / tot * 100) : 0; }
+    function row(label, ok, tot) {
+      return '<div class="rg-row"><span class="rg-l">' + esc(label) + '</span>' +
+        '<span class="rg-bar"><i style="width:' + (tot ? Math.max(4, pct(ok, tot)) : 0) + '%"></i></span>' +
+        '<b class="rg-v">' + ok + '/' + tot + ' · ' + pct(ok, tot) + '%</b></div>';
+    }
+    var h = '<div class="rg-break">';
+    h += '<div class="rg-cap">미풀이 / 오래된 문항 정답률</div>';
+    h += row('미풀이 (처음 보는 문항)', nOk, nTot);
+    h += row('오래된 문항 (다시 보는 문항)', oOk, oTot);
+    h += '<div class="rg-cap">과목별 정답률</div>';
+    ['crim', 'pol', 'cri'].forEach(function (sid) { var b = bySub[sid]; if (b) h += row(b.name, b.ok, b.tot); });
+    var us = Object.keys(byUnit).map(function (k) { return byUnit[k]; })
+      .sort(function (a, b) { return (a.ok / a.tot) - (b.ok / b.tot) || b.tot - a.tot; });
+    h += '<div class="rg-cap">단원별 정답률 <em>낮은 순</em></div>';
+    us.forEach(function (u) { h += row(u.name, u.ok, u.tot); });
+    h += '</div>';
+    return h;
+  }
   function renderMiniResult() {
     if (!MINI || !MINI.result) return;
     var r = MINI.result, tot = r.tot, ok = r.ok;
+    var isRange = MINI.cfg.kind === 'range';
     var timer = $('#qTimer');
     if (timer) { timer.textContent = '⏱ ' + fmtDur(r.elapsed); timer.classList.remove('warn'); }
     $('#qCount').textContent = '채점 완료';
     $('#qBar').style.width = '100%';
-    var msg = r.acc === 100 ? '전부 맞혔어요! 실전 감각 최고예요' : r.acc >= 80 ? '이 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요';
+    var msg = isRange
+      ? (r.acc === 100 ? '배운 범위를 전부 맞혔어요!' : r.acc >= 80 ? '배운 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 틀린 것부터 다시' : '괜찮아요 — 틀린 문항 해설부터 차근차근 봐요')
+      : (r.acc === 100 ? '전부 맞혔어요! 실전 감각 최고예요' : r.acc >= 80 ? '이 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요');
     var avg = tot ? Math.round(r.elapsed / tot) : 0;
     var list = '';
     MINI.items.forEach(function (x, idx) {
@@ -15232,6 +15565,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<div class="mi-body" data-um="' + esc(pnKeyQ(q)) + '">' +
         '<div class="mi-row"><span>내 답</span><b class="' + (right ? 'ok' : 'no') + '">' + esc(pickTxt) + '</b></div>' +
         (right ? '' : '<div class="mi-stem">' + stemHtml(q.q, q, true) + '</div>') +
+        (isRange && !right ? '<div class="mi-why">' + whyBoxHtml(q) + '</div>' : '') +
         expHtml(q, x, !right) +
         '<div class="mi-src">📌 ' + esc(q.src || qLabel(q)) + '</div>' +
         '</div></details>';
@@ -15240,8 +15574,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="sum-emoji">' + (r.acc >= 80 ? '🎉' : r.acc >= 50 ? '💪' : '🌱') + '</div>' +
       '<h2>' + ok + ' / ' + tot + ' 정답</h2>' +
       '<p>' + esc(MINI.cfg.name) + ' · ' + fmtDur(r.elapsed) + ' 사용' + (r.timeUp ? ' (시간 종료)' : '') + '</p>' +
+      (isRange ? '<p class="rg-note">배운 범위(진도 체크한 강의) 안에서만 낸 <b>범위 모의</b>예요 — 실제 시험 점수나 합격 예측이 아니에요. 틀린 문항은 오답노트에 담겨 내일 다시 나와요.</p>' : '') +
       '<p class="mini-msg">' + esc(msg) + '</p>' +
       '<div class="mini-score"><b>' + r.acc + '%</b><span>정답률 · 1문항 평균 ' + avg + '초</span></div>' +
+      (isRange ? rangeResultHtml(r) : '') +
       (MINI.cfg.kind === 'gt' ? gtPassHtml(ok, tot) : '') +
       '<div class="rows">' +
       '<div class="row"><span>소요 시간</span><i>' + fmtDur(r.elapsed) + ' / ' + fmtDur(MINI.sec) + '</i></div>' +
@@ -15256,10 +15592,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="mini-breakdown">' + list + '</div>';
     $('#qBody').innerHTML = h;
     umPaintAll($('#qBody'));   /* v7.3.89 🖍 */
+    if (isRange) {
+      var qById = {};
+      MINI.items.forEach(function (x) { qById[x.q.i] = x.q; });
+      bindWhyBoxes($('#qBody'), function (id) { return qById[id]; });
+    }
     $('#qBody').scrollTop = 0;
     $('#qFb').classList.add('hidden');
     var wrongNow = r.wrongIds.slice(), cfgNow = MINI.cfg;    var rw = $('#mRetryWrong');
-    if (rw) rw.onclick = function () { closeMini(); startSession('ids', { ids: wrongNow, n: wrongNow.length, noScope: true, title: '미니 모의고사 오답 ' + wrongNow.length + '문항' }); };
+    if (rw) rw.onclick = function () { closeMini(); startSession('ids', { ids: wrongNow, n: wrongNow.length, noScope: true, title: (cfgNow.kind === 'range' ? '범위 모의 오답 ' : '미니 모의고사 오답 ') + wrongNow.length + '문항' }); };
     var ag = $('#mAgain');
     if (ag) ag.onclick = function () { closeMini(); startMini(cfgNow); };
     var hm = $('#mHome');
