@@ -1089,7 +1089,7 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
   fill:none;vector-effect:non-scaling-stroke}
 .ex-svg .ex-ground,.ex-svg .ex-dist{stroke:var(--line2);stroke-width:2}
 .ex-svg .ex-bar{stroke:currentColor;stroke-width:2.4}
-.ex-svg .ex-cap{fill:var(--ink3);stroke:none;font-size:12px;font-weight:800;text-anchor:middle}
+.ex-svg .ex-cap{fill:var(--ink3);stroke:none;font-size:7px;font-weight:800;text-anchor:middle}
 .ex-svg .ex-ring{stroke:currentColor;stroke-width:2.2;opacity:.75}
 .ex-svg .ex-doll rect,.ex-svg .ex-doll circle{fill:currentColor;stroke:none;opacity:.85}
 .ex-svg .ex-dot{fill:var(--gold);stroke:none}
