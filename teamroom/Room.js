@@ -205,28 +205,45 @@ function geminiModels_(key) {
       .map(function (m) { return String(m.name).replace(/^models\//, ''); })
       .sort(function (a, b) { const v = function (x) { const n = x.match(/(\d+(?:\.\d+)?)/); return (n ? Number(n[1]) : 0) - (/lite/.test(x) ? 0.01 : 0); }; return v(b) - v(a); });
   } catch (e) {}
-  try { c.put('GEM_MODELS', out.join(','), 21600); } catch (e) {}
+  if (out.length) { try { c.put('GEM_MODELS', out.join(','), 21600); } catch (e) {} } // 빈 결과(목록 조회 실패)는 캐시에 남기지 않음
   return out;
 }
+// 429(분당 한도)·503(과부하)이면 1.5초 쉬고 다음 모델로. 쉬는 시간은 합쳐 6초를 넘기지 않음
+const GEM_SLEEP_MS = 1500, GEM_SLEEP_CAP = 6000;
 // 모델이 없거나 바쁘면 다음 모델로. 마지막 오류는 GEMINI_ERR에 남겨 수진 화면에 보여 줌 (키는 안 남김)
 function geminiAsk_(prompt) {
   const p = rp_(), key = p.getProperty('GEMINI_KEY');
   if (!key) return '';
-  const models = [p.getProperty('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash'].concat(geminiModels_(key)).filter(function (m, i, a) { return m && a.indexOf(m) === i; }).slice(0, 6);
-  let text = '', err = '';
+  // 실존하는 모델부터 넓게: 2.5·2.0 flash/lite는 쿼터 풀이 달라 몰릴 때 다음 모델로 바로 넘어감 (없는 옛 모델 3.5-flash·3-flash는 뺐음)
+  const models = [p.getProperty('GEMINI_MODEL'), 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'].concat(geminiModels_(key)).filter(function (m, i, a) { return m && a.indexOf(m) === i; }).slice(0, 10);
+  let text = '', err = '', waited = 0;
   for (let i = 0; i < models.length && !text; i++) {
-    try {
-      const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }), muteHttpExceptions: true });
-      const o = JSON.parse(res.getContentText() || '{}');
-      text = ((((o.candidates || [])[0] || {}).content || {}).parts || []).map(function (x) { return x.text || ''; }).join('').trim();
-      if (text) { if (p.getProperty('GEMINI_MODEL') !== models[i]) p.setProperty('GEMINI_MODEL', models[i]); }
-      else err = models[i] + ': ' + ((o.error && (o.error.status + ' ' + o.error.message)) || (o.promptFeedback && JSON.stringify(o.promptFeedback)) || ('HTTP ' + (res.getResponseCode ? res.getResponseCode() : '?')));
-      if (o.error && /API key|PERMISSION|UNAUTHENTICATED/i.test(o.error.status + ' ' + o.error.message)) break;
-    } catch (e) { err = models[i] + ': ' + (e.message || e); }
+    for (let retry = 0; retry < 2 && !text; retry++) {
+      try {
+        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }), muteHttpExceptions: true });
+        const o = JSON.parse(res.getContentText() || '{}');
+        text = ((((o.candidates || [])[0] || {}).content || {}).parts || []).map(function (x) { return x.text || ''; }).join('').trim();
+        if (text) { if (p.getProperty('GEMINI_MODEL') !== models[i]) p.setProperty('GEMINI_MODEL', models[i]); break; }
+        const eo = o.error || {}, status = String(eo.status || ''), code = Number(eo.code || (res.getResponseCode ? res.getResponseCode() : 0) || 0);
+        err = models[i] + ': ' + ((o.error && (eo.status + ' ' + eo.message)) || (o.promptFeedback && JSON.stringify(o.promptFeedback)) || ('HTTP ' + (res.getResponseCode ? res.getResponseCode() : '?')));
+        if (/API key|PERMISSION|UNAUTHENTICATED/i.test(status + ' ' + (eo.message || ''))) { i = models.length; break; }
+        if (code === 429 || code === 503 || /RESOURCE_EXHAUSTED|UNAVAILABLE/.test(status)) {
+          if (waited < GEM_SLEEP_CAP) { Utilities.sleep(GEM_SLEEP_MS); waited += GEM_SLEEP_MS; }
+          if (code === 503 || /UNAVAILABLE/.test(status)) continue; // 과부하는 같은 모델 한 번 더
+        }
+        break; // 다음 모델로
+      } catch (e) { err = models[i] + ': ' + (e.message || e); break; }
+    }
   }
   if (text) p.deleteProperty('GEMINI_ERR'); else p.setProperty('GEMINI_ERR', new Date().toISOString().slice(11, 16) + ' ' + String(err).slice(0, 300));
   return text
     .replace(/AIza[\w-]{20,}|AQ\.[\w.-]{20,}|ghp_[\w]{20,}|sk-[\w-]{20,}|xox[abprs]-[\w-]{10,}/g, '(키 가림)');
+}
+// 모든 모델이 한도 초과(429)·과부하(503)로 실패했으면 원인이 드러나는 문구
+function gemBusyMsg_() {
+  return /RESOURCE_EXHAUSTED|UNAVAILABLE|\b429\b|\b503\b/.test(rp_().getProperty('GEMINI_ERR') || '')
+    ? '지금 질문이 한꺼번에 몰려서 잠깐 숨 고르는 중이에요. 10초 뒤 다시 불러 주세요!'
+    : '지금 답을 못 만들었어요. 잠시 뒤 다시 불러 주세요.';
 }
 function gemDone_(id) {
   const p = rp_(), done = JSON.parse(p.getProperty('ROOM_TICKED') || '[]');
@@ -264,7 +281,7 @@ function geminiNow_(id) {
   const prompt = gemAsk2_(base, mode, '#' + m.id + ' 글', names, others.length);
   let reply = '';
   try { reply = geminiAsk_(prompt); } catch (e) {}
-  if (!reply) reply = mode === 'answer' ? '지금 답을 못 만들었어요. 잠시 뒤 다시 불러 주세요.' : '받아 적어 뒀어요.';
+  if (!reply) reply = mode === 'answer' ? gemBusyMsg_() : '받아 적어 뒀어요.';
   if (mode === 'receipt') reply += '\n\n📌 ' + names + ' 들어오면 #' + m.id + ' 확인 부탁드려요 (답 대기에 남아 있어요)';
   post_('gemini', m.room, reply);
   return mode;
@@ -421,7 +438,7 @@ function slackReply_(ev, bot) {
   if (rp_().getProperty('GEMINI_KEY') && (askG || !others.length || mode === 'receipt')) {
     let reply = '';
     try { reply = geminiAsk_(gemAsk2_(gemBase_('슬랙 채널', '글', who, ctx), mode, '글', names, others.length)); } catch (e) {}
-    if (!reply) reply = mode === 'answer' ? '지금 답을 못 만들었어요. 잠시 뒤 다시 불러 주세요.' : '받아 적어 뒀어요.';
+    if (!reply) reply = mode === 'answer' ? gemBusyMsg_() : '받아 적어 뒀어요.';
     reply = reply.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#{1,6}\s*/gm, '');
     if (mode === 'receipt') reply += '\n\n📌 ' + names + ' 들어오면 이 글 확인 부탁드려요';
     const pr = slackApi_('chat.postMessage', { channel: ev.channel, text: reply, thread_ts: ev.thread_ts || undefined });

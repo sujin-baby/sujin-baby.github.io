@@ -1862,3 +1862,11 @@
 
 - **팀룸 슬랙(Gemini 봇)**: `teamroom/Room.js` `slackEvent_`가 `ev.bot_id`를 무조건 버려서 `Pickle`·뮤즈 등 다른 봇이 `<@Gemini>`로 멘션한 글에 답하지 못하던 것 → 시스템 서브타입(`message_changed`·`channel_join` 등)은 계속 무시하고, 봇 글(`bot_id`/`subtype=bot_message`)은 본문에 Gemini 직접 멘션(`<@U0CDU745D2S>` 또는 `<@U0CDU745D2S|Gemini>`)이 있을 때만 통과. `slackReply_`는 `ev.user` 없는 봇 글의 이름을 `bot_profile.name || username || '봇'`으로, `<@ID|이름>` 라벨 멘션도 인식. 시험 `room_test.js`에 봇 멘션 케이스(멘션 없는 봇 무시·user 없는 봇 멘션 응답·라벨 멘션 응답·자기 글/시스템 서브타입 무시) 추가. `f31cd8e` → `ori-dev` CI 통과 → LIVE 반영(로더 10분 캐시), `main`에는 `teamroom/` 두 파일만 선별 반영.
 - **MSGV_COLS 복구**: 12/19 22:34 LIVE 브랜치에 직접 올라간 `d817046`(메시지 탭 칸 너비)이 `const ... MSGV_VER = '19'   // ... , MSGV_COLS = 5;`처럼 `MSGV_COLS = 5;`를 주석으로 삼켜 `msgViewBuild_`가 `ReferenceError: MSGV_COLS is not defined`로 실패(CI `msgview_test` 실패, 실서버도 같은 코드) → `266d05c`로 `MSGV_VER = '19', MSGV_COLS = 5;` 복구. `ori-dev` push 때 LIVE에 ori-dev에 없는 커밋이 있으면 deploy가 막히므로 LIVE 커밋 `d817046`을 ori-dev에 합친 뒤 복구해 반영. LIVE 브랜치 직접 push 금지(ori-dev 경유).
+
+
+### 2026-12-20 팀룸 Gemini 429 한도·모델 목록 고침 (피클)
+
+- **증상**: 슬랙 제미나이 봇이 `지금 답을 못 만들었어요. 잠시 뒤 다시 불러 주세요.`만 뱉음. 라이브 `GEMINI_ERR`는 `gemini-3.7-flash: RESOURCE_EXHAUSTED You exceeded your current quota...`(분당·일일 한도).
+- **원인**: `teamroom/Room.js` `geminiAsk_`의 모델 목록이 6칸(`slice(0, 6)`)이고 앞자리에 없는 옛 모델명(`gemini-3.5-flash`, `gemini-3-flash`)이 차 있어, 쿼터 풀이 따로인 `gemini-2.5-flash-lite`·`gemini-2.0-flash`·`gemini-2.0-flash-lite`가 밀려났고, 429가 떠도 대기·재시도 없이 1초 만에 빈 문자열을 반환. `geminiModels_`도 목록 조회 실패 시 빈 값을 6시간 캐시.
+- **고침**: 모델 우선순위 `[GEMINI_MODEL, gemini-2.5-flash, gemini-2.5-flash-lite, gemini-flash-latest, gemini-2.0-flash, gemini-2.0-flash-lite].concat(geminiModels_(key))` 중복 제거 후 10칸으로 확장(옛 3.5·3-flash 제거). 429 `RESOURCE_EXHAUSTED`·503 `UNAVAILABLE`이면 `Utilities.sleep(1500)`(총 6초 상한) 뒤 다음 모델로(503은 같은 모델 한 번 더). 모두 429/503이면 답 문구를 `지금 질문이 한꺼번에 몰려서 잠깐 숨 고르는 중이에요. 10초 뒤 다시 불러 주세요!`로 구분(`gemBusyMsg_`). `geminiModels_`는 빈 결과를 캐시하지 않음(lite 등 가벼운 모델 포함 필터는 유지).
+- **시험**: `teamroom/room_test.js`에 429 후 다음 모델 성공·모두 429 숨 고르기 문구(대기 합 6초)·503 같은 모델 재시도 시험 추가. `bash ori/test/run_ci.sh` 전체 통과. `ori-dev` → LIVE(로더 10분 캐시) → `main`에는 `teamroom/` 두 파일만 선별 반영.
