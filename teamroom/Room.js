@@ -376,7 +376,7 @@ function slackWho_(name) {
   return '';
 }
 function slackClean_(text, bot) {
-  return String(text || '').replace(/<@(\w+)>/g, function (_, u) { return u === bot ? '@Gemini' : '@' + slackName_(u).replace(/^봇:/, ''); })
+  return String(text || '').replace(/<@(\w+)(?:\|[^>]*)?>/g, function (_, u) { return u === bot ? '@Gemini' : '@' + slackName_(u).replace(/^봇:/, ''); })
     .replace(/<!(channel|here|everyone)>/g, '@모두').replace(/<([^>|]+)\|([^>]+)>/g, '$2').replace(/<([^>]+)>/g, '$1');
 }
 function slackEvent_(b) {
@@ -386,7 +386,11 @@ function slackEvent_(b) {
   const team = p.getProperty('SLACK_TEAM'), bot = p.getProperty('SLACK_BOT_USER');
   if (b.type !== 'event_callback' || !team || b.team_id !== team || !(b.authorizations || []).some(function (a) { return a.user_id === bot; })) return ok;
   const ev = b.event || {};
-  if (ev.type !== 'message' || ev.subtype || ev.bot_id || !ev.text || ev.user === bot) return ok;
+  if (ev.type !== 'message' || !ev.text || ev.user === bot) return ok;
+  // 봇 글: 시스템 서브타입(수정·삭제·입장 등)은 무시, 봇이 쓴 글(bot_message/bot_id)은 Gemini(<@봇ID>)를 직접 멘션한 경우에만 통과 (무한 루프·잡음 방지)
+  if (ev.subtype && ev.subtype !== 'bot_message') return ok;
+  const selfAt = new RegExp('<@' + String(bot).replace(/[^A-Za-z0-9]/g, '') + '(?:\\|[^>]*)?>');
+  if ((ev.bot_id || ev.subtype === 'bot_message') && !selfAt.test(String(ev.text))) return ok;
   // 한 번만: 이벤트 번호 + 글 시각
   const c = CacheService.getScriptCache(), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { const id = 'SLE_' + (b.event_id || ev.channel + ev.ts); if (c.get(id)) return ok; c.put(id, '1', 21600); p.setProperty('SLACK_SEEN', String(Date.now())); } finally { lock.releaseLock(); }
@@ -396,7 +400,7 @@ function slackEvent_(b) {
 }
 function slackReply_(ev, bot) {
   const ids = [], raw = String(ev.text);
-  raw.replace(/<@(\w+)>/g, function (_, u) { const w = u === bot ? 'gemini' : slackWho_(slackName_(u)); if (w && ids.indexOf(w) < 0) ids.push(w); });
+  raw.replace(/<@(\w+)(?:\|[^>]*)?>/g, function (_, u) { const w = u === bot ? 'gemini' : slackWho_(slackName_(u)); if (w && ids.indexOf(w) < 0) ids.push(w); });
   if (/<!(channel|here|everyone)>/.test(raw)) ids.push('all');
   const text = slackClean_(raw, bot);
   mentions_(text, 'owner').forEach(function (w) { if (ids.indexOf(w) < 0) ids.push(w); });
@@ -412,7 +416,8 @@ function slackReply_(ev, bot) {
   } catch (e) {}
   if (!hist.some(function (x) { return x.ts === ev.ts; })) hist.push(ev);
   const ctx = hist.slice(-15).map(function (x) { const n = x.user === bot ? 'Gemini' : x.user ? slackName_(x.user).replace(/^봇:/, '') : ((x.bot_profile && x.bot_profile.name) || x.username || '봇'); return n + ': ' + slackClean_(x.text, bot); }).join('\n');
-  const who = slackName_(ev.user).replace(/^봇:/, ''), names = others.map(function (x) { return (MID[x] || {}).name; }).join('·');
+  const who = ev.user ? slackName_(ev.user).replace(/^봇:/, '') : ((ev.bot_profile && ev.bot_profile.name) || ev.username || '봇');
+  const names = others.map(function (x) { return (MID[x] || {}).name; }).join('·');
   if (rp_().getProperty('GEMINI_KEY') && (askG || !others.length || mode === 'receipt')) {
     let reply = '';
     try { reply = geminiAsk_(gemAsk2_(gemBase_('슬랙 채널', '글', who, ctx), mode, '글', names, others.length)); } catch (e) {}

@@ -12,7 +12,7 @@ Sheet.prototype = {
 };
 const sheets = {}; let created = 0;
 const ss = { getSheets: () => [sheets['시트1']], getSheetByName: n => Object.values(sheets).find(s => s.name === n) || null, insertSheet: n => (sheets[n] = new Sheet(n)), getId: () => 'SS1', getUrl: () => 'https://sheet/SS1' };
-let fetched = [], posted = [];
+let fetched = [], posted = [], gemPrompts = [];
 const USERS = { U1: { name: 'sujin', profile: { display_name: '수진' } }, UC: { name: 'claude', is_bot: true, profile: { real_name: '클로드' } }, UG: { name: 'gemini', is_bot: true, profile: { real_name: 'Gemini' } } };
 function slackFake(u, o) {
   if (!/slack\.com\/api\//.test(u)) return null;
@@ -34,7 +34,7 @@ const env = {
   Session: { getEffectiveUser: () => ({ getEmail: () => 'jinleeda1@gmail.com' }) },
   HtmlService: { createHtmlOutput: h => ({ html: h, setTitle() { return this; } }), createTemplate: h => ({ evaluate: () => ({ setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }) }), XFrameOptionsMode: {} },
   ContentService: { createTextOutput: t => ({ t, setMimeType() { return this; } }), MimeType: { JSON: 'json', TEXT: 'text' } },
-  UrlFetchApp: { fetch: (u, o) => { fetched.push(u); const out = slackFake(u, o); if (/openai\.com/.test(u)) return { getContentText: () => JSON.stringify({ choices: [{ message: { content: 'GPT 답변입니다' } }] }) }; return { getContentText: () => JSON.stringify(out || { candidates: [{ content: { parts: [{ text: '요청 정리: **쿠팡** 차단 확인' }] } }] }) }; } }
+  UrlFetchApp: { fetch: (u, o) => { fetched.push(u); const out = slackFake(u, o); if (/generativelanguage/.test(u) && o && o.payload) gemPrompts.push(String(o.payload)); if (/openai\.com/.test(u)) return { getContentText: () => JSON.stringify({ choices: [{ message: { content: 'GPT 답변입니다' } }] }) }; return { getContentText: () => JSON.stringify(out || { candidates: [{ content: { parts: [{ text: '요청 정리: **쿠팡** 차단 확인' }] } }] }) }; } }
 };
 env.globalThis = env; vm.createContext(env);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'Room.js'), 'utf8'), env);
@@ -113,6 +113,28 @@ const okS = badRes.ok === false && goodRes.slack.token === true && /\?slack=1$/.
   api('owner', { api: 'send', room: '업무', text: '토큰 xoxb-1234567890-abcdefghij' }).ok === false;
 console.log(okS ? '✓ 슬랙 바로 답 통과' : 'XX 슬랙 시험 실패');
 if (!okS) process.exit(1);
+
+// 다른 봇(Pickle·뮤즈 등)이 Gemini를 직접 멘션한 글은 답함 (bot_id·subtype=bot_message여도 통과)
+// 멘션 없는 봇 글·자기 글·시스템 서브타입(수정·입장)은 무시
+const beforeBot = posted.length;
+post(ev('E7', '봇 글 멘션 없음', { subtype: 'bot_message', bot_id: 'B1', user: undefined, bot_profile: { name: 'Pickle' } }));
+const afterE7 = posted.length;
+post(ev('E8', '<@UG> 판매글 3종 써 줘', { subtype: 'bot_message', bot_id: 'B1', user: undefined, bot_profile: { name: 'Pickle' } }));
+const botNoUser = posted.slice(-1)[0] || {}, botNoUserPrompt = gemPrompts.slice(-1)[0] || '';
+const afterE8 = posted.length;
+post(ev('E9', '<@UG|Gemini> 뮤즈 검증 결과 정리해 줘', { bot_id: 'B2', user: undefined, username: 'muse' }));
+const botLabeled = posted.slice(-1)[0] || {}, botLabeledPrompt = gemPrompts.slice(-1)[0] || '';
+const afterE9 = posted.length;
+post(ev('E10', '<@UG> 내가 쓴 글', { subtype: 'bot_message', bot_id: 'BG', user: 'UG' }));
+post(ev('E11', '<@UG> 수정된 글', { subtype: 'message_changed', bot_id: 'B1' }));
+post(ev('E12', '<@UG> 입장', { subtype: 'channel_join' }));
+const ignoreAdded = posted.length - afterE9;
+console.log('슬랙 봇 멘션: 멘션 없는 봇 무시', afterE7 === beforeBot, '/ 봇(user 없음) 답:', JSON.stringify(botNoUser.text), '/ 이름 Pickle:', /Pickle님 글/.test(botNoUserPrompt), '/ 라벨 멘션 답:', afterE9 - afterE8, '이름 muse:', /muse님 글/.test(botLabeledPrompt), '/ 자기·시스템 무시:', ignoreAdded);
+const okB = afterE7 === beforeBot && afterE8 === afterE7 + 1 && afterE9 === afterE8 + 1 && ignoreAdded === 0 &&
+  botNoUser.channel === 'C1' && /요청 정리/.test(botNoUser.text) && /Pickle님 글/.test(botNoUserPrompt) &&
+  botLabeled.channel === 'C1' && /요청 정리/.test(botLabeled.text) && /muse님 글/.test(botLabeledPrompt);
+console.log(okB ? '✓ 슬랙 봇 멘션 시험 통과' : 'XX 슬랙 봇 멘션 시험 실패');
+if (!okB) process.exit(1);
 
 // 열쇠 교체(rotate): owner만 가능, 모든 열쇠와 열쇠 파일이 새 값으로 바뀌고 옛 열쇠는 거절됨
 const rotDenied = api('pickle', { api: 'rotate' });
