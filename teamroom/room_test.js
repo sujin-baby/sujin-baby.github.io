@@ -12,7 +12,7 @@ Sheet.prototype = {
 };
 const sheets = {}; let created = 0;
 const ss = { getSheets: () => [sheets['시트1']], getSheetByName: n => Object.values(sheets).find(s => s.name === n) || null, insertSheet: n => (sheets[n] = new Sheet(n)), getId: () => 'SS1', getUrl: () => 'https://sheet/SS1' };
-let fetched = [], posted = [], gemPrompts = [];
+let fetched = [], posted = [], gemPrompts = [], gemQueue = [], sleeps = [];
 const USERS = { U1: { name: 'sujin', profile: { display_name: '수진' } }, UC: { name: 'claude', is_bot: true, profile: { real_name: '클로드' } }, UG: { name: 'gemini', is_bot: true, profile: { real_name: 'Gemini' } } };
 function slackFake(u, o) {
   if (!/slack\.com\/api\//.test(u)) return null;
@@ -29,12 +29,12 @@ const env = {
   CacheService: { getScriptCache: () => ({ get: k => cache.has(k) ? cache.get(k) : null, put: (k, v) => cache.set(k, v), getAll: ks => { const o = {}; ks.forEach(k => { if (cache.has(k)) o[k] = cache.get(k); }); return o; } }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   DriveApp: (() => { const files = {}; let n = 0; return { files, createFile: (name, content) => { created++; const id = 'F' + (++n); const f = { name, content, isTrashed: () => false, getId: () => id, getUrl: () => 'https://drive/' + id, setContent(c) { this.content = c; }, getBlob() { const me = this; return { getDataAsString: () => me.content }; } }; files[id] = f; return f; }, getFileById: id => { if (!files[id]) throw new Error('없음'); return files[id]; } }; })(),
-  Utilities: { getUuid: (() => { let n = 0; return () => 'uuid-' + (++n) + '-xxxx'; })() },
+  Utilities: { getUuid: (() => { let n = 0; return () => 'uuid-' + (++n) + '-xxxx'; })(), sleep: ms => { sleeps.push(ms); } },
   ScriptApp: { getService: () => ({ getUrl: () => 'https://room/exec' }), getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create() {} }) }) }) },
   Session: { getEffectiveUser: () => ({ getEmail: () => 'jinleeda1@gmail.com' }) },
   HtmlService: { createHtmlOutput: h => ({ html: h, setTitle() { return this; } }), createTemplate: h => ({ evaluate: () => ({ setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }) }), XFrameOptionsMode: {} },
   ContentService: { createTextOutput: t => ({ t, setMimeType() { return this; } }), MimeType: { JSON: 'json', TEXT: 'text' } },
-  UrlFetchApp: { fetch: (u, o) => { fetched.push(u); const out = slackFake(u, o); if (/generativelanguage/.test(u) && o && o.payload) gemPrompts.push(String(o.payload)); if (/openai\.com/.test(u)) return { getContentText: () => JSON.stringify({ choices: [{ message: { content: 'GPT 답변입니다' } }] }) }; return { getContentText: () => JSON.stringify(out || { candidates: [{ content: { parts: [{ text: '요청 정리: **쿠팡** 차단 확인' }] } }] }) }; } }
+  UrlFetchApp: { fetch: (u, o) => { fetched.push(u); const out = slackFake(u, o); if (/generativelanguage/.test(u) && o && o.payload) { gemPrompts.push(String(o.payload)); const q = gemQueue.shift(); if (q) return { getResponseCode: () => q.code || 429, getContentText: () => JSON.stringify(q.body) }; } if (/openai\.com/.test(u)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ choices: [{ message: { content: 'GPT 답변입니다' } }] }) }; return { getResponseCode: () => 200, getContentText: () => JSON.stringify(out || { candidates: [{ content: { parts: [{ text: '요청 정리: **쿠팡** 차단 확인' }] } }] }) }; } }
 };
 env.globalThis = env; vm.createContext(env);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'Room.js'), 'utf8'), env);
@@ -135,6 +135,44 @@ const okB = afterE7 === beforeBot && afterE8 === afterE7 + 1 && afterE9 === afte
   botLabeled.channel === 'C1' && /요청 정리/.test(botLabeled.text) && /muse님 글/.test(botLabeledPrompt);
 console.log(okB ? '✓ 슬랙 봇 멘션 시험 통과' : 'XX 슬랙 봇 멘션 시험 실패');
 if (!okB) process.exit(1);
+
+// 429(분당 한도): 1.5초 쉬고 다음 모델로 넘어가 답함 + 없는 옛 모델명(3.5-flash·3-flash)은 안 씀
+props.set('GEMINI_MODEL', 'gemini-2.5-flash');
+gemQueue.push({ code: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota' } } });
+const f429 = fetched.length, s429 = sleeps.length;
+const t429 = G('geminiAsk_("429 시험")');
+const tried429 = fetched.slice(f429).filter(u => /:generateContent/.test(u)).map(u => (u.match(/models\/([^:]+):generateContent/) || [])[1]);
+const slept429 = sleeps.slice(s429);
+const ok429 = t429 === '요청 정리: **쿠팡** 차단 확인' && tried429.length === 2 && tried429[0] === 'gemini-2.5-flash' && tried429[1] === 'gemini-2.5-flash-lite' &&
+  slept429.length === 1 && slept429[0] === 1500 && !tried429.some(m => /^gemini-3(\.[35])?-flash$/.test(m)) && props.get('GEMINI_MODEL') === 'gemini-2.5-flash-lite';
+console.log('429 후 다음 모델:', ok429, tried429.join(' → '), JSON.stringify(slept429), 'GEMINI_MODEL', props.get('GEMINI_MODEL'));
+if (!ok429) { console.log('XX 429 다음 모델 시험 실패'); process.exit(1); }
+console.log('✓ 429 후 다음 모델 시험 통과');
+
+// 모두 429면 '몰려서 숨 고르는 중' 문구로 답하고, 잠깐 대기는 합쳐 6초를 넘지 않음
+props.set('GEMINI_MODEL', 'gemini-2.5-flash');
+for (let k = 0; k < 10; k++) gemQueue.push({ code: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota' } } });
+const sAll = sleeps.length;
+api('owner', { api: 'send', room: '잡담', text: '오늘 날씨 어때', defer: 1 });
+api('owner', { api: 'autoreply', id: msgsNow().slice(-1)[0].id });
+const busyMsg = msgsNow().slice(-1)[0];
+const sleptAll = sleeps.slice(sAll).reduce((a, b) => a + b, 0);
+gemQueue.length = 0;
+const okBusy = busyMsg.from === 'gemini' && busyMsg.text === '지금 질문이 한꺼번에 몰려서 잠깐 숨 고르는 중이에요. 10초 뒤 다시 불러 주세요!' && sleptAll === 6000 && /RESOURCE_EXHAUSTED/.test(props.get('GEMINI_ERR') || '');
+console.log('모두 429:', okBusy, JSON.stringify(busyMsg.text), '잠깐 대기 합', sleptAll, 'ERR', (props.get('GEMINI_ERR') || '').slice(0, 40));
+if (!okBusy) { console.log('XX 모두 429 시험 실패'); process.exit(1); }
+console.log('✓ 모두 429 숨 고르기 문구 시험 통과');
+
+// 503(과부하)은 1.5초 쉬고 같은 모델을 한 번 더 시도
+props.set('GEMINI_MODEL', 'gemini-2.5-flash');
+gemQueue.push({ code: 503, body: { error: { code: 503, status: 'UNAVAILABLE', message: 'The model is overloaded' } } });
+const f503 = fetched.length, s503 = sleeps.length;
+const t503 = G('geminiAsk_("503 시험")');
+const tried503 = fetched.slice(f503).filter(u => /:generateContent/.test(u)).map(u => (u.match(/models\/([^:]+):generateContent/) || [])[1]);
+const ok503 = t503 === '요청 정리: **쿠팡** 차단 확인' && tried503.length === 2 && tried503[0] === 'gemini-2.5-flash' && tried503[1] === 'gemini-2.5-flash' && sleeps.length - s503 === 1 && sleeps[s503] === 1500;
+console.log('503 같은 모델 재시도:', ok503, tried503.join(' → '), JSON.stringify(sleeps.slice(s503)));
+if (!ok503) { console.log('XX 503 재시도 시험 실패'); process.exit(1); }
+console.log('✓ 503 재시도 시험 통과');
 
 // 열쇠 교체(rotate): owner만 가능, 모든 열쇠와 열쇠 파일이 새 값으로 바뀌고 옛 열쇠는 거절됨
 const rotDenied = api('pickle', { api: 'rotate' });
