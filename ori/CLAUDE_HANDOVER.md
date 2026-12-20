@@ -1857,3 +1857,8 @@
 - **고침**: `EXP3_FROM = new Date(2026, 11, 18)` 추가, `expBatch_(r)`이 `2026-12-18` 이후는 `3`을 반환하도록 수정, `expTotal_(r)`이 `3`일 때 `360`을 반환하도록 수정(`ori/Main.js`).
 - **시험**: `ori/test/expcount_test.js`에 `expTotal_` 1차(405)·2차(135)·3차(360) 검증 추가. `bash ori/test/run_ci.sh` 통과.
 
+
+### 2026-12-20 팀룸 슬랙 봇 멘션 응답 고침 + 메시지 모아보기 MSGV_COLS 복구 (피클)
+
+- **팀룸 슬랙(Gemini 봇)**: `teamroom/Room.js` `slackEvent_`가 `ev.bot_id`를 무조건 버려서 `Pickle`·뮤즈 등 다른 봇이 `<@Gemini>`로 멘션한 글에 답하지 못하던 것 → 시스템 서브타입(`message_changed`·`channel_join` 등)은 계속 무시하고, 봇 글(`bot_id`/`subtype=bot_message`)은 본문에 Gemini 직접 멘션(`<@U0CDU745D2S>` 또는 `<@U0CDU745D2S|Gemini>`)이 있을 때만 통과. `slackReply_`는 `ev.user` 없는 봇 글의 이름을 `bot_profile.name || username || '봇'`으로, `<@ID|이름>` 라벨 멘션도 인식. 시험 `room_test.js`에 봇 멘션 케이스(멘션 없는 봇 무시·user 없는 봇 멘션 응답·라벨 멘션 응답·자기 글/시스템 서브타입 무시) 추가. `f31cd8e` → `ori-dev` CI 통과 → LIVE 반영(로더 10분 캐시), `main`에는 `teamroom/` 두 파일만 선별 반영.
+- **MSGV_COLS 복구**: 12/19 22:34 LIVE 브랜치에 직접 올라간 `d817046`(메시지 탭 칸 너비)이 `const ... MSGV_VER = '19'   // ... , MSGV_COLS = 5;`처럼 `MSGV_COLS = 5;`를 주석으로 삼켜 `msgViewBuild_`가 `ReferenceError: MSGV_COLS is not defined`로 실패(CI `msgview_test` 실패, 실서버도 같은 코드) → `266d05c`로 `MSGV_VER = '19', MSGV_COLS = 5;` 복구. `ori-dev` push 때 LIVE에 ori-dev에 없는 커밋이 있으면 deploy가 막히므로 LIVE 커밋 `d817046`을 ori-dev에 합친 뒤 복구해 반영. LIVE 브랜치 직접 push 금지(ori-dev 경유).
