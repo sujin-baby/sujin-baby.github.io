@@ -234,7 +234,7 @@ details.help-box summary {
 <body ontouchstart="">
 <div class="wrap">
   <header>
-    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v222 (리뷰 가이드 상품 이름)</span></h1>
+    <h1>체험단 가이드 생성기 <span style="font-size:13px;font-weight:400;color:#888">생성기 v223 (쿠팡 403 차단 방지)</span></h1>
     <p>의뢰서를 붙여넣으면 방제, 명단 제목, 공지, 상품 안내가 한 번에 만들어집니다.</p>
   </header>
 
@@ -438,7 +438,7 @@ details.help-box summary {
             <span style="font-weight: 900; font-size: 14px; color: var(--pink-deep, #ff5fa8); display:flex; align-items:center; gap:5px;">
               <span>💬 AI 다이렉트 대화 · 공지 수정 요청</span>
             </span>
-            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v222</span>
+            <span style="font-size: 11px; color: #862e9c; font-weight: bold; background: #f3d9fa; padding: 2px 7px; border-radius: 6px;">생성기 v223</span>
           </div>
           <div style="font-size: 12px; line-height: 1.5; color: #495057; margin-bottom: 10px;">
             공지가 이상하게 나왔거나 수정이 필요한가요? 여기서 메시지를 보내면 <b>피클(생성기)</b>과 <b>클로드(시트)</b>에게 실시간으로 전달돼요!
@@ -1566,7 +1566,7 @@ details.help-box summary {
 // @noframes
 // ==/UserScript==
 /*
-  오리 상품정보 도우미 (생성기 v222)
+  오리 상품정보 도우미 (생성기 v223)
   - 생성기(guide/index.html)의 '상품 위치 찾기' 북마크 코드(bm-src)를 그대로 담고 있어요.
   - 상품 정보를 읽는 규칙을 고치면  node ori/tools/build_userscript.js  를 다시 돌려
     이 파일과 생성기 안의 스크립트(us-src)를 함께 맞춰 주세요. (안 맞으면 CI가 멈춥니다)
@@ -5042,20 +5042,23 @@ details.help-box summary {
     if (tabBox) tabBox.innerHTML = "";
     const noUrl = !urls.length;
     if (noUrl) urls.push({ label: "", url: "https://www.coupang.com" });
-    function toMobileCoupang(rawUrl) {
+    function toMobileCoupang(rawUrl, pno) {
       if (!rawUrl) return rawUrl;
       const pk = (rawUrl.match(/[?&]pageKey=(\d+)/) || [])[1];
-      if (pk) {
+      const pm = rawUrl.match(/https?:\/\/(?:www\.|m\.)?coupang\.com\/v[pm]\/products\/(\d+)/);
+      const pnoId = /^https?:\/\/link\.coupang\.com\//i.test(rawUrl) && (String(pno || "").match(/(\d{6,})/) || [])[1];
+      const pid = pk || (pm && pm[1]) || pnoId;
+      if (pid) {
         const item = (rawUrl.match(/[?&]itemId=(\d+)/) || [])[1];
         const vendor = (rawUrl.match(/[?&]vendorItemId=(\d+)/) || [])[1];
-        let res = "https://m.coupang.com/vm/products/" + pk;
+        let res = "https://m.coupang.com/vm/products/" + pid;
         const q = [];
         if (item) q.push("itemId=" + item);
         if (vendor) q.push("vendorItemId=" + vendor);
         if (q.length) res += "?" + q.join("&");
         return res;
       }
-      return rawUrl.replace(/https?:\/\/(?:www\.)?coupang\.com\/vp\/products\/(\d+)/, "https://m.coupang.com/vm/products/$1");
+      return rawUrl;
     }
     urls.forEach((u, i) => {
       const a = document.createElement("a");
@@ -5073,7 +5076,7 @@ details.help-box summary {
         if (h.length) u += "#" + h.join("&");
         return u;
       }
-      const targetUrl = isIOS() ? toMobileCoupang(u.url) : u.url;
+      const targetUrl = isIOS() ? toMobileCoupang(u.url, g.pno) : u.url;
       const fullUrl = buildFullUrl(targetUrl, k0, pr, ft);
       a.className = "btn ghost"; a.target = "_blank"; a.rel = isIOS() ? "noreferrer noopener" : "noopener";
       a.href = fullUrl;
@@ -6527,7 +6530,7 @@ details.help-box summary {
 
       const mention = aiTarget === "claude" ? "@claude" : aiTarget === "all" ? "@모두" : "@피클";
       const lines = [
-        mention + " [생성기 v222 제보]",
+        mention + " [생성기 v223 제보]",
         "• 내용: " + desc,
         "• 가이드 번호: " + curG + " / " + totalG + " (" + (g.platform || "쿠팡") + ")"
       ];
@@ -6589,7 +6592,7 @@ details.help-box summary {
       const g = (typeof guides !== "undefined" && guides[cur]) ? guides[cur] : {};
 
       const lines = [
-        "🚨 [가이드 생성기 v222 공지 오류 제보]",
+        "🚨 [가이드 생성기 v223 공지 오류 제보]",
         "• 문제 내용: " + (desc || "공지 확인 및 서식 수정 요청"),
         "• 가이드 번호: " + curG + " / " + totalG + "번째 (" + (g.platform || "쿠팡") + ")",
         "",
