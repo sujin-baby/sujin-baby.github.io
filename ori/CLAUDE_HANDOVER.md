@@ -1885,3 +1885,17 @@
 - **시험**: 새 `ori/test/rvcollect_test.js`(`run_ci.sh` 에 `rvcollect` 추가) — RVIMG_ 속성/의뢰 폴더의 리뷰이미지(기존·신규 생성·공유)/부모 없음, 탭 자리·1~3행 값과 서식(1행 bold 11pt 가운데·#ffffff·A1 #a4c2f4·테두리, 2행 normal·세로 가운데, 3행 10pt, 2행 고정, A 150·B 480, 병합·탭색·배너·안내 문구·HYPERLINK 없음, B3 리치텍스트 링크), 기존 탭 유지·자리 이동, `formatResponseSheet_` 호출 위치, 기대평 사진 경로 우선순위. `bash ori/test/run_ci.sh` 전체 통과.
 - **배포**: `ori-dev` 커밋 `e565fc2` → GitHub Actions deploy 통과 확인.
 
+
+### 2026-12-21 (2차) 뮤즈 검수 보완 — `리뷰취합` B3 링크 갱신 + 기대평 `리뷰이미지` 폴백 (피클)
+
+- **배경**: 슬랙 `#업무`에서 뮤즈(`U0CV0D1NHQQ`)가 `e565fc2` 검수에서 2가지 보완점을 지적 → 즉시 고침.
+- **① 이미 있는 `리뷰취합` 탭도 B3 링크·양식을 다시 맞춤** (`ori/Main.js` `ensureRvCollectTab_`, `0b60716`):
+  - 전: 탭이 이미 있으면 내용을 전혀 안 건드려, 리뷰이미지 폴더가 바뀌거나 첫 생성 도중 서식·값 입력이 실패하면 B3 가 옛 주소·빈 값으로 남았음.
+  - 고침: 탭이 있으면 지금 `rvCollectFolderUrl_` 로 계산한 `url`과 B3 의 값·링크를 비교(`rvcLinkOk_` — 글자 `getValue()` 가 `url` 이고, 리치텍스트 `linkUrl`·`HYPERLINK` 식이 있으면 그것도 `url` 이어야 정상). 다르거나 비면 `rvcWriteTab_` 으로 1~3행 값·양식·B3 리치텍스트 링크를 다시 씀. 이미 `url` 과 같고 값이 정상이면 쓰지 않고 자리만 `명단` 바로 옆(2번째)으로 옮김. 폴더를 못 찾아 `url` 이 없으면 기존 탭을 건드리지 않음.
+  - `rvcWriteTab_` 은 새 탭 생성과 기존 탭 갱신이 함께 쓰는 1~3행 서식 함수(기존 `ensureRvCollectTab_` 안 서식 코드 그대로 이동).
+- **② 기대평(책) 사진 분기의 `리뷰이미지` 조회는 이미 있는 폴더만** (`rvInboxSort_`, `rvChildFolder_`, `0b60716`):
+  - 전: 진행 폴더 안 `리뷰이미지` 를 `sub()` 로 찾아 없으면 새 폴더를 만들어 버려서 `EXP_RVIMG_ID` 폴백이 사실상 안 탔음(진행 폴더 링크가 틀리거나 옛 폴더면 사진이 조용히 새 빈 폴더로 감).
+  - 고침: `rvChildFolder_(DriveApp.getFolderById(fid), RV_IMG_FOLDER)` 로 **이미 존재하는** `리뷰이미지` 폴더만 조회(없어도 만들지 않음, `null`) → 없을 때만 `EXP_RVIMG_ID`(`1Ovb5gA…`)로 폴백. 날짜·사이트 하위 폴더는 기존대로 `sub()` 로 만듦.
+- **시험**: `ori/test/rvcollect_test.js` — 기존 탭 B3 정상(리치텍스트/글자만/HYPERLINK)이면 쓰기 0회·자리 이동만, B3 빈 값·옛 url·리치텍스트 링크만 옛 url·HYPERLINK 옛 url 이면 1~3행 양식·B3 링크 다시(리치텍스트 `URL_A`), `rvChildFolder_` 기존 폴더 반환·없으면 `null` 이고 새로 만들지 않음, 기대평 분기가 `sub(DriveApp.getFolderById(fid), …)` 를 안 씀. `ori/test/rvinbox_test.js` — 진행 폴더에 `리뷰이미지` 가 없으면 `EXP_RVIMG_ID` 로 폴백하고 진행 폴더에 새 `리뷰이미지` 를 안 만듦, 진행 폴더에 이미 `리뷰이미지` 가 있으면 그쪽을 먼저 씀(폴백 날짜 폴더 안 늘어남). `bash ori/test/run_ci.sh` 전체 통과.
+- **배포**: `ori-dev` 커밋 `0b60716`(코드·시험) → GitHub Actions `test`·`deploy` 통과 확인.
+- **남은 확인(사용자 지시 범위)**: 전체 진행건 자동 적용과 의뢰 폴더 `리뷰이미지` 의 `ANYONE_WITH_LINK` 보기 공유는 뮤즈가 사용자 지시 범위인지 확인 요청한 건 — 코드는 그대로 두었음.
