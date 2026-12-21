@@ -22,17 +22,46 @@ env.DriveApp = {
 };
 
 function Rng(sh, r, c, nr, nc) { this.sh = sh; this.r = r; this.c = c; this.nr = nr; this.nc = nc; }
-const RM = ['setValues', 'setValue', 'setFormula', 'setFontWeight', 'setFontSize', 'setHorizontalAlignment', 'setVerticalAlignment', 'setBackground', 'setWrap', 'setBorder', 'setRichTextValue', 'merge', 'setFontColor', 'setFontLine'];
+function RT(t, u) { this.t = t; this.u = u || null; }
+RT.prototype = { getText() { return this.t; }, getLinkUrl() { return this.u; } };
+env.SpreadsheetApp = {
+  BorderStyle: { SOLID: 'SOLID', SOLID_MEDIUM: 'SOLID_MEDIUM' },
+  newRichTextValue() { let t = '', u = null; return { setText(x) { t = x; return this; }, setLinkUrl(x) { u = x; return this; }, build() { return new RT(t, u); } }; }
+};
+const RM = ['setValues', 'setValue', 'setFontWeight', 'setFontSize', 'setHorizontalAlignment', 'setVerticalAlignment', 'setBackground', 'setWrap', 'setBorder', 'merge', 'setFontColor', 'setFontLine'];
 RM.forEach(m => {
   Rng.prototype[m] = function () {
     const a = Array.prototype.slice.call(arguments);
-    if (m === 'setValues') a[0].forEach((row, i) => row.forEach((x, j) => { while (this.sh.cells.length < this.r + i) this.sh.cells.push([]); this.sh.cells[this.r + i - 1][this.c + j - 1] = x; }));
-    if (m === 'setValue') { while (this.sh.cells.length < this.r) this.sh.cells.push([]); this.sh.cells[this.r - 1][this.c - 1] = a[0]; }
+    if (m === 'setValues') a[0].forEach((row, i) => row.forEach((x, j) => {
+      while (this.sh.cells.length < this.r + i) this.sh.cells.push([]);
+      this.sh.cells[this.r + i - 1][this.c + j - 1] = x;
+      delete this.sh.formulas[(this.r + i) + ',' + (this.c + j)]; delete this.sh.rt[(this.r + i) + ',' + (this.c + j)];
+    }));
+    if (m === 'setValue') { while (this.sh.cells.length < this.r) this.sh.cells.push([]); this.sh.cells[this.r - 1][this.c - 1] = a[0]; delete this.sh.formulas[this.r + ',' + this.c]; delete this.sh.rt[this.r + ',' + this.c]; }
     this.sh.log.push({ m: m, r: this.r, c: this.c, nr: this.nr, nc: this.nc, args: a });
     return this;
   };
 });
-function Sheet(name) { this.name = name; this.cells = []; this.log = []; this.heights = {}; this.widths = {}; this.frozen = 0; }
+Rng.prototype.setFormula = function (f) {
+  while (this.sh.cells.length < this.r) this.sh.cells.push([]);
+  const m = String(f).match(/HYPERLINK\s*\(\s*"([^"]*)"\s*,\s*"([^"]*)"/i);
+  this.sh.formulas[this.r + ',' + this.c] = String(f); this.sh.cells[this.r - 1][this.c - 1] = m ? m[2] : '';
+  delete this.sh.rt[this.r + ',' + this.c];
+  this.sh.log.push({ m: 'setFormula', r: this.r, c: this.c, nr: this.nr, nc: this.nc, args: [f] }); return this;
+};
+Rng.prototype.setRichTextValue = function (rt) {
+  while (this.sh.cells.length < this.r) this.sh.cells.push([]);
+  this.sh.cells[this.r - 1][this.c - 1] = rt && rt.getText ? rt.getText() : rt;
+  this.sh.rt[this.r + ',' + this.c] = rt; delete this.sh.formulas[this.r + ',' + this.c];
+  this.sh.log.push({ m: 'setRichTextValue', r: this.r, c: this.c, nr: this.nr, nc: this.nc, args: [rt] }); return this;
+};
+Rng.prototype.getValue = function () { const row = this.sh.cells[this.r - 1] || []; return row[this.c - 1] === undefined ? '' : row[this.c - 1]; };
+Rng.prototype.getFormula = function () { return this.sh.formulas[this.r + ',' + this.c] || ''; };
+Rng.prototype.getRichTextValue = function () {
+  const k = this.r + ',' + this.c; if (this.sh.rt[k]) return this.sh.rt[k];
+  const v = this.getValue(); return v === '' || v == null ? null : new RT(String(v), null);
+};
+function Sheet(name) { this.name = name; this.cells = []; this.log = []; this.heights = {}; this.widths = {}; this.frozen = 0; this.formulas = {}; this.rt = {}; }
 Sheet.prototype = {
   getName() { return this.name; },
   setRowHeight(r, h) { this.heights[r] = h; this.log.push({ m: 'setRowHeight', r: r, args: [h] }); return this; },
@@ -103,14 +132,76 @@ ok(tb.log.some(x => x.m === 'setFontSize' && x.r === 3 && x.args[0] === 10) && t
 ok(tb.log.some(x => x.m === 'setRichTextValue' && x.r === 3 && x.c === 2), 'B3 링크(리치텍스트)');
 ok(!tb.log.some(x => x.m === 'setFormula' && /HYPERLINK/.test(String(x.args[0]))), 'HYPERLINK 식 없음');
 
-// ── 3) 이미 있는 탭: 내용 안 건드리고, 자리가 틀리면 명단 옆으로
+// ── 3) 이미 있는 탭: B3 가 지금 url 과 같으면 내용 유지·자리만 명단 옆으로 / 비거나 옛 url 이면 1~3행 양식·B3 링크를 다시 맞춤
+const URL_A = 'https://drive.google.com/drive/folders/IMG_A', URL_OLD = 'https://drive.google.com/drive/folders/IMG_OLD';
+props.setProperty('RVIMG_S5', 'IMG_A');
 const ssC = new SS('S5', '기존', ['명단', '리뷰취합', '설문지 응답 시트1']); const oldC = ssC.sheets[1];
+oldC.getRange(1, 1, 1, 2).setValues([['리뷰취합', '리뷰이미지 폴더']]);
+oldC.getRange(2, 1, 1, 2).setValues([['폴더명', '구글드라이브 링크']]);
+oldC.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_A]]);
+oldC.getRange(3, 2).setRichTextValue(new RT(URL_A, URL_A));
+oldC.log.length = 0;
 const rc = G('ensureRvCollectTab_')(ssC, {});
-ok(rc === oldC && ssC.sheets.length === 3 && oldC.cells.length === 0 && oldC.log.length === 0, '이미 있는 탭은 그대로');
+ok(rc === oldC && ssC.sheets.length === 3 && oldC.log.length === 0 && oldC.val(3, 2) === URL_A, 'B3 가 지금 url 과 같으면 내용 유지(쓰기 없음)');
+ok(ssC.sheets.map(s => s.getName()).join(',') === '명단,리뷰취합,설문지 응답 시트1', '이미 명단 옆이면 자리도 그대로');
+
+props.setProperty('RVIMG_S6', 'IMG_A');
 const ssD = new SS('S6', '자리틀림', ['명단', '설문지 응답 시트1', '리뷰취합']);
-const dl = ssD.sheets[2]; G('ensureRvCollectTab_')(ssD, {});
+const dl = ssD.sheets[2];
+dl.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_A]]); dl.getRange(3, 2).setRichTextValue(new RT(URL_A, URL_A)); dl.log.length = 0;
+G('ensureRvCollectTab_')(ssD, {});
 ok(ssD.sheets.map(s => s.getName()).join(',') === '명단,리뷰취합,설문지 응답 시트1', '자리 틀린 탭 명단 옆으로 이동 ' + ssD.sheets.map(s => s.getName()).join(','));
-const ssE = new SS('S7', '부모없음', ['명단']);
+ok(dl.log.length === 0, 'B3 가 맞으면 자리만 옮기고 내용은 안 건드림');
+
+// (a) B3 가 비어 있으면 1~3행 값·양식·B3 링크를 다시 맞춤
+props.setProperty('RVIMG_S7', 'IMG_A');
+const ssEmpty = new SS('S7', '빈B3', ['명단', '리뷰취합']); const tbEmpty = ssEmpty.sheets[1];
+tbEmpty.getRange(1, 1, 1, 2).setValues([['옛 헤더', '옛 값']]); tbEmpty.log.length = 0;
+G('ensureRvCollectTab_')(ssEmpty, {});
+ok(tbEmpty.val(1, 1) === '리뷰취합' && tbEmpty.val(1, 2) === '리뷰이미지 폴더' && tbEmpty.val(2, 1) === '폴더명' && tbEmpty.val(2, 2) === '구글드라이브 링크' && tbEmpty.val(3, 1) === '리뷰이미지' && tbEmpty.val(3, 2) === URL_A, '빈 B3 → 1~3행 값·B3 링크 다시 ' + [tbEmpty.val(1, 1), tbEmpty.val(3, 2)].join('|'));
+ok(tbEmpty.rt['3,2'] && tbEmpty.rt['3,2'].getLinkUrl() === URL_A, '빈 B3 → 리치텍스트 링크 URL_A');
+ok(tbEmpty.log.some(x => x.m === 'setFontWeight' && x.r === 1 && x.args[0] === 'bold' && x.nc === 2) && tbEmpty.log.some(x => x.m === 'setFontSize' && x.r === 3 && x.args[0] === 10) && tbEmpty.frozen === 2 && tbEmpty.widths[2] === 480, '빈 B3 → 1~3행 양식·2행 고정·너비 다시');
+
+// (b) B3 가 옛 폴더 링크(다른 url)면 새 url 로 교체
+props.setProperty('RVIMG_S8', 'IMG_A');
+const ssOld = new SS('S8', '옛링크', ['명단', '리뷰취합']); const tbOld = ssOld.sheets[1];
+tbOld.getRange(1, 1, 1, 2).setValues([['리뷰취합', '리뷰이미지 폴더']]);
+tbOld.getRange(2, 1, 1, 2).setValues([['폴더명', '구글드라이브 링크']]);
+tbOld.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_OLD]]);
+tbOld.getRange(3, 2).setRichTextValue(new RT(URL_OLD, URL_OLD)); tbOld.log.length = 0;
+G('ensureRvCollectTab_')(ssOld, {});
+ok(tbOld.val(3, 2) === URL_A && tbOld.rt['3,2'] && tbOld.rt['3,2'].getLinkUrl() === URL_A, '옛 B3 링크 → 지금 url 로 교체 ' + tbOld.val(3, 2));
+ok(tbOld.log.some(x => x.m === 'setRichTextValue' && x.r === 3 && x.c === 2 && x.args[0].getLinkUrl() === URL_A), '옛 B3 링크 → 리치텍스트 다시');
+ok(!tbOld.log.some(x => x.m === 'setFormula'), '리치텍스트 되면 HYPERLINK 식 안 씀');
+
+// (c) B3 글자는 같아도 리치텍스트 링크가 옛 url 이면 교체
+props.setProperty('RVIMG_S9', 'IMG_A');
+const ssLink = new SS('S9', '링크만옛', ['명단', '리뷰취합']); const tbLink = ssLink.sheets[1];
+tbLink.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_OLD]]); tbLink.getRange(3, 2).setValue(URL_A); tbLink.getRange(3, 2).setRichTextValue(new RT(URL_A, URL_OLD)); tbLink.log.length = 0;
+G('ensureRvCollectTab_')(ssLink, {});
+ok(tbLink.rt['3,2'] && tbLink.rt['3,2'].getLinkUrl() === URL_A, '글자 같아도 B3 링크 옛 url → 교체');
+
+// (d) HYPERLINK 식: 옛 url 이면 교체, 지금 url 이면 유지
+props.setProperty('RVIMG_SA', 'IMG_A');
+const ssFx = new SS('SA', '수식옛', ['명단', '리뷰취합']); const tbFx = ssFx.sheets[1];
+tbFx.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_OLD]]); tbFx.getRange(3, 2).setFormula('=HYPERLINK("' + URL_OLD + '","' + URL_OLD + '")'); tbFx.log.length = 0;
+G('ensureRvCollectTab_')(ssFx, {});
+ok(tbFx.val(3, 2) === URL_A && tbFx.rt['3,2'] && tbFx.rt['3,2'].getLinkUrl() === URL_A, 'HYPERLINK 옛 url → 지금 url 로 교체');
+props.setProperty('RVIMG_SB', 'IMG_A');
+const ssFy = new SS('SB', '수식정상', ['명단', '리뷰취합']); const tbFy = ssFy.sheets[1];
+tbFy.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_A]]); tbFy.getRange(3, 2).setFormula('=HYPERLINK("' + URL_A + '","' + URL_A + '")'); tbFy.log.length = 0;
+G('ensureRvCollectTab_')(ssFy, {});
+ok(tbFy.log.length === 0 && tbFy.val(3, 2) === URL_A, 'HYPERLINK 식·값이 지금 url 과 같으면 유지(쓰기 없음)');
+
+// (e) 링크 없는 글자만 url 과 같아도 정상 유지
+props.setProperty('RVIMG_SC', 'IMG_A');
+const ssTxt = new SS('SC', '글자만', ['명단', '리뷰취합']); const tbTxt = ssTxt.sheets[1];
+tbTxt.getRange(3, 1, 1, 2).setValues([['리뷰이미지', URL_A]]); tbTxt.log.length = 0;
+G('ensureRvCollectTab_')(ssTxt, {});
+ok(tbTxt.log.length === 0, '글자만 지금 url 과 같으면 유지(쓰기 없음)');
+
+// (f) 폴더를 못 찾는 시트(URL 없음)에서는 기존 탭 내용을 그대로 두고 새로 만들지도 않음
+const ssE = new SS('S7X', '부모없음', ['명단']);
 ok(G('ensureRvCollectTab_')(ssE, {}) === null && ssE.sheets.length === 1, '폴더 없으면 탭 안 만듦');
 
 // ── 4) formatResponseSheet_ 연결(명단 탭 만들기 전·LISTV_ 빠른 반환 전에 부름) + 기대평 사진 경로
@@ -121,9 +212,15 @@ const iCall = body.indexOf('ensureRvCollectTab_(ss, opts)'), iListv = body.index
 ok(iCall > 0 && iListv > 0 && iCall < iListv, 'formatResponseSheet_ 가 LISTV_ 빠른 반환 전에 ensureRvCollectTab_(ss, opts) 부름 (' + iCall + ' < ' + iListv + ')');
 const ib = src.indexOf('function rvInboxSort_(runs) {');
 const bs = src.slice(ib, ib + 12000);
-const iRunImg = bs.indexOf('sub(DriveApp.getFolderById(fid), RV_IMG_FOLDER)');
+const iRunImg = bs.indexOf('rvChildFolder_(DriveApp.getFolderById(fid), RV_IMG_FOLDER)');
 const iExp = bs.indexOf('DriveApp.getFolderById(EXP_RVIMG_ID)');
-ok(iRunImg > 0 && iExp > iRunImg, '기대평 사진은 그 진행 폴더의 리뷰이미지를 먼저(없으면 EXP_RVIMG_ID)');
+ok(iRunImg > 0 && iExp > iRunImg, '기대평 사진은 그 진행 폴더에 이미 있는 리뷰이미지를 먼저(없으면 EXP_RVIMG_ID)');
+ok(bs.indexOf('sub(DriveApp.getFolderById(fid), RV_IMG_FOLDER)') < 0, '기대평 분기가 sub()로 리뷰이미지 폴더를 새로 만들지 않음');
+// rvChildFolder_: 이미 있는 폴더만 찾고 없으면 만들지 않음
+const fp = new Folder('진행폴더', 'FP'); const fc = fp.createFolder('리뷰이미지');
+ok(G('rvChildFolder_')(fp, '리뷰이미지') === fc, 'rvChildFolder_: 이미 있는 하위 폴더 찾음');
+const fp2 = new Folder('진행폴더2', 'FP2');
+ok(G('rvChildFolder_')(fp2, '리뷰이미지') === null && fp2.subs.length === 0, 'rvChildFolder_: 없으면 null, 새로 만들지 않음');
 
-console.log(fails.length ? 'XX 리뷰취합 탭 시험 실패:\n- ' + fails.join('\n- ') : '✓ 리뷰취합 탭 시험 통과 (명단 옆 자동 생성·명단 탭 양식·B3 링크·기대평 리뷰이미지 경로)');
+console.log(fails.length ? 'XX 리뷰취합 탭 시험 실패:\n- ' + fails.join('\n- ') : '✓ 리뷰취합 탭 시험 통과 (명단 옆 자동 생성·명단 탭 양식·B3 링크·기존 탭 B3 갱신·기대평 리뷰이미지 경로)');
 process.exit(fails.length ? 1 : 0);

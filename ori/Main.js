@@ -2930,22 +2930,24 @@ function rvCollectFolderUrl_(ss, props) {
   } catch (e) {}
   return '';
 }
-function ensureRvCollectTab_(ss, opts) {
-  if (!ss || typeof ss.getSheetByName !== 'function') return null;
-  const props = PropertiesService.getScriptProperties();
-  let tab = ss.getSheetByName(RVC_TAB);
-  if (tab) {
-    // 이미 있으면 내용은 그대로 두고 자리만 '명단' 바로 옆(2번째)으로
-    try {
-      const list = ss.getSheets();
-      if (list.length > 1 && list[1].getName() !== RVC_TAB && list[0].getName() === LIST_TAB) { ss.setActiveSheet(tab); ss.moveActiveSheet(2); }
-    } catch (e) {}
-    return tab;
-  }
-  let url = '';
-  try { url = rvCollectFolderUrl_(ss, props); } catch (e) {}
-  if (!url) return null;   // 폴더를 못 찾거나 못 만들면 탭은 안 만듦 (명단 서식은 그대로)
-  tab = ss.insertSheet(RVC_TAB, 1);
+// B3 의 값·링크가 url 과 같은지: 글자(getValue)가 url 이고, 리치텍스트 linkUrl·HYPERLINK 식이 있으면 그것도 url 이어야 함
+function rvcLinkOk_(tab, url) {
+  let val = '', link = '', formula = '';
+  try {
+    const rg = tab.getRange(3, 2);
+    const v = rg.getValue();
+    val = String(v == null ? '' : v).trim();
+    formula = String(rg.getFormula() || '');
+    let rv = null;
+    try { rv = rg.getRichTextValue(); } catch (e2) { rv = null; }
+    if (rv && typeof rv.getLinkUrl === 'function') link = String(rv.getLinkUrl() || '').trim();
+  } catch (e) { return false; }
+  if (!val || val !== url) return false;
+  if (link && link !== url) return false;
+  if (formula) { const m = formula.match(/HYPERLINK\s*\(\s*"([^"]*)"/i); if (!m || m[1] !== url) return false; }
+  return true;
+}
+function rvcWriteTab_(tab, url) {
   try {
     // 1행 헤더 — 명단 탭 1행과 같게: bold 11pt·가운데·가운데 정렬·#ffffff·#000000 테두리(바깥 중간 굵기), A1만 #a4c2f4
     const top = tab.getRange(1, 1, 1, 2);
@@ -2967,6 +2969,25 @@ function ensureRvCollectTab_(ss, opts) {
     tab.setColumnWidth(1, 150);
     tab.setColumnWidth(2, 480);
   } catch (e) { note_('리뷰취합 탭 서식 실패: ' + (e && e.message || e)); }
+}
+function ensureRvCollectTab_(ss, opts) {
+  if (!ss || typeof ss.getSheetByName !== 'function') return null;
+  const props = PropertiesService.getScriptProperties();
+  let url = '';
+  try { url = rvCollectFolderUrl_(ss, props); } catch (e) {}
+  let tab = ss.getSheetByName(RVC_TAB);
+  if (tab) {
+    // 이미 있으면 자리만 '명단' 바로 옆(2번째)으로. 단 B3 링크·값이 비었거나 지금 폴더 URL과 다르면 1~3행 양식·B3 링크를 다시 맞춤
+    try {
+      const list = ss.getSheets();
+      if (list.length > 1 && list[1].getName() !== RVC_TAB && list[0].getName() === LIST_TAB) { ss.setActiveSheet(tab); ss.moveActiveSheet(2); }
+    } catch (e) {}
+    if (url && !rvcLinkOk_(tab, url)) rvcWriteTab_(tab, url);
+    return tab;
+  }
+  if (!url) return null;   // 폴더를 못 찾거나 못 만들면 탭은 안 만듦 (명단 서식은 그대로)
+  tab = ss.insertSheet(RVC_TAB, 1);
+  rvcWriteTab_(tab, url);
   return tab;
 }
 
@@ -12337,6 +12358,12 @@ function rvDupIn_(x, img) {
   return false;
 }
 function rvDupDir_(img) { let par = img; try { const pp = img.getParents(); if (pp.hasNext()) par = pp.next(); } catch (e) {} return rvSubDir_(par, RV_AI_DIR.dup); }
+// 폴더 안에 이미 있는 하위 폴더만 찾는다 (없으면 만들지 않고 null) — 기대평 리뷰이미지 조회에서 새 폴더가 생겨 폴백이 막히지 않게
+function rvChildFolder_(parent, name) {
+  if (!parent || typeof parent.getFoldersByName !== 'function') return null;
+  const it = parent.getFoldersByName(name);
+  return it && it.hasNext() ? it.next() : null;
+}
 function rvInboxSort_(runs) {
   const props = PropertiesService.getScriptProperties();
   if (!geminiKey_() || Number(props.getProperty('GEMINI_WAIT') || 0) > Date.now()) return;
@@ -12381,9 +12408,10 @@ function rvInboxSort_(runs) {
         // 기대평 리뷰이미지 폴더: 진행 폴더 안 '리뷰이미지' → 없으면 수진 님이 정한 곳 (11/2: 백발백중 리뷰이미지 폴더 링크)
         const fid = er && (String(er['폴더 링크'] || '').match(/[-\w]{25,}/) || [])[0];
         if (fid || EXP_RVIMG_ID) {
-          // 그 기대평 진행 폴더 안 '리뷰이미지'를 먼저 (12/21: 3차 2028 수능기출은 1gX8…/리뷰이미지 1PDPE8…에 모음 — 리뷰취합 탭 링크와 같은 곳), 없으면 수진 님이 정한 곳(EXP_RVIMG_ID)
+          // 그 기대평 진행 폴더 안에 이미 있는 '리뷰이미지'만 먼저 보고(없어도 새로 만들지 않음 → 폴백이 살아 있게), 없으면 수진 님이 정한 곳(EXP_RVIMG_ID)
+          //  (12/21: 3차 2028 수능기출은 1gX8…/리뷰이미지 1PDPE8…에 모음 — 리뷰취합 탭 링크와 같은 곳)
           let base0 = null;
-          if (fid) { try { base0 = sub(DriveApp.getFolderById(fid), RV_IMG_FOLDER); } catch (e) { base0 = null; } }
+          if (fid) { try { base0 = rvChildFolder_(DriveApp.getFolderById(fid), RV_IMG_FOLDER); } catch (e) { base0 = null; } }
           if (!base0) { try { base0 = DriveApp.getFolderById(EXP_RVIMG_ID); } catch (e) {} }
           if (!base0) throw new Error('기대평 리뷰이미지 폴더 없음');
           const day = sub(base0, dateTok_(er['명단 제목']) || '날짜 모름');

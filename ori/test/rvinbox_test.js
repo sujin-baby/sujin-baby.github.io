@@ -14,7 +14,8 @@ File.prototype = { getId() { return this.id; }, getName() { return this.id + '.j
 const root = new Folder('체험단'), inbox = root.createFolder('리뷰 사진 받는 곳');
 const imgA = new Folder('리뷰이미지A'), imgB = new Folder('리뷰이미지B'), imgD = new Folder('리뷰이미지D');
 const expF = new Folder('기대평'); expF.id = 'EXPFOLDER0000000000000000000';
-const folders = { 'D_리뷰이미지A': imgA, 'D_리뷰이미지B': imgB, 'D_리뷰이미지D': imgD, 'D_리뷰 사진 받는 곳': inbox, 'EXPFOLDER0000000000000000000': expF };
+const expBase = new Folder('기대평리뷰이미지BASE'); expBase.id = '1Ovb5gA-HCMlfhRwpvLou85fXuRTmpOYu';
+const folders = { 'D_리뷰이미지A': imgA, 'D_리뷰이미지B': imgB, 'D_리뷰이미지D': imgD, 'D_리뷰 사진 받는 곳': inbox, 'EXPFOLDER0000000000000000000': expF, '1Ovb5gA-HCMlfhRwpvLou85fXuRTmpOYu': expBase };
 env.DriveApp = { getFolderById: id => folders[id] };
 G("rootFolder_ = function () { return globalThis.__root; }"); env.__root = root;
 const R = (product, photo) => ({ kind: 'review', stars: 5, text: true, photo, product });
@@ -44,8 +45,16 @@ G('rvInboxSort_(null)');
 const cnt = (f, n) => { const s = f.subs.find(x => x.name === n || x.name.indexOf(n + ' (') === 0); return s ? s.files.length : 0; };
 const res = 'A 포토 ' + cnt(imgA, '포토') + ', A 구매인증 ' + cnt(imgA, '구매인증 (압축 제외)') + ', B 텍스트 ' + cnt(imgB, '텍스트') + ', D 포토 ' + cnt(imgD, '포토') + ', 모름 ' + cnt(inbox, '어느 의뢰인지 모름') + ', 남음 ' + inbox.files.length;
 console.log(res); console.log(msgs.join('\n'));
-const day = ((expF.subs[0] || { subs: [] }).subs[0]) || { subs: [] }, bookRes = day.subs.map(f => f.name + ' ' + f.files.length).sort().join(', ');
-console.log('기대평:', (expF.subs[0] || {}).name, day.name, bookRes);
-const ok = bookRes === '알라딘 1, 예스24 1' && res === 'A 포토 1, A 구매인증 1, B 텍스트 1, D 포토 1, 모름 1, 남음 0' && msgs.length === 1 && /모르는 사진이 있어요 \(1장\)/.test(msgs[0]) && /모두의농수산감홍사과, 실링팬/.test(msgs[0]);
+const bday = expBase.subs[0] || { subs: [] }, bookRes = bday.subs.map(f => f.name + ' ' + f.files.length).sort().join(', ');
+console.log('기대평:', bday.name, bookRes, '| 진행 폴더 안 리뷰이미지 새로 만듦:', expF.subs.length);
+// (2차) 진행 폴더 안에 이미 '리뷰이미지' 폴더가 있으면 그쪽을 먼저 쓰고 EXP_RVIMG_ID 폴백은 안 씀
+const existImg = expF.createFolder('리뷰이미지');
+add({ kind: 'review', stars: 5, text: true, photo: false, product: '짱 개념수학 3-2', site: '예스24' });
+G('rvInboxSort_(null)');
+const eday = existImg.subs[0] || { subs: [] }, existRes = eday.subs.map(f => f.name + ' ' + f.files.length).sort().join(', ');
+console.log('기대평(진행 폴더 안 기존 리뷰이미지):', eday.name, existRes, '| 폴백 폴더 날짜 수:', expBase.subs.length);
+const ok = bookRes === '알라딘 1, 예스24 1' && res === 'A 포토 1, A 구매인증 1, B 텍스트 1, D 포토 1, 모름 1, 남음 0' && msgs.length === 1 && /모르는 사진이 있어요 \(1장\)/.test(msgs[0]) && /모두의농수산감홍사과, 실링팬/.test(msgs[0])
+  && expBase.subs.length === 1   // 폴백으로 1차 기대평(2장)만 가고, 진행 폴더에 리뷰이미지가 없을 때 새 폴더를 만들지 않음
+  && existRes === '예스24 1' && expBase.subs.length === 1;   // 두 번째 사진은 진행 폴더 안 기존 리뷰이미지로 가고 폴백은 안 늘어남
 console.log(ok ? '✓ 리뷰 사진 받는 곳 시험 통과' : 'XX 리뷰 사진 받는 곳 시험 실패');
 process.exit(ok ? 0 : 1);
