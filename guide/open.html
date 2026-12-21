@@ -10,6 +10,7 @@
     .card { background: white; padding: 24px 20px; border-radius: 20px; box-shadow: 0 6px 20px rgba(255,95,168,0.15); max-width: 360px; width: 100%; border: 2.5px solid #3a2230; box-sizing: border-box; }
     h2 { font-size: 19px; margin: 0 0 12px; color: #ff5fa8; }
     .status { background: #e8f9f0; color: #0b7a42; border: 1.5px solid #0b7a42; border-radius: 10px; padding: 10px; font-weight: bold; font-size: 13.5px; margin-bottom: 14px; word-break: keep-all; }
+    .status.warn { background: #fff4e6; color: #b45309; border-color: #f59f00; }
     .kw-card { background: #f0f7ff; border: 1.5px solid #3182f6; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; text-align: left; }
     .kw-badge { font-size: 11px; font-weight: bold; color: #1971c2; text-transform: uppercase; margin-bottom: 2px; }
     .kw-val { font-size: 16px; font-weight: 800; color: #0c4a6e; word-break: break-all; }
@@ -17,11 +18,8 @@
     .guide-box b { color: #d63384; }
     .guide-steps { margin: 8px 0 0; padding-left: 18px; }
     .guide-steps li { margin-bottom: 6px; }
-    .btn { display: block; width: 100%; box-sizing: border-box; background: #ff5fa8; color: white; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: 900; font-size: 15px; border: 2px solid #3a2230; box-shadow: 2px 2px 0 #3a2230; cursor: pointer; margin-bottom: 10px; text-align: center; }
-    .btn.sub { background: #fff; color: #3a2230; font-size: 13px; padding: 10px; }
-    /* 🚀 1탭 바로 열기 (v195) */
-    .btn.open-safari { background: linear-gradient(135deg, #ff5fa8, #8b5cf6); font-size: 16.5px; padding: 16px 13px; border-width: 2.5px; margin-bottom: 6px; }
-    .open-note { font-size: 11.5px; color: #6c757d; margin: 0 0 12px; line-height: 1.45; word-break: keep-all; }
+    .btn { display: block; width: 100%; box-sizing: border-box; background: #ff5fa8; color: white; padding: 14px; border-radius: 12px; text-decoration: none; font-weight: 900; font-size: 15px; border: 2px solid #3a2230; box-shadow: 2px 2px 0 #3a2230; cursor: pointer; margin-bottom: 10px; text-align: center; }
+    .btn.sub { background: #fff; color: #3a2230; font-size: 13.5px; padding: 11px; }
     .btn.ghost { background: #f8f9fa; color: #6c757d; font-size: 12px; padding: 8px; border-color: #adb5bd; box-shadow: none; }
     .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #3a2230; }
   </style>
@@ -36,17 +34,16 @@
       <div class="kw-val" id="kw-val"></div>
     </div>
 
-    <a class="btn open-safari" id="open-safari-btn" href="#" target="_blank" rel="noreferrer noopener">🚀 사파리에서 바로 열기</a>
-    <div class="open-note" id="open-note">한 번만 누르면 열려요. 쿠팡 앱으로 넘어가거나 403 화면이 나오면 아래 <b>[주소 복사]</b> 방법을 쓰세요.</div>
-    <button type="button" class="btn sub" id="copy-safari-btn">📋 사파리 주소 복사하기 (키워드 포함)</button>
+    <button type="button" class="btn" id="copy-safari-btn">📋 상품 주소 복사하기 (키워드 포함)</button>
+    <button type="button" class="btn sub" id="copy-search-btn" style="display:none;">🔍 모바일 쿠팡 검색 주소 복사</button>
     <button type="button" class="btn sub" id="copy-kw-btn" style="display:none;">🔑 키워드만 복사하기</button>
 
     <div class="guide-box">
-      <b>💡 아이폰 사파리에서 열고 위치 찾기:</b>
+      <b>💡 아이폰 사파리·크롬에서 열고 위치 찾기:</b>
       <ol class="guide-steps">
-        <li>맨 위 <b>[🚀 사파리에서 바로 열기]</b>를 누르고 쿠팡 상품 화면이 열리는지 보기 (대부분 이걸로 돼요)</li>
-        <li>쿠팡 앱으로 튕기거나 <b>403</b>이 뜨면: <b>[📋 사파리 주소 복사하기]</b> → 사파리 <b>주소창 탭 → [붙여넣기 및 이동]</b></li>
-        <li>상품 화면이 열리면 화면 오른쪽 아래 <b>[📋 상품정보 가져오기]</b> (북마크만 있으면 <b>[북마크 상품위치 찾기]</b>) 탭!</li>
+        <li><b>[📋 상품 주소 복사하기]</b>를 누르고, 사파리(또는 크롬) <b>새 탭 주소창에 붙여넣기 → 이동</b>하세요.<br><span style="font-size:11.5px; color:#6c757d;">(외부 페이지에서 바로 열면 쿠팡이 403으로 막아서 주소창 붙여넣기가 안전해요)</span></li>
+        <li>쿠팡 앱으로 튕기거나 403이 뜨면 <b>[🔍 모바일 쿠팡 검색 주소 복사]</b>로 검색창에서 먼저 열어 주세요.</li>
+        <li>상품 화면이 열리면 <b>[📋 상품정보 가져오기]</b> (북마크만 있으면 <b>[북마크 상품위치 찾기]</b>) 탭!</li>
       </ol>
       <div style="font-size:11.5px; color:#d63384; margin-top:8px;">👉 복사된 주소에 의뢰서 키워드가 포함되어 있어 위치를 정확한 키워드로 찾아 줍니다.</div>
     </div>
@@ -67,22 +64,24 @@
     function toMobileCp(u) {
       if (!u) return u;
       const pk = (u.match(/[?&]pageKey=(\d+)/) || [])[1];
-      if (pk) {
+      const pm = u.match(/https?:\/\/(?:www\.|m\.)?coupang\.com\/v[pm]\/products\/(\d+)/);
+      const pid = pk || (pm && pm[1]);
+      if (pid) {
         const item = (u.match(/[?&]itemId=(\d+)/) || [])[1];
         const vendor = (u.match(/[?&]vendorItemId=(\d+)/) || [])[1];
-        let res = "https://m.coupang.com/vm/products/" + pk;
+        let res = "https://m.coupang.com/vm/products/" + pid;
         const q = [];
         if (item) q.push("itemId=" + item);
         if (vendor) q.push("vendorItemId=" + vendor);
         if (q.length) res += "?" + q.join("&");
         return res;
       }
-      return u.replace(/https?:\/\/(?:www\.)?coupang\.com\/vp\/products\/(\d+)/, "https://m.coupang.com/vm/products/$1");
+      return u;
     }
     function buildTargetUrl(base, k, p, f) {
       if (!base) return base;
       // 쿠팡 403 차단 원천 해결: 쿠팡 URL 쿼리스트링(?kw=, &kw=)에 kw/pr/fn이 들어가면 아카마이 방화벽이 100% 차단함
-      // 따라서 쿼리스트링에서는 kw/pr/fn을 완전히 제거하고 오직 해시(#kw=)로만 키워드를 전달해야 안전함 (11/01 v143)
+      // 또한 vp/products/{id}?q=...&searchId=... 처럼 검색 추적 쿼리가 남아도 403을 유발할 수 있으므로 itemId/vendorItemId 외 제거
       let res = toMobileCp(base.replace(/#(kw|pr|fn)=.*$/, "").replace(/[?&](kw|pr|fn)=[^&#]*/g, "").replace(/\?&/, "?").replace(/[?&]$/, ""));
       const h = [];
       if (k) h.push("kw=" + encodeURIComponent(k));
@@ -93,27 +92,19 @@
     }
     const cleanTarget = toMobileCp(target.replace(/#(kw|pr|fn)=.*$/, "").replace(/[?&](kw|pr|fn)=[^&#]*/g, "").replace(/\?&/, "?").replace(/[?&]$/, ""));
     const fullTarget = buildTargetUrl(cleanTarget, k0, pr, fn);
+    const isShortLink = /^https?:\/\/link\.coupang\.com\//i.test(cleanTarget);
+    const searchUrl = k0 ? "https://m.coupang.com/nm/search?q=" + encodeURIComponent(k0) : "";
 
     const kwCard = document.getElementById("kw-card");
     const kwVal = document.getElementById("kw-val");
     const copyKwBtn = document.getElementById("copy-kw-btn");
+    const copySearchBtn = document.getElementById("copy-search-btn");
     const cpSt = document.getElementById("cp-st");
     const copySafariBtn = document.getElementById("copy-safari-btn");
-    const openBtn = document.getElementById("open-safari-btn");
-    const openNote = document.getElementById("open-note");
 
-    /* 🚀 1탭 바로 열기 (v195): 주소에 붙은 #kw= 해시를 그대로 들고 새 탭으로 */
-    const goTarget = fullTarget || cleanTarget;
-    if (openBtn) {
-      if (goTarget) {
-        openBtn.href = goTarget;
-        openBtn.addEventListener("click", () => {
-          cpSt.textContent = "🚀 사파리에서 여는 중… 안 열리면 아래 [주소 복사] 방법";
-        });
-      } else {
-        openBtn.style.display = "none";
-        if (openNote) openNote.style.display = "none";
-      }
+    if (isShortLink) {
+      cpSt.className = "status warn";
+      cpSt.textContent = "⚠️ 단축링크(link.coupang.com)는 앱으로 튕기거나 403이 날 수 있어요. 키워드 검색을 권장해요.";
     }
 
     if (k0) {
@@ -121,12 +112,13 @@
       kwVal.textContent = k0;
       copyKwBtn.style.display = "block";
       copyKwBtn.textContent = '🔑 키워드만 복사 ("' + k0 + '")';
+      if (copySearchBtn) copySearchBtn.style.display = "block";
     }
 
     // 진입 시 자동으로 키워드가 포함된 주소를 클립보드에 복사해 둠
     if (fullTarget && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(fullTarget).then(() => {
-        cpSt.textContent = "✓ 주소(키워드 포함) 자동 복사 완료";
+        if (!isShortLink) cpSt.textContent = "✓ 주소(키워드 포함) 자동 복사 완료";
       }).catch(() => {});
     }
 
@@ -135,7 +127,8 @@
       if (!toCopy) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(toCopy).then(() => {
-          cpSt.textContent = "✓ 주소를 복사했어요! 사파리 주소창에 붙여넣기 하세요";
+          cpSt.className = "status";
+          cpSt.textContent = "✓ 주소를 복사했어요! 사파리/크롬 새 탭 주소창에 붙여넣기 하세요";
         }).catch(() => {
           prompt("아래 주소를 복사해 주세요:", toCopy);
         });
@@ -143,6 +136,22 @@
         prompt("아래 주소를 복사해 주세요:", toCopy);
       }
     });
+
+    if (copySearchBtn) {
+      copySearchBtn.addEventListener("click", () => {
+        if (!searchUrl) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(searchUrl).then(() => {
+            cpSt.className = "status";
+            cpSt.textContent = "✓ 쿠팡 검색 주소를 복사했어요! 새 탭 주소창에 붙여넣기 하세요";
+          }).catch(() => {
+            prompt("아래 검색 주소를 복사해 주세요:", searchUrl);
+          });
+        } else {
+          prompt("아래 검색 주소를 복사해 주세요:", searchUrl);
+        }
+      });
+    }
 
     copyKwBtn.addEventListener("click", () => {
       const k0 = kw.split("|")[0];
