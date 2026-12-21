@@ -1907,3 +1907,12 @@
 - **수정**:
   - `ori/Main.js`: `doGet` 일반 진입(`p.k !== CONFIG.KEY`), `createRun` (`d.k !== CONFIG.KEY`), `markSentFromPage` (`k !== CONFIG.KEY`)의 열쇠 검사 제거. (`p.p === 'diag'`의 `DIAGKEY` 검사는 유지.)
   - `guide/index.html`: `WEBKEY`가 비어 있을 때 뜨던 `prompt`·`alert("열쇠가 없으면 폼을 만들 수 없어요...")` 차단 제거, `WEBKEY`가 있을 때만 `&k=`를 붙이도록 변경.
+
+### 2026-12-22 수동 이관 응답도 인원 집계·자동 마감에 반영 (피클)
+
+- **배경**: `#12.22 실 실버반석 전기면도기2`(시트 `1C2sv5…`, 폼 `1tSDd6…`)로 오제출된 이혜린·이민규 2건을 `설문지 응답 시트1` 2~3행·`명단` 3~4행에 손으로 옮겨 두었는데, `진행목록` 9행 `인원`이 `0`으로 남고 자동 마감이 안 걸림.
+- **원인**: `checkRun_`이 `form.getResponses()`(새 폼 응답 저장소 = 0건)를 넘기면 `allRespTimes_(sheetId, formId, formTimes)`가 **그 폼에 연결된 응답 탭을 통째로 건너뛰어**, 탭에 손으로 넣은 줄까지 안 셈.
+- **고침**(`ori/Main.js` `allRespTimes_`): 연결된 탭을 건너뛰지 않고 **폼 응답 시각(formTimes)과 탭 줄을 시각으로 합치되**, 폼 응답과 같은 줄(밀리초 반올림 차이 → 1.5초 안, `respIsExcl_`·`deleteRunTimes_`와 같은 기준)은 **폼에서 읽은 것만** 남겨 이중 집계를 막음. 폼 응답 0건이면 탭 줄 전부를 셈.
+- **영향 범위**: 정상 진행(폼 응답 = 탭 줄)은 결과가 그대로(개수·시각 동일). 다른 폼의 응답 탭을 더하는 예전 규칙, `formTimes` 없이 부르는 경로(`runCount_` 기본값·`dailyCheck`)도 그대로. `ori/Code.gs`는 안 건드림.
+- **시험**: 새 `ori/test/respmerge_test.js`(`run_ci.sh` 에 `respmerge` 추가) — 폼 0건+탭 2줄=2, 폼 2건+탭 2줄=2(중복 없음), 폼 1건+탭 2줄=2, 다른 폼 탭 합산, formTimes 없음, 답 없는 줄 제외, 12.22/12.23 날짜 창(runCount_), RESPX_ 빼기, 1.5초 경계. `bash ori/test/run_ci.sh` 전원 통과.
+- **배포**: ori-dev 커밋 → Actions deploy 통과 → 실서비스 브랜치 반영. 다음 자동 확인에서 `진행목록` 9행 `인원` 2·마감 시각이 잡힘.

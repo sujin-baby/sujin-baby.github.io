@@ -602,15 +602,22 @@ function formTimes_(formId) {
 
 // 명단 시트에 연결된 모든 폼의 응답 시각 (한 의뢰를 여러 폼으로 받아도 다 셈)
 //  formId + formTimes를 주면 그 폼은 폼에서 바로 가져온 시각을 씀 (방금 낸 응답이 시트에 아직 안 들어왔을 수 있어서)
+//  그 폼의 응답 탭에 폼 저장소에는 없는 줄(손으로 옮겨 적은 응답 등)이 있으면 그것도 셈 — 같은 응답(1.5초 안)은 폼에서 읽은 것만 (12/22 수동 이관 2건)
 function allRespTimes_(sheetId, formId, formTimes) {
-  const out = (formTimes || []).slice();
+  const ft = (formTimes || []).slice(), out = ft.slice();
   SpreadsheetApp.openById(sheetId).getSheets().filter(function (t) { return !!t.getFormUrl(); }).forEach(function (t) {
     const m = String(t.getFormUrl()).match(/\/forms\/d\/([-\w]{25,})/);
-    if (formTimes && m && m[1] === String(formId)) return;
+    const same = !!(formTimes && m && m[1] === String(formId));   // 폼에서 바로 읽은 이 폼의 응답 탭
     const last = t.getLastRow();
     if (last < 2) return;
     // 시각만 있고 답이 없는 줄은 사람으로 안 셈 (10/21)
-    t.getRange(2, 1, last - 1, Math.max(t.getLastColumn(), 1)).getValues().forEach(function (v) { if (v[0] instanceof Date && v.slice(1).some(function (x) { return x !== '' && x !== null; })) out.push(v[0].getTime()); });
+    t.getRange(2, 1, last - 1, Math.max(t.getLastColumn(), 1)).getValues().forEach(function (v) {
+      if (!(v[0] instanceof Date) || !v.slice(1).some(function (x) { return x !== '' && x !== null; })) return;
+      const ts = v[0].getTime();
+      // 폼 응답과 같은 줄(폼 시각엔 밀리초가 있고 시트 칸은 반올림 → 1.5초 안)은 두 번 안 셈
+      if (same && ft.some(function (x) { return Math.abs(x - ts) < 1500; })) return;
+      out.push(ts);
+    });
   });
   return out;
 }
