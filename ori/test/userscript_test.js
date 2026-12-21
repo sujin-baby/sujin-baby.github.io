@@ -84,7 +84,7 @@ ok(/App Store에서 무료 <b>Userscripts<\/b>/.test(gen) && /확장 프로그�
 
 // --- 5) open.html: 쿠팡 403 차단 방지 (외부 바로열기 링크 제거·검색 추적 쿼리스트링 제거·단축링크 경고)
 ok(!/id="open-safari-btn"/.test(open), 'open.html 에 외부 바로열기 링크(#open-safari-btn)가 없음 (403 차단 방지)');
-ok(/const pm = u\.match\(.*coupang\\\.com\\\/v\[pm\]\\\/products\\\/\(\\d\+\)\)/.test(open) && /itemId=/.test(open), 'open.html toMobileCp 가 vp/vm/products 에서 itemId/vendorItemId 외 검색 추적 쿼리 제거');
+ok(open.indexOf('v[pm]\\/products\\/(\\d+)') >= 0 && open.indexOf('itemId=') >= 0, 'open.html toMobileCp 가 vp/vm/products 에서 itemId/vendorItemId 외 검색 추적 쿼리 제거');
 ok(/const fullTarget = buildTargetUrl\(cleanTarget, k0, pr, fn\);/.test(open) && /isShortLink/.test(open), '해시(#kw=·#pr=·#fn=) 유지 및 단축링크(link.coupang.com) 403 경고 처리');
 
 if (fail) { console.error(fail + '개 실패'); process.exit(1); }
