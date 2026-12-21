@@ -2232,7 +2232,7 @@ function diag_(p) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.p === 'diag' && globalThis.__DIAGKEY && p.k === globalThis.__DIAGKEY) return ContentService.createTextOutput(diagText_(p)).setMimeType(ContentService.MimeType.JSON);
-  if (p.k !== CONFIG.KEY) return HtmlService.createHtmlOutput('<p style="font-size:17px;line-height:1.6;padding:16px">열쇠가 바뀌었거나 링크가 올바르지 않아요.<br>관리 시트 <b>한눈에</b> 탭의 <b>▶ 진행 도우미</b>·<b>▶ 가이드 생성기</b>(또는 상단 <b>체험단 도구</b> 메뉴)에서 다시 열어 주세요.</p>').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  // 2026-12-21 사용자 직접 요청("열쇠 빼라고 했잖아 ... 바로열리게해")으로 일반 웹앱 진입 시 CONFIG.KEY 검사 제거 (diag는 DIAGKEY 유지)
   if (p.p === 'queue') return ContentService.createTextOutput(queueText_());
   if (p.p === 'reqraw') return ContentService.createTextOutput(reqRawSave_(p));   // 생성기가 처음 붙여넣은 의뢰서 조각 (11/8)
   // 읽기 전용 점검 (10/24): 진행목록·일정·보낼메시지·트리거·최근 확인 결과를 JSON으로. 아무것도 안 바꿈 (원격으로 버그 원인 찾기용)
@@ -2269,7 +2269,7 @@ function doGet(e) {
 /* ---------------- 1) 새 진행 만들기 ---------------- */
 
 function createRun(d) {
-  if (!d || d.k !== CONFIG.KEY) throw new Error('권한이 없어요. 생성기 버튼이나 시트 메뉴로 열어 주세요.');
+  if (!d) throw new Error('요청 값이 없어요.');
   if (d.act === 'roomlink') return saveRoomLink_(d.room, d.url);   // 보낼 메시지함 [방 링크 넣기] (로더에 있는 이름이라 붙여넣기 없이 됨)
   // 진행 도우미 페이지의 버튼도 이 이름으로 받음 (로더에 이미 있는 이름이라 붙여넣기 없이 됨)
   //  보기·공지 저장은 진행목록 줄을 안 바꿔서 15분 확인이 돌고 있어도 바로 (기다리면 버튼이 안 눌리는 것처럼 보임)
@@ -5685,7 +5685,6 @@ function markMsgInner_(id, st) {
 }
 
 function markSentFromPage(k, id) {
-  if (k !== CONFIG.KEY) throw new Error('권한이 없어요.');
   if (markMsgSide_(id, '보냄') === false) throw new Error('취완을 아직 안 보냈어요. 방에 취완을 보내고 취완부터 체크해 주세요');
   return true;
 }

@@ -1899,3 +1899,11 @@
 - **시험**: `ori/test/rvcollect_test.js` — 기존 탭 B3 정상(리치텍스트/글자만/HYPERLINK)이면 쓰기 0회·자리 이동만, B3 빈 값·옛 url·리치텍스트 링크만 옛 url·HYPERLINK 옛 url 이면 1~3행 양식·B3 링크 다시(리치텍스트 `URL_A`), `rvChildFolder_` 기존 폴더 반환·없으면 `null` 이고 새로 만들지 않음, 기대평 분기가 `sub(DriveApp.getFolderById(fid), …)` 를 안 씀. `ori/test/rvinbox_test.js` — 진행 폴더에 `리뷰이미지` 가 없으면 `EXP_RVIMG_ID` 로 폴백하고 진행 폴더에 새 `리뷰이미지` 를 안 만듦, 진행 폴더에 이미 `리뷰이미지` 가 있으면 그쪽을 먼저 씀(폴백 날짜 폴더 안 늘어남). `bash ori/test/run_ci.sh` 전체 통과.
 - **배포**: `ori-dev` 커밋 `0b60716`(코드·시험) → GitHub Actions `test`·`deploy` 통과 확인.
 - **남은 확인(사용자 지시 범위)**: 전체 진행건 자동 적용과 의뢰 폴더 `리뷰이미지` 의 `ANYONE_WITH_LINK` 보기 공유는 뮤즈가 사용자 지시 범위인지 확인 요청한 건 — 코드는 그대로 두었음.
+
+
+### 2026-12-21 (3차) 웹앱 열쇠(`CONFIG.KEY`) 검사 제거 (피클)
+
+- **배경**: 사용자가 `IMG_5577`("열쇠가 바뀌었거나 링크가 올바르지 않아요")와 함께 `"아이거열쇠빼라고햇잖아왜자꾸뜨는데"` → `"바로열리게해"`로 직접 지시.
+- **수정**:
+  - `ori/Main.js`: `doGet` 일반 진입(`p.k !== CONFIG.KEY`), `createRun` (`d.k !== CONFIG.KEY`), `markSentFromPage` (`k !== CONFIG.KEY`)의 열쇠 검사 제거. (`p.p === 'diag'`의 `DIAGKEY` 검사는 유지.)
+  - `guide/index.html`: `WEBKEY`가 비어 있을 때 뜨던 `prompt`·`alert("열쇠가 없으면 폼을 만들 수 없어요...")` 차단 제거, `WEBKEY`가 있을 때만 `&k=`를 붙이도록 변경.

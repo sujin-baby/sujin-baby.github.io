@@ -2765,7 +2765,6 @@ details.help-box summary {
       }
     } catch (e) {}
     if (!k) { try { k = localStorage.getItem("ori-webkey") || sessionStorage.getItem("ori-webkey") || ""; } catch (e) {} }
-    if (!k) { k = (prompt("관리 웹 앱 열쇠(KEY)를 한 번 넣어 주세요. 이 기기 브라우저에만 저장돼요.") || "").trim(); try { if (k) { localStorage.setItem("ori-webkey", k); sessionStorage.setItem("ori-webkey", k); } } catch (e) {} }
     return k;
   })();
   const LINKS = {
@@ -6219,15 +6218,15 @@ details.help-box summary {
     Object.assign(base, { day: $("day").value || "1", total: String(tot || dsum) });
     if (plan.length) Object.assign(base, { slot2: nextSlotLine(), plan: btoa(unescape(encodeURIComponent(JSON.stringify(plan)))).replace(/\+/g, "-").replace(/\//g, "_") });
     const b64 = btoa(unescape(encodeURIComponent(full))).replace(/\+/g, "-").replace(/\//g, "_");
-    let href = WEBAPP + "?k=" + WEBKEY + "&" + q(Object.assign({ d64: b64 }, base));
+    let href = WEBAPP + "?" + (WEBKEY ? "k=" + encodeURIComponent(WEBKEY) + "&" : "") + q(Object.assign({ d64: b64 }, base));
     let tooLong = href.length > 7000, gzWait = false;
     // 공지가 길면 압축해서 보냄 (10/26 효자손외·양배추채칼외: 공지가 빠진 채로 만들어져 방 공지가 첫 줄만 남았음)
     if (tooLong) {
       const z = gzOf(full);
       if (z === null) gzWait = true;
-      else if (z) { const h2 = WEBAPP + "?k=" + WEBKEY + "&" + q(Object.assign({ z64: z }, base)); if (h2.length <= 7000) { href = h2; tooLong = false; } }
+      else if (z) { const h2 = WEBAPP + "?" + (WEBKEY ? "k=" + encodeURIComponent(WEBKEY) + "&" : "") + q(Object.assign({ z64: z }, base)); if (h2.length <= 7000) { href = h2; tooLong = false; } }
     }
-    if (tooLong) href = WEBAPP + "?k=" + WEBKEY + "&" + q(Object.assign({}, base, { auto: "0" }));
+    if (tooLong) href = WEBAPP + "?" + (WEBKEY ? "k=" + encodeURIComponent(WEBKEY) + "&" : "") + q(Object.assign({}, base, { auto: "0" }));
     $("make-run").dataset.long = tooLong && !gzWait ? "1" : "";
     $("make-run").href = href;
     // 구매 시간을 안 골랐으면 못 누르게 (자정건으로 잘못 만드는 일 막기, 사용자 요청 10/21)
@@ -6238,7 +6237,7 @@ details.help-box summary {
     $("make-run").style.pointerEvents = block ? "none" : ""; $("make-run").style.opacity = block ? "0.4" : "";
  $("make-run").dataset.block = gzWait ? "공지 준비 중이에요. 1초 뒤 다시 눌러 주세요" : noSlot ? "구매 시간을 먼저 고르세요" : noPr.length ? "가격이 빠졌어요 (" + noPr.join(", ") + "). 옵션마다 가격을 넣어 주세요" : "";
  $("make-run").innerHTML = gzWait ? "공지 준비 중…" : tooLong && !block ? "공지가 너무 길어요: 누르면 공지가 복사돼요 → 열린 화면 폼 설명 칸에 붙여넣고 만들기" : noSlot ? "구매 시간을 먼저 고르세요 (자정건 / 긴급건 / 시간지정)" : noPr.length ? "가격을 먼저 넣어 주세요 (" + noPr.join(", ") + ")" : "🚀 이 내용으로 새 진행 만들기<br><span style='font-size:13px;font-weight:700;opacity:0.9'>(폼, 시트 자동 생성)</span>";
-    $("outbox").href = WEBAPP + "?p=outbox&k=" + WEBKEY;
+    $("outbox").href = WEBAPP + "?p=outbox" + (WEBKEY ? "&k=" + encodeURIComponent(WEBKEY) : "");
     $("make-note").innerHTML = tooLong
       ? "공지가 길어서 폼 설명은 비워 두고 열려요. <b>복사</b>로 공지를 복사해 폼 설명 칸에 붙여넣은 뒤 <b>만들기</b>를 누르세요."
       : "누르면 폼, 시트, 폴더가 바로 만들어지고 폼 링크가 들어간 공지가 나와요. <b>공지 복사</b>만 누르세요. 두 번 눌러도 한 번만 만들어져요."
@@ -6395,17 +6394,6 @@ details.help-box summary {
       }
     }
     let key = WEBKEY || (function(){ try { return localStorage.getItem("ori-webkey") || sessionStorage.getItem("ori-webkey") || ""; } catch(e){ return ""; } })();
-    if (!key) {
-      key = (prompt("관리 웹 앱 열쇠(KEY)가 비어 있어요.\n관리 시트 '사용법' 탭 맨 위 링크를 복사해 열었거나 열쇠를 알고 계시면 입력해 주세요:") || "").trim();
-      if (key) {
-        try { localStorage.setItem("ori-webkey", key); sessionStorage.setItem("ori-webkey", key); } catch(e){}
-        location.href = location.pathname + location.search + "#k=" + encodeURIComponent(key);
-      } else {
-        ev.preventDefault();
-        alert("열쇠가 없으면 폼을 만들 수 없어요. 관리 시트 '사용법' 탭 맨 위 링크를 사파리에서 그대로 눌러 열어 주세요.");
-        return;
-      }
-    }
     try { sendReqRaw(key); } catch (e) {}
     // 압축해도 긴 공지: 공지를 복사해 두고 열린 화면 폼 설명 칸에 붙여넣게 (빈 공지로 만들어지지 않게 관리 시트도 막음)
     if ($("make-run").dataset.long) { const t = $("o-notice").value; try { navigator.clipboard.writeText(t).then(() => toast("공지를 복사했어요. 열린 화면 폼 설명 칸에 붙여넣고 만들기"), () => {}); } catch (e) {} }
