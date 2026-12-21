@@ -4933,7 +4933,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     pool.forEach(function (q) { byI[q.i] = q; });
     var left = rd.sets[k].filter(function (i) { return byI[i] && !rd.done[i]; }).map(function (i) { return byI[i]; }).sort(wrongOrder);
     var over = due.filter(function (q) { return !inSet[q.i]; });
-    return { left: left, over: over, total: pool.length, setN: rd.sets[k].length };
+    return { left: left, over: over, total: pool.length, setN: rd.sets[k].length, doneN: rd.sets[k].filter(function (i) { return rd.done[i]; }).length };
   }
   /* 첫 화면 타일·복습 탭 카드에 같은 문구를 쓴다 */
   function rvText(long) {
@@ -4977,7 +4977,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function flowSteps() {
     var f = flowRec(), rs = rvStatus();
     return [
-      { k: 'rv', n: '오답 복습' + (rs.left.length ? ' ' + rs.left.length : ''), done: !rs.left.length },
+      { k: 'rv', n: '오답 복습' + (rs.left.length ? ' ' + rs.left.length : ''), done: !rs.left.length || (rs.doneN || 0) >= Math.min(10, rs.setN || 10) },
       { k: 'lec', n: '오늘 강의 문제', done: !!f.s2 },
       { k: 'all', n: '누적 복습', done: !!f.s3 }
     ];
