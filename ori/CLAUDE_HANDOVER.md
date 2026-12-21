@@ -1870,3 +1870,18 @@
 - **원인**: `teamroom/Room.js` `geminiAsk_`의 모델 목록이 6칸(`slice(0, 6)`)이고 앞자리에 없는 옛 모델명(`gemini-3.5-flash`, `gemini-3-flash`)이 차 있어, 쿼터 풀이 따로인 `gemini-2.5-flash-lite`·`gemini-2.0-flash`·`gemini-2.0-flash-lite`가 밀려났고, 429가 떠도 대기·재시도 없이 1초 만에 빈 문자열을 반환. `geminiModels_`도 목록 조회 실패 시 빈 값을 6시간 캐시.
 - **고침**: 모델 우선순위 `[GEMINI_MODEL, gemini-2.5-flash, gemini-2.5-flash-lite, gemini-flash-latest, gemini-2.0-flash, gemini-2.0-flash-lite].concat(geminiModels_(key))` 중복 제거 후 10칸으로 확장(옛 3.5·3-flash 제거). 429 `RESOURCE_EXHAUSTED`·503 `UNAVAILABLE`이면 `Utilities.sleep(1500)`(총 6초 상한) 뒤 다음 모델로(503은 같은 모델 한 번 더). 모두 429/503이면 답 문구를 `지금 질문이 한꺼번에 몰려서 잠깐 숨 고르는 중이에요. 10초 뒤 다시 불러 주세요!`로 구분(`gemBusyMsg_`). `geminiModels_`는 빈 결과를 캐시하지 않음(lite 등 가벼운 모델 포함 필터는 유지).
 - **시험**: `teamroom/room_test.js`에 429 후 다음 모델 성공·모두 429 숨 고르기 문구(대기 합 6초)·503 같은 모델 재시도 시험 추가. `bash ori/test/run_ci.sh` 전체 통과. `ori-dev` → LIVE(로더 10분 캐시) → `main`에는 `teamroom/` 두 파일만 선별 반영.
+
+### 2026-12-21 명단 시트 옆 `리뷰취합` 탭 자동 생성 + 기대평 리뷰이미지 경로 (피클)
+
+- **사용자 지시(12/21 09:0x)**: 백발백중 3차 시트와 앞으로의 전체 진행건 명단 시트에 `명단` 탭 바로 옆 `리뷰취합` 탭을 넣고 리뷰이미지 구글드라이브 링크를 넣으라고 함. 이어 09:1x 스크린샷 보고 **"디자인 명단탭이랑 통일하고 5행이랑 6행은 똑같은 거 아냐?"**, **"3행은 너무 AI가 만든 티 나 말투"** → 실무형 3행 양식으로 통일.
+- **양식(명단 탭 1~3행과 같게)**: 1행 높이 26·bold 11pt·가로/세로 가운데·#000000 테두리(안쪽 SOLID·바깥 SOLID_MEDIUM) — A1 `리뷰취합`(#a4c2f4), B1 `리뷰이미지 폴더`(#ffffff). 2행 높이 34·보통 굵기·세로 가운데 — A2 `폴더명`, B2 `구글드라이브 링크`, 2행 고정. 3행 10pt·세로 가운데 — A3 `리뷰이미지`, B3 폴더 URL(`https://drive.google.com/drive/folders/<ID>`, 글자 그대로 누를 수 있게 리치텍스트 링크만; HYPERLINK 식·링크 행 중복 없음). 열 너비 A 150·B 480. 청록 배너·`▶`·안내 문구·병합·탭 색 없음.
+- **백발백중 3차 시트(`1VmczwJaRcryV_5shb6e1YTartQdh0w5dV8-VMofQ2_4`, sheetId 634374611)**: `리뷰취합` 탭을 index 1에 옛 배너 양식으로 먼저 만들었다가, 스크린샷 지적 뒤 전부 clear·unmerge하고 위 양식으로 다시 채움(B3 = `https://drive.google.com/drive/folders/1PDPE8rv94i1tNTi-7R3LBFMbBMqkdH56`, 원문 URL 리치텍스트 링크). `설문지 응답 시트1`·`응답합본`은 그대로 숨김.
+- **코드(`ori/Main.js`, `e565fc2`)**:
+  - 상수 `RVC_TAB='리뷰취합'`, `RVC_SUB='리뷰이미지 폴더'`, `RVC_COLS=['폴더명','구글드라이브 링크']`, `RVC_DIR='리뷰이미지'` + `rvCollectFolderUrl_(ss, props)`·`ensureRvCollectTab_(ss, opts)`. `formatResponseSheet_` 시작에서 `responseSheet_(ss)` 뒤·`LISTV_` 빠른 반환 전에 호출 → 새 진행 시트를 만들 때마다 명단 옆(index 1)에 자동 생성(서식 다시 적용 `reformatRun_` 때도 기존 시트에 생김).
+  - 폴더 URL: 속성 `RVIMG_<시트ID>` 가 있으면 그 폴더, 없으면 명단 시트가 든 의뢰 폴더 안 `리뷰이미지` 폴더(있으면 그대로, 없으면 만들고 `ANYONE_WITH_LINK`/VIEW 공유) → `https://drive.google.com/drive/folders/<ID>`.
+  - 이미 `리뷰취합` 탭이 있으면 내용은 안 건드리고 자리만 명단 옆(2번째)으로 옮김. 폴더를 못 찾거나 못 만들면 탭을 만들지 않음.
+  - B3 는 `setRichTextValue(newRichTextValue().setText(url).setLinkUrl(url))`(실패 시 `=HYPERLINK(url,url)`).
+- **기대평 리뷰이미지 경로 고침**: `rvInboxSort_` 기대평(책) 분기가 무조건 옛 `EXP_RVIMG_ID`(`1Ovb5gA…`, 1차 폴더)로 보내던 것을 → 그 기대평 진행 폴더(`폴더 링크`) 안 `리뷰이미지` 폴더를 먼저 쓰고(없으면 만듦), 그게 없을 때만 `EXP_RVIMG_ID`로. 1차·2차는 같은 폴더라 결과 동일, 3차(`1gX8…/리뷰이미지` = `1PDPE8…`)는 새 폴더로 가게 됨.
+- **시험**: 새 `ori/test/rvcollect_test.js`(`run_ci.sh` 에 `rvcollect` 추가) — RVIMG_ 속성/의뢰 폴더의 리뷰이미지(기존·신규 생성·공유)/부모 없음, 탭 자리·1~3행 값과 서식(1행 bold 11pt 가운데·#ffffff·A1 #a4c2f4·테두리, 2행 normal·세로 가운데, 3행 10pt, 2행 고정, A 150·B 480, 병합·탭색·배너·안내 문구·HYPERLINK 없음, B3 리치텍스트 링크), 기존 탭 유지·자리 이동, `formatResponseSheet_` 호출 위치, 기대평 사진 경로 우선순위. `bash ori/test/run_ci.sh` 전체 통과.
+- **배포**: `ori-dev` 커밋 `e565fc2` → GitHub Actions deploy 통과 확인.
+
