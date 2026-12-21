@@ -1701,17 +1701,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var by = {};
     D.questions.forEach(function (q) {
       var w = S.wrong && S.wrong[q.i];
-      if (!w || !w.conf || q.gp) return;
+      if (!w || q.gp) return;
       var tk = qTopic(q), k = tk.cid + ':' + tk.ui;
-      var e = by[k] || (by[k] = { k: k, n: 0 });
-      e.n++;
+      var e = by[k] || (by[k] = { k: k, n: 0, tot: 0 });
+      e.tot++;
+      if (w.conf) e.n++;
     });
     var out = [];
     Object.keys(by).forEach(function (k) {
       var e = by[k], pp = e.k.split(':'), c = COURSE[pp[0]], ui = Number(pp[1]);
       if (!c || !c.units || !c.units[ui]) return;
       e.name = (SUBJ[c.sub] ? SUBJ[c.sub].name + ' · ' : '') + c.units[ui].n;
-      out.push(e);
+      if (e.n) out.push(e);
     });
     out.sort(function (a, b) { return b.n - a.n; });
     return out.slice(0, limit || 3);
@@ -1731,21 +1732,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!st) return '';
     var h = '<div class="ic-cap">학습 데이터</div>';
     var unseenSub = st.poolN
-      ? ('배운 범위 ' + st.poolN + '문항 중' + (st.daysLeft > 0 && st.unseen ? ' · D-' + st.daysLeft + '이면 하루 ' + Math.ceil(st.unseen / st.daysLeft) + '문항' : ''))
-      : '강의를 체크하면 배운 범위가 잡혀요';
+      ? ('단원 범위 ' + st.poolN + '문항 중' + (st.daysLeft > 0 && st.unseen ? ' · D-' + st.daysLeft + '이면 하루 ' + Math.ceil(st.unseen / st.daysLeft) + '문항' : ''))
+      : '강의를 체크하면 단원 범위가 잡혀요';
     var overSub = (st.over
-      ? ('오늘 복습 남음 ' + st.left + ' · 하루 상한 ' + RV_CAP + '개에 밀림')
-      : (st.left ? ('오늘 복습 남음 ' + st.left + ' · 하루 상한 ' + RV_CAP + '개')
-        : ('밀린 복습 없음 · 하루 상한 ' + RV_CAP + '개')));
+      ? ('오늘 복습 남음 ' + st.left + ' · 오늘 상한 ' + RV_CAP + '개 초과')
+      : (st.left ? ('오늘 복습 남음 ' + st.left + ' · 오늘 상한 ' + RV_CAP + '개')
+        : ('오늘 상한 초과 없음 · 오늘 상한 ' + RV_CAP + '개')));
     h += '<div class="icd-grid">' +
       '<div class="icd-cell"><span class="icd-k">안 본 문항</span><b class="icd-v">' + st.unseen.toLocaleString('ko-KR') +
       (st.poolN ? '<small> / ' + st.poolN.toLocaleString('ko-KR') + '</small>' : '') + '</b><i class="icd-s">' + esc(unseenSub) + '</i></div>' +
-      '<div class="icd-cell"><span class="icd-k">밀린 복습</span><b class="icd-v">' + st.over + '<small>개</small></b><i class="icd-s">' + esc(overSub) + '</i></div>' +
+      '<div class="icd-cell"><span class="icd-k">오늘 상한 초과</span><b class="icd-v">' + st.over + '<small>개</small></b><i class="icd-s">' + esc(overSub) + '</i></div>' +
       '</div>';
     h += '<div class="icd-conf"><span class="icd-k">확신 오답 많은 단원</span>';
     if (st.conf.length) {
       st.conf.forEach(function (c, i) {
-        h += '<button class="icd-conf-row" type="button" data-cf="' + esc(c.k) + '"><span>' + (i + 1) + '. ' + esc(c.name) + '</span><b>' + c.n + '개 ›</b></button>';
+        h += '<button class="icd-conf-row" type="button" data-cf="' + esc(c.k) + '"><span>' + (i + 1) + '. ' + esc(c.name) + '</span><b>' + c.n + '개 / 틀린 ' + c.tot + '문항 ›</b></button>';
       });
       h += '<i class="icd-s">누르면 그 단원의 확신 오답만 다시 풀어요</i>';
     } else {
@@ -2843,7 +2844,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var rgT = $('#mRangeTxt');
     if (rgT) {
       var rgN = rangePool(null).length;
-      rgT.textContent = rgN ? ('배운 범위 ' + rgN + '문항 중 · 40문항 40분 · 미풀이 50% + 오래된 50%') : '진도 체크한 강의에서만 · 40문항 40분';
+      rgT.textContent = rgN ? ('단원 범위 ' + rgN + '문항 중 · 40문항 40분 · 미풀이 50% + 오래된 50%') : '진도 체크한 강의의 단원에서만 · 40문항 40분';
     }
     var eb = $('#mExamTxt');
     if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') : '기출 데이터 확인 중'; }
@@ -3614,7 +3615,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       seen[pid] = 1;
       if (out.length < n) out.push(it);
     }
-    for (var j = 0; j < rest.length && out.length < n; j++) out.push(rest[j]);
+    /* 12/21 1순위: 부모가 모자랄 때 같은 부모 문장을 다시 채우지 않는다 — 회차 문장 수는 실제 뽑힌 만큼 */
     return out;
   }
   function startOx(wake) {
@@ -3693,8 +3694,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#oxBody').innerHTML =
       '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') +
       (oxSk ? '<span class="src-cls ' + oxSk.k + ' q-srcmini hidden" id="oxSrcCls">' + oxSk.t + '</span> ' : '') +
-      '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span></div>' +
-      sureRowHtml('oxSure') +
+      '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
+      sureRowHtml('oxSure') + '</div>' +
       '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
@@ -4727,13 +4728,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
     h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') +
       (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini hidden" id="qSrcCls">' + sk.t + '</span>' : '') +
-      '<span class="q-tag" id="qTag" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span></div>' +
-      sureRowHtml('qSure') +
+      '<span class="q-tag" id="qTag" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
+      sureRowHtml('qSure') + '</div>' +
       /* v7.3.101 (12/19 수진 님 IMG_5386·5387): 단원·출처 배지는 스크롤되면 올라가고
-         문제 발문(과 힌트 버튼)만 위에 붙어 "가장 적절한 것은?"을 계속 보게 한다 */
-      '<div class="q-stick" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div>' +
+         문제 발문(과 힌트 버튼)만 위에 붙어 "가장 적절한 것은?"을 계속 보게 한다
+         · 12/21 수진 님: 개수형(2개~5개 보기)은 지문을 넓게(q-stick.count-q) · 보기는 2×2(count-opts) */
+      '<div class="q-stick' + (fixedOptKind(q) === 'count' ? ' count-q' : '') + '" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div>' +
       '<button class="hint-btn" id="qHint" type="button">💡 힌트</button></div>' +
-      '<div id="hintBox"></div><div class="opts">';
+      '<div id="hintBox"></div><div class="opts' + (fixedOptKind(q) === 'count' ? ' count-opts' : '') + '">';
     it.order.forEach(function (oi, idx) {
       h += '<button class="opt" data-i="' + oi + '"><span class="k">' + keys[idx] + '</span><span>' + esc(q.o[oi]) + '</span></button>';
     });
@@ -4773,14 +4775,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* v7.3.99: 🎯 확신해요 토글 — 답하기 전에 켜 두면 맞혔을 때 다음 간격 ×1.5, 틀리면 자동으로 😮 확신 오답(w.conf=1)
      · 매번 누를 필요 없이 기본은 꺼짐 — 선택형 토글이라 부담 없이 쓸 수 있다 */
   function sureRowHtml(id) {
-    return '<div class="sure-row"><button class="sure-toggle" id="' + id + '" type="button" aria-pressed="false">🎯 확신해요</button>' +
-      '<span class="sure-hint">켜고 맞히면 다음 간격 ×1.5 · 틀리면 😮 확신 오답으로 저장</span></div>';
+    /* 12/21 수진 님: 매 문항 큰 줄로 뜨는 게 부담 → 태그 줄 오른쪽 작은 칩 하나로 (안내는 title) */
+    return '<button class="sure-toggle sure-mini" id="' + id + '" type="button" aria-pressed="false" title="켜고 맞히면 다음 간격 ×1.5 · 틀리면 😮 확신 오답으로 저장">🎯 확신</button>';
   }
   function paintSure(b, on) {
     if (!b) return;
     b.classList.toggle('on', !!on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.textContent = on ? '🎯 확신해요 ✓' : '🎯 확신해요';
+    b.textContent = on ? '🎯 확신 ✓' : '🎯 확신';
   }
   function bindSureToggle(sel, set) {
     var b = $(sel);
@@ -6503,10 +6505,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 단어를 기계적으로 훑어 첫/끝 어절에 밑줄을 치던 규칙은 엉뚱한 곳에 찍혀서 걷어 냈다 */
   var TRAP_PATTERNS = [
     /* 1. 파란색 (죄 안 됨 / 무죄 / 조각됨) - 부정형을 먼저 매칭해 긍정형에 먹히지 않게 함 */
-    [/(?:성립하지\s*(?:않(?:는다|습니다|음|고|아)|아니한다)|성립할\s*수\s*없(?:다|습니다)|불성립)/g, 'guilt'],
-    [/(?:죄가\s*(?:되지\s*(?:않(?:는다|습니다)|아니한다)|안\s*된다|성립하지\s*않(?:는다|습니다)))/g, 'guilt'],
-    [/(?:죄책을\s*지지\s*않(?:는다|습니다))/g, 'guilt'],
-    [/(?:처벌되지\s*않(?:는다|습니다)|처벌할\s*수\s*없(?:다|습니다)|벌하지\s*(?:않는다|아니한다))/g, 'guilt'],
+    [/(?:성립하지\s*(?:않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|아니한다)|성립할\s*수\s*없(?:다|습니다|음|어|었|던)?|불성립)/g, 'guilt'],
+    [/(?:죄가\s*(?:되지\s*(?:않(?:는다|습니다|요|은|을|았|었|기|게)?|아니한다)|안\s*된다|성립하지\s*않(?:는다|습니다|요|은|을|았|었|기|게)?))/g, 'guilt'],
+    [/(?:죄책을\s*지지\s*않(?:는다|습니다|요|은|을|았|었|기|게)?)/g, 'guilt'],
+    [/(?:처벌되지\s*않(?:는다|습니다|요|은|을|았|었|기|게)?|처벌할\s*수\s*없(?:다|습니다|음|어|었|던)?|벌하지\s*(?:않(?:는다|습니다|아니한다|요|은|을)|아니한다))/g, 'guilt'],
     [/(?:불가벌적\s*사후행위|불가벌)/g, 'guilt'],
     [/(?:위법성(?:이|\s*자체가)?\s*조각된다|책임이\s*조각된다|고의가\s*조각된다)/g, 'guilt'],
     [/무죄/g, 'guilt'],
@@ -6521,7 +6523,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 결론이 부정(불성립·무죄·위법·해당 없음)이면 ▲ 파랑
      · 판례가 아닌 핵심 구문은 핵심 키워드 민트(.hl-key/.hl-pdf)로 통일한다 (12/06 형광펜 3계층 이후) */
   var CASE_SIG = /(판례|대법원|대판|전원합의체|선고\s*\d{4}[도다그]|\d{4}\s*[도다그]\s*\d+|결정\s*\d{4}|판결)/;
-  var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아|요)?|인정되지\s*않(?:는다|습니다|음|고|아|요)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아|요)?|되지\s*않(?:는다|습니다|음|고|아|요)?|지\s*않(?:는다|습니다|음|고|아|요)?|아니(?:다|된다|합니다|하다|함|에요|예요|고)|없(?:다|습니다|음)|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함))/;
+  var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게|도록)?|인정되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던)|없(?:다|습니다|음|는|을|어|었|던|고|네|지)?|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함|될|되었|됨)?)/;
   var CASE_POS = /(성립(?:한다|됩니다|함|된다)|인정(?:된다|됩니다|함|한다)|적법(?:하다|이다|함)|가능(?:하다|함)|타당(?:하다|함)|해당(?:한다|됩니다|함)|정당(?:하다|함)|허용(?:된다|합니다|함)|유효(?:하다|함)|긍정(?:된다|한다|함))/;
   /* 문장 단위로 끊는다 — 마침표·물음표·느낌표 뒤에 띄어쓰기가 오면 문장 끝 */
   function splitSents(t) {
@@ -15170,8 +15172,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var sec = n;  /* 1문항 1분 → 40문항 40분 */
     var sNm = RANGE_SID ? ((counts.filter(function (x) { return x.sid === RANGE_SID; })[0] || {}).name || '') : '';
     var h = '<button class="sheet-close" data-close="1">✕</button>' +
-      '<div class="sheet-num">배운 범위 점검</div><div class="sheet-title">🧭 범위 모의</div>' +
-      '<div class="sheet-meta">진도 체크한 <b>강의 범위</b> 안에서만 뽑아요. 진도를 체크하지 않은 과목은 자동으로 빠지고, 나중에 체크하면 자동으로 들어와요.<br><b>미풀이 50% + 오래된 문항 50%</b> · 단원별 골고루 · 40문항 40분(1문항 1분)</div>' +
+      '<div class="sheet-num">단원 범위 점검</div><div class="sheet-title">🧭 범위 모의</div>' +
+      '<div class="sheet-meta">체크한 강의가 속한 <b>단원 범위</b> 안에서만 뽑아요. 진도를 체크하지 않은 과목은 자동으로 빠지고, 나중에 체크하면 자동으로 들어와요.<br><b>미풀이 50% + 오래된 문항 50%</b> · 단원별 골고루 · 40문항 40분(1문항 1분)</div>' +
       '<div class="chip-row rg-sids">' +
       '<button class="chip' + (!RANGE_SID ? ' on' : '') + '" data-rgsid="">전체 ' + rangePool(null).length + '</button>' +
       counts.map(function (x) {
@@ -15184,9 +15186,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<span class="mo-top"><b>' + esc('범위 모의 ' + n + '문항' + (sNm ? ' · ' + sNm : '')) + '</b>' +
         '<i>' + sec + '분 · 미풀이 50% + 오래된 문항 50% · 단원별 골고루</i></span>' +
         '<span class="mo-go">시작 ›</span></button></div>' +
-        (pool.length < 40 ? '<p class="note-mini">배운 범위 문제가 ' + pool.length + '문항이라 ' + pool.length + '문항으로 진행해요. 강의를 더 체크하면 40문항으로 늘어나요.</p>' : '');
+        (pool.length < 40 ? '<p class="note-mini">단원 범위 문제가 ' + pool.length + '문항이라 ' + pool.length + '문항으로 진행해요. 강의를 더 체크하면 40문항으로 늘어나요.</p>' : '');
     }
-    h += '<p class="note-mini">배운 범위 안에서만 낸 <b>범위 모의</b>예요 — 실제 시험 점수·합격 예측이 아니에요. 결과는 과목·단원별, 미풀이/오래된 문항 정답률로 나눠 보여 주고, 틀린 문항은 오답노트에 담겨 내일 다시 나오며 원인 태그(몰라서·헷갈려서·실수)를 바로 붙일 수 있어요.</p>';
+    h += '<p class="note-mini">체크한 강의가 속한 단원 범위 안에서만 낸 <b>범위 모의</b>예요 — 실제 시험 점수·합격 예측이 아니에요. 결과는 과목·단원별, 미풀이/오래된 문항 정답률로 나눠 보여 주고, 틀린 문항은 오답노트에 담겨 내일 다시 나오며 원인 태그(몰라서·헷갈려서·실수)를 바로 붙일 수 있어요.</p>';
     $('#sheetIn').innerHTML = h;
     $('#sheet').classList.remove('hidden');
     $$('#sheetIn [data-rgsid]').forEach(function (b) {
@@ -15396,8 +15398,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '<div class="q-tags"><span class="q-tag">' + esc(SUBJ[q.s] ? SUBJ[q.s].name : '') + '</span>' +
       '<span class="q-src ' + badge.k + '">' + esc(badge.t) + '</span>' +
       '<button class="hint-btn hidden" id="qHint" aria-hidden="true">힌트</button></div>' +
-      '<div class="q-stick" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div></div>' +
-      '<div id="hintBox"></div><div class="opts mini-opts">';
+      '<div class="q-stick' + (fixedOptKind(q) === 'count' ? ' count-q' : '') + '" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div></div>' +
+      '<div id="hintBox"></div><div class="opts mini-opts' + (fixedOptKind(q) === 'count' ? ' count-opts' : '') + '">';
     q.o.forEach(function (o, i) {
       h += '<button class="opt' + (it.pick === i ? ' picked' : '') + '" data-i="' + i + '">' +
         '<span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
@@ -15551,7 +15553,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#qCount').textContent = '채점 완료';
     $('#qBar').style.width = '100%';
     var msg = isRange
-      ? (r.acc === 100 ? '배운 범위를 전부 맞혔어요!' : r.acc >= 80 ? '배운 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 틀린 것부터 다시' : '괜찮아요 — 틀린 문항 해설부터 차근차근 봐요')
+      ? (r.acc === 100 ? '단원 범위를 전부 맞혔어요!' : r.acc >= 80 ? '단원 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 틀린 것부터 다시' : '괜찮아요 — 틀린 문항 해설부터 차근차근 봐요')
       : (r.acc === 100 ? '전부 맞혔어요! 실전 감각 최고예요' : r.acc >= 80 ? '이 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요');
     var avg = tot ? Math.round(r.elapsed / tot) : 0;
     var list = '';
@@ -15574,7 +15576,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="sum-emoji">' + (r.acc >= 80 ? '🎉' : r.acc >= 50 ? '💪' : '🌱') + '</div>' +
       '<h2>' + ok + ' / ' + tot + ' 정답</h2>' +
       '<p>' + esc(MINI.cfg.name) + ' · ' + fmtDur(r.elapsed) + ' 사용' + (r.timeUp ? ' (시간 종료)' : '') + '</p>' +
-      (isRange ? '<p class="rg-note">배운 범위(진도 체크한 강의) 안에서만 낸 <b>범위 모의</b>예요 — 실제 시험 점수나 합격 예측이 아니에요. 틀린 문항은 오답노트에 담겨 내일 다시 나와요.</p>' : '') +
+      (isRange ? '<p class="rg-note">체크한 강의가 속한 단원 범위 안에서만 낸 <b>범위 모의</b>예요 — 실제 시험 점수나 합격 예측이 아니에요. 틀린 문항은 오답노트에 담겨 내일 다시 나와요.</p>' : '') +
       '<p class="mini-msg">' + esc(msg) + '</p>' +
       '<div class="mini-score"><b>' + r.acc + '%</b><span>정답률 · 1문항 평균 ' + avg + '초</span></div>' +
       (isRange ? rangeResultHtml(r) : '') +
