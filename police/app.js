@@ -4958,7 +4958,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var FLOW_MN = 5;
   function flowRec() {
     var t = todayStr();
-    if (!S.flow || S.flow.d !== t) S.flow = { d: t, s2: 0, s3: 0 };
+    if (!S.flow || S.flow.d !== t) S.flow = { d: t, s1: 0, s2: 0, s3: 0 };
     return S.flow;
   }
   /* ③ 두문자 흐름에서 지금 화면에 뜨는 카드 수 — 과목에 5장보다 적게 있으면
@@ -4976,8 +4976,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function flowSteps() {
     var f = flowRec(), rs = rvStatus();
+    /* ① 오답 복습 10문제(wrong 세션 1회)를 끝까지 풀면 ✓ — 남은 묶음은 복습 탭·오답 집중에서 이어 푼다 */
+    var s1Done = !rs.left.length || !!f.s1;
     return [
-      { k: 'rv', n: '오답 복습' + (rs.left.length ? ' ' + rs.left.length : ''), done: !rs.left.length },
+      { k: 'rv', n: '오답 복습' + (!s1Done && rs.left.length ? ' ' + rs.left.length : ''), done: s1Done },
       { k: 'lec', n: '오늘 강의 문제', done: !!f.s2 },
       { k: 'all', n: '누적 복습', done: !!f.s3 }
     ];
@@ -7649,6 +7651,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var bonus = acc === 100 ? 20 : 10;
     S.xp += bonus;
     if (S.days[todayStr()]) S.days[todayStr()].xp = (S.days[todayStr()].xp || 0) + bonus;
+    /* ▶ 오늘 공부 ①: 오답 복습(wrong 세션)을 끝까지 풀었다 */
+    if (QS.mode === 'wrong') flowRec().s1 = 1;
     /* ▶ 오늘 공부 ②: 오늘 강의 문제를 끝까지 풀었다 */
     if (QS.mode === 'today' || QS.mode === 'lecture') flowRec().s2 = 1;
     /* ▶ 오늘 공부 ③: 누적 복습을 끝까지 풀었다 (흐름 밖에서 풀어도 인정) */
