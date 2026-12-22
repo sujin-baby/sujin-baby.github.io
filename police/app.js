@@ -8923,7 +8923,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var out = keep[0] || '';
     if (out && out.length < 28 && keep[1]) out = out + ' ' + keep[1];
-    return out.replace(/\s+/g, ' ').trim();
+    /* 12/23: 쉬운 예의 [[핵심구]] 표시는 해설 화면 전용 — '오늘의 암기' 한 줄은 평문으로 그리므로 대괄호를 지운다 (cri-ox-052 등) */
+    return out.replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
   }
   /* 오늘의 암기 머리표: 4지선다는 발문의 주제('약취·유인의 죄에 대한 설명…' → 약취·유인의 죄)를 쓴다
      (v7.3: 위클리 테스트처럼 여러 단원이 섞인 회차는 단원 번호만으로는 '살인·상해'가 약취 문제에 붙었다) */
