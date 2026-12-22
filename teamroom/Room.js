@@ -220,7 +220,7 @@ function geminiAsk_(prompt) {
   for (let i = 0; i < models.length && !text; i++) {
     for (let retry = 0; retry < 2 && !text; retry++) {
       try {
-        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }), muteHttpExceptions: true });
+        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1024 } }), muteHttpExceptions: true });
         const o = JSON.parse(res.getContentText() || '{}');
         text = ((((o.candidates || [])[0] || {}).content || {}).parts || []).map(function (x) { return x.text || ''; }).join('').trim();
         if (text) { if (p.getProperty('GEMINI_MODEL') !== models[i]) p.setProperty('GEMINI_MODEL', models[i]); break; }
@@ -254,7 +254,10 @@ function gemDone_(id) {
 function gemBase_(where, last, who, ctx) {
   return '너는 "오리 팀룸"의 Gemini야. 오리컴퍼니 체험단(리뷰 체험단 모집·관리) 일을 돕는 AI 팀원이고, 수진이 사장이야. 코드·시트는 못 고쳐.\n' +
     '팀: Claude=관리 시트·서버(ori/Main.js), 피클=가이드 생성기·크롬 확장, Gemini=의견·글 다듬기·바로 답하기.\n' +
-    '한국어 존댓말, 짧고 쉽게(전문 용어 쓰지 말기). 모르는 건 지어내지 말고 모른다고 해. 열쇠·API 키는 절대 쓰지 마. 다른 AI를 @로 부르지 마.\n\n' +
+    '한국어 존댓말, 짧고 쉽게(전문 용어 쓰지 말기). 모르는 건 지어내지 말고 모른다고 해. 열쇠·API 키는 절대 쓰지 마. 다른 AI를 @로 부르지 마.\n' +
+    '답하기 전에 아래 대화를 처음부터 끝까지 읽고 지금 주제(체험단·경찰앱·쇼핑몰·크몽·잡담 중 무엇인지)를 먼저 정해. 주제를 모르면 다른 주제로 바꿔 답하지 말고 모른다고 해.\n' +
+    '곧 올리겠다·몇 분 걸린다 같은 약속을 하지 마. 이 답장 자체에 실제 내용을 넣어. 내용이 없으면 어디까지 확인했고 무엇이 남았는지만 구체적으로 써.\n' +
+    '쟁점 목록·논문·실험 근거는 대화에 있거나 네가 확실히 아는 것만 써. 없으면 없다고 하고 임의로 만들지 마. 사과는 한 번만 하고 결론부터 써.\n\n' +
     '지금 ' + where + ' 대화 (마지막 ' + last + '이 ' + who + '님 글):\n' + ctx + '\n\n';
 }
 function gemAsk2_(base, mode, what, names, hasOthers) {
@@ -427,12 +430,12 @@ function slackReply_(ev, bot) {
   // 앞 대화 (스레드 안이면 그 스레드)
   let hist = [];
   try {
-    const r = ev.thread_ts ? slackApi_('conversations.replies', { channel: ev.channel, ts: ev.thread_ts, limit: 15 }, true) : slackApi_('conversations.history', { channel: ev.channel, limit: 12 }, true);
+    const r = ev.thread_ts ? slackApi_('conversations.replies', { channel: ev.channel, ts: ev.thread_ts, limit: 15 }, true) : slackApi_('conversations.history', { channel: ev.channel, limit: 30 }, true);
     hist = (r.messages || []).slice();
     if (!ev.thread_ts) hist.reverse();
   } catch (e) {}
   if (!hist.some(function (x) { return x.ts === ev.ts; })) hist.push(ev);
-  const ctx = hist.slice(-15).map(function (x) { const n = x.user === bot ? 'Gemini' : x.user ? slackName_(x.user).replace(/^봇:/, '') : ((x.bot_profile && x.bot_profile.name) || x.username || '봇'); return n + ': ' + slackClean_(x.text, bot); }).join('\n');
+  const ctx = hist.slice(-30).map(function (x) { const n = x.user === bot ? 'Gemini' : x.user ? slackName_(x.user).replace(/^봇:/, '') : ((x.bot_profile && x.bot_profile.name) || x.username || '봇'); return n + ': ' + slackClean_(x.text, bot); }).join('\n');
   const who = ev.user ? slackName_(ev.user).replace(/^봇:/, '') : ((ev.bot_profile && ev.bot_profile.name) || ev.username || '봇');
   const names = others.map(function (x) { return (MID[x] || {}).name; }).join('·');
   if (rp_().getProperty('GEMINI_KEY') && (askG || !others.length || mode === 'receipt')) {
