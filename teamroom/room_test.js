@@ -136,18 +136,39 @@ const okB = afterE7 === beforeBot && afterE8 === afterE7 + 1 && afterE9 === afte
 console.log(okB ? '✓ 슬랙 봇 멘션 시험 통과' : 'XX 슬랙 봇 멘션 시험 실패');
 if (!okB) process.exit(1);
 
-// 429(분당 한도): 1.5초 쉬고 다음 모델로 넘어가 답함 + 없는 옛 모델명(3.5-flash·3-flash)은 안 씀
+// 429(분당 한도): 검색 호출이 429면 도구 빼고 같은 모델 1회 재시도 → 또 429면 1.5초 쉬고 다음 일반 flash 모델로 (lite보다 일반 flash 먼저, 옛 모델명 3.5-flash·3-flash는 안 씀)
 props.set('GEMINI_MODEL', 'gemini-2.5-flash');
-gemQueue.push({ code: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota' } } });
+const q429 = { code: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota' } } };
+gemQueue.push(q429, q429);
 const f429 = fetched.length, s429 = sleeps.length;
 const t429 = G('geminiAsk_("429 시험")');
 const tried429 = fetched.slice(f429).filter(u => /:generateContent/.test(u)).map(u => (u.match(/models\/([^:]+):generateContent/) || [])[1]);
 const slept429 = sleeps.slice(s429);
-const ok429 = t429 === '요청 정리: **쿠팡** 차단 확인' && tried429.length === 2 && tried429[0] === 'gemini-2.5-flash' && tried429[1] === 'gemini-2.5-flash-lite' &&
-  slept429.length === 1 && slept429[0] === 1500 && !tried429.some(m => /^gemini-3(\.[35])?-flash$/.test(m)) && props.get('GEMINI_MODEL') === 'gemini-2.5-flash-lite';
+const pay429 = gemPrompts.slice(-3).map(x => JSON.parse(x));
+const ok429 = t429 === '요청 정리: **쿠팡** 차단 확인' && tried429.length === 3 && tried429[0] === 'gemini-2.5-flash' && tried429[1] === 'gemini-2.5-flash' && tried429[2] === 'gemini-flash-latest' &&
+  pay429[0].tools && !pay429[1].tools && pay429[2].tools &&
+  slept429.length === 2 && slept429[0] === 1500 && slept429[1] === 1500 && !tried429.some(m => /^gemini-3(\.[35])?-flash$/.test(m)) && props.get('GEMINI_MODEL') === 'gemini-flash-latest';
 console.log('429 후 다음 모델:', ok429, tried429.join(' → '), JSON.stringify(slept429), 'GEMINI_MODEL', props.get('GEMINI_MODEL'));
 if (!ok429) { console.log('XX 429 다음 모델 시험 실패'); process.exit(1); }
 console.log('✓ 429 후 다음 모델 시험 통과');
+
+// lite 모델이 GEMINI_MODEL에 저장돼 있어도 일반 flash를 먼저 시도 (한 번 lite로 내려가면 lite만 쓰게 되는 것 방지)
+props.set('GEMINI_MODEL', 'gemini-2.5-flash-lite');
+const cand = G('gemCandidates_("order-test")');
+const okOrd = cand[0] === 'gemini-2.5-flash' && cand.indexOf('gemini-2.0-flash') >= 0 && cand.indexOf('gemini-2.5-flash-lite') > cand.indexOf('gemini-2.0-flash');
+console.log('lite 저장돼도 일반 flash 우선:', okOrd, cand.join(' → '));
+if (!okOrd) { console.log('XX 모델 순서 시험 실패'); process.exit(1); }
+console.log('✓ 모델 순서(일반 flash 우선) 시험 통과');
+
+// 프롬프트 규칙: Gemini·GPT·15분 대타 3곳 모두 '오리컴퍼니 체험단'을 지우고 공개물 규칙(오리컴퍼니 금지·내부 지시/확인 문구 금지·모아애드/모리마케팅)을 넣음
+const roomSrc = fs.readFileSync(path.join(__dirname, 'Room.js'), 'utf8');
+const gBase = G('gemBase_("방","#1","수진","대화")'), pBase = G('gptBase_("방","#1","수진","대화")'), cr = G('COPY_RULES');
+const okRule = /공개물/.test(cr) && /오리컴퍼니/.test(cr) && /모아애드/.test(cr) && /모리마케팅/.test(cr) && /금지 표현을 철저히 배제/.test(cr) &&
+  gBase.indexOf(cr) >= 0 && pBase.indexOf(cr) >= 0 && (roomSrc.match(/COPY_RULES \+/g) || []).length === 3 &&
+  (roomSrc.match(/오리컴퍼니/g) || []).length === 1 && !/오리컴퍼니 체험단/.test(roomSrc) && /모아애드/.test(gBase) && /모리마케팅/.test(gBase);
+console.log('프롬프트 공개물 규칙:', okRule, 'COPY_RULES 사용', (roomSrc.match(/COPY_RULES \+/g) || []).length, '곳 / 오리컴퍼니 언급', (roomSrc.match(/오리컴퍼니/g) || []).length);
+if (!okRule) { console.log('XX 프롬프트 공개물 규칙 시험 실패'); process.exit(1); }
+console.log('✓ 프롬프트 공개물 규칙 시험 통과');
 
 // 모두 429면 '몰려서 숨 고르는 중' 문구로 답하고, 잠깐 대기는 합쳐 6초를 넘지 않음
 props.set('GEMINI_MODEL', 'gemini-2.5-flash');

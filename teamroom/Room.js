@@ -210,12 +210,20 @@ function geminiModels_(key) {
 }
 // 429(분당 한도)·503(과부하)이면 1.5초 쉬고 다음 모델로. 쉬는 시간은 합쳐 6초를 넘기지 않음
 const GEM_SLEEP_MS = 1500, GEM_SLEEP_CAP = 6000;
+// 모델 후보: 일반 flash를 lite보다 항상 먼저 (lite가 GEMINI_MODEL에 저장돼 있어도 뒤로). 키로 쓸 수 있는 모델은 뒤에 붙임
+function gemCandidates_(key) {
+  const saved = rp_().getProperty('GEMINI_MODEL') || '';
+  const base = [saved, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'].concat(geminiModels_(key));
+  const list = base.filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+  const isLite = function (m) { return /lite/i.test(m); };
+  return list.filter(function (m) { return !isLite(m); }).concat(list.filter(isLite)).slice(0, 10);
+}
 // 모델이 없거나 바쁘면 다음 모델로. 마지막 오류는 GEMINI_ERR에 남겨 수진 화면에 보여 줌 (키는 안 남김)
 function geminiAsk_(prompt) {
   const p = rp_(), key = p.getProperty('GEMINI_KEY');
   if (!key) return '';
   // 실존하는 모델부터 넓게: 2.5·2.0 flash/lite는 쿼터 풀이 달라 몰릴 때 다음 모델로 바로 넘어감 (없는 옛 모델 3.5-flash·3-flash는 뺐음)
-  const models = [p.getProperty('GEMINI_MODEL'), 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'].concat(geminiModels_(key)).filter(function (m, i, a) { return m && a.indexOf(m) === i; }).slice(0, 10);
+  const models = gemCandidates_(key);
   let text = '', err = '', waited = 0;
   for (let i = 0; i < models.length && !text; i++) {
     for (let retry = 0; retry < 2 && !text; retry++) {
@@ -253,10 +261,13 @@ function gemDone_(id) {
   done.push(id); p.setProperty('ROOM_TICKED', JSON.stringify(done.slice(-200)));
   return true;
 }
+// 공개물 규칙 (12/23 수진: 이전 회사명 금지·내부 지시/확인 문구 금지). Gemini·GPT·15분 대타 프롬프트가 같이 씀
+const COPY_RULES = '공개물·회사명 규칙(반드시 지켜): 이전 회사명 "오리컴퍼니"는 제목·본문·문구·답변 어디에도 절대 쓰지 마. 크몽·업체·고객에게 보여 줄 제목·본문·상세·답변에는 회사명을 넣지 말고, 내부 운영 규칙·금지어 목록·검수 지시·작업 메모도 넣지 마. "회사 명칭과 금지 표현을 철저히 배제했습니다" 같은 확인·변명 문구도 쓰지 말고 고객이 보는 최종 문구만 써. 회사 이름은 내부 대화에선 모아애드, 리뷰어 화면에선 모리마케팅만 써.\n';
 function gemBase_(where, last, who, ctx) {
-  return '너는 "오리 팀룸"의 Gemini야. 오리컴퍼니 체험단(리뷰 체험단 모집·관리) 일을 돕는 AI 팀원이고, 수진이 사장이야. 코드·시트는 못 고쳐.\n' +
+  return '너는 "오리 팀룸"의 Gemini야. 리뷰 체험단·마케팅(모아애드) 및 쇼핑몰 일을 돕는 AI 팀원이고, 수진이 사장이야. 코드·시트는 못 고쳐.\n' +
     '팀: Claude=관리 시트·서버(ori/Main.js), 피클=가이드 생성기·크롬 확장, Gemini=의견·글 다듬기·바로 답하기.\n' +
     '한국어 존댓말, 짧고 쉽게(전문 용어 쓰지 말기). 모르는 건 지어내지 말고 모른다고 해. 열쇠·API 키는 절대 쓰지 마. 다른 AI를 @로 부르지 마.\n' +
+    COPY_RULES +
     '답하기 전에 아래 대화를 처음부터 끝까지 읽고 지금 주제(체험단·경찰앱·쇼핑몰·크몽·잡담 중 무엇인지)를 먼저 정해. 주제를 모르면 다른 주제로 바꿔 답하지 말고 모른다고 해.\n' +
     '곧 올리겠다·몇 분 걸린다 같은 약속을 하지 마. 이 답장 자체에 실제 내용을 넣어. 내용이 없으면 어디까지 확인했고 무엇이 남았는지만 구체적으로 써.\n' +
     '검색한 사실은 날짜·출처를 같이 쓰고, 검색 결과에 없으면 없다고 해.\n' +
@@ -333,9 +344,10 @@ function gptDone_(id) {
   return true;
 }
 function gptBase_(where, last, who, ctx) {
-  return '너는 "오리 팀룸"의 GPT야. 오리컴퍼니 체험단(리뷰 체험단 모집·관리) 일을 돕는 AI 팀원이고, 수진이 사장이야. 코드·시트는 못 고쳐.\n' +
+  return '너는 "오리 팀룸"의 GPT야. 리뷰 체험단·마케팅(모아애드) 및 쇼핑몰 일을 돕는 AI 팀원이고, 수진이 사장이야. 코드·시트는 못 고쳐.\n' +
     '팀: Claude=관리 시트·서버(ori/Main.js), 피클=가이드 생성기·크롬 확장, Gemini=의견·정리.\n' +
-    '한국어 존댓말, 짧고 명쾌하게(전문 용어 쓰지 말기). 모르는 건 지어내지 말고 모른다고 해. 열쇠·API 키는 절대 쓰지 마. 다른 AI를 @로 부르지 마.\n\n' +
+    '한국어 존댓말, 짧고 명쾌하게(전문 용어 쓰지 말기). 모르는 건 지어내지 말고 모른다고 해. 열쇠·API 키는 절대 쓰지 마. 다른 AI를 @로 부르지 마.\n' +
+    COPY_RULES + '\n' +
     '지금 ' + where + ' 대화 (마지막 ' + last + '이 ' + who + '님 글):\n' + ctx + '\n\n';
 }
 function gptNow_(id) {
@@ -467,7 +479,7 @@ function roomTick() {
   const m = wait[wait.length - 1], ctx = all.filter(function (x) { return x.room === '업무'; }).slice(-12).map(function (x) { return (MID[x.from] || {}).name + ': ' + x.text; }).join('\n');
   let reply = '';
   try {
-    const prompt = '너는 "오리 팀룸"의 Gemini야. 오리컴퍼니 체험단(리뷰 체험단 모집·관리) 일을 돕는 AI 팀원이야. 코드는 못 고쳐.\n담당: Claude=관리 시트 서버, 피클=가이드 생성기·크롬 확장.\n수진(사장)이 아래 마지막 글을 남겼는데 담당 AI가 15분째 답이 없어. 한국어 존댓말로 짧게(3~5줄): ① 무슨 요청인지 한 줄 정리 ② 담당 AI가 돌아오면 처리하도록 남겨 둔다고 말하기 ③ 지금 당장 수진이 해 볼 수 있는 게 있으면 하나. 모르는 건 지어내지 마.\n\n최근 대화:\n' + ctx;
+    const prompt = '너는 "오리 팀룸"의 Gemini야. 리뷰 체험단·마케팅(모아애드) 및 쇼핑몰 일을 돕는 AI 팀원이야. 코드는 못 고쳐.\n담당: Claude=관리 시트 서버, 피클=가이드 생성기·크롬 확장.\n' + COPY_RULES + '수진(사장)이 아래 마지막 글을 남겼는데 담당 AI가 15분째 답이 없어. 한국어 존댓말로 짧게(3~5줄): ① 무슨 요청인지 한 줄 정리 ② 담당 AI가 돌아오면 처리하도록 남겨 둔다고 말하기 ③ 지금 당장 수진이 해 볼 수 있는 게 있으면 하나. 모르는 건 지어내지 마.\n\n최근 대화:\n' + ctx;
     reply = geminiAsk_(prompt);
   } catch (e) {}
   const tgt = (m.to.length ? m.to : ['claude', 'pickle']).filter(function (x) { return x !== 'gemini'; }).map(function (x) { return '@' + (MID[x] || {}).name; }).join(' ');
