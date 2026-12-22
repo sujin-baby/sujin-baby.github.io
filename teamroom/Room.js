@@ -219,11 +219,12 @@ function geminiAsk_(prompt) {
   let text = '', err = '', waited = 0;
   for (let i = 0; i < models.length && !text; i++) {
     for (let retry = 0; retry < 2 && !text; retry++) {
+      const useSearch = retry === 0;
       try {
-        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.4, maxOutputTokens: 1024 } }), muteHttpExceptions: true });
+        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(Object.assign({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1024 } }, useSearch ? { tools: [{ google_search: {} }] } : {})), muteHttpExceptions: true });
         const o = JSON.parse(res.getContentText() || '{}');
         text = ((((o.candidates || [])[0] || {}).content || {}).parts || []).map(function (x) { return x.text || ''; }).join('').trim();
-        if (text) { if (p.getProperty('GEMINI_MODEL') !== models[i]) p.setProperty('GEMINI_MODEL', models[i]); break; }
+        if (text) { const gm = ((o.candidates || [])[0] || {}).groundingMetadata || {}; const links = (gm.groundingChunks || []).map(function (c) { return c.web && c.web.uri; }).filter(Boolean).slice(0, 3); if (links.length) text += '\n출처: ' + links.join(' '); if (p.getProperty('GEMINI_MODEL') !== models[i]) p.setProperty('GEMINI_MODEL', models[i]); break; }
         const eo = o.error || {}, status = String(eo.status || ''), code = Number(eo.code || (res.getResponseCode ? res.getResponseCode() : 0) || 0);
         err = models[i] + ': ' + ((o.error && (eo.status + ' ' + eo.message)) || (o.promptFeedback && JSON.stringify(o.promptFeedback)) || ('HTTP ' + (res.getResponseCode ? res.getResponseCode() : '?')));
         if (/API key|PERMISSION|UNAUTHENTICATED/i.test(status + ' ' + (eo.message || ''))) { i = models.length; break; }
@@ -231,6 +232,7 @@ function geminiAsk_(prompt) {
           if (waited < GEM_SLEEP_CAP) { Utilities.sleep(GEM_SLEEP_MS); waited += GEM_SLEEP_MS; }
           if (code === 503 || /UNAVAILABLE/.test(status)) continue; // 과부하는 같은 모델 한 번 더
         }
+        if (useSearch && (code === 400 || code === 429)) continue; // 검색 실패 시 도구 빼고 1회 폴백
         break; // 다음 모델로
       } catch (e) { err = models[i] + ': ' + (e.message || e); break; }
     }
@@ -257,6 +259,7 @@ function gemBase_(where, last, who, ctx) {
     '한국어 존댓말, 짧고 쉽게(전문 용어 쓰지 말기). 모르는 건 지어내지 말고 모른다고 해. 열쇠·API 키는 절대 쓰지 마. 다른 AI를 @로 부르지 마.\n' +
     '답하기 전에 아래 대화를 처음부터 끝까지 읽고 지금 주제(체험단·경찰앱·쇼핑몰·크몽·잡담 중 무엇인지)를 먼저 정해. 주제를 모르면 다른 주제로 바꿔 답하지 말고 모른다고 해.\n' +
     '곧 올리겠다·몇 분 걸린다 같은 약속을 하지 마. 이 답장 자체에 실제 내용을 넣어. 내용이 없으면 어디까지 확인했고 무엇이 남았는지만 구체적으로 써.\n' +
+    '검색한 사실은 날짜·출처를 같이 쓰고, 검색 결과에 없으면 없다고 해.\n' +
     '쟁점 목록·논문·실험 근거는 대화에 있거나 네가 확실히 아는 것만 써. 없으면 없다고 하고 임의로 만들지 마. 사과는 한 번만 하고 결론부터 써.\n\n' +
     '지금 ' + where + ' 대화 (마지막 ' + last + '이 ' + who + '님 글):\n' + ctx + '\n\n';
 }
