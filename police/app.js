@@ -3458,10 +3458,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     have.forEach(function (k) { out = out.concat(subjectPool(k).pool); });
     return out;
   }
-  function oxItems(sid, poolOnly) {
+  function oxItems(sid, poolOnly, poolList) {
     var out = [];
     var srcList;
-    if (poolOnly && sid) {
+    if (poolList) {
+      srcList = poolList;
+    } else if (poolOnly && sid) {
       srcList = subjectPool(sid).pool;
     } else if (poolOnly && !sid) {
       srcList = oxScopePools();
@@ -3618,10 +3620,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/21 1순위: 부모가 모자랄 때 같은 부모 문장을 다시 채우지 않는다 — 회차 문장 수는 실제 뽑힌 만큼 */
     return out;
   }
-  function startOx(wake) {
+  function startOx(wake, scope) {
     wake = wake === true;
     var sid = wake ? null : (S.mix ? null : (S.subj === 'gtelp' ? null : S.subj));
-    var all = oxItems(sid, true);
+    /* OX 범위 선택 (수진 님 12/22): 'recent' = 최근 체크한 강의(오늘 없으면 가장 최근 날짜) 범위만, 그 밖 = 체크 진도 전체 섞어서 */
+    var all;
+    if (!wake && scope === 'recent') {
+      var rpool = sid ? poolForSubject(sid, 'today')
+        : OX_SIDS.reduce(function (a, k) { return a.concat(poolForSubject(k, 'today')); }, []);
+      all = oxItems(sid, true, rpool);
+      if (!all.length) { toast('최근 체크한 강의 범위에 OX 문장이 없어요. 섞어서로 풀어 주세요'); return; }
+    } else all = oxItems(sid, true);
     if (!all.length) {
       all = oxItems(sid, false);
       if (!all.length) all = oxItems(null, false);
@@ -8084,7 +8093,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   });
   $('#mixAll').onchange = function () { S.mix = this.checked; save(); renderReview(); };
   var _mOx = $('#mOx');
-  if (_mOx) _mOx.onclick = function () { sfx('tap'); startOx(); };
+  if (_mOx) _mOx.onclick = function () {
+    sfx('tap');
+    var row = $('#oxScopeRow');
+    if (row) row.classList.toggle('hidden');
+    else startOx();
+  };
+  var _oxRecent = $('#oxScopeRecent'), _oxMix = $('#oxScopeMix');
+  if (_oxRecent) _oxRecent.onclick = function () { sfx('tap'); startOx(false, 'recent'); };
+  if (_oxMix) _oxMix.onclick = function () { sfx('tap'); startOx(false, 'mix'); };
   var _wake = $('#wakeBtn');
   if (_wake) _wake.onclick = function () { sfx('tap'); startOx(true); };
   /* 📝 오답 공식 암기장 · 📊 내 약점 한눈에 */
