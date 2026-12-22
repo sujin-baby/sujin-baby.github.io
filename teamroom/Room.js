@@ -220,7 +220,7 @@ function geminiAsk_(prompt) {
   for (let i = 0; i < models.length && !text; i++) {
     for (let retry = 0; retry < 2 && !text; retry++) {
       try {
-        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1024 } }), muteHttpExceptions: true });
+        const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.4, maxOutputTokens: 1024 } }), muteHttpExceptions: true });
         const o = JSON.parse(res.getContentText() || '{}');
         text = ((((o.candidates || [])[0] || {}).content || {}).parts || []).map(function (x) { return x.text || ''; }).join('').trim();
         if (text) { if (p.getProperty('GEMINI_MODEL') !== models[i]) p.setProperty('GEMINI_MODEL', models[i]); break; }
