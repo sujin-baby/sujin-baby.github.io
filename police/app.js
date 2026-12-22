@@ -6107,18 +6107,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function conclSentence(list, skipFirst, preferCite) {
     var ss = (list || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
     var from = skipFirst ? 1 : 0, cite = '', concl = '';
+    /* 12/22 (cri-park-557 IMG_5755): '오답:' 아래 '· …' 줄은 다른 선지가 왜 옳은지 설명이라
+       '바르게 고친 문장'으로 끌어오지 않는다. '오답:' 위(풀이·해석) 줄에서 결론을 찾는다 */
+    var wrongFrom = -1, k;
+    for (k = ss.length - 1; k >= 0; k--) if (/^오답\s*[:：]/.test(ss[k])) { wrongFrom = k; break; }
+    var struct = wrongFrom >= 0;                    /* 해석·풀이·오답 구조 */
+    if (struct) from = 0;                           /* 이 구조면 첫 줄(풀이:)도 결론 후보 */
     for (var i = ss.length - 1; i >= from; i--) {
-      var x = ss[i];
-      if (CONCL_OPT.test(x) || CONCL_SEC.test(x) || DEF_LINE.test(x) || /^\[/.test(x)) continue;
-      var p = x.replace(/\[\[|\]\]/g, '');
-      if (p.length < 14) continue;
-      if (/^\((?:대법원|헌재|대판)/.test(p)) continue;
-      if (!CONCL_END.test(p)) continue;
-      if (/\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*선고/.test(p) || /대판\s*\d{4}/.test(p) || /\(\s*(?:대법원|헌재|헌법재판소)\s*\d{4}/.test(p)) {
-        if (!cite) cite = x;
-        continue;
+      if (struct && i >= wrongFrom) continue;
+      var raw = ss[i];
+      if (/^[·•∙]/.test(raw)) continue;             /* 글머리표 줄은 항목 설명 */
+      var sm = raw.match(CONCL_SEC);
+      if (sm) {
+        if (!/^(?:풀이|해석)$/.test(sm[1])) continue;
+        raw = String(sm[2] || '').trim();
+        if (!raw) continue;
       }
-      if (!concl) concl = x;
+      var parts = struct ? splitSentDateSafe(raw) : [raw];   /* 해석·풀이·오답 구조의 '풀이: A. B.'는 문장마다 나눠 뒤 문장부터 본다 */
+      for (var j = parts.length - 1; j >= 0; j--) {
+        var x = String(parts[j] || '').trim();
+        if (!x) continue;
+        if (struct ? /^\[(?!\[)/.test(x) : (CONCL_OPT.test(x) || DEF_LINE.test(x) || /^\[/.test(x))) continue;
+        var p = x.replace(/\[\[|\]\]/g, '');
+        if (p.length < 14) continue;
+        if (/^\((?:대법원|헌재|대판)/.test(p)) continue;
+        if (!CONCL_END.test(p)) continue;
+        if (/\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*선고/.test(p) || /대판\s*\d{4}/.test(p) || /\(\s*(?:대법원|헌재|헌법재판소)\s*\d{4}/.test(p)) {
+          if (!cite) cite = x;
+          continue;
+        }
+        if (!concl) concl = x;
+      }
     }
     return preferCite ? (cite || concl) : (concl || cite);
   }
@@ -6638,6 +6657,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '제프리', '뉴먼', '뉴만', '홈즈', '슈나이더', '린드', '슈툼플', '하워드',
     '멘델존', '멘델손', '레페토', '헤이건', '슈어', '슈벤딩거', '울프강', '티틀', '볼머',
     '나긴', '포가스키', '패터노스터', '이오반니', '페라쿠티', '폭스', '엑스너', '프라이', '위스타',
+    '나이(Nye)',
     '마르크스', '보스탈', '골드슈타인', '골드스타인', '에릭슨', '오그번',
     '손베리', '숀베리', '쏜베리', '패터슨',
     /* 경찰학·행정학 */
@@ -6660,7 +6680,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '일상활동이론', '합리적 선택이론', '상황적 범죄예방이론', '억제이론', '봉쇄이론',
     '사회과정이론', '사회구조이론', '생애과정이론', '발달이론', '통합이론', '일반이론',
     '문화갈등이론', '계급문화이론', '집단갈등이론', '권력통제이론', '체형이론',
-    '상황적 범죄예방', '환경설계', '합리적 선택', '사회계약설'
+    '상황적 범죄예방', '환경설계', '합리적 선택', '사회계약설',
+    /* 12/22 (수진 님 cri-park-491): 맛차·마차의 표류(드리프트)·중화기술도 이론 낱말로 칠한다 */
+    '중화기술', '표류', '표류이론', '드리프트', '드리프트이론'
   ]);
   /* 세부 핵심 키워드·법률 용어 — 민트색 */
   var HL_KEY = hlUniq([
@@ -7165,12 +7187,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
     if (bid) pdfHlRanges(raw, bid).forEach(function (r) { cands.push([r[0], r[1], 'hl-key', 1]); });
     /* 낱말 계층 — 우선순위가 높은 층이 낮은 층을 잘라 낸다 */
-    function scan(re, cls, pr, ok) {
+    function scan(re, cls, pr, ok, wok) {
       re.lastIndex = 0;
       var m;
       while ((m = re.exec(raw))) {
         if (ok && !ok(m[0], m.index, m.index + m[0].length)) continue;
-        if (!hlWordOk(raw, m.index, m[0].length)) continue;   /* 낱말 중간에서 걸리는 표시는 치지 않는다 (12/10) */
+        if (!(wok || hlWordOk)(raw, m.index, m[0].length)) continue;   /* 낱말 중간에서 걸리는 표시는 치지 않는다 (12/10) */
         if (!plain && pnFixed(m[0]) === '-') continue;      /* v7.3.86: 문항별로 '표시 안 함'(형사법 '올린' ≠ 학자 올린) */
         cands.push([m.index, m.index + m[0].length, cls, pr]);
       }
@@ -7183,7 +7205,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return !(s === '비행' && /[가-힣]/.test(raw.charAt(b)) && /[기장하한했]/.test(raw.charAt(b)));
     });
     scan(HL_MAJOR_RE, 'hl-major', 4);
+    /* '표류하며·표류한다·표류상태'는 꼬리말이 붙어 낱말 끝 검사에서 빠지므로 표류 계열만 따로 받는다 (뮤즈 12/22) */
+    scan(/표류/g, 'hl-major', 4, null, function (s, a, len) {
+      var b = a + len;
+      if (a > 0 && /[가-힣]/.test(raw.charAt(a - 1))) return false;
+      if (!/[가-힣]/.test(raw.charAt(b))) return true;
+      return /^(?:하|해|했|상태)/.test(raw.slice(b, b + 2));
+    });
     scan(HL_SCHOLAR_RE, 'hl-scholar', 5);
+    /* 학자 '나이(Nye)' — '나이'는 연령 뜻으로도 쓰여 단독으로는 목록에 넣지 않는다 (뮤즈·수진 님 12/22).
+       '나이(Nye)' 꼬리표는 HL_SCHOLAR 목록이 칠하고, 맨 '나이'는 한 문장 안에 '통제'가 있을 때만 학자명으로 친다 */
+    scan(/나이/g, 'hl-scholar', 5, function (s, a, b) {
+      if (a > 0 && raw.charAt(a - 1) === '[' && raw.charAt(b) === ']') return true;   /* [나이] 꼬리표 */
+      var rest = raw.slice(b, b + 140);
+      var cut = rest.search(/[.?!\n]/);
+      if (cut >= 0) rest = rest.slice(0, cut);
+      if (/^\s*\(\s*(?:19|20)\d{2}\s*\)/.test(rest)) return true;                      /* 나이(1958) */
+      if (/^\s*에\s*따라/.test(rest)) return false;                                     /* '나이에 따라' = 연령 */
+      return /통제/.test(rest);
+    });
     cands.sort(function (a, b) { return b[3] - a[3] || a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0]); });
     var taken = [];
     function freeSegs(a, b) {
@@ -7283,13 +7323,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var prev = units.length ? units[units.length - 1] : null;
       var last = prev ? prev.items[prev.items.length - 1] : null;
       var gap = last ? s.slice(last.i + last.len, x.i).replace(/<[^>]*>/g, '') : '';
-      if (prev && /hl-scholar/.test(x.full) && /hl-scholar/.test(last.full) && /^[\s·와과]+$/.test(gap)) {
+      if (prev && /hl-(?:scholar|pair\d)/.test(x.full) && /hl-(?:scholar|pair\d)/.test(last.full) && /^[\s·와과]+$/.test(gap)) {
         prev.items.push(x); prev.sc = Math.max(prev.sc, x.sc); prev.i = x.i;
       } else units.push({ items: [x], sc: x.sc, i: x.i });
     });
     /* 학자·이론명은 외울 짝이라 상한과 별도로 남긴다 (최대 4덩어리) — 결론 구절이 자리를 차지해
        윌슨·켈링=깨진 유리창 같은 짝이 지워지면 안 된다 (수진 님 12/22) */
-    var anchor = units.filter(function (u) { return u.items.some(function (x) { return /hl-scholar|hl-major/.test(x.full); }); }).slice(0, 4);
+    var smUnits = units.filter(function (u) { return u.items.some(function (x) { return /hl-(?:scholar|major|pair\d)/.test(x.full); }); });
+    var anchor = smUnits.slice(0, 4);
+    /* 학자명이 4자리를 먼저 채워도 hl-major(중화기술·표류 같은 이론명)가 잘리지 않게 한 자리는 이론명 몫으로 남긴다 (뮤즈 12/22) */
+    if (anchor.length === 4 && !anchor.some(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })) {
+      var majUnit = smUnits.filter(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })[0];
+      if (majUnit) anchor = anchor.slice(0, 3).concat([majUnit]);
+    }
     anchor.forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
     units.filter(function (u) { return anchor.indexOf(u) < 0; })
