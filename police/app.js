@@ -7157,7 +7157,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     cands.forEach(function (c) {
       /* 한 글자만 남는 자투리('목적형주의' + '자')는 칠하지 않는다 */
       /* v7.3.93: 판정 값(c[6] = p·n·pu·nu·'-')도 같이 넘긴다 — 전에는 여기서 빠져 pnShape 이 v 를 못 받아 'pu'(죄명 밑줄)가 도형으로 그려졌다 */
-      freeSegs(c[0], c[1]).forEach(function (s) { if (s[1] - s[0] >= 2 || c[4]) taken.push([s[0], s[1], c[2], c[4], c[5], c[6]]); });
+      freeSegs(c[0], c[1]).forEach(function (s) {
+        /* 핵심구에서 학자명만 빠지고 조사('과')만 남은 자투리는 칠하지 않는다 (수진 님 12/22 cri-ox-002) */
+        if (!c[4] && /^[과와및의은는이가을를에도로\s·]+$/.test(raw.slice(s[0], s[1]))) return;
+        if (s[1] - s[0] >= 2 || c[4]) taken.push([s[0], s[1], c[2], c[4], c[5], c[6]]);
+      });
     });
     taken.sort(function (a, b) { return a[0] - b[0]; });
     var out = '', pos = 0;
