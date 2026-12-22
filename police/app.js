@@ -3323,7 +3323,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* '이름 : 뜻' 정리 (수진 님 12/05 "합의론적 관점 : 통합된 구조와 부분 간 영향을 강조 / 상호주의적 관점 : ...")
      · 해설 데이터에 '이름 : 뜻' 한 줄씩 적어 두면 이름만 굵게 해서 한 줄로 보여 준다
      · 같은 정리 줄끼리 붙여 한 카드로 묶는다 */
-  var DEF_LINE = /^([가-힣A-Za-z][^:：\n()（）]{1,21})\s:\s(\S.{3,})$/;
+  var DEF_LINE = /^([가-힣A-Za-z0-9][^:：\n]{1,24})\s:\s(\S.{3,})$/;
   function defRow(name, mean) {
     return '<div class="fb-def-r"><b>' + esc(name) + '</b><i> : </i><span>' + mean + '</span></div>';
   }
@@ -3962,7 +3962,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          (코코 검수 12/09 "틀린 선지에 빨간 동그라미"). 맞는 문장(O)만 칠하고,
          틀린 문장의 핵심 단어는 해설 아래 '핵심 단어' 줄에 ⭕/△로 따로 보여 준다 (해설에 이미 칠해진 단어는 빼고) */
       /* v7.3.11 (수진 님 12/12): 틀린(X) 지문에도 조건 낱말에 ⭕/△ — 색은 그 조건의 실제 결론 (kwPaintEl 설명) */
-      if (stEl && kwm) stEl.innerHTML = oxStmtKwHtml(it.st, kwm);
+      var kwmS = kwm;
+      if (kwm && q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 OX 지문에도 파란(kw 'n'·'nu')은 칠하지 않는다 */
+        kwmS = {}; for (var kk in kwm) if (kwm[kk] !== 'n' && kwm[kk] !== 'nu') kwmS[kk] = kwm[kk];
+        if (!Object.keys(kwmS).length) kwmS = null;
+      }
+      if (stEl && kwmS) stEl.innerHTML = oxStmtKwHtml(it.st, kwmS);
       var mkBtn = $('#oxMark');
       if (mkBtn) mkBtn.onclick = function () {
         if (S.wrong[q.i]) {
@@ -6243,14 +6248,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        (코코 검수 12/09: 선지 해설 ①~④가 한 칸에 뭉쳐 보이던 114문항) */
     var contSent = function (x) {
       x = String(x).trim();
+      if (/^(?:\[비교\]|비교\s*[:：])/.test(x)) return false;   /* 12/23: [비교] 줄은 다음 선지 해설과 합치지 않는다 (cri-park-422) */
       if (closesSent(x) || OPT_LINE.test(x) || DEF_LINE.test(x)) return false;
       return /(?:은|는|이|가|을|를|의|에|에서|와|과|로|으로|도|만|및|등|중|외|나|며|고)$/.test(x);
     };
     var pushSent = function (txt, isOpt) {
       var t = String(txt).trim();
       if (!t) return;
-      var prev = sents[sents.length - 1];
-      if (isOpt && prev && contSent(prev)) { sents[sents.length - 1] = prev + ' ' + t; return; }
+      /* 12/23: 선지 줄(①~④·㉠~㉥…)은 앞 줄 뒤에 붙이지 않는다 — 앞 줄이 조사로 끝났다는 이유로 [비교]·소제목이
+         다음 선지 해설을 삼키던 버그(cri-park-422·101·658)를 막는다. 선지 해설은 언제나 자기 카드로 따로 그린다. */
       sents.push(t);
     };
     raw.split(/\n+/).forEach(function (line) {
@@ -6302,6 +6308,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (chip) h += '<div class="fb-gp">📘 ' + esc(chip) + '</div>';
     h += lawNoteHtml(q);
     var ansTxt = q.o && q.o[q.a] ? String(q.o[q.a]) : '';
+    /* 12/23 (IMG_5767): OX 문항의 '정답 선지'는 'X (옳지 않다)'라는 보기 이름이라 틀린 문장 자리에 쓸 수 없다 — 문제 지문(q.q)을 보여 준다 */
+    var wrongStmtTxt = (q.oxs && q.q) ? String(q.q) : ansTxt;
     var hasAns = !!ansTxt;
     var norm = function (x) { return String(x).replace(/[\s.,·"'“”‘’(){}\[\]]/g, ''); };
     var ansN = norm(ansTxt);
@@ -6352,6 +6360,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* 12/13: '그래서·따라서·즉'으로 시작하면 앞 문장 없이는 어색하다 — 상자에는 접속어를 떼고 올린다 */
     if (fixTxt && !q.fx) fixTxt = String(fixTxt).replace(/^\s*(?:그래서|따라서|그러므로|즉|여기서)\s*,?\s*/, '');
+    /* 12/23 (IMG_5768·5769): 범죄학 — '초점이 반대예요'·'뒤바뀌었어요' 같은 짧은 부정·메타 문장보다
+       주어 + 구체적 예시가 있는 긍정 설명 문장(본 해설 첫 문장)을 '바르게 고친 문장'으로 올린다 (q.s==='cri'만) */
+    if (fixTxt && !q.fx && q.s === 'cri') {
+      var META_FIX = /^(?:[^.!?]{0,24}(?:반대(?:예요|다|입니다)|뒤바뀌|뒤집|거꾸로|틀렸|틀려|아니에요|아닙니다|아니지요))/;
+      if (META_FIX.test(String(fixTxt).trim())) {
+        var f0x = sents.length ? String(sents[0]).trim() : '';
+        if (/^(?:풀이|해석|오답|원문)\s*[:：]/.test(f0x)) f0x = '';   /* 풀이·해석 라벨 카드는 구조가 달라 건드리지 않는다 */
+        if (f0x && !/^[①-④💡🔑·∙\-*]/.test(f0x) && f0x.replace(/\[\[|\]\]/g, '').length >= 18 && !META_FIX.test(f0x)) fixTxt = f0x;
+      }
+    }
     /* 틀린 문제의 '핵심 박스'도 이유가 아니라 외울 결론 문장을 올린다 (핵심 박스 = 시험에 나오는 옳은 문장) */
     var coreTxt = '';
     if (wrong && !(hasAns && neg && fixTxt)) coreTxt = conclSentence(sents, 1, false);
@@ -6363,7 +6381,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '<div class="fb-fix"><span class="fb-fix-k">✅ 바르게 고친 문장 — 이걸 외워요</span>' +
         '<div class="fb-fix-t">' + T(fixTxt) + '</div></div>' +
         '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
-        '<div class="fb-answrong-t">' + esc(ansTxt) + '</div></div>';
+        '<div class="fb-answrong-t">' + esc(wrongStmtTxt) + '</div></div>';
     } else if (hasAns && neg && q.fx === '-') {
       /* 12/13 v7.3.26: 출제 오류로 정답이 없는 문항(fx '-') — 보기에 취소선을 긋거나 '외우지 마세요'라고 하지 않는다.
          네 보기가 모두 옳은 지문이라, 정답표가 고른 보기를 틀렸다고 외우게 되기 때문(47-005·46-005)
@@ -6374,7 +6392,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!noAnsLine) h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
         '<em class="fb-neg-badge">❌ 틀린 지문</em></div>';
       h += '<div class="fb-answrong"><span class="fb-answrong-k">이 선지는 틀린 문장이에요 — 그대로 외우면 안 돼요</span>' +
-        '<div class="fb-answrong-t">' + esc(ansTxt) + '</div></div>';
+        '<div class="fb-answrong-t">' + esc(wrongStmtTxt) + '</div></div>';
     } else if (hasAns && !jh && !noAnsLine) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
     else if (hasAns && !noAnsLine) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
     /* 틀렸을 때만: 선지별 ⭕/🔺 판정을 해설 맨 위에 (수진 님 "틀렸을 때 옳은 거 동그라미 옳지 않은 거 세모") */
@@ -6495,6 +6513,38 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 12/13: 해설 첫 줄이 '③이 가장 적절하지 않아요. <고친 문장>'이면 안내 문장을 떼고 비교 — 같은 문장 두 번 반복 막기(130문항) */
       var fixNM = function (s) { return fixN((META_HEAD ? String(s).replace(META_HEAD, '') : String(s)).replace(/^\s*(?:그래서|따라서|그러므로|즉|여기서)\s*,?\s*/, '')); };
       blocks.forEach(function (bk) { if (bk.t && !bk.k && !bk.def && (fixN(bk.t) === fixNorm || fixNM(bk.t) === fixNorm)) bk.skip = true; });
+      /* 12/23 (IMG_5766): fb-fix와 사실상 같은 첫 본 해설 줄은 생략하고, 정답 선지(A (X)) 해설이
+         fb-fix와 같은 문장 + '~다고 한 게 틀렸어요.' 꼬리뿐이면 겹치는 문장은 빼고 꼬리만 그린다.
+         글자 2개 묶음 Dice 유사도 — 다른 문장·B·C·D (O) 카드는 건드리지 않는다. */
+      var fixSim = function (a, b) {
+        var A = norm(fixN(a)), B = norm(fixN(b)), ma = {}, mb = {}, k = 0, i, tot;
+        if (A.length < 8 || B.length < 8) return 0;
+        for (i = 0; i < A.length - 1; i++) ma[A.substr(i, 2)] = (ma[A.substr(i, 2)] || 0) + 1;
+        for (i = 0; i < B.length - 1; i++) mb[B.substr(i, 2)] = (mb[B.substr(i, 2)] || 0) + 1;
+        for (i in ma) if (mb[i]) k += Math.min(ma[i], mb[i]);
+        tot = A.length + B.length - 2;
+        return tot > 0 ? 2 * k / tot : 0;
+      };
+      var firstPlain = -1;
+      for (var bi0 = 0; bi0 < blocks.length; bi0++) {
+        if (blocks[bi0].t && !blocks[bi0].k && !blocks[bi0].def && !/^[①-④]/.test(String(blocks[bi0].t).trim())) { firstPlain = bi0; break; }
+      }
+      blocks.forEach(function (bk, bi) {
+        if (!bk.t || bk.k || bk.def) return;
+        var sT = String(bk.t).trim();
+        if (!/^[①-④]/.test(sT)) {
+          if (bi === firstPlain && fixSim(sT, fixTxt) >= 0.68) bk.skip = true;
+          return;
+        }
+        var oBody = sT.replace(/^[①-④]\s*(?:\(\s*[OX]\s*\))?\s*/, '');
+        var oSep = oBody.match(/[.!?]\s+/);
+        if (oSep) {
+          var oFirst = oBody.slice(0, oSep.index + 1), oRest = oBody.slice(oSep.index + oSep[0].length).trim();
+          if (oRest && oRest.length <= 90 && /틀렸|틀려|아니|않|못/.test(oRest) && fixSim(oFirst, fixTxt) >= 0.95) {
+            bk.t = sT.replace(oBody, oRest);
+          }
+        }
+      });
     }
     blocks.forEach(function (bk, i) {
       if (bk.skip) return;
@@ -6523,7 +6573,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!ordMap) { var omk = s.match(/^([①-④])/); if (omk) fbKey = revMap['①②③④'.indexOf(omk[1])] || ''; }
       var op = optLineHtml(s, T, rightDisplayKey, wrong ? oxStmt(q) : null, ordMap ? ordMap[i] : fbKey);
       if (op) { h += op; return; }
-      var tg = s.match(/^\[(정답|핵심|해설|포인트|주의|비교)\]\s*([\s\S]*)$/);
+      /* 12/23: [비교] 줄 — 📌 개념 정리(q.cmp)가 이미 같은 내용을 그리면 숨기고, 없으면 ' / '로 이어진 항목을 줄바꿈으로 나눈다 */
+      var cmpg = s.match(/^(?:\[비교\]|비교\s*[:：])\s*([\s\S]*)$/);
+      if (cmpg && cmpg[1].trim()) {
+        if (q.cmp && q.cmp.length) return;
+        h += '<p class="fb-key"><span class="fb-tag">비교</span>' + cmpg[1].trim().split(/\s*\/\s*/).map(function (x) { return T(x); }).join('<br>') + '</p>';
+        return;
+      }
+      var tg = s.match(/^\[(정답|핵심|해설|포인트|주의)\]\s*([\s\S]*)$/);
       if (tg && tg[2].trim()) { h += '<p class="fb-key"><span class="fb-tag">' + esc(tg[1]) + '</span>' + T(tg[2].trim()) + '</p>'; return; }
       /* 정답 줄과 거의 같은 문장을 핵심 박스로 또 보여주면 두 번 읽게 되니 일반 문단으로만 */
       var sN = norm(s);
@@ -6703,6 +6760,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 형사법 */
     '벨링', '마이어', '웰첼', '라드브루흐', '예링', '메츠거',
     '셀린', '프로이트', '펠드버그', '고다드', '체스니-린드', '메스너', '매스너', '헨티히', '버식', '니더호퍼', '윌킨스', '덕데일', '맛짜', '힌델링', '힌델랑', '크로이쯔베르크', '브레이스웨이트', '막스 베버', '로버트 필', '오거스트 볼머', '봉거', '마이호퍼', '챔블리스', '스차퍼', '달가드', '아바딘스키', '드버거', '로벅', '크로이츠베르크', '스펠만', '톤리', '피어슨', '지오다노', '엘더퍼', '헨리 필딩', '패링턴', '아담스', '존 하워드', '로렌츠', '크리스티안센', '슬로슨', '사이드만', '디니츠', '힌들랑', '클리너드', '스핏쩌', '리켄', '바톨라스', '콜빈', '크링그렌', '블랑코', '파링턴', '레크레스', '로젠펠드', '사무엘 워커', '브라이어', '필리아빈', '크랜던', '하이덴 하이머', '오스카 뉴먼', '미할로프스키', '사익스', '포이에르바하', '글륙부부', '매드닉', '워렌', '왈도', '머피', '체스니린드', '하더웨이', '맥킨리', '호프만', '블라우', '시겔', '에버딘스키', '에이버딘스키', '맥데빗', '카스피', '크레펠린', '스코건', '칼멘', '크링글렌', '슈푸르츠하임', '라바터', '월터스', '헌스타인', '미쓰', '메이어', '매케이', '펜로즈', '뢰버', '사빌', '클리블랜드', '셀러스', '아미르', '매셔르슈미트', '브론너', '머레이', '트렘블리', '엘리스', '맥드빗', '레들', '와인맨', '아이히호른', '린드스미스', '던햄', '클리나드', '트레비노', '그로브스', '파우스트', '페링턴', '크로우', '슈베딩거', '로렌츠와 위그', '에크·스펠만', '미스·마이어', '미쓰와 메이어', '로우·걸리', '버식·웹', '포터·롤러', '힐리·브론너',
+    /* 12/23 verify 게이트 2번: 학자 사전·두문자 토큰 중 HL_SCHOLAR 누락 12개 — data·lib 문맥 확인(일반 낱말 오탐 0) 후 추가 */
+    '마츠아', '브렌팅햄', '세이드만', '슐싱어', '아그뉴', '에크', '월튼', '타넨바움', '태넌바움', '토비', '호체', '히르시',
   ]);
   /* 대분류·학파·큰 이론 틀 — 금색 */
   var HL_MAJOR = hlUniq([
@@ -6809,6 +6868,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.kwo) {
       /* 선지별 핵심 단어는 그 선지(1줄 OX)에서만 — 4지선다 해설 전체에 섞으면 다른 선지 단어·뜻이 겹친다 */
       if (idx != null) { var o = q.kwo[idx]; if (o) for (k in o) { m[k] = o[k]; n++; } }
+    }
+    /* 12/23 (IMG_5767): 범죄학은 틀린 문장을 표시하는 파란 판정(kw 'n'·'nu')을 칠하지 않는다 — data.kw 는 그대로 두고 여기서만 뺀다 */
+    if (n && q.s === 'cri') {
+      var cm = {};
+      for (k in m) if (m[k] !== 'n' && m[k] !== 'nu') cm[k] = m[k];
+      m = cm; n = Object.keys(m).length;
     }
     return n ? m : null;
   }
@@ -7067,6 +7132,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!q || q.s === 'gtelp' || !q.kw) return;
     var map = kwMap(q);
     if (!map) return;
+    if (q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 지문에는 틀린 문장 파란 밑줄(kw 'n'·'nu')을 칠하지 않는다 */
+      var fm = {}; for (var fk in map) if (map[fk] !== 'n' && map[fk] !== 'nu') fm[fk] = map[fk];
+      if (!Object.keys(fm).length) return;
+      map = fm;
+    }
     $$('#quiz .q-text, #quiz .q-bt').forEach(function (el) {
       if (!el.querySelector('mark.kw')) kwPaintEl(el, map, true, true);
     });
@@ -7146,6 +7216,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var PN_PRINCIPLE_RE = /(?:성립하기\s?위해서는|성립하려면|요건으로\s?하지\s?않|발생할\s?필요(?:는|가)\s?없|발생함을\s?요건으로\s?하지\s?않)/;
   var PN_DECISIVE_RE = /(?:하여도|하더라도|더라도|있어도)[^.]{0,40}(?:성립|영향이\s?없|해당|인정)/;
   function pnReason(raw, a, b, ph) {
+    if (HL_PN && HL_PN.s === 'cri') return '';   /* 12/23: 범죄학은 형사법식 자동 결론 밑줄(죄가 된다/안 된다·성립한다)을 치지 않는다 (cri-ox-052) */
     if (PN_QUOTE_WRONG.test(raw.slice(b, b + 20))) return PN_NEG_END.test(ph) ? '' : 'quote-wrong';
     if (PN_PRINCIPLE_RE.test(ph)) return '';   /* 요건·원칙 문장은 결론이 부정형이어도 초록 */
     if (PN_DECISIVE_RE.test(ph)) return 'pos-end';   /* 결정적 조건 + 성립 결론은 빨강 */
@@ -7181,6 +7252,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function pnDecideR(raw, a, b, ph) {
     var isKw = !!(HL_KW && Object.prototype.hasOwnProperty.call(HL_KW, ph)), at = pnAt(ph, pnLine(String(raw || ''), a, b));
+    if (HL_PN && HL_PN.s === 'cri') {
+      /* 12/23 (IMG_5767): 범죄학은 틀린 문장을 표시하는 파란 판정(n·nu·'-')을 칠하지 않는다 — data.kw·PN_OX 는 그대로 두고 렌더에서만 막는다 */
+      var cv = at !== null ? at : (isKw ? HL_KW[ph] : null);
+      if (cv === null && HL_PN && HL_PN.key) { var ctb = PN_OX[HL_PN.key]; if (ctb && Object.prototype.hasOwnProperty.call(ctb, ph)) cv = ctb[ph]; }
+      if (cv === null) return { v: '', r: '' };
+      return { v: (cv === 'n' || cv === 'nu' || cv === '-') ? '' : cv, r: isKw ? 'kw' : 'table' };
+    }
     if (at !== null) return { v: at, r: isKw ? 'kw' : 'table' };
     if (isKw) return { v: HL_KW[ph], r: 'kw' };
     var tb = HL_PN && HL_PN.key ? PN_OX[HL_PN.key] : null;
@@ -7207,6 +7285,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v; return (x === 'st') ? 'hl-stage' : ((x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key')); }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
+    /* 12/23 (IMG_5769): 범죄학 대비 표현 '[[오답]]보다 [[정답]]'·'[[오답]]이 아니라 [[정답]]'은 둘 다 초록이면 구분이 흐려진다 —
+       오답 쪽 [[ ]]만 민짜로 두고 정답 핵심만 초록으로 강조한다 */
+    if (!plain && HL_PN && HL_PN.s === 'cri') {
+      raw = raw.replace(/\[\[([^\[\]\n]{1,40})\]\](\s*(?:이|가|은|는|도)?\s*(?:보다|아니라|아니고|아닌|아니면)\s*)(?=\[\[)/g, function (m0, a, tail) { return a + tail; });
+    }
     /* [[핵심구문]] → 긍정 빨강(hl-pos) / 부정 파랑(hl-neg) / 그 밖은 핵심 키워드 민트. 대괄호는 화면에 남기지 않는다
        · 문제 지문(plain)은 참·거짓이 색으로 드러나면 안 되므로 늘 민트 */
     var pm = plain ? null : (HL_PNM || pnMap(raw));
@@ -7300,6 +7383,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 함정(죄 안 됨·무죄)·숫자·조문은 형광펜 안쪽은 건드리지 않고 칠한다
        · 12/10: 숫자 패턴이 '제1명'의 '1명'처럼 한글 낱말 중간에서 걸리지 않게 앞 글자를 본다 */
     TRAP_PATTERNS.forEach(function (p) {
+      if (p[1] === 'guilt' && HL_PN && HL_PN.s === 'cri') return;   /* 12/23: 범죄학에는 '죄가 되지 않는·무죄' 파란 결론 밑줄을 긋지 않는다 (cri-ox-052) */
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>|<span class="hl-no">[\s\S]*?<\/span>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
         var re = new RegExp('(^|[^가-힣])(' + p[0].source + ')', 'g');
@@ -7343,39 +7427,43 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (s.indexOf('<mark') < 0) return html;
     var re = /<mark class="([^"]*)"[^>]*>([\s\S]*?)<\/mark>/g, list = [], m;
     while ((m = re.exec(s))) list.push({ i: m.index, len: m[0].length, inner: m[2], full: m[0], sc: hlMarkScore(m[1], m[2]) });
-    if (list.length <= HL_MAX) return html;
-    /* v7.3.86 (형사법): 한 줄에 같은 말 표시가 둘 이상이면 마지막 하나만 점수를 지킨다 — 같은 ⭕ 두 개가 다른 핵심구 자리를 빼앗지 않게 */
-    if (pnPri()) {
-      var lastAt = {};
-      list.forEach(function (x, k) { lastAt[x.inner.replace(/<[^>]*>/g, '')] = k; });
-      list.forEach(function (x, k) { if (lastAt[x.inner.replace(/<[^>]*>/g, '')] !== k) x.sc -= 60; });
-    }
     var keep = {};
-    /* 짝 학자명(허칭스·메드닉처럼 ·/와/과로 붙은 학자명)은 한 덩어리로 센다 —
-       상한 2개에 걸려 뒤 이름만 남으면 한 사람만 중요한 것처럼 보인다 (수진 님 12/22) */
-    var units = [];
-    list.forEach(function (x) {
-      var prev = units.length ? units[units.length - 1] : null;
-      var last = prev ? prev.items[prev.items.length - 1] : null;
-      var gap = last ? s.slice(last.i + last.len, x.i).replace(/<[^>]*>/g, '') : '';
-      if (prev && /hl-(?:scholar|pair\d)/.test(x.full) && /hl-(?:scholar|pair\d)/.test(last.full) && /^[\s·와과]+$/.test(gap)) {
-        prev.items.push(x); prev.sc = Math.max(prev.sc, x.sc); prev.i = x.i;
-      } else units.push({ items: [x], sc: x.sc, i: x.i });
-    });
-    /* 학자·이론명은 외울 짝이라 상한과 별도로 남긴다 (최대 4덩어리) — 결론 구절이 자리를 차지해
-       윌슨·켈링=깨진 유리창 같은 짝이 지워지면 안 된다 (수진 님 12/22) */
-    var smUnits = units.filter(function (u) { return u.items.some(function (x) { return /hl-(?:scholar|major|pair\d)/.test(x.full); }); });
-    var anchor = smUnits.slice(0, 4);
-    /* 학자명이 4자리를 먼저 채워도 hl-major(중화기술·표류 같은 이론명)가 잘리지 않게 한 자리는 이론명 몫으로 남긴다 (뮤즈 12/22) */
-    if (anchor.length === 4 && !anchor.some(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })) {
-      var majUnit = smUnits.filter(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })[0];
-      if (majUnit) anchor = anchor.slice(0, 3).concat([majUnit]);
+    if (list.length <= HL_MAX) {
+      /* 12/23: 형광펜 상한(2개) 이하인 줄도 '학자↔이론 1짝 → 둘 다 보라' 규칙이 걸리도록 상한 계산만 건너뛴다 */
+      list.forEach(function (x) { keep[x.i] = 1; });
+    } else {
+      /* v7.3.86 (형사법): 한 줄에 같은 말 표시가 둘 이상이면 마지막 하나만 점수를 지킨다 — 같은 ⭕ 두 개가 다른 핵심구 자리를 빼앗지 않게 */
+      if (pnPri()) {
+        var lastAt = {};
+        list.forEach(function (x, k) { lastAt[x.inner.replace(/<[^>]*>/g, '')] = k; });
+        list.forEach(function (x, k) { if (lastAt[x.inner.replace(/<[^>]*>/g, '')] !== k) x.sc -= 60; });
+      }
+      /* 짝 학자명(허칭스·메드닉처럼 ·/와/과로 붙은 학자명)은 한 덩어리로 센다 —
+         상한 2개에 걸려 뒤 이름만 남으면 한 사람만 중요한 것처럼 보인다 (수진 님 12/22) */
+      var units = [];
+      list.forEach(function (x) {
+        var prev = units.length ? units[units.length - 1] : null;
+        var last = prev ? prev.items[prev.items.length - 1] : null;
+        var gap = last ? s.slice(last.i + last.len, x.i).replace(/<[^>]*>/g, '') : '';
+        if (prev && /hl-(?:scholar|pair\d)/.test(x.full) && /hl-(?:scholar|pair\d)/.test(last.full) && /^[\s·와과]+$/.test(gap)) {
+          prev.items.push(x); prev.sc = Math.max(prev.sc, x.sc); prev.i = x.i;
+        } else units.push({ items: [x], sc: x.sc, i: x.i });
+      });
+      /* 학자·이론명은 외울 짝이라 상한과 별도로 남긴다 (최대 4덩어리) — 결론 구절이 자리를 차지해
+         윌슨·켈링=깨진 유리창 같은 짝이 지워지면 안 된다 (수진 님 12/22) */
+      var smUnits = units.filter(function (u) { return u.items.some(function (x) { return /hl-(?:scholar|major|pair\d)/.test(x.full); }); });
+      var anchor = smUnits.slice(0, 4);
+      /* 학자명이 4자리를 먼저 채워도 hl-major(중화기술·표류 같은 이론명)가 잘리지 않게 한 자리는 이론명 몫으로 남긴다 (뮤즈 12/22) */
+      if (anchor.length === 4 && !anchor.some(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })) {
+        var majUnit = smUnits.filter(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })[0];
+        if (majUnit) anchor = anchor.slice(0, 3).concat([majUnit]);
+      }
+      anchor.forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
+      /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
+      units.filter(function (u) { return anchor.indexOf(u) < 0; })
+        .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
+        .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     }
-    anchor.forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
-    /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
-    units.filter(function (u) { return anchor.indexOf(u) < 0; })
-      .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
-      .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     /* 짝 색 형광펜 (수진 님 제안·피클 승인 12/22): 학자·이론 짝이 2~3개 비교 해설이면
        짝마다 같은 색 하나로 묶는다. 짝 1개·4개 이상·학자 없는 단독 이론명은 기존 색 유지,
        결론 문장은 칠하지 않고 형광펜+밑줄 이중 표시를 쓰지 않는다. */
@@ -7396,7 +7484,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       });
       var done = pairs.filter(function (p) { return p.done; });
-      if (done.length < 2 || done.length > 3) return;
+      /* 12/23 1단계(안 2, 뮤즈 최종 확정): 학자↔이론 짝이 1짝이면 학자·이론 둘 다 보라(hl-scholar)로 묶는다
+         (함정 조건만 초록, 총 2색). 노랑(hl-major)은 학자 없는 단독 이론 전용. 2~3짝은 기존 짝 색, 4짝 이상은 기존 역할 색 유지. */
+      if (done.length === 1) {
+        done[0].items.forEach(function (x) { x.full = x.full.replace(/hl-major/, 'hl-scholar'); });
+        return;
+      }
+      if (!done.length) {
+        /* 사이 말이 길거나 이론→학자 순서라 짝 문턱(30자·학자 먼저)에 걸린 1짝도 보라로 묶는다 (cri-park-228 머튼·아노미) */
+        var sU = [], mU = [], lk = '', le = -1;
+        seq.forEach(function (x) {
+          var kd = /hl-scholar/.test(x.full) ? 's' : 'm';
+          var gp = le < 0 ? '' : s.slice(le, x.i).replace(/<[^>]*>/g, '');
+          var ua = kd === 's' ? sU : mU;
+          if (lk === kd && /^[\s·과와및]+$/.test(gp) && ua.length) ua[ua.length - 1].push(x);
+          else ua.push([x]);
+          lk = kd; le = x.i + x.len;
+        });
+        if (sU.length === 1 && mU.length === 1) mU[0].forEach(function (x) { x.full = x.full.replace(/hl-major/, 'hl-scholar'); });
+        return;
+      }
+      if (done.length > 3) return;
       done.forEach(function (p, k) {
         p.items.forEach(function (x) {
           x.full = x.full.replace(/hl-scholar|hl-major/, 'hl-pair' + (k + 1));
@@ -7470,7 +7578,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function hlText0(s, bid, noCap) {
     var raw = String(s || '');
     if (!raw) return '';
-    if (!CASE_SIG.test(raw)) return hlCapHtml(hlBody(raw, bid), noCap);
+    if ((HL_PN && HL_PN.s === 'cri') || !CASE_SIG.test(raw)) return hlCapHtml(hlBody(raw, bid), noCap);   /* 12/23: 범죄학은 판례 결론 밑줄 규칙을 쓰지 않는다 */
     return hlCapHtml(splitSents(raw).map(function (one) {
       var hit = caseHit(one);
       if (!hit) return hlBody(one, bid);
@@ -14887,7 +14995,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function cfBackHtml(card) {
     var P = cfBackParts(card), body = '', i, h = '';
     /* O/X 카드면 해설과 같은 정답 문맥으로 긍정·부정을 가린다 */
-    var pcx = (P.verdict && card && /^q-/.test(String(card.id || ''))) ? { a: P.verdict, key: pnKeyQ({ i: String(card.id).slice(2) }) } : null;
+    var pcx = (P.verdict && card && /^q-/.test(String(card.id || ''))) ? { a: P.verdict, key: pnKeyQ({ i: String(card.id).slice(2) }), s: ((qById(String(card.id).slice(2)) || {}).s || '') } : null;
     pnWith(pcx, function () { for (i = 0; i < P.body.length; i++) body += cfRowHtml(P.body[i]); });
     /* 틀린 문장(X)은 '바로잡기'(바른 내용)를 외운다 — 틀린 문장을 여러 번 보면 맞는 말처럼 익숙해진다 */
     if (body) body = '<div class="fcb-body">' + (P.verdict === 'X' ? '<span class="fcb-fixk">✅ 바로잡기</span>' : '') + body + '</div>';
