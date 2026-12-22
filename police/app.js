@@ -7227,9 +7227,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       list.forEach(function (x, k) { if (lastAt[x.inner.replace(/<[^>]*>/g, '')] !== k) x.sc -= 60; });
     }
     var keep = {};
+    /* 짝 학자명(허칭스·메드닉처럼 ·/와/과로 붙은 학자명)은 한 덩어리로 센다 —
+       상한 2개에 걸려 뒤 이름만 남으면 한 사람만 중요한 것처럼 보인다 (수진 님 12/22) */
+    var units = [];
+    list.forEach(function (x) {
+      var prev = units.length ? units[units.length - 1] : null;
+      var last = prev ? prev.items[prev.items.length - 1] : null;
+      var gap = last ? s.slice(last.i + last.len, x.i).replace(/<[^>]*>/g, '') : '';
+      if (prev && /hl-scholar/.test(x.full) && /hl-scholar/.test(last.full) && /^[\s·와과]+$/.test(gap)) {
+        prev.items.push(x); prev.sc = Math.max(prev.sc, x.sc); prev.i = x.i;
+      } else units.push({ items: [x], sc: x.sc, i: x.i });
+    });
     /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
-    list.slice().sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
-      .forEach(function (x) { keep[x.i] = 1; });
+    units.slice().sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
+      .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     var out = '', pos = 0;
     list.forEach(function (x) {
       out += s.slice(pos, x.i) + (keep[x.i] ? x.full : x.inner);
