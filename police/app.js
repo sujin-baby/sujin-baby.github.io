@@ -7251,8 +7251,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         prev.items.push(x); prev.sc = Math.max(prev.sc, x.sc); prev.i = x.i;
       } else units.push({ items: [x], sc: x.sc, i: x.i });
     });
+    /* 학자·이론명은 외울 짝이라 상한과 별도로 남긴다 (최대 4덩어리) — 결론 구절이 자리를 차지해
+       윌슨·켈링=깨진 유리창 같은 짝이 지워지면 안 된다 (수진 님 12/22) */
+    var anchor = units.filter(function (u) { return u.items.some(function (x) { return /hl-scholar|hl-major/.test(x.full); }); }).slice(0, 4);
+    anchor.forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
-    units.slice().sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
+    units.filter(function (u) { return anchor.indexOf(u) < 0; })
+      .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
       .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     var out = '', pos = 0;
     list.forEach(function (x) {
