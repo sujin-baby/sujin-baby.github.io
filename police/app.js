@@ -100,6 +100,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
   })();
 
+  /* ---------- 강의 정확 매핑 (2026-12-22) ----------
+     범죄학(cri)·형사법(c4634·crim_g·crim_s·crim_e) 2,418문항에 q.lm = { c: 과정, l: 강의 번호 } 가 붙어 있다.
+     poolForLecture 은 이 강의에 정확히 매핑된 문항(lmQs) + 그 강의 해설 문항(lecQs)만 내고,
+     매핑이 0개인 강의는 단원 전체로 채우지 않고 빈 목록(준비 중)으로 둔다 — 안 들은 강의 문제가 섞이지 않게. */
+  var LM_COURSE = { cri: 1, c4634: 1, crim_g: 1, crim_s: 1, crim_e: 1 };
+  var LMQ = {};   // 'course:lecture' -> [q]
+  D.questions.forEach(function (q) {
+    if (q.lm && q.lm.c != null && q.lm.l != null) {
+      var lk = q.lm.c + ':' + Number(q.lm.l);
+      (LMQ[lk] = LMQ[lk] || []).push(q);
+    }
+  });
+  function lmQs(cid, n) { return LMQ[cid + ':' + Number(n)] || []; }
+
   /* ---------- 시험 일정 ---------- */
   var DTARGET = '2027-08-21';            // 2027년 2차 경행경채 필기 (예상일)
   var GTELP = '2026-11-29';              // 2026-12-04 합격한 지텔프 응시일 — 화면에서는 더 쓰지 않는다
@@ -2646,7 +2660,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!L) return;
     var on = isChecked(cid, n);
     var pool = poolForLecture(cid, n);
-    var gp = isGP(c), what = gp ? '이 포인트 문제' : '이 단원 문제';
+    var gp = isGP(c), what = gp ? '이 포인트 문제' : (LM_COURSE[cid] ? '이 강의 문제' : '이 단원 문제');
     var st = pool.length ? '<span class="pill">' + what + ' ' + pool.length + '개</span>' : '<span class="pill plan">' + what + ' 준비 중</span>';
     var isCur = n === nextLecture(cid);
     var preN = (!on && !gp) ? pool.filter(function (q) { return !S.qok[q.i] && !S.wrong[q.i] && !(S.qd && S.qd[q.i]) && (q.o || []).length >= 2; }).length : 0;
@@ -2753,6 +2767,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     if (out.length || isGP(c)) return out;
     var ui = unitIndex(cid, n);
+    /* 2026-12-22: 범죄학·형사법은 이 강의에 정확히 매핑된 문항(q.lm) + 그 강의 해설 문항(q.l)만 낸다.
+       매핑이 0개인 강의는 단원 전체로 채우지 않고 빈 목록(준비 중)으로 둔다. */
+    if (LM_COURSE[cid]) return addUniq(lmQs(cid, n).slice(), lecQs(cid, n));
     if (ui < 0) return lecQs(cid, n).slice();
     // 그 강의가 속한 단원의 문제 (강좌별 단원 구간이 회차 기준으로 나뉘어 있어도 문제은행은 기준 강좌에서 가져온다)
     // + 그 강의에서 해설하는 모의고사 문항(q.l)
@@ -2797,11 +2814,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function endlessPool() {
     return S.mix ? allScopePool() : scopeQPool(S.subj);
   }
-  /* 오답은 진도 체크와 상관없이 모두 복습에 낸다 (2026-12-06 재점검)
-     · 예전엔 체크한 강의 범위(inScope)만 골라서, 기출 세트·모의고사에서 틀린 문제는
-       '오늘 복습할 오답 N'으로 세면서도 눌러 보면 '아직 오답이 없어요'가 떴다
-     · 이미 한 번 풀어 본 문제라 진도 밖이어도 복습하는 게 맞다 */
-  function poolWrong() {
+  /* 2026-12-22: 오답노트 전체 목록(S.wrong)은 2026-12-06 처럼 진도와 상관없이 그대로 두고(오답노트 탭에 다 보임),
+     '오늘 복습·오늘 오답' 세션(poolWrong)에는 체크한 강의 범위 안의 오답만 낸다.
+     · 진도 기준: q.lm 이 있으면 그 매핑 강의(c:l)를 체크했는지, 없으면 예전처럼 inScope(q)
+     · 진도 밖 오답은 오늘 오답에 내지 않고 건수만 따로 안내한다(poolWrongOutN) */
+  function poolWrongAll() {
     var ids = Object.keys(S.wrong);
     if (!ids.length) return false;
     return D.questions.filter(function (q) {
@@ -2809,6 +2826,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (S.mix) return true;
       return q.s === S.subj;
     });
+  }
+  function wrongInScope(q) {
+    if (q && q.lm && LM_COURSE[q.lm.c]) return !!scopeKeys()['l:' + q.lm.c + ':' + Number(q.lm.l)];
+    return inScope(q);
+  }
+  function poolWrong() {
+    var all = poolWrongAll();
+    if (!all || !all.length) return false;
+    return all.filter(wrongInScope);
+  }
+  function poolWrongOutN() {
+    var all = poolWrongAll() || [];
+    return all.filter(function (q) { return !wrongInScope(q); }).length;
   }
 
   /* ---------- review view ---------- */
@@ -3184,7 +3214,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (pool.length) title = title + ' · 1강 입문';
     }
     if (!pool.length) {
-      if (mode === 'wrong') toast('아직 오답이 없어요. 먼저 문제를 풀어 주세요.');
+      if (mode === 'wrong') {
+        var outW = poolWrongOutN();
+        toast(outW ? '오늘 낼 진도 안 오답은 없고, 진도 밖 오답 ' + outW + '건은 오답노트에 있어요' : '아직 오답이 없어요. 먼저 문제를 풀어 주세요.');
+      }
       else if (mode === 'lecture') toast('이 강의 문제가 아직 없어요. 다른 강의를 체크해 보세요.');
       else if (mode === 'ids') toast('다시 풀 문제가 없어요.');
       else if (mode === 'gp') toast('이 포인트 기출이 아직 없어요.');
@@ -3216,7 +3249,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else pick = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); })).slice(0, n);
       if (!pick.length) pick = shuffle(pool).slice(0, n);
       var restN = Math.max(0, rs.left.length - pick.length);
-      title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '');
+      var outWN = poolWrongOutN();
+      title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '') + (outWN ? ' · 진도 밖 ' + outWN + '건' : '');
     } else if (mode === 'all' || mode === 'today') pick = spacedPick(pool, n);   /* 🗓️ 안 푼 것·오래된 것 먼저 */
     else pick = qs(pool, n);
     var items = pick.map(function (q) {
@@ -4946,12 +4980,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 첫 화면 타일·복습 탭 카드에 같은 문구를 쓴다 */
   function rvText(long) {
-    var r = rvStatus();
-    if (!r.total) return '오답 없음';
+    var r = rvStatus(), outN = poolWrongOutN();
+    var outNote = outN ? ' · 진도 밖 오답 ' + outN + '건' : '';
+    if (!r.total) return outN ? ('진도 밖 오답 ' + outN + '건') : '오답 없음';
     var tail = long ? ' (1·3·7·21·45·90일 간격으로 6번 맞히면 졸업)' : '';
-    if (r.left.length) return '오늘 복습 ' + r.left.length + (r.over.length ? ' · 밀린 ' + r.over.length : '') + ' · 전체 ' + r.total + tail;
-    if (r.setN) return '오늘 복습 끝 ✓' + (r.over.length ? ' · 밀린 ' + r.over.length + '은 내일' : '') + ' · 전체 ' + r.total;
-    return '오답 ' + r.total + '문제' + tail;
+    if (r.left.length) return '오늘 복습 ' + r.left.length + (r.over.length ? ' · 밀린 ' + r.over.length : '') + ' · 전체 ' + r.total + outNote + tail;
+    if (r.setN) return '오늘 복습 끝 ✓' + (r.over.length ? ' · 밀린 ' + r.over.length + '은 내일' : '') + ' · 전체 ' + r.total + outNote;
+    return '오답 ' + r.total + '문제' + outNote + tail;
   }
 
   /* v7.3.37 (수진 님 12/14 "복습탭 추천순서로 가"): ③을 두문자 5장 → 누적 복습(오래된 것부터)으로 바꿨다.
@@ -15058,7 +15093,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var wn = poolWrong().length;
     var wdue = wn ? poolWrong().filter(function (q) { return wrongDue(S.wrong[q.i]); }).length : 0;
-    var t2 = $('#tileWrongSub'); if (t2) t2.textContent = wn ? rvText(false) : '오답 없음';
+    var t2 = $('#tileWrongSub'); if (t2) t2.textContent = (wn || poolWrongOutN()) ? rvText(false) : '오답 없음';
     var cd = cardDeck().cards.length;
     var t3 = $('#tileCardSub'); if (t3) t3.textContent = cd ? '카드 ' + cd + '장' : '카드 준비 중';
     var bd = blankDeck().blanks.length;
