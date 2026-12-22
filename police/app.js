@@ -6104,6 +6104,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* expHtml0 안의 지역 정규식과 같은 규칙 — conclSentence는 바깥 함수라 따로 둔다 */
   var CONCL_OPT = /^(?:[①-④]|[㉠-㉥]|[ㄱㄴㄷㄹ]\s*\.|[가나다라]\s*\.)/;
   var CONCL_SEC = /^(해석|풀이|오답|원문)\s*[:：]\s*([\s\S]*)$/;
+  /* 12/22 (수진 님 cri-park-557 IMG_5755): fb-fix에 오른 "'교정기관 심리치료를 주요 방안으로 제시'가 틀렸어요."는
+     바르게 고친 문장이 아니라 오답을 지적하는 메타 코멘트다.
+     · '~가/이/은/는/게/부분이/점이 틀렸어요·틀렸다', '~라고 한 게 틀렸어요', '~는 설명이 틀렸다'처럼
+       오답 지적만 하는 문장은 fb-fix 후보에서 건너뛰고, 같은 '풀이:'·본문의 실제 교정 문장을 고른다.
+     · 한 덩어리에 "교정문. '오답'이 틀렸어요." / "교정문 — '오답'이 틀렸어요."가 붙어 있으면 메타 부분만 떼어 낸다.
+     · 판례·이론의 실제 결론("성립하지 않는다"·"할 수 없다"·"인정되지 않는다"·"볼 수 없다")에는
+       '틀렸·틀려·옳지 않' 표현이 없어 걸리지 않는다 — 건드리지 않는다 */
+  var WRONG_META = /(?:틀렸|틀려|틀립|잘못됐|잘못되었|옳지\s*않)/;
+  function stripWrongMeta(x) {
+    var s = String(x == null ? '' : x).trim();
+    if (!s || !WRONG_META.test(s)) return s;
+    var keep = [];
+    splitSentDateSafe(s).forEach(function (one) {
+      String(one).split(/\s*[—–]\s*/).forEach(function (w) {
+        var t = String(w).trim();
+        if (t && !WRONG_META.test(t)) keep.push(t);
+      });
+    });
+    if (!keep.length) return '';
+    var out = keep.join(' ');
+    if (!/[.!?…)\]]$/.test(out)) out += '.';     /* '— 메타'를 떼면 끝맺음이 빠지므로 */
+    return out;
+  }
   function conclSentence(list, skipFirst, preferCite) {
     var ss = (list || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
     var from = skipFirst ? 1 : 0, cite = '', concl = '';
@@ -6113,31 +6136,43 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (k = ss.length - 1; k >= 0; k--) if (/^오답\s*[:：]/.test(ss[k])) { wrongFrom = k; break; }
     var struct = wrongFrom >= 0;                    /* 해석·풀이·오답 구조 */
     if (struct) from = 0;                           /* 이 구조면 첫 줄(풀이:)도 결론 후보 */
-    for (var i = ss.length - 1; i >= from; i--) {
-      if (struct && i >= wrongFrom) continue;
-      var raw = ss[i];
-      if (/^[·•∙]/.test(raw)) continue;             /* 글머리표 줄은 항목 설명 */
-      var sm = raw.match(CONCL_SEC);
-      if (sm) {
-        if (!/^(?:풀이|해석)$/.test(sm[1])) continue;
-        raw = String(sm[2] || '').trim();
-        if (!raw) continue;
-      }
-      var parts = struct ? splitSentDateSafe(raw) : [raw];   /* 해석·풀이·오답 구조의 '풀이: A. B.'는 문장마다 나눠 뒤 문장부터 본다 */
-      for (var j = parts.length - 1; j >= 0; j--) {
-        var x = String(parts[j] || '').trim();
-        if (!x) continue;
-        if (struct ? /^\[(?!\[)/.test(x) : (CONCL_OPT.test(x) || DEF_LINE.test(x) || /^\[/.test(x))) continue;
-        var p = x.replace(/\[\[|\]\]/g, '');
-        if (p.length < 14) continue;
-        if (/^\((?:대법원|헌재|대판)/.test(p)) continue;
-        if (!CONCL_END.test(p)) continue;
-        if (/\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*선고/.test(p) || /대판\s*\d{4}/.test(p) || /\(\s*(?:대법원|헌재|헌법재판소)\s*\d{4}/.test(p)) {
-          if (!cite) cite = x;
-          continue;
+    var metaSkipped = false, start = from;
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = ss.length - 1; i >= start; i--) {
+        if (struct && i >= wrongFrom) continue;
+        var raw = ss[i];
+        if (/^[·•∙]/.test(raw)) continue;             /* 글머리표 줄은 항목 설명 */
+        var sm = raw.match(CONCL_SEC);
+        if (sm) {
+          if (!/^(?:풀이|해석)$/.test(sm[1])) continue;
+          raw = String(sm[2] || '').trim();
+          if (!raw) continue;
         }
-        if (!concl) concl = x;
+        var parts = struct ? splitSentDateSafe(raw) : [raw];   /* 해석·풀이·오답 구조의 '풀이: A. B.'는 문장마다 나눠 뒤 문장부터 본다 */
+        for (var j = parts.length - 1; j >= 0; j--) {
+          var x = String(parts[j] || '').trim();
+          if (!x) continue;
+          x = x.replace(/^정답\s*[①②③④0-9OX]+\s*(?:[①②③④OX])?\s*[:：]\s*/, '');   /* '정답 ③ X : …' 머리말은 뗀다 */
+          if (!x) continue;
+          if (struct ? /^\[(?!\[)/.test(x) : (CONCL_OPT.test(x) || DEF_LINE.test(x) || /^\[/.test(x))) continue;
+          if (WRONG_META.test(x)) {                   /* 12/22: 오답 지적 메타 코멘트는 후보에서 건너뛴다 */
+            x = stripWrongMeta(x);
+            if (!x) { metaSkipped = true; continue; }
+          }
+          var p = x.replace(/\[\[|\]\]/g, '');
+          if (p.length < 14) continue;
+          if (/^\((?:대법원|헌재|대판)/.test(p)) continue;
+          if (!CONCL_END.test(p)) continue;
+          if (/\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*선고/.test(p) || /대판\s*\d{4}/.test(p) || /\(\s*(?:대법원|헌재|헌법재판소)\s*\d{4}/.test(p)) {
+            if (!cite) cite = x;
+            continue;
+          }
+          if (!concl) concl = x;
+        }
       }
+      /* 메타 코멘트만 있어 후보가 비었으면 그때만 첫 줄(skipFirst로 건너뛴 줄)까지 본다 */
+      if (concl || cite || !(skipFirst && metaSkipped) || from === 0) break;
+      start = 0;
     }
     return preferCite ? (cite || concl) : (concl || cite);
   }
@@ -6284,13 +6319,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/13: fx가 '-'면 정답이 의심되는 문항 — '바르게 고친 문장' 상자를 띄우지 않는다(틀린 교정문을 외우지 않게) */
     if (hasAns && neg && q.fx !== '-') {
       /* 12/13: 자동으로 고른 문장이 조각·이유 문장이면 데이터의 fx(손으로 쓴 '바르게 고친 문장')를 우선한다 */
-      fixTxt = q.fx ? String(q.fx) : conclSentence(sents, 1, true);
+      fixTxt = q.fx ? stripWrongMeta(String(q.fx)) : conclSentence(sents, 1, true);
       if (!fixTxt) {
         var fsym = '①②③④'.charAt(Number(q.a) || 0);
         for (var fi = 0; fi < sents.length; fi++) {
           var fx = String(sents[fi]).trim();
           if (fx.charAt(0) !== fsym) continue;
-          var fb0 = fx.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').trim();
+          var fb0 = stripWrongMeta(fx.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').trim());
           if (fb0.replace(/\[\[|\]\]/g, '').length >= 12) fixTxt = fb0;
           break;
         }
@@ -6309,7 +6344,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           for (var fj = 0; fj < sents.length; fj++) {
             var fy = String(sents[fj]).trim();
             if (fy.charAt(0) !== fsym2 || META_HEAD.test(fy)) continue;
-            var fb1 = fy.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').trim();
+            var fb1 = stripWrongMeta(fy.slice(1).replace(/^\s*\((?:X|O)\)\s*/, '').trim());
             if (fb1.replace(/\[\[|\]\]/g, '').length >= 12) { fixTxt = fb1; break; }
           }
         }
