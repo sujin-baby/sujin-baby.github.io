@@ -884,15 +884,20 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 .fcard{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;
   width:100%;min-height:210px;max-height:min(58vh,430px);padding:11px 15px 26px;border-radius:20px;text-align:center;
   background:linear-gradient(160deg,var(--card2),var(--card3));border:1px solid var(--line2);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 26px -22px #000;transition:transform .12s}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 26px -22px #000;transition:transform .12s;cursor:pointer;
+  font-family:"Pretendard",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none}
 .fcard:active{transform:scale(.99)}
+.fcard:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 /* 상단 배지는 흐름 안에 두어 본문과 절대 겹치지 않게 */
 .fcard .fc-tag{position:static;align-self:flex-start;flex:0 0 auto;display:block;text-align:left;
   font-size:12px;font-weight:900;color:var(--c-dark);background:var(--c-soft);border-radius:99px;
   padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 본문은 배지 아래 자기 영역에서만 스크롤 */
 .fcard .fc-scroll{display:flex;flex:1 1 auto;align-items:center;justify-content:center;min-height:0;width:100%;
-  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 1px}
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 1px;
+  touch-action:pan-y;scrollbar-width:thin;cursor:grab}
+.fcard .fc-scroll:active{cursor:grabbing}
 .fcard .fc-face{display:block;width:100%;word-break:keep-all;overflow-wrap:anywhere}
 .fcard .fc-front{font-size:15px;font-weight:900;line-height:1.55;color:var(--ink);letter-spacing:-.2px}
 /* v6: 앞면을 자르지 않으니 긴 문장은 한 단계 작게 + 위에서부터 스크롤 (가운데 정렬이면 윗부분이 잘려 안 보인다) */
@@ -929,6 +934,15 @@ body.speed #qBar{background:linear-gradient(90deg,#ffd166,#ff8a3c)}
 /* ①②③ 목록 — 번호만 파랗게, 줄바꿈은 번호 폭만큼 들여쓴다 */
 .fcb-li{padding-left:19px;text-indent:-19px}
 .fcb-li .fcb-n{display:inline-block;min-width:19px;text-indent:0;font-weight:900;font-size:15px;color:#9DB2FF}
+/* '∙' 글머리표 — 표를 한 줄로 긁어 온 해설도 항목마다 한 줄씩 읽히게 (12/22) */
+.fcb-bul{padding-left:15px;text-indent:-15px}
+.fcb-bul .fcb-dot{display:inline-block;width:15px;text-indent:0;font-weight:900;color:var(--c-dark)}
+/* 【소제목】·❙소제목❙·<소제목>·◆ 소제목 — 본문과 구분되는 작은 머리칸 */
+.fcb-sub{display:block;margin:4px 0 0;padding:5px 9px;border-radius:9px;background:var(--c-soft);color:var(--c-dark);
+  font-size:13px;font-weight:900;line-height:1.42;letter-spacing:-.1px;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+.fcb-sub:first-child{margin-top:0}
+/* 표의 행 이름(발양성 (發揚性) 같은 짧은 꼬리표) */
+.fcb-lab{font-weight:800;color:#FFD98A;letter-spacing:-.1px}
 /* 핵심 구절에만 옅게 — 전체 노란 글씨 금지 */
 .fcb-hl{font-style:normal;font-weight:800;color:#FFE6AC;
   background:linear-gradient(transparent 58%,rgba(251,191,36,.22) 0);border-radius:2px}

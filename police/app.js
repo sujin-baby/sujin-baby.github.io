@@ -8289,7 +8289,56 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     b.onclick = function () { sfx('tap'); MEMO.seg = b.getAttribute('data-seg'); CF.flipped = false; renderMemo(); };
   });
   var _fcard = $('#fcard');
-  if (_fcard) _fcard.onclick = function () { CF.flipped = !CF.flipped; sfx('tap'); cfPaint(); };
+  if (_fcard) {
+    /* 12/22: 카드는 <div role=button>. iOS Safari에서 <button> 안의 overflow 스크롤이 막히던 문제를
+       고치면서, 스크롤 드래그(손가락 이동 10px 초과) 뒤에는 카드가 뒤집히지 않게 막고
+       단순 탭·키보드 Enter/Space만 뒤집는다 */
+    var _fcDown = null, _fcMoved = false, _fcBlockClick = false, _fcTouchY = null, _fcTouchX = null, _fcTouchMoved = false;
+    _fcard.addEventListener('pointerdown', function (e) {
+      _fcDown = { x: e.clientX, y: e.clientY }; _fcMoved = false;
+    });
+    _fcard.addEventListener('pointermove', function (e) {
+      if (!_fcDown) return;
+      if (Math.abs(e.clientX - _fcDown.x) > 10 || Math.abs(e.clientY - _fcDown.y) > 10) _fcMoved = true;
+    });
+    _fcard.addEventListener('pointerup', function (e) {
+      if (!_fcDown) return;
+      if (_fcMoved || Math.abs(e.clientX - _fcDown.x) > 10 || Math.abs(e.clientY - _fcDown.y) > 10) {
+        _fcBlockClick = true;
+        setTimeout(function () { _fcBlockClick = false; }, 400);
+      }
+      _fcDown = null;
+    });
+    _fcard.addEventListener('pointercancel', function () {
+      _fcDown = null; _fcMoved = true; _fcBlockClick = true;
+      setTimeout(function () { _fcBlockClick = false; }, 400);
+    });
+    /* 구형 iOS용 터치 보강 — 터치가 움직였으면 탭이 아니다 */
+    _fcard.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches.length === 1) { _fcTouchX = e.touches[0].clientX; _fcTouchY = e.touches[0].clientY; _fcTouchMoved = false; }
+    }, { passive: true });
+    _fcard.addEventListener('touchmove', function (e) {
+      if (_fcTouchX == null || !e.touches || !e.touches.length) return;
+      if (Math.abs(e.touches[0].clientX - _fcTouchX) > 10 || Math.abs(e.touches[0].clientY - _fcTouchY) > 10) _fcTouchMoved = true;
+    }, { passive: true });
+    _fcard.addEventListener('touchend', function () {
+      if (_fcTouchMoved) {
+        _fcBlockClick = true;
+        setTimeout(function () { _fcBlockClick = false; }, 400);
+      }
+      _fcTouchX = null; _fcTouchY = null;
+    });
+    _fcard.addEventListener('click', function () {
+      if (_fcBlockClick || _fcMoved || _fcTouchMoved) { _fcBlockClick = false; _fcMoved = false; _fcTouchMoved = false; return; }
+      CF.flipped = !CF.flipped; sfx('tap'); cfPaint();
+    });
+    _fcard.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        CF.flipped = !CF.flipped; sfx('tap'); cfPaint();
+      }
+    });
+  }
   var _fcKnown = $('#fcKnown');
   if (_fcKnown) _fcKnown.onclick = function () { cfAnswer(true); };
   var _fcHard = $('#fcHard');
@@ -9224,6 +9273,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return best;
   }
+  /* 12/22: 해설(e)을 표·항목별로 줄 나눠 정리한 문항은 '첫 줄'만 떼어 쓰면 표 머리말만 남는다
+     → 카드 뒷면은 그 문항 해설 전체를 줄 경계째 보여 준다 (cfBackParts 가 소제목·글머리표로 그린다) */
+  function cfStructured(q) {
+    return !!(q && q.cfb);
+  }
   function policeCards(q) {
     var out = [], tag = SUBJ[q.s].name + ' · ' + clip(qUnitName(q) || SUBJ[q.s].name, 14);
     var ans = String(q.o[q.a] || '').trim();
@@ -9231,6 +9285,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var v = /^O/.test(ans) ? '⭕ O (옳다)' : /^X/.test(ans) ? '❌ X (옳지 않다)' : '';
       var st = fullSent(q.q);
       var oxw = cardWhy(q, -1), ox = cfStripM(oxw);
+      if (cfStructured(q)) { var cbO = comboBack(q); if (cbO.plain) { oxw = cbO.marked || cbO.plain; ox = cfStripM(oxw); } }
       var ob = (v || '') + (ox ? (v ? ' · ' : '') + ox : '') || fullSent(cfStripM(q.e));
       /* 정답이 의심되는 문항은 카드 뒷면에도 한 줄로 알린다 — X 판정을 그대로 외우지 않게 (12/14) */
       if (q.chk) { var ck = '⚠️ 확인 필요(정답이 의심되는 문항)'; ob += (ob ? ' · ' : '') + ck; if (oxw) oxw += ' · ' + ck; }
@@ -9301,7 +9356,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b = cardBlankOf(q);          /* v7.3.8 — 해설 형광펜 핵심어 빈칸 카드 (못 찾으면 아래 ⭕/❌ 카드) */
     if (b) {
       /* 앞면에서 뺀 '(15일 X)' 같은 틀린 값은 뒷면 문장에서 보여 준다 */
-      out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(b.text)), back: (b.key || '') + (b.contrast ? ' · ' + fullSent(b.full) : (b.note ? ' · ' + fullSent(b.note) : '')) });
+      var bk0 = (b.key || '') + (b.contrast ? ' · ' + fullSent(b.full) : (b.note ? ' · ' + fullSent(b.note) : '')), bh0 = '';
+      if (cfStructured(q)) { var cbB = comboBack(q); if (cbB.plain) { bk0 = (b.key ? b.key + ' · ' : '') + cbB.plain; if (cbB.marked && b.key) bh0 = b.key + ' · ' + cbB.marked; } }
+      out.push({ id: 'q-' + q.i, tag: tag, front: cardFront(fullSent(b.text)), back: bk0, bh: bh0 });
       return out;
     }
     /* 4지선다인데 앞면이 '…가장 적절하지 않은 것은?' 머리말뿐이면 떠올릴 단서가 없고,
@@ -9312,6 +9369,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (ans.length >= 12 && STMT_END.test(ans) && (/(것은|것인가|인가|은가)\s*\?\s*$/.test(stq0) || !/[㉠-㉩]/.test(ans) && /(것은|것인가|인가|은가)\s*\?\s*(?:[(（][^()（）]*[)）]\s*)+$/.test(stq0))) {
       /* 뒷면 = 그 선지 몫의 해설(④ (X) … 줄) — 해설이 선지별 줄로만 돼 있으면 예전엔 판정만 나왔다 (IMG_4277) */
       var isX = isNegQ(q), fw0 = cardWhy(q, Number(q.a) || 0), fl0 = cfStripM(fw0), vv0 = isX ? '❌ X (옳지 않다)' : '⭕ O (옳다)';
+      if (cfStructured(q)) { var cbN = comboBack(q); if (cbN.plain) { fw0 = cbN.marked || cbN.plain; fl0 = cfStripM(fw0); } }
       out.push({
         id: 'q-' + q.i, tag: tag,
         front: '⭕/❌ ' + withTopic(cardFront(fullSent(ans)), stemTopic(q.q)),
@@ -9323,6 +9381,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* v7.3.4: 예전엔 뒷면이 정답 선지 글자뿐이었다(380장, 그중 '옳지 않은 것' 166장은 틀린 보기를 해설 없이 외우게 됨)
        → '정답 ③ 선지 · 그 선지 해설(바로잡는 줄)' */
     var lab0 = '①②③④⑤⑥⑦⑧⑨⑩'.charAt(q.a), why0 = (q.o || []).length >= 2 && ans ? ansWhy(q) : '';
+    if (cfStructured(q)) { var cbD = comboBack(q); if (cbD.plain) why0 = cbD.plain; }
     var back0 = ans ? fullSent(cfStripM(ans)) : fullSent(cfStripM(q.e));
     if (ans && lab0 && (q.o || []).length >= 3) back0 = '정답 ' + lab0 + ' ' + back0 + (why0 ? ' · ' + stripBoiler(why0) : '');
     /* v7.3.8 — 앞면이 '…아닌 것은?' 발문뿐이면 떠올릴 단서가 없다 → 지문(㉠…)이 없으면 선지 ①~④를 같이 보여 준다 */
@@ -14568,10 +14627,34 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return out;
   }
   function cfLines(s, d) {
-    s = String(s || '').trim();
+    s = String(s || '').replace(/\r/g, '').trim();
     if (!s) return [];
-    var parts = s.split(/\s+\/\s+/), out = [], i;
+    var out, i, lines, ln, sub;
+    /* 12/22: 데이터에 넣은 줄바꿈은 그대로 줄 경계 — 표·항목이 한 덩어리 벽으로 다시 합쳐지지 않게 */
+    if (s.indexOf('\n') >= 0) {
+      lines = s.split(/\n+/); out = [];
+      for (i = 0; i < lines.length; i++) { if (lines[i].trim()) out = out.concat(cfLines(lines[i].trim(), d || 0)); }
+      return out;
+    }
+    /* 12/22: 한 줄에 붙어 있는 '∙·•' 글머리표도 항목마다 줄을 나눈다 (표를 긁어 온 해설) */
+    if (/[∙•⦁]/.test(s)) {
+      var lead = /^[∙•⦁]\s*/.test(s);
+      var body0 = lead ? s.replace(/^[∙•⦁]\s*/, '') : s;
+      var bp = body0.split(/\s*[∙•⦁]\s*/);
+      if (lead || bp.length > 1) {
+        out = [];
+        for (i = 0; i < bp.length; i++) {
+          ln = bp[i].trim(); if (!ln) continue;
+          sub = cfLines(ln, d || 0);
+          if (i === 0 && lead && sub.length) sub[0] = '∙ ' + sub[0];
+          out = out.concat(sub);
+        }
+        return out;
+      }
+    }
+    var parts = s.split(/\s+\/\s+/);
     if (parts.length > 1 && (d || 0) < 2) {
+      out = [];
       for (i = 0; i < parts.length; i++) out = out.concat(cfLines(parts[i], (d || 0) + 1));
       return out;
     }
@@ -14587,16 +14670,46 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (/(다|요|죠|니다|니까|는데|지만|면서|하며|하여)$/.test(s)) return false;
     return true;
   }
-  /* 한 줄 그리기 — 형광펜은 이 줄 안에서만 칠한다 */
+  function cfSubHtml(txt) {
+    return '<p class="fcb-sub">' + esc(cfStripM(txt)) + '</p>';
+  }
+  /* 12/22: 표를 한 줄로 긁어 온 해설 — 【소제목】·❙소제목❙·<소제목>·[보충지문]·◆ 머리줄은
+     본문과 구분되는 머리칸으로, 나머지 한 줄은 본문/글머리표/표 행 이름으로 그린다 */
   function cfRowHtml(t) {
+    var raw = String(t == null ? '' : t), txt = cfStripM(raw).trim(), mm, rest;
+    if ((mm = /^【\s*([^【】]+?)\s*】\s*([\s\S]*)$/.exec(txt))) {
+      rest = mm[2].trim();
+      return cfSubHtml(mm[1]) + (rest ? cfRowText(rest) : '');
+    }
+    if ((mm = /^❙\s*([^❙]+?)\s*❙\s*([\s\S]*)$/.exec(txt))) {
+      rest = mm[2].trim();
+      return cfSubHtml(mm[1]) + (rest ? cfRowText(rest) : '');
+    }
+    if (/^\[\s*보충지문\s*\]$/.test(txt)) return cfSubHtml('📖 보충지문');
+    if ((mm = /^<([^<>\n]{1,45})>\s*([\s\S]*)$/.exec(txt))) {
+      rest = mm[2].trim();
+      return cfSubHtml(mm[1]) + (rest ? cfRowText(rest) : '');
+    }
+    if ((mm = /^[◆◈➤]\s*(.+)$/.exec(txt))) {
+      rest = mm[1].trim();
+      if (rest.length <= 40 && !/[.。]$/.test(rest) && !/[:：]/.test(rest)) return cfSubHtml('◆ ' + rest);
+    }
+    /* 표의 행 이름 — '발양성 (發揚性)'처럼 짧게 끝나는 꼬리표만 노랗게 */
+    if (txt.length <= 26 && /^[가-힣A-Za-z][가-힣A-Za-z\s]{0,10}\([^()]{1,16}\)$/.test(txt))
+      return '<p class="fcb-l fcb-lab">' + esc(txt) + '</p>';
+    return cfRowText(raw);
+  }
+  /* 한 줄 본문 그리기 — 형광펜은 이 줄 안에서만 칠한다 */
+  function cfRowText(t) {
     var mk = cfMarks(t), plain = mk.plain, rs = mk.ranges, i, pv = [];
     /* [[핵심구]]는 해설과 같은 긍정 빨강 / 부정 파랑 규칙 (따옴표로 고른 낱말은 그대로) */
     for (i = 0; i < rs.length; i++) pv.push(pnDecide(plain, rs[i][0], rs[i][1], plain.slice(rs[i][0], rs[i][1])));
     if (!rs.length) rs = cfQuoteRanges(plain);
-    var m = /^([①-⑩])\s*/.exec(plain), n = '', body = plain, h = '', p = 0, s, e;
-    if (m) { n = '<b class="fcb-n">' + esc(m[1]) + '</b>'; body = plain.slice(m[0].length); }
+    var m = /^([①-⑩])\s*/.exec(plain), bm = null, n = '', body = plain, h = '', p = 0, s, e, off = 0;
+    if (m) { n = '<b class="fcb-n">' + esc(m[1]) + '</b>'; body = plain.slice(m[0].length); off = m[0].length; }
+    else if ((bm = /^[∙•⦁]\s*/.exec(plain))) { n = '<span class="fcb-dot">•</span>'; body = plain.slice(bm[0].length); off = bm[0].length; }
     for (i = 0; i < rs.length; i++) {
-      s = rs[i][0] - (m ? m[0].length : 0); e = rs[i][1] - (m ? m[0].length : 0);
+      s = rs[i][0] - off; e = rs[i][1] - off;
       if (e <= Math.max(s, 0) || s >= body.length) continue;
       s = Math.max(s, 0); e = Math.min(e, body.length);
       if (s < p) s = p;
@@ -14605,7 +14718,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       p = e;
     }
     h += esc(body.slice(p));
-    return '<p class="fcb-l' + (m ? ' fcb-li' : '') + '">' + n + h + '</p>';
+    return '<p class="fcb-l' + (m ? ' fcb-li' : (bm ? ' fcb-bul' : '')) + '">' + n + h + '</p>';
   }
   /* back 문자열을 판정·정답·머리줄·본문으로 나눈다 (문자열은 건드리지 않음) */
   function cfBackParts(card) {
@@ -14639,6 +14752,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       P.body = pl; s = '';
     }
     if (s) P.body = cfLines(s);
+    /* 12/22: '해설 ㉡ 우울성 …'처럼 앞줄과 같은 말을 한 번 더 읊은 줄은 지운다 */
+    if (P.body.length) {
+      var bl = [], prev0 = null, k, cur;
+      for (k = 0; k < P.body.length; k++) {
+        cur = String(P.body[k] || '').trim();
+        if (!cur) continue;
+        cur = cur.replace(/^(?:\[\[)?해설\s*[:：]?\s*/, function (mm) { return /^\[\[/.test(mm) ? '[[' : ''; });
+        if (prev0 !== null && cur === prev0) continue;
+        bl.push(cur); prev0 = cur;
+      }
+      P.body = bl;
+    }
     P.key = cfStripM(P.key);
     P.note = cfStripM(P.note);
     return P;
@@ -14718,6 +14843,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#fcFront').className = 'fc-face fc-front' + (fLen > 200 ? ' fc-xlong' : fLen > 110 ? ' fc-long' : '') + (/\n/.test(card.front || '') ? ' fc-list' : '');   /* v7.3.7 통합 카드 지문 목록 */
     $('#fcBack').innerHTML = cfBackHtml(card);
     $('#fcard').classList.toggle('flipped', CF.flipped);
+    /* 12/22: 카드를 새로 그리면 맨 위부터 — 앞 카드에서 내린 스크롤 위치가 남지 않게 */
+    var fcs = document.querySelector('#fcard .fc-scroll'); if (fcs) fcs.scrollTop = 0;
   }
   function cfAnswer(known) {
     var card = CF.deck[CF.i];

@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612222205">
+<link rel="stylesheet" href="style.css?v=202612222216">
 </head>
 <body>
 
@@ -328,14 +328,14 @@
       <span id="cfMeta">카드 0장</span>
       <button class="mini" id="cfRestart">🔄 처음부터</button>
     </div>
-    <button class="fcard" id="fcard" aria-label="카드를 눌러 정답 보기">
+    <div class="fcard" id="fcard" role="button" tabindex="0" aria-label="카드를 눌러 정답 보기">
       <span class="fc-tag" id="fcTag">-</span>
-      <span class="fc-scroll">
+      <div class="fc-scroll">
         <span class="fc-face fc-front" id="fcFront">카드를 눌러 주세요</span>
         <span class="fc-face fc-back" id="fcBack"></span>
-      </span>
+      </div>
       <span class="fc-hint">탭하면 뒤집혀요</span>
-    </button>
+    </div>
     <div class="fc-actions">
       <button class="btn ghost" id="fcHard">🤔 헷갈림</button>
       <button class="btn primary" id="fcKnown">✅ 외웠음</button>
@@ -637,8 +637,8 @@
   </div>
 </div>
 
-<script src="lib.js?v=202612222205"></script>
-<script src="data.js?v=202612222205"></script>
-<script src="app.js?v=202612222205"></script>
+<script src="lib.js?v=202612222216"></script>
+<script src="data.js?v=202612222216"></script>
+<script src="app.js?v=202612222216"></script>
 </body>
 </html>
