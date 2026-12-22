@@ -3942,7 +3942,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var shown = {};
     if (fbEl) [].forEach.call(fbEl.querySelectorAll('mark.kw'), function (m) { shown[m.textContent] = 1; });
     var words = kwWords(map).filter(function (w) {
-      return (map[w] === 'p' || map[w] === 'n' || map[w] === 'pu' || map[w] === 'nu') && String(st || '').indexOf(w) >= 0 && !shown[w];
+      return (map[w] === 'p' || map[w] === 'n' || map[w] === 'pu' || map[w] === 'nu' || map[w] === 'st') && String(st || '').indexOf(w) >= 0 && !shown[w];
     });
     /* 긴 말 안에 든 짧은 말은 한 번만 */
     words = words.filter(function (w) { return !words.some(function (o) { return o !== w && o.indexOf(w) >= 0; }); });
@@ -6030,6 +6030,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function legendBodyHtml() {
     return '<p>' + pnLegendInner() + '</p>' +
       '<p><mark class="hl-pos hl-u">빨강 밑줄</mark> · <mark class="hl-neg hl-u">파랑 밑줄</mark> = 낱말 하나로 말하기 어려운 곳 — 구·절·문장 전체가 된다/안 된다일 때, 뒤에 붙은 없어·아니다가 뜻을 정할 때</p>' +
+      '<p><mark class="hl-stage hl-u">자주 밑줄</mark> = 기수·미수·실행의 착수를 가르는 조건</p>' +
       '<p><mark class="hl-major">이론·학파</mark> <mark class="hl-scholar">학자 이름</mark> <mark class="hl-key">시험 포인트</mark> <mark class="hl-num">숫자·조문</mark></p>';
   }
   function openLegendSheet() {
@@ -6852,7 +6853,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      '범죄능력이 없어서'·'계속범이 아니에요'처럼 결론을 가르는 말은 그대로 둔다 */
   var PN_NEUTRAL_U = { '임의성이': 1, '수박': 1, '지정': 1, '일정한 주거': 1 };
   function pnShape(cls, w, isKw, reason, foll, v) {
-    if (cls !== 'hl-pos' && cls !== 'hl-neg') return '';
+    if (cls === 'hl-stage') return ' hl-u'; if (cls !== 'hl-pos' && cls !== 'hl-neg') return '';
     if (v === 'pu' || v === 'nu') return ' hl-u';
     /* 구·절·문장 전체가 긍정·부정인 경우(뒤에서 정해진 것)는 밑줄만 */
     if (reason !== 'kw' && reason !== 'table' && reason !== 'prev-repl') return ' hl-u';
@@ -6878,7 +6879,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var re = new RegExp('(^|[^가-힣])(' + alt + ')', 'g');
     return h.replace(re, function (m0, pre, w, off, whole) {
       var v = em[w];
-      if (v !== 'p' && v !== 'n' && v !== 'pu' && v !== 'nu' && v !== '') return m0;   /* v7.3.12: '' = 죄가 되는 말은 아니지만 중요한 낱말 → 초록 형광펜 (수진 님 12/12 '협력') */
+      if (v !== 'p' && v !== 'n' && v !== 'pu' && v !== 'nu' && v !== 'st' && v !== '') return m0;   /* v7.3.12: '' = 죄가 되는 말은 아니지만 중요한 낱말 → 초록 형광펜 (수진 님 12/12 '협력') */
       var end = off + m0.length;
       if (/[가-힣]/.test(whole.charAt(end)) && !kwEndOk(whole.slice(end, end + 4))) return m0;
       var cls = pnCls(v);   /* 12/15: 'pu'/'nu' = 죄명·법적 결론어 — 도형 없이 빨강/파랑 밑줄 */
@@ -6911,7 +6912,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function kwPaintEl(el, map, noShape, noChoice) {
     if (!el || !map || !el.ownerDocument) return 0;
-    var words = kwWords(map).filter(function (w) { return map[w] === 'p' || map[w] === 'n' || map[w] === 'pu' || map[w] === 'nu' || map[w] === ''; });
+    var words = kwWords(map).filter(function (w) { return map[w] === 'p' || map[w] === 'n' || map[w] === 'pu' || map[w] === 'nu' || map[w] === 'st' || map[w] === ''; });
     if (!words.length) return 0;
     var doc = el.ownerDocument, n = 0;
     var shapeW = {};
@@ -7101,7 +7102,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function pnTake(pm, ph) {
     return (pm && pm[ph] && pm[ph].length) ? pm[ph].shift() : '';
   }
-  function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v; return (x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key'); }
+  function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v; return (x === 'st') ? 'hl-stage' : ((x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key')); }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
     /* [[핵심구문]] → 긍정 빨강(hl-pos) / 부정 파랑(hl-neg) / 그 밖은 핵심 키워드 민트. 대괄호는 화면에 남기지 않는다
