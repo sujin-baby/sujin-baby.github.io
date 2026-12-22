@@ -7260,6 +7260,33 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     units.filter(function (u) { return anchor.indexOf(u) < 0; })
       .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
       .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
+    /* 짝 색 형광펜 (수진 님 제안·피클 승인 12/22): 학자·이론 짝이 2~3개 비교 해설이면
+       짝마다 같은 색 하나로 묶는다. 짝 1개·4개 이상·학자 없는 단독 이론명은 기존 색 유지,
+       결론 문장은 칠하지 않고 형광펜+밑줄 이중 표시를 쓰지 않는다. */
+    (function () {
+      var seq = list.filter(function (x) { return keep[x.i] && /hl-scholar|hl-major/.test(x.full); });
+      var pairs = [], cur = null;
+      seq.forEach(function (x) {
+        var isScholar = /hl-scholar/.test(x.full);
+        if (isScholar) {
+          if (!cur) { cur = { items: [x], done: false }; pairs.push(cur); }
+          else if (cur.done) { cur = { items: [x], done: false }; pairs.push(cur); }
+          else cur.items.push(x);
+        } else if (cur && !cur.done) {
+          var last = cur.items[cur.items.length - 1];
+          var gap = s.slice(last.i + last.len, x.i).replace(/<[^>]*>/g, '');
+          if (gap.length <= 30 && !/[.?!]/.test(gap)) { cur.items.push(x); cur.done = true; }
+          cur = null;
+        }
+      });
+      var done = pairs.filter(function (p) { return p.done; });
+      if (done.length < 2 || done.length > 3) return;
+      done.forEach(function (p, k) {
+        p.items.forEach(function (x) {
+          x.full = x.full.replace(/hl-scholar|hl-major/, 'hl-pair' + (k + 1));
+        });
+      });
+    })();
     var out = '', pos = 0;
     list.forEach(function (x) {
       out += s.slice(pos, x.i) + (keep[x.i] ? x.full : x.inner);
