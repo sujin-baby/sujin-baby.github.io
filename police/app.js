@@ -6894,7 +6894,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        (v7.3.1 '틀린 문장에는 안 칠함'은 이 기준으로 바꿈 — 그때 걱정은 틀린 문장의 주장 쪽 낱말에 빨강이 붙는 것)
      · 답하기 전·해설을 펴기 전에는 그리지 않는다 (정답이 새지 않게)
      · 이미 그려진 화면의 글자 마디(text node)만 감싸므로 다른 형광펜·태그는 그대로 */
-  function kwPaintEl(el, map, noShape) {
+  /* 빈칸 선택지 괄호 '( A / B )' 안의 낱말은 지문에 칠하지 않는다 — 어느 보기가 정답인지 새지 않게 (수진 님 12/22 IMG_5685) */
+  function kwInChoice(tn, a, b) {
+    var par = tn && tn.parentNode;
+    if (!par || !par.childNodes) return false;
+    var full = '', off = -1, i, k, rs;
+    for (i = 0; i < par.childNodes.length; i++) {
+      var ch = par.childNodes[i];
+      if (ch === tn) off = full.length;
+      full += ch.textContent || '';
+    }
+    if (off < 0) return false;
+    rs = hlChoiceRanges(full);
+    for (k = 0; k < rs.length; k++) if (off + a < rs[k][1] && off + b > rs[k][0]) return true;
+    return false;
+  }
+  function kwPaintEl(el, map, noShape, noChoice) {
     if (!el || !map || !el.ownerDocument) return 0;
     var words = kwWords(map).filter(function (w) { return map[w] === 'p' || map[w] === 'n' || map[w] === 'pu' || map[w] === 'nu' || map[w] === ''; });
     if (!words.length) return 0;
@@ -6925,6 +6940,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         s0.replace(re, function (m0, pre, w, off) {
           var a = off + pre.length, end = a + w.length;
           if (/[가-힣]/.test(s0.charAt(end)) && !kwEndOk(s0.slice(end, end + 4))) return m0;
+          if (noChoice && kwInChoice(tn, a, end)) return m0;
           var cls = pnCls(map[w]);   /* v7.3.12 '' = 초록 형광펜 · 12/15 'pu'/'nu' = 밑줄 */
           var sp = pnShape(cls, w, true, 'kw', s0.slice(end, end + 16), map[w]);
           if (noShape && (sp === ' hl-o' || sp === ' hl-t')) sp = ' hl-u';
@@ -6949,7 +6965,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var map = kwMap(q);
     if (!map) return;
     $$('#quiz .q-text, #quiz .q-bt').forEach(function (el) {
-      if (!el.querySelector('mark.kw')) kwPaintEl(el, map, true);
+      if (!el.querySelector('mark.kw')) kwPaintEl(el, map, true, true);
     });
   }
   /* 자료실 OX 카드 — 위 지문과 아래 해설을 같은 낱말·같은 색으로 (v7.3.14, 수진 님 12/12 "왜 위는 세모고 아래는 그린색형광밑줄이야")
@@ -6972,7 +6988,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (own) { for (k in own) { map[k] = own[k]; has = true; } }
     if (tbl) { for (k in tbl) { if (!Object.prototype.hasOwnProperty.call(map, k)) { map[k] = tbl[k]; has = true; } } }
     if (has && !body.querySelector('mark.kw')) {
-      kwPaintEl(body, map, true);
+      kwPaintEl(body, map, true, true);
       if (sol && own) kwPaintEl(sol, own);   /* 해설에는 도형 포함 그대로 */
     }
     if (sol && !body.querySelector('mark.kw') && !has) {
@@ -6982,7 +6998,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!w || w.length < 2 || w.length > 24) return;
         sm[w] = m.classList.contains('hl-o') ? 'p' : (m.classList.contains('hl-t') ? 'n' : '');
       });
-      if (Object.keys(sm).length) kwPaintEl(body, sm, true);
+      if (Object.keys(sm).length) kwPaintEl(body, sm, true, true);
     }
   }
   function lrStmtKwPaintAll(root) {
@@ -11886,6 +11902,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (/[가-힣]/.test(s.charAt(at + len)) && !HL_PART.test(s.slice(at + len, at + len + 4))) return false;
     return true;
   }
+  /* 빈칸 선택지 괄호 '( A / B )' 안에는 자동 형광펜(HL_TERM·LIBHL)을 치지 않는다 (수진 님 12/22 IMG_5685)
+     — cr44#24 '( 경제적 관점에서 / 법률적 관점에서 )' 에 HL_TERM 이 양쪽 다 걸려 오답 보기까지 초록 밑줄이 그어졌다 */
+  function hlChoiceRanges(s) {
+    var out = [], re = /[(\uFF08]([^()\uFF08\uFF09]{1,240})[)\uFF09]/g, m;
+    while ((m = re.exec(s))) {
+      if (m[1].indexOf('/') < 0) continue;
+      if (m[1].split('/').filter(function (x) { return x.trim(); }).length < 2) continue;
+      out.push([m.index, m.index + m[0].length]);
+    }
+    return out;
+  }
   function pdfHlRanges(s, bid) {
     var marks = [], i, j;
     (LIBHL[bid] || []).forEach(function (p) {
@@ -11902,6 +11929,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     while ((m = HL_TERM.exec(s))) terms.push([m.index, m.index + m[0].length]);
     marks = marks.concat(terms);
     marks = marks.filter(function (r) { return hlWordOk(s, r[0], r[1] - r[0]); });
+    var skip = hlChoiceRanges(s);
+    if (skip.length) marks = marks.filter(function (r) {
+      for (var k = 0; k < skip.length; k++) if (r[0] < skip[k][1] && r[1] > skip[k][0]) return false;
+      return true;
+    });
     marks.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
     var out = [];
     for (i = 0; i < marks.length && out.length < 4; i++) {
