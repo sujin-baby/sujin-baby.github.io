@@ -2830,7 +2830,7 @@ body,button,input,textarea,select{
        핵심 키워드 .hl-key / 원본 PDF 굵은 글씨 .hl-pdf   민트
        숫자·조문  .hl-num       배경 없이 주황 글씨 + 점선 밑줄
    ============================================================ */
-mark.hl-major,mark.hl-scholar,mark.hl-key,mark.hl-pdf,mark.hl-pos,mark.hl-neg,mark.hl-guilt{
+mark.hl-major,mark.hl-scholar,mark.hl-key,mark.hl-pdf,mark.hl-pos,mark.hl-neg,mark.hl-guilt,mark.hl-stage{
   border-radius:4px;padding:0 2px;font-weight:700;border-bottom:1.5px solid transparent;text-decoration:none;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.hl-pos{background:rgba(255,93,93,.18);color:#FFD9D9;border-bottom:2px solid rgba(255,93,93,.8)}
@@ -3229,7 +3229,7 @@ mark.hl-t::after{left:-.9em;right:-.9em;top:-.92em;bottom:-.26em;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='50,2.5 98.5,97.5 1.5,97.5' fill='none' stroke='%2338bdf8' stroke-width='2.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%}
 mark.hl-u{background:none;border-bottom:0;border-radius:0;padding:0;font-weight:700;
   text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-skip-ink:none}
-mark.hl-pos.hl-u{color:#FFD9D9;text-decoration-color:#ff5d5d}
+mark.hl-pos.hl-u{color:#FFD9D9;text-decoration-color:#ff5d5d} mark.hl-stage{background:rgba(232,121,249,.16);color:#F5D0FE;border-bottom:2px solid rgba(232,121,249,.85)} mark.hl-stage.hl-u{color:#F5D0FE;text-decoration-color:#e879f9}
 mark.hl-neg.hl-u{color:#CDEFFF;text-decoration-color:#38bdf8}
 mark.hl-guilt{background:none;border-bottom:0;padding:0;border-radius:0;
   text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-color:#38bdf8;text-decoration-skip-ink:none}
