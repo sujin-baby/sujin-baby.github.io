@@ -11270,7 +11270,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     applyLawFilter(root, LAWPICK[S.subj] || '');
     if ($('#pkSchWrap', root)) setLawMode(root, SCH_MODE[S.subj] || 'unit');
     var mmb = $('#mmOpen', root);
-    if (mmb) mmb.onclick = function () { sfx('tap'); mmOpen(); };
+    if (mmb) mmb.onclick = function () { sfx('tap'); mmOpen(this); };
   }
   /* 🧩 범죄학 학자 짝맞추기 — 98쌍 (2026-12-23 신설)
      출처: app.js SCHOLARS(학자별 총정리) 98명 카드의 n·s·d·k·t, LAW_TABLE 범죄학, 두문자, data.js 범죄학 문항.
@@ -11801,7 +11801,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<p class="mm-instr">' + instr + '</p>';
     if (MM.pass === 2) h += '<p class="mm-retrybar">틀렸던 ' + n + '짝을 다시 물어요 — 바로 보고 다시 맞혀 보세요.</p>';
     if (MM.pass === 1) h += mmFillNoteHtml();
-    h += '<p class="mm-foot">틀린 짝은 정답 짝만 보여 줘요 · 판의 마지막 1짝은 소거법이라 기록에서 빼요</p>';
+    h += '<p class="mm-foot">틀린 짝은 정답 짝만 보여 줘요 · 판의 마지막 1짝은 소거법이라 첫 시도·clean 기록에서 빼요</p>';
     var lh = MM.mode === 'A' ? '학자' : (MM.mode === 'B' ? '학자 · 이론' : '단서');
     var rh = MM.mode === 'A' ? '이론' : (MM.mode === 'B' ? '결정적 특징' : '학자');
     h += '<div class="mm-colh"><span>' + lh + '</span><span>' + rh + '</span></div>';
@@ -11942,7 +11942,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     document.body.classList.toggle('mm-on', MM.open);
     if (prevFocus) mmRestoreFocus(el, prevFocus);
   }
-  function mmOpen() {
+  /* 닫을 때 포커스를 돌려놓을 버튼 — mmOpen()을 실제로 호출한 opener (#mmOpen 등) */
+  var mmOpenerEl = null;
+  function mmOpen(opener) {
+    var matchEl = document.getElementById('match');
+    var active = document.activeElement;
+    if (opener && opener.focus) mmOpenerEl = opener;
+    else if (active && active !== document.body && active !== document.documentElement && !(matchEl && matchEl.contains(active))) mmOpenerEl = active;
+    else mmOpenerEl = null;
     MM.open = true; MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null;
     document.removeEventListener('keydown', mmTrapKey, true);
     document.addEventListener('keydown', mmTrapKey, true);
@@ -11958,6 +11965,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (el) el.classList.add('hidden');
     document.body.classList.remove('mm-on');
     mmSyncCta();
+    /* 열었던 버튼이 아직 있고 화면에 보이면 그리로 포커스 복귀 */
+    var op = mmOpenerEl; mmOpenerEl = null;
+    if (op && document.contains(op) && op.getClientRects().length && getComputedStyle(op).visibility !== 'hidden') {
+      try { op.focus(); } catch (e) {}
+    }
   }
   function mmHome() { MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null; mmRender(); }
   function mmClick(e) {
@@ -17015,10 +17027,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* 오답 공식 암기장 정리 — G-POINT 표가 준비된 뒤에 한 번(같은 공식 카드 병합) */
-  try { if (gbMigrate()) save(); } catch (e) {}
-  initMemoKb();
+  try { if (gbMigrate()) save(); } catch (e) { try { console.error('[boot] gbMigrate', e); window.__policeErrors.push('boot:gbMigrate:' + (e && e.message)); } catch (x) {} }
+  try { initMemoKb(); } catch (e) { try { console.error('[boot] initMemoKb', e); window.__policeErrors.push('boot:initMemoKb:' + (e && e.message)); } catch (x) {} }
   $('#path')._scrolled = true;   // 첫 화면에서 D-Day·히어로가 가려지지 않게 자동 스크롤 생략
-  renderAll();
+  /* 🛟 부팅 완료 표시 (2026-12-23)
+     · renderAll() 까지 끝나면 <html data-app-ready="1"> — index.html의 부팅 감시가 이 값을 본다
+     · renderAll()이 예외로 중단되면 appReady를 남기지 않아 index.html이 정지 화면 대신 복구 배너를 띄운다 */
+  try {
+    renderAll();
+    document.documentElement.dataset.appReady = '1';
+  } catch (e) {
+    try { console.error('[boot] renderAll', e); window.__policeErrors.push('boot:renderAll:' + (e && e.message)); } catch (x) {}
+  }
   /* 🧪 화면 검수용(개발): 주소에 ?q=문항ID를 붙이면 그 문항 하나만 바로 연다
      — 수진 님 화면에는 영향이 없고, 해설·버튼 크기를 실제와 같이 확인할 때만 쓴다 */
   (function () {
