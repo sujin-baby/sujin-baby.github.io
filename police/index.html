@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612231445';
+  var VER = '202612231650';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612231445">
+<link rel="stylesheet" href="style.css?v=202612231650">
 </head>
 <body>
 
@@ -366,9 +366,10 @@
       <span class="mode-body"><b>1줄 OX 회독</b><i id="mOxTxt">시간 제한 없이 한 문장씩 O/X</i></span>
       <span class="mode-go">›</span>
     </button>
-    <div id="oxScopeRow" class="hidden" style="display:flex;gap:8px;margin:2px 0 10px">
-      <button id="oxScopeRecent" style="flex:1;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">최근 체크한 강의부터</button>
-      <button id="oxScopeMix" style="flex:1;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">체크 진도 섞어서</button>
+    <div id="oxScopeRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px">
+      <button id="oxScopeRecent" style="flex:1 1 150px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">최근 체크한 강의부터</button>
+      <button id="oxScopeMix" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">체크 진도 섞어서</button>
+      <button id="oxScopeMust" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">★ 무조건 암기만</button>
     </div>
     <button class="mode-card audio-btn" id="mAudio">
       <span class="mode-ico">🎧</span>
@@ -723,8 +724,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612231445"></script>
-<script src="data.js?v=202612231445"></script>
-<script src="app.js?v=202612231445"></script>
+<script src="lib.js?v=202612231650"></script>
+<script src="data.js?v=202612231650"></script>
+<script src="app.js?v=202612231650"></script>
 </body>
 </html>

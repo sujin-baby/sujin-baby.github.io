@@ -3572,6 +3572,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         });
       });
     });
+    /* 12/23: 책 PART 5 체크 문항 중 기존 4지선다 파생 OX와 겹치는 문장은 부모의 oxSt[선지번호]에 무조건 암기 표시를 둔다
+       (it.st = 문장이라 이름을 피해 it.must에 둔다) */
+    out.forEach(function (it) {
+      if (it.idx != null && it.q && it.q.oxSt && it.q.oxSt[it.idx]) it.must = it.q.oxSt[it.idx];
+    });
     return out;
   }
   /* ⚡ 1분 깨우기 (v7.3 · 수진 님 12/09 "어플만 키면 졸려")
@@ -3659,7 +3664,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var sid = wake ? null : (S.mix ? null : (S.subj === 'gtelp' ? null : S.subj));
     /* OX 범위 선택 (수진 님 12/22): 'recent' = 최근 체크한 강의(오늘 없으면 가장 최근 날짜) 범위만, 그 밖 = 체크 진도 전체 섞어서 */
     var all;
-    if (!wake && scope === 'recent') {
+    if (!wake && scope === 'must') {
+      /* 12/23: ★ 무조건 암기 표시가 붙은 문장만 — 책 단원별 OX 체크분이라 진도 체크와 상관없이 문제은행 전체에서 찾는다 */
+      var onlyMust = function (it) { return (it.must || (it.q && it.q.st)) > 0; };
+      all = oxItems(null, false).filter(onlyMust);
+      if (!all.length) { toast('★ 무조건 암기 표시된 문장이 아직 없어요'); return; }
+      sid = null;
+    } else if (!wake && scope === 'recent') {
       var rpool = sid ? poolForSubject(sid, 'today')
         : OX_SIDS.reduce(function (a, k) { return a.concat(poolForSubject(k, 'today')); }, []);
       all = oxItems(sid, true, rpool);
@@ -3678,9 +3689,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var ranked = shuffle(all.slice()).sort(oxQOrder);
       pick = pickOnePerParent(ranked, Math.min(RV_CAP, ranked.length));
     }
-    OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null, wake: wake };
+    OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null, wake: wake, scope: scope };
     var oxT = $('#oxTitle');
-    if (oxT) oxT.textContent = wake ? '⚡ 1분 깨우기' : '⭕ 1줄 OX 회독';
+    if (oxT) oxT.textContent = wake ? '⚡ 1분 깨우기' : (scope === 'must' ? '★ 무조건 암기 OX' : '⭕ 1줄 OX 회독');
     document.body.style.overflow = 'hidden';
     $('#oxq').classList.remove('hidden');
     clearInterval(OX.timer);
@@ -3701,6 +3712,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return ka[i] < kb[i] ? -1 : 1;
     }
     return 0;
+  }
+  /* 12/23: 무조건 암기 별 배지 — st 1 = ★ 무조건 암기, st 2 = ★★ 최우선 암기 (책 별표 013·045·131) */
+  function oxStarHtml(lv) {
+    lv = Number(lv) || 0;
+    if (lv >= 2) return '<span class="q-star st2">★★ 최우선 암기</span>';
+    if (lv >= 1) return '<span class="q-star st1">★ 무조건 암기</span>';
+    return '';
   }
   function renderOx() {
     if (!OX || OX.over) return;   /* 시간 종료·결과 화면 뒤에 늦게 도착한 타이머가 결과를 덮지 않게 */
@@ -3735,7 +3753,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var oxSk = srcKind(it.q);
     /* 12/15 ⑤: 출처 줄은 문장 위가 아니라 답한 뒤 피드백 맨 아래로 (문제은행 4지선다와 같은 기준) */
     $('#oxBody').innerHTML =
-      '<div class="ox-tag">' + (it.q.st ? '<span class="q-star">⭐ 꼭 암기</span> ' : '') +
+      '<div class="ox-tag">' + (((it.must || it.q.st) ? oxStarHtml(it.must || it.q.st) + ' ' : '')) +
       (oxSk ? '<span class="src-cls ' + oxSk.k + ' q-srcmini hidden" id="oxSrcCls">' + oxSk.t + '</span> ' : '') +
       '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
       sureRowHtml('oxSure') + '</div>' +
@@ -4038,8 +4056,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '<button class="btn primary" id="oxDone">오늘 공부 이어서 ›</button></div></div>'
         : '<div class="oxr-btns"><button class="btn primary" id="oxAgain">다음 20문장 이어서</button>' +
           '<button class="btn ghost" id="oxDone">닫기</button></div></div>');
-    var wk = OX.wake;
-    $('#oxAgain').onclick = function () { closeOx(); startOx(wk); };
+    var wk = OX.wake, sc = OX.scope;
+    $('#oxAgain').onclick = function () { closeOx(); startOx(wk, sc); };
     if (wk) {
       /* 깨우기가 끝나면 바로 '오늘 공부 이어서'로 — 깬 김에 다음 걸음까지 (버튼은 홈의 큰 버튼과 같은 길) */
       $('#oxDone').onclick = function () {
@@ -4774,7 +4792,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.retry) h += '<div class="rq-head"><span class="rq-ico">🔁</span><span><b>아까 틀린 문제 · 다시 한 번</b><i>' + (it.shuf ? '보기 순서를 바꿨어요 — ' : '') + '왜 그게 답인지 떠올리고 골라 보세요</i></span></div>';
     if (QS.pre) h += '<div class="rq-head pre"><span class="rq-ico">🔮</span><span><b>강의 전 미리 풀기 · 틀려도 괜찮아요</b><i>기록에 안 남아요. 먼저 고민해 두면 강의에서 답이 더 잘 들어와요</i></span></div>';
     if (it.boss) h += '<div class="boss-head"><span class="bh-ico">👾</span><span><b>오늘의 보스 문제</b><i>3연속 정답 기념 · 맞히면 +' + BOSS_BONUS + ' P</i></span></div>';
-    h += '<div class="q-tags">' + (q.st ? '<span class="q-star">⭐ 꼭 암기</span>' : '') +
+    h += '<div class="q-tags">' + (q.st ? oxStarHtml(q.st) : '') +
       (sk ? '<span class="src-cls ' + sk.k + ' q-srcmini hidden" id="qSrcCls">' + sk.t + '</span>' : '') +
       '<span class="q-tag" id="qTag" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
       sureRowHtml('qSure') + '</div>' +
@@ -6759,9 +6777,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '델라트르', '엘렌베르거', '칼리카크', '그린버그', '쉐이퍼', '섀퍼',
     /* 형사법 */
     '벨링', '마이어', '웰첼', '라드브루흐', '예링', '메츠거',
-    '셀린', '프로이트', '펠드버그', '고다드', '체스니-린드', '메스너', '매스너', '헨티히', '버식', '니더호퍼', '윌킨스', '덕데일', '맛짜', '힌델링', '힌델랑', '크로이쯔베르크', '브레이스웨이트', '막스 베버', '로버트 필', '오거스트 볼머', '봉거', '마이호퍼', '챔블리스', '스차퍼', '달가드', '아바딘스키', '드버거', '로벅', '크로이츠베르크', '스펠만', '톤리', '피어슨', '지오다노', '엘더퍼', '헨리 필딩', '패링턴', '아담스', '존 하워드', '로렌츠', '크리스티안센', '슬로슨', '사이드만', '디니츠', '힌들랑', '클리너드', '스핏쩌', '리켄', '바톨라스', '콜빈', '크링그렌', '블랑코', '파링턴', '레크레스', '로젠펠드', '사무엘 워커', '브라이어', '필리아빈', '크랜던', '하이덴 하이머', '오스카 뉴먼', '미할로프스키', '사익스', '포이에르바하', '글륙부부', '매드닉', '워렌', '왈도', '머피', '체스니린드', '하더웨이', '맥킨리', '호프만', '블라우', '시겔', '에버딘스키', '에이버딘스키', '맥데빗', '카스피', '크레펠린', '스코건', '칼멘', '크링글렌', '슈푸르츠하임', '라바터', '월터스', '헌스타인', '미쓰', '메이어', '매케이', '펜로즈', '뢰버', '사빌', '클리블랜드', '셀러스', '아미르', '매셔르슈미트', '브론너', '머레이', '트렘블리', '엘리스', '맥드빗', '레들', '와인맨', '아이히호른', '린드스미스', '던햄', '클리나드', '트레비노', '그로브스', '파우스트', '페링턴', '크로우', '슈베딩거', '로렌츠와 위그', '에크·스펠만', '미스·마이어', '미쓰와 메이어', '로우·걸리', '버식·웹', '포터·롤러', '힐리·브론너',
+    '셀린', '프로이트', '펠드버그', '고다드', '체스니-린드', '메스너', '매스너', '헨티히', '버식', '니더호퍼', '윌킨스', '덕데일', '맛짜', '힌델링', '힌델랑', '크로이쯔베르크', '브레이스웨이트', '막스 베버', '로버트 필', '오거스트 볼머', '봉거', '마이호퍼', '챔블리스', '스차퍼', '달가드', '아바딘스키', '드버거', '로벅', '크로이츠베르크', '스펠만', '톤리', '피어슨', '지오다노', '엘더퍼', '헨리 필딩', '패링턴', '아담스', '존 하워드', '로렌츠', '크리스티안센', '슬로슨', '사이드만', '디니츠', '힌들랑', '클리너드', '스핏쩌', '리켄', '바톨라스', '콜빈', '크링그렌', '블랑코', '파링턴', '레크레스', '로젠펠드', '사무엘 워커', '브라이어', '필리아빈', '크랜던', '하이덴 하이머', '오스카 뉴먼', '미할로프스키', '사익스', '포이에르바하', '매드닉', '워렌', '왈도', '머피', '체스니린드', '하더웨이', '맥킨리', '호프만', '블라우', '시겔', '에버딘스키', '에이버딘스키', '맥데빗', '카스피', '크레펠린', '스코건', '칼멘', '크링글렌', '슈푸르츠하임', '라바터', '월터스', '헌스타인', '미쓰', '메이어', '매케이', '펜로즈', '뢰버', '사빌', '클리블랜드', '셀러스', '아미르', '매셔르슈미트', '브론너', '머레이', '트렘블리', '엘리스', '맥드빗', '레들', '와인맨', '아이히호른', '린드스미스', '던햄', '클리나드', '트레비노', '그로브스', '파우스트', '페링턴', '크로우', '슈베딩거', '로렌츠와 위그', '에크·스펠만', '미스·마이어', '미쓰와 메이어', '로우·걸리', '버식·웹', '포터·롤러', '힐리·브론너',
     /* 12/23 verify 게이트 2번: 학자 사전·두문자 토큰 중 HL_SCHOLAR 누락 12개 — data·lib 문맥 확인(일반 낱말 오탐 0) 후 추가 */
     '마츠아', '브렌팅햄', '세이드만', '슐싱어', '아그뉴', '에크', '월튼', '타넨바움', '태넌바움', '토비', '호체', '히르시',
+    /* 12/23 (IMG_5821): '힐리(W. Healy) · 글룩부부'처럼 ·로 이어진 복수 학자명 중 앞 이름이 빠져 있던 학자 —
+       data·lib 문맥 확인(모두 학자명으로만 쓰임) 후 추가. '글륙부부' 오타 항목은 '글룩부부'로 교정하며 제거 */
+    '힐리', '데일리', '로우', '웨스트', '쥬크',
   ]);
   /* 대분류·학파·큰 이론 틀 — 금색 */
   var HL_MAJOR = hlUniq([
@@ -6776,7 +6797,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '문화갈등이론', '계급문화이론', '집단갈등이론', '권력통제이론', '체형이론',
     '상황적 범죄예방', '환경설계', '합리적 선택', '사회계약설',
     /* 12/22 (수진 님 cri-park-491): 맛차·마차의 표류(드리프트)·중화기술도 이론 낱말로 칠한다 */
-    '중화기술', '표류', '표류이론', '드리프트', '드리프트이론'
+    '중화기술', '표류', '표류이론', '드리프트', '드리프트이론',
+    /* 12/23 (IMG_5822): '아노미'+'이론'이 두 색으로 쪼개지던 복합 이론·개념명 — 통째로 한 덩어리로 칠한다
+       (띄어쓴 '아노미 이론'·'사회유대 이론'은 hlRe가 이론·학파 앞을 \s?로 받으므로 같은 항목 하나로 둘 다 잡힌다) */
+    '아노미이론', '차별접촉이론', '사회학습이론', '제도적 아노미이론', '차별적 기회이론', '학습이론',
+    '고전주의 범죄학파', '실증주의 범죄학파', '고전주의 범죄학이론', '고전주의 범죄이론', '고전학파 범죄이론', '다원주의 갈등이론',
+    '행동주의 학습이론', '미시 학습이론'
   ]);
   /* 세부 핵심 키워드·법률 용어 — 민트색 */
   var HL_KEY = hlUniq([
@@ -6806,7 +6832,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function hlRe(list, extra) {
     var t = hlUniq(list).slice().sort(function (a, b) { return b.length - a.length; })
-      .map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s?'); });
+      .map(function (x) {
+        var e = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s?');
+        /* 12/23 (IMG_5822): '아노미 이론'·'하위문화 이론'처럼 이론·학파 앞을 띄어 쓴 형태도 같은 이름으로 잡는다 */
+        return e.replace(/(이론|학파|원인론)$/, '\\s?$1');
+      });
     if (extra) t = t.concat(extra);
     return new RegExp('(?:' + t.join('|') + ')', 'g');
   }
@@ -7312,7 +7342,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (ok && !ok(m[0], m.index, m.index + m[0].length)) continue;
         if (!(wok || hlWordOk)(raw, m.index, m[0].length)) continue;   /* 낱말 중간에서 걸리는 표시는 치지 않는다 (12/10) */
         if (!plain && pnFixed(m[0]) === '-') continue;      /* v7.3.86: 문항별로 '표시 안 함'(형사법 '올린' ≠ 학자 올린) */
-        cands.push([m.index, m.index + m[0].length, cls, pr]);
+        cands.push([m.index, m.index + m[0].length, cls, pr, null, null, null, 1]);
       }
     }
     scan(HL_MAJOR_PAT, 'hl-major', 2, function (s) { return !HL_MAJOR_BAD[s]; });
@@ -7342,6 +7372,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (/^\s*에\s*따라/.test(rest)) return false;                                     /* '나이에 따라' = 연령 */
       return /통제/.test(rest);
     });
+    /* 12/23 (IMG_5822): '아노미이론'의 '아노미'처럼 더 긴 낱말 안에 통째로 들어 있는 짧은 낱말 후보는 버린다 —
+       짧은 쪽이 먼저 자리를 차지해 '아노미'(보라) + '이론'(노랑)처럼 한 이론명이 두 조각·두 색으로 쪼개지던 원인.
+       [[핵심구]]·PDF 굵은 글씨 후보(c[7] 없음)는 이 비교에서 건드리지 않는다 */
+    (function () {
+      var terms = cands.filter(function (c) { return c[7] === 1; });
+      cands = cands.filter(function (c) {
+        if (c[7] !== 1) return true;
+        for (var k = 0; k < terms.length; k++) {
+          var d = terms[k];
+          if (d !== c && d[0] <= c[0] && d[1] >= c[1] && (d[1] - d[0]) > (c[1] - c[0])) return false;
+        }
+        return true;
+      });
+    })();
     cands.sort(function (a, b) { return b[3] - a[3] || a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0]); });
     var taken = [];
     function freeSegs(a, b) {
@@ -8356,9 +8400,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (row) row.classList.toggle('hidden');
     else startOx();
   };
-  var _oxRecent = $('#oxScopeRecent'), _oxMix = $('#oxScopeMix');
+  var _oxRecent = $('#oxScopeRecent'), _oxMix = $('#oxScopeMix'), _oxMust = $('#oxScopeMust');
   if (_oxRecent) _oxRecent.onclick = function () { sfx('tap'); startOx(false, 'recent'); };
   if (_oxMix) _oxMix.onclick = function () { sfx('tap'); startOx(false, 'mix'); };
+  if (_oxMust) _oxMust.onclick = function () { sfx('tap'); startOx(false, 'must'); };
   var _wake = $('#wakeBtn');
   if (_wake) _wake.onclick = function () { sfx('tap'); startOx(true); };
   /* 📝 오답 공식 암기장 · 📊 내 약점 한눈에 */
@@ -10165,7 +10210,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         { k: '아노미이론', w: '뒤르켐 1897', b: ['급격한 사회변동 → 규범 약화 → 아노미', '범죄는 사회의 정상적 현상이라고 봄'], t: '『자살론』 1897' },
         { k: '긴장이론', w: '머튼 1938', b: ['문화적 목표(성공)와 제도적 수단의 괴리', '목표는 같은데 기회가 달라 긴장'], t: '목표 ↔ 수단' },
         { k: '머튼 적응양식 5', c: ['동조', '혁신', '의례', '도피', '반항'], t: '동·혁·의·도·반' },
-        { k: '일반긴장이론', w: '애그뉴 1992', v: '긴장 3유형', c: ['목표 달성 실패', '긍정적 자극의 제거', '부정적 자극의 제시'], t: '부정적 자극이 가장 큼' },
+        { k: '일반긴장이론', w: '애그뉴 1992', v: '긴장 3유형', c: ['목표달성의 실패', '긍정적 자극의 소멸', '부정적 자극의 발생'], t: '부정적 자극이 가장 큼 · 실·소·발' },
         { k: '혁신형', b: ['목표는 인정, 수단은 거부', '수단 대신 범죄로 성공을 추구'], t: '혁신 = 범죄' }
       ] },
       { u: '사회구조이론', g: '하위문화이론', rows: [
@@ -10643,11 +10688,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       x: '혁신을 “목표도 수단도 거부”로 바꾸면 틀린다.',
       t: '동혁의도반 — 동조·혁신·의례·도피·반항' },
     { n: '애그뉴', g: '구조', s: '일반긴장이론', d: '1992 · 긴장 3유형', a: '아그뉴',
-      k: [['3유형', '목표 달성 실패 · 긍정적 자극의 제거 · 부정적 자극의 제시'],
-          ['최대', '부정적 자극의 제시가 가장 큰 긴장'],
+      k: [['3유형', '목표달성의 실패 · 긍정적 자극의 소멸(=제거·상실) · 부정적 자극의 발생(=제시·출현)'],
+          ['최대', '부정적 자극의 발생이 가장 큰 긴장'],
           ['초점', '청소년 비행']],
-      x: '“긍정적 자극의 제시”로 바꾸면 틀린다 — 제거.',
-      t: '실·제·시 — 실패·제거·제시' },
+      x: '“긍정적 자극의 발생”으로 바꾸면 틀려요 — 소멸. 소멸 ↔ 발생 방향을 바꿔 낸 함정이다.',
+      t: '실·소·발 — 실패·소멸·발생' },
     { n: '메스너·로젠펠드', g: '구조', s: '제도적 아노미', d: '아메리칸드림 4가치',
       k: [['주장', '경제 제도가 정치·학교·가족을 압도하면 경제 논리가 모든 제도를 지배 → 일탈'],
           ['가치', '성취지향 · 개인주의 · 보편주의 · 물질만능'],
@@ -11306,7 +11351,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m028", n: "슈나이더", g: "심리", t: "정신병질 유형론", f: "발양성·우울성·의지박약성", u: 4, l: 14, alt: "" },
     { id: "m029", n: "뒤르켐", g: "구조", t: "아노미이론", f: "『자살론』 · 범죄는 정상", u: 5, l: 18, alt: "" },
     { id: "m030", n: "머튼", g: "구조", t: "긴장이론(아노미)", f: "문화적 목표 ↔ 제도적 수단 · 적응 5", u: 5, l: 19, alt: "" },
-    { id: "m031", n: "애그뉴", g: "구조", t: "일반긴장이론", f: "긴장 3유형 · 실패·제거·제시", u: 5, l: 19, alt: "아그뉴" },
+    { id: "m031", n: "애그뉴", g: "구조", t: "일반긴장이론", f: "긴장 3유형 · 실패·소멸·발생", u: 5, l: 19, alt: "아그뉴" },
     { id: "m032", n: "메스너·로젠펠드", g: "구조", t: "제도적 아노미", f: "아메리칸드림 4가지", u: 5, l: 19, alt: "" },
     { id: "m033", n: "쇼·맥케이", g: "구조", t: "사회해체이론 · 전이지대", f: "빠른 이동성 + 인종·민족 이질성", u: 5, l: 18, alt: "쇼와 맥케이" },
     { id: "m034", n: "파크·버제스", g: "구조", t: "인간생태학", f: "동심원 5지대", u: 5, l: 20, alt: "" },
