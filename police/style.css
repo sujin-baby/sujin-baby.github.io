@@ -4109,7 +4109,7 @@ body.mm-on{overflow:hidden}
 .mm-done-sub b{color:var(--ink)}
 .mm-done-bar{height:10px;border-radius:99px;background:var(--card3);overflow:hidden;margin:0 0 4px}
 .mm-done-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#6ee7b7);border-radius:99px}
-/* 완료 화면 틀린 짝 정리 — 제목 → 핵심 설명 → 두문자 → 시험 함정 → 메타 */
+/* 완료 화면 틀린 짝 정리 — 제목 → 시험 함정 → 핵심 설명 → 두문자 → 메타 */
 .mm-sumcard{background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:12px 13px;margin:0 0 10px;
   display:flex;flex-direction:column;gap:8px}
 .mm-sum-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;line-height:1.35}

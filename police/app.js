@@ -11842,10 +11842,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<em class="mm-strip-t">' + esc(p.t) + '</em></div>' +
       '<button type="button" class="mm-strip-x" data-mm-strip-close="1" aria-label="정답 짝 설명 닫기">×</button>' +
       '</div>';
+    /* 2026-12-23 — 틀린 직후 시선이 먼저 닿도록 ⚠ 함정(구분 조건)을 헤더 바로 아래로 올린다 */
+    if (trap) h += '<div class="mm-trap"><b class="mm-trc">⚠ 함정</b><span>' + esc(trap) + '</span></div>';
     h += mmKHtml(sc, 2);
     if (!sc) h += '<div class="mm-mn"><b class="mm-mnc">특징</b><span>' + esc(p.f) + '</span></div>';
     else if (mn) h += '<div class="mm-mn"><b class="mm-mnc">두문자</b><span>' + esc(mn) + '</span></div>';
-    if (trap) h += '<div class="mm-trap"><b class="mm-trc">⚠ 함정</b><span>' + esc(trap) + '</span></div>';
     if (p.alt || (p2 && p2.id !== p.id && p2.alt)) {
       h += '<div class="mm-alts">' +
         (p.alt ? '<em class="mm-alt">다른 표기 · ' + esc(p.alt) + '</em>' : '') +
@@ -11955,20 +11956,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (elim) h += '<p class="mm-elimnote">마지막 남은 1짝은 소거법이라 첫 시도·정답률 계산에서 뺐어요(본 짝 기록에는 포함).</p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
     if (missIds.length) {
-      h += '<div class="mm-sec">틀린 짝 정리 <em>학자 · 이론 · 핵심 설명 · 함정</em></div>';
+      h += '<div class="mm-sec">틀린 짝 정리 <em>학자 · 이론 · 시험 함정 · 핵심 설명</em></div>';
       missIds.forEach(function (id) {
         var p = mmById(id); if (!p) return;
         var sc = mmScholarOf(p);
         var mn = mmMnemonicOf(p, sc);
         var trap = sc && sc.x ? String(sc.x) : '';
+        /* 피드백 띠와 같은 위계 — 제목 바로 아래 ⚠ 시험 함정, 그 아래 핵심 설명·두문자 */
         h += '<div class="mm-sumcard">' +
           '<div class="mm-sum-h"><b>' + esc(p.n) + '</b>' +
           '<span class="mm-sum-ar" aria-hidden="true">→</span>' +
           '<em class="mm-sum-t">' + esc(p.t) + '</em></div>' +
+          (trap ? '<div class="mm-trap"><b class="mm-trc">⚠ 시험 함정</b><span>' + esc(trap) + '</span></div>' : '') +
           mmKHtml(sc, 3) +
           (sc ? '' : '<p class="mm-scf">' + esc(p.f) + '</p>') +
           (mn ? '<div class="mm-mn"><b class="mm-mnc">두문자</b><span>' + esc(mn) + '</span></div>' : '') +
-          (trap ? '<div class="mm-trap"><b class="mm-trc">⚠ 시험 함정</b><span>' + esc(trap) + '</span></div>' : '') +
           (p.alt ? '<p class="mm-scalt">다른 표기 · ' + esc(p.alt) + '</p>' : '') +
           '<i class="mm-smeta">' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · ' + esc(p.g) + '</i>' +
           '</div>';
