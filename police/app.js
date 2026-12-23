@@ -11484,10 +11484,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return false;
   }
-  /* 0 약한 짝 · 1 밀린 복습 · 2 새 짝 · 3 외운 짝. recent(+10)는 같은 등급 안에서만 뒤로 보낸다 */
+  /* 0 약한 짝 · 1 밀린 복습 · 2 새 짝 · 3 외운 짝. recent(+10)는 같은 등급 안에서만 뒤로 보낸다.
+     소거법으로 본 짝(s만 있고 r·w·k·d 없음)은 아직 풀어 보지 않은 짝이므로 '새 짝'으로 둔다 */
   function mmScoreOf(p, today, rec) {
     var s = mmStat(p.id), tier;
-    if (!s || !s.s) tier = 2;
+    if (!s || !s.s || (!s.r && !s.w && !s.k && !s.d)) tier = 2;
     else if (mmIsWeak(p.id)) tier = 0;
     else if (s.d && s.d <= today) tier = 1;
     else tier = 3;
@@ -11620,6 +11621,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     s.a = todayStr();
     mmSaveStore();
   }
+  /* 소거법 정답 — clean·k·d·첫 시도는 빼고 '본 짝'(s)만 올린다 */
+  function mmRecordSeen(pid) {
+    var m = mmLoad();
+    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '', a: '', lk: '' });
+    s.s = (s.s || 0) + 1;
+    mmSaveStore();
+  }
   function mmSelect(side, pid) {
     if (MM.phase !== 'play') return;
     if (MM.matched[pid]) return;
@@ -11641,7 +11649,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     sfx('ok');
     if (MM.pass === 1) {
       if (!MM.missRec[pid]) {
-        if (lastOne) MM.elim++;                 /* 소거법 정답은 clean·k 증가에서 제외 */
+        if (lastOne) { MM.elim++; mmRecordSeen(pid); }  /* 소거법 정답은 clean·k 증가에서 제외, 본 짝 s만 +1 */
         else { MM.firstTry++; mmRecordClean(pid); }
       }
     } else {
@@ -11664,7 +11672,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     MM.wrongTaps++;
     MM.sel = null;
     MM.shake = { L: lpid, R: rpid };
-    MM.strip = { pid: lpid };
+    MM.strip = { pid: lpid, rpid: rpid };
     sfx('no');
     mmRender();
     var tk = ++MM._shTok;
@@ -11711,17 +11719,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function mmStripHtml() {
     var p = mmById(MM.strip.pid);
     if (!p) return '';
+    var p2 = MM.strip.rpid ? mmById(MM.strip.rpid) : null;
     return '<div class="mm-strip" role="status" aria-live="polite">' +
       '<span class="mm-strip-k">정답 짝</span>' +
       '<div class="mm-strip-b"><b>' + esc(p.n) + '</b> : ' + esc(p.t) + ' — ' + esc(p.f) +
       (p.alt ? '<em class="mm-alt">다른 표기 · ' + esc(p.alt) + '</em>' : '') +
+      (p2 && p2.id !== p.id && p2.alt ? '<em class="mm-alt">잘못 고른 짝 다른 표기 · ' + esc(p2.alt) + '</em>' : '') +
       '<i>' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · 이 짝은 판 끝에 한 번 더 나와요</i></div>' +
       '</div>';
   }
   function mmFillNoteHtml() {
     if (!MM.fill || !MM.fill.kept) return '';
     var k = MM.fill.kind === 'due' ? '오늘 복습할 짝' : '약한 짝';
-    return '<p class="mm-retrybar mm-fillnote">' + k + ' ' + MM.fill.kept + '짝 + 같은 갈래의 다른 짝 ' +
+    /* 실제로 5짝을 채운 풀 범위를 그대로 적는다 — 전체 / 갈래 / 체크한 강의 */
+    var scope = MM.onlyChecked
+      ? (MM.fam ? '체크한 강의 같은 갈래의 다른 짝' : '체크한 강의의 다른 짝')
+      : (MM.fam ? '같은 갈래의 다른 짝' : '전체의 다른 짝');
+    return '<p class="mm-retrybar mm-fillnote">' + k + ' ' + MM.fill.kept + '짝 + ' + scope + ' ' +
       (MM.fill.total - MM.fill.kept) + '짝을 섞었어요 · 짧은 판이 소거법 정답이 되지 않도록 5짝으로 채워요</p>';
   }
   function mmHomeHtml() {
@@ -11801,15 +11815,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return h;
   }
   function mmDoneHtml() {
-    var total = MM.total || 0, ft = MM.firstTry || 0;
-    var pct = total ? Math.round(ft / total * 100) : 0;
+    var total = MM.total || 0, ft = MM.firstTry || 0, elim = MM.elim || 0;
+    var scored = Math.max(0, total - elim);   /* 소거법으로 맞힌 마지막 1짝은 정답률 분모에서 뺀다 */
+    var pct = scored ? Math.round(ft / scored * 100) : 0;
     var missIds = Object.keys(MM.missed);
     var h = '';
     h += '<div class="mm-done-ico" aria-hidden="true">🎉</div>';
     h += '<h2 class="mm-done-t">' + total + '짝 완료!</h2>';
-    h += '<p class="mm-done-sub">첫 시도 <b>' + ft + ' / ' + total + '</b> · 정답률 <b>' + pct + '%</b>' +
-      (missIds.length ? ' · 다시 맞힌 짝 ' + missIds.length + '개' : (MM.elim ? ' · 마지막 1짝은 소거법' : ' · 전부 한 번에 맞혔어요')) + '</p>';
-    if (MM.elim) h += '<p class="mm-elimnote">마지막 남은 1짝은 소거법이라 첫 시도·clean 기록에서 뺐어요.</p>';
+    h += '<p class="mm-done-sub">첫 시도 <b>' + ft + ' / ' + scored + '</b> · 정답률 <b>' + pct + '%</b>' +
+      (elim ? ' (소거 ' + elim + '짝 제외)' : '') +
+      (missIds.length ? ' · 다시 맞힌 짝 ' + missIds.length + '개' : (elim ? '' : ' · 전부 한 번에 맞혔어요')) + '</p>';
+    if (elim) h += '<p class="mm-elimnote">마지막 남은 1짝은 소거법이라 첫 시도·정답률 계산에서 뺐어요(본 짝 기록에는 포함).</p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
     if (missIds.length) {
       h += '<div class="mm-sec">틀린 짝 정리 <em>이름 : 이론 — 결정적 특징</em></div>';
@@ -11844,6 +11860,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!t || t.disabled) return false;
     try { t.focus({ preventScroll: true }); } catch (e) { try { t.focus(); } catch (e2) { return false; } }
     return true;
+  }
+  /* 포커스 트랩 — 다이얼로그(#match)가 열려 있는 동안 Tab/Shift+Tab이 그 안의 보이는
+     활성(disabled 아님·tabindex -1 아님) 요소들 사이에서만 돈다 */
+  function mmFocusableList() {
+    var el = document.getElementById('match');
+    if (!el) return [];
+    var nodes = el.querySelectorAll('button, [href], input, select, textarea, [tabindex]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.disabled) continue;
+      if (n.getAttribute('tabindex') === '-1') continue;
+      if (n.getAttribute('aria-hidden') === 'true') continue;
+      if (!n.getClientRects().length) continue;
+      var cs = window.getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      out.push(n);
+    }
+    return out;
+  }
+  function mmTrapKey(e) {
+    if (!MM.open || e.key !== 'Tab') return;
+    var f = mmFocusableList();
+    if (!f.length) { e.preventDefault(); return; }
+    var first = f[0], last = f[f.length - 1], a = document.activeElement;
+    var idx = f.indexOf(a);
+    if (e.shiftKey) {
+      if (idx <= 0) { e.preventDefault(); mmFocusTo(last); }
+    } else if (idx < 0 || idx === f.length - 1) {
+      e.preventDefault(); mmFocusTo(first);
+    }
   }
   /* mmRender가 innerHTML을 다시 그려도 키보드 포커스가 사라지지 않게 복원한다 */
   function mmRestoreFocus(el, key) {
@@ -11897,6 +11944,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmOpen() {
     MM.open = true; MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null;
+    document.removeEventListener('keydown', mmTrapKey, true);
+    document.addEventListener('keydown', mmTrapKey, true);
     mmRender();
     var el = document.getElementById('match');
     if (el) { try { el.focus(); } catch (e) {} }
@@ -11904,6 +11953,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmClose() {
     MM.open = false; MM.phase = 'home'; MM.strip = null; MM.shake = null; MM.sel = null; MM.fill = null;
+    document.removeEventListener('keydown', mmTrapKey, true);
     var el = document.getElementById('match');
     if (el) el.classList.add('hidden');
     document.body.classList.remove('mm-on');
