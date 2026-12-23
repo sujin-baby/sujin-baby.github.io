@@ -11753,9 +11753,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     mmShowStrip();
     var tk = ++MM._shTok;
     setTimeout(function () { if (MM._shTok === tk && MM.shake) { MM.shake = null; if (MM.phase === 'play') mmRender(); } }, 460);
-    /* 해설을 읽을 시간 — 8초 뒤에 자동으로 닫힌다(띠를 눌러도 유지, × 또는 다음 카드로만 즉시 닫힘) */
-    var tk2 = ++MM._stTok;
-    setTimeout(function () { if (MM._stTok === tk2 && MM.strip) { MM.strip = null; if (MM.phase === 'play') mmRender(); } }, 8000);
+    /* 자동으로 닫히지 않음 — 사용자가 × 버튼·다음 카드·맞힌 카드 탭으로만 닫힘 */
+    MM._stTok++;
   }
   /* 정답 짝 띠가 화면 밖이면 스크롤해서 보여 준다 */
   function mmShowStrip() {
@@ -11798,7 +11797,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else if (isS) inner += '<i class="mm-bd sel">선택됨</i>';
     return '<button type="button" class="' + cls + '" data-mm-card="' + side + '" data-pid="' + pid + '" data-i="' + i + '"' +
       (isM ? ' tabindex="-1"' : '') +
-      ' aria-disabled="' + (isM ? 'true' : 'false') + '" aria-pressed="' + (isS ? 'true' : 'false') + '"' +
+      ' aria-pressed="' + (isS ? 'true' : 'false') + '"' +
       ' aria-label="' + escA(aria) + '">' + inner + '</button>';
   }
   /* SCHOLARS.k 항목을 라벨 칩 + 설명 줄로 — 피드백 띠는 2개, 완료 정리는 3개까지 */
