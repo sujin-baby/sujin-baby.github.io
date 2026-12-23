@@ -11278,8 +11278,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var MM_PAIRS = [
     { id: "m001", n: "베카리아", g: "고전", t: "고전학파(억제이론)", f: "신속·확실·비례 3요소 · 배심원 평결", u: 3, l: 3, alt: "" },
     { id: "m002", n: "벤담", g: "고전", t: "공리주의(고전학파)", f: "확실·엄중·신속 3요소 · 파놉티콘", u: 3, l: 8, alt: "" },
-    { id: "m003", n: "케틀레", g: "고전", t: "통계학파", f: "“사회는 범죄를 예비” · 범죄통계표", u: 1, l: 4, alt: "" },
-    { id: "m004", n: "게리", g: "고전", t: "지도학파", f: "프랑스 · 범죄지도", u: 1, l: 4, alt: "" },
+    { id: "m003", n: "케틀레", g: "고전", t: "통계학파 · 벨기에", f: "“사회는 범죄를 예비” · 범죄통계표", u: 1, l: 4, alt: "" },
+    { id: "m004", n: "게리", g: "고전", t: "지도학파 · 프랑스", f: "프랑스 · 범죄지도", u: 1, l: 4, alt: "" },
     { id: "m005", n: "콩트", g: "고전", t: "실증주의 철학", f: "‘사회학의 아버지’ · 사회물리학", u: 1, l: 4, alt: "" },
     { id: "m006", n: "롬브로조", g: "생물", t: "범죄인류학", f: "생래적 범죄인 · 격세유전", u: 4, l: 9, alt: "" },
     { id: "m007", n: "페리", g: "생물", t: "범죄포화의 법칙", f: "교화 가능 · 사회제도 개량", u: 4, l: 9, alt: "" },
@@ -11288,56 +11288,56 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m010", n: "후튼", g: "생물", t: "생물학적 원인론", f: "17,000명 조사 · 생래적 범죄인설 부활", u: 4, l: 9, alt: "" },
     { id: "m011", n: "크레취머", g: "생물", t: "체형이론(독일)", f: "세장형·투사형·비만형", u: 4, l: 10, alt: "" },
     { id: "m012", n: "셸던", g: "생물", t: "체형이론(미국)", f: "내배엽·중배엽·외배엽 · 중배엽이 범죄", u: 4, l: 10, alt: "셀던" },
-    { id: "m013", n: "덕데일", g: "생물", t: "가계연구", f: "쥬크가 · 유전 긍정", u: 4, l: 11, alt: "" },
+    { id: "m013", n: "덕데일", g: "생물", t: "가계연구 · 쥬크가", f: "쥬크가 · 유전 긍정", u: 4, l: 11, alt: "" },
     { id: "m014", n: "고다드", g: "생물", t: "가계연구 · 우생학", f: "칼리카크가 · 산아제한", u: 4, l: 11, alt: "" },
     { id: "m015", n: "랑게", g: "생물", t: "쌍생아 연구", f: "일란성 쌍생아 일치율 ↑", u: 4, l: 11, alt: "" },
-    { id: "m016", n: "슐징어", g: "생물", t: "입양아 연구(덴마크)", f: "생물학적 부모의 범죄성 영향", u: 4, l: 11, alt: "" },
-    { id: "m017", n: "허칭스·메드닉", g: "생물", t: "입양아 연구(생부·양부)", f: "생생 > 생 > 양 > 없", u: 4, l: 11, alt: "" },
+    { id: "m016", n: "슐징어", g: "생물", t: "입양아 연구(덴마크)", f: "생물학적 부모의 범죄성 영향", u: 4, l: 11, alt: "슐싱어" },
+    { id: "m017", n: "허칭스·메드닉", g: "생물", t: "입양아 연구(생부·양부)", f: "생생 > 생 > 양 > 없 = 생부·양부 모두 > 생부만 > 양부만 > 둘 다 없음", u: 4, l: 11, alt: "" },
     { id: "m018", n: "크로우", g: "생물", t: "입양아 연구(어머니 기준)", f: "범죄자인 어머니의 양자", u: 4, l: 11, alt: "" },
-    { id: "m019", n: "제이콥스(XYY)", g: "생물", t: "염색체 연구(XYY)", f: "스코틀랜드 · XYY 1965", u: 4, l: 11, alt: "" },
+    { id: "m019", n: "제이콥스", g: "생물", t: "염색체 연구(XYY)", f: "스코틀랜드 · XYY 1965", u: 4, l: 11, alt: "" },
     { id: "m020", n: "프로이드", g: "심리", t: "정신분석학", f: "이드·에고·슈퍼에고", u: 4, l: 14, alt: "" },
-    { id: "m021", n: "아이젠크", g: "심리", t: "성격이론", f: "성격 3차원 · 외·신·정", u: 4, l: 15, alt: "" },
-    { id: "m022", n: "반두라", g: "심리", t: "사회학습이론", f: "관찰학습 · 대리강화 · 보보인형", u: 4, l: 14, alt: "" },
+    { id: "m021", n: "아이젠크", g: "심리", t: "성격이론", f: "성격 3차원 · 외·신·정 = 외향성·신경증·정신병질", u: 4, l: 15, alt: "" },
+    { id: "m022", n: "반두라", g: "심리", t: "사회학습이론 · 관찰학습", f: "관찰학습 · 대리강화 · 보보인형", u: 4, l: 14, alt: "" },
     { id: "m023", n: "스키너", g: "심리", t: "행동주의", f: "조작적 조건형성 · 동물실험", u: 4, l: 14, alt: "" },
     { id: "m024", n: "볼비", g: "심리", t: "애착이론", f: "모성 애착 결핍", u: 4, l: 14, alt: "보울비" },
     { id: "m025", n: "콜버그", g: "심리", t: "도덕발달이론", f: "3수준 6단계 · 범죄자 1·2단계", u: 4, l: 15, alt: "" },
-    { id: "m026", n: "클레클리", g: "심리", t: "사이코패스", f: "『정상성의 가면』 · 수치심 부족", u: 4, l: 14, alt: "" },
+    { id: "m026", n: "클레클리", g: "심리", t: "사이코패스 · 정상성의 가면", f: "『정상성의 가면』 · 수치심 부족", u: 4, l: 14, alt: "" },
     { id: "m027", n: "리켄", g: "심리", t: "사이코패스 · 소시오패스", f: "1차: 타고난 기질 · 2차: 후천", u: 4, l: 14, alt: "" },
     { id: "m028", n: "슈나이더", g: "심리", t: "정신병질 유형론", f: "발양성·우울성·의지박약성", u: 4, l: 14, alt: "" },
     { id: "m029", n: "뒤르켐", g: "구조", t: "아노미이론", f: "『자살론』 · 범죄는 정상", u: 5, l: 18, alt: "" },
     { id: "m030", n: "머튼", g: "구조", t: "긴장이론(아노미)", f: "문화적 목표 ↔ 제도적 수단 · 적응 5", u: 5, l: 19, alt: "" },
-    { id: "m031", n: "애그뉴", g: "구조", t: "일반긴장이론", f: "긴장 3유형 · 실패·제거·제시", u: 5, l: 19, alt: "" },
-    { id: "m032", n: "메스너·로젠펠드", g: "구조", t: "제도적 아노미", f: "아메리칸드림 4가치 · 성·개·보·물", u: 5, l: 19, alt: "" },
+    { id: "m031", n: "애그뉴", g: "구조", t: "일반긴장이론", f: "긴장 3유형 · 실패·제거·제시", u: 5, l: 19, alt: "아그뉴" },
+    { id: "m032", n: "메스너·로젠펠드", g: "구조", t: "제도적 아노미", f: "아메리칸드림 4가치 · 성·개·보·물 = 성취지향·개인주의·보편주의·물질만능", u: 5, l: 19, alt: "" },
     { id: "m033", n: "쇼·맥케이", g: "구조", t: "사회해체이론 · 전이지대", f: "빠른 이동성 + 인종·민족 이질성", u: 5, l: 18, alt: "쇼와 맥케이" },
     { id: "m034", n: "파크·버제스", g: "구조", t: "인간생태학", f: "동심원 5지대", u: 5, l: 20, alt: "" },
     { id: "m035", n: "콘하우저", g: "구조", t: "사회해체이론 · 해체와 하위문화 분리", f: "빈곤·민족 다양성·주거 불안정", u: 5, l: 18, alt: "" },
     { id: "m036", n: "버식·웹", g: "구조", t: "사회해체이론 · 지역사회 조직화", f: "이웃 네트워크 부재 → 비공식 감시 약화", u: 5, l: 18, alt: "" },
     { id: "m037", n: "샘슨", g: "구조", t: "집합효율성", f: "신뢰 + 개입 의지", u: 5, l: 18, alt: "" },
-    { id: "m038", n: "셀린", g: "구조", t: "문화갈등이론", f: "행위규범", u: 5, l: 23, alt: "" },
-    { id: "m039", n: "밀러", g: "구조", t: "하위문화이론", f: "관심의 초점 6 · 말·강·영·흥·운·자", u: 5, l: 20, alt: "" },
+    { id: "m038", n: "셀린", g: "구조", t: "문화갈등이론", f: "집단별 행위규범과 법의 갈등", u: 5, l: 23, alt: "" },
+    { id: "m039", n: "밀러", g: "구조", t: "하위문화이론", f: "관심의 초점 6 · 말·강·영·흥·운·자 = 말썽·강인함·영악함·흥분추구·운명주의·자율성", u: 5, l: 20, alt: "" },
     { id: "m040", n: "코헨", g: "구조", t: "비행하위문화", f: "지위좌절 · 반동형성", u: 5, l: 20, alt: "" },
-    { id: "m041", n: "클로워드·올린", g: "구조", t: "차별적 기회구조", f: "범죄적·갈등적·도피적 3하위문화", u: 5, l: 20, alt: "클라워드와 올린" },
+    { id: "m041", n: "클로워드·올린", g: "구조", t: "차별적 기회구조", f: "범죄적·갈등적·도피적 3하위문화", u: 5, l: 20, alt: "클라워드·올린 / 클라워드와 올린" },
     { id: "m042", n: "콜빈", g: "구조", t: "차별적 강제이론", f: "잠재적 특질 · 강제적·비일관적 통제", u: 5, l: 21, alt: "" },
     { id: "m043", n: "서덜랜드", g: "학습", t: "차별적 접촉이론", f: "9명제 · 입법·위반·대응", u: 6, l: 20, alt: "" },
-    { id: "m044", n: "타르드", g: "학습", t: "모방이론", f: "모방 3법칙 · 밀·방·삽", u: 6, l: 20, alt: "" },
+    { id: "m044", n: "타르드", g: "학습", t: "모방이론", f: "모방 3법칙 · 밀·방·삽 = 밀접접촉·방향(하류→상류)·삽입(새 유행 대체)", u: 6, l: 20, alt: "" },
     { id: "m045", n: "글레이저", g: "학습", t: "차별적 동일시", f: "직접 접촉 없이도 학습", u: 6, l: 20, alt: "" },
-    { id: "m046", n: "버지스·에이커스", g: "학습", t: "사회학습이론 · 차별적 강화", f: "4요소 · 접·정·강·모", u: 6, l: 20, alt: "" },
-    { id: "m047", n: "사이크스·마차", g: "학습", t: "중화이론 · 드리프트", f: "중화 5기법 · 책가피비상", u: 6, l: 20, alt: "맛차" },
+    { id: "m046", n: "버지스·에이커스", g: "학습", t: "사회학습이론 · 차별적 강화", f: "4요소 · 접·정·강·모 = 차별적 접촉·정의·차별적 강화·모방", u: 6, l: 20, alt: "" },
+    { id: "m047", n: "사이크스·마차", g: "학습", t: "중화이론 · 드리프트", f: "중화 5기법 · 책가피비상 = 책임·가해·피해자 부정·비난자 비난·충성심 호소", u: 6, l: 20, alt: "사익스·마츠아 · 맛차" },
     { id: "m048", n: "레크리스", g: "통제", t: "봉쇄이론", f: "내적·외적 봉쇄", u: 6, l: 21, alt: "레클리스" },
-    { id: "m049", n: "나이", g: "통제", t: "통제이론", f: "가정의 비공식 간접통제", u: 6, l: 21, alt: "나이(Nye)" },
-    { id: "m050", n: "허쉬", g: "통제", t: "사회유대이론", f: "애착·전념·참여·신념", u: 6, l: 21, alt: "" },
+    { id: "m049", n: "나이", g: "통제", t: "통제이론 · 가정", f: "가정의 비공식 간접통제", u: 6, l: 21, alt: "나이(Nye)" },
+    { id: "m050", n: "허쉬", g: "통제", t: "사회유대이론", f: "애착·전념·참여·신념", u: 6, l: 21, alt: "히르시" },
     { id: "m051", n: "갓프레드슨·허쉬", g: "통제", t: "자기통제이론", f: "낮은 자기통제 + 기회", u: 6, l: 21, alt: "" },
     { id: "m052", n: "티틀", g: "통제", t: "통제균형이론", f: "받는 통제 ÷ 행사하는 통제", u: 6, l: 21, alt: "" },
-    { id: "m053", n: "토비", g: "통제", t: "사회통제이론", f: "순응 이해관계", u: 6, l: 21, alt: "" },
+    { id: "m053", n: "토비", g: "통제", t: "사회통제이론", f: "순응 이해관계가 클수록 비행 억제", u: 6, l: 21, alt: "" },
     { id: "m054", n: "손베리", g: "통제", t: "상호작용이론", f: "통제 + 학습 통합", u: 7, l: 25, alt: "" },
     { id: "m055", n: "엘리엇", g: "통제", t: "통합이론", f: "긴장 + 통제 + 학습", u: 7, l: 26, alt: "" },
     { id: "m056", n: "샘슨·라웁", g: "통제", t: "연령등급이론", f: "전환점 · 상태의존", u: 7, l: 25, alt: "샘슨과 라웁" },
     { id: "m057", n: "모핏", g: "통제", t: "발달이론", f: "생애지속형 ↔ 청소년기한정형", u: 7, l: 25, alt: "" },
     { id: "m058", n: "패터슨", g: "통제", t: "강압이론", f: "강압적 양육 · 조기개시", u: 7, l: 25, alt: "" },
-    { id: "m059", n: "지오다노", g: "통제", t: "인지적 전환", f: "대체자아", u: 7, l: 25, alt: "" },
-    { id: "m060", n: "그린버그", g: "통제", t: "연령-범죄곡선", f: "10대 후반 정점", u: 7, l: 25, alt: "" },
-    { id: "m061", n: "호체·호프만", g: "통제", t: "범죄생활 곡선", f: "생애 궤적", u: 7, l: 25, alt: "" },
-    { id: "m062", n: "탄넨바움", g: "낙인", t: "낙인이론 · 악의 극화", f: "공식 개입이 없어도 낙인", u: 6, l: 22, alt: "" },
+    { id: "m059", n: "지오다노", g: "통제", t: "인지적 전환", f: "대체자아 구체화 · 인지적 전환 4요소", u: 7, l: 25, alt: "" },
+    { id: "m060", n: "그린버그", g: "통제", t: "연령-범죄곡선", f: "10대 후반 정점 · 20대 이후 감소", u: 7, l: 25, alt: "" },
+    { id: "m061", n: "호체·호프만", g: "통제", t: "범죄생활 곡선", f: "범죄생활 곡선 · 생애 궤적", u: 7, l: 25, alt: "" },
+    { id: "m062", n: "탄넨바움", g: "낙인", t: "낙인이론 · 악의 극화", f: "공식 개입이 없어도 낙인", u: 6, l: 22, alt: "타넨바움 · 태넌바움" },
     { id: "m063", n: "레머트", g: "낙인", t: "낙인이론 · 1차→2차 일탈", f: "2차 일탈 = 낙인 뒤 정체성", u: 6, l: 22, alt: "" },
     { id: "m064", n: "베커", g: "낙인", t: "낙인이론 · 순차적 모델", f: "낙인 → 새 환경 → 다음 일탈", u: 6, l: 22, alt: "" },
     { id: "m065", n: "슈어", g: "낙인", t: "낙인이론 · 자아낙인·3차 일탈", f: "심리적 협상 실패로 스스로 낙인", u: 6, l: 22, alt: "" },
@@ -11345,31 +11345,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m067", n: "볼드", g: "갈등", t: "집단갈등이론", f: "집단 이익 충돌 · 입법정책", u: 7, l: 23, alt: "" },
     { id: "m068", n: "터크", g: "갈등", t: "권력갈등이론", f: "조직화 O·교활 X = 최고", u: 7, l: 23, alt: "" },
     { id: "m069", n: "퀴니", g: "갈등", t: "경제계급론", f: "적응·저항·지배억압", u: 7, l: 23, alt: "" },
-    { id: "m070", n: "스피처", g: "갈등", t: "갈등이론", f: "문제 인구 = 비숙련 노동자", u: 7, l: 23, alt: "" },
-    { id: "m071", n: "챔블리스·사이드만", g: "갈등", t: "도구적 마르크스주의", f: "합의론의 신화", u: 7, l: 23, alt: "" },
+    { id: "m070", n: "스피처", g: "갈등", t: "갈등이론 · 문제 인구", f: "문제 인구 = 비숙련 노동자", u: 7, l: 23, alt: "" },
+    { id: "m071", n: "챔블리스·사이드만", g: "갈등", t: "도구적 마르크스주의", f: "합의론의 신화", u: 7, l: 23, alt: "세이드만" },
     { id: "m072", n: "테일러·월튼·영", g: "갈등", t: "비판범죄학", f: "『신범죄학』", u: 7, l: 23, alt: "" },
     { id: "m073", n: "봉거", g: "갈등", t: "마르크스주의 범죄학", f: "마르크스주의 최초 적용", u: 7, l: 23, alt: "" },
     { id: "m074", n: "마르크스", g: "갈등", t: "갈등이론의 뿌리", f: "계급 · 소외", u: 7, l: 23, alt: "" },
     { id: "m075", n: "제프리", g: "환경", t: "환경범죄학 · CPTED 개념화", f: "억제·복귀·환경개선 3모델", u: 8, l: 33, alt: "" },
     { id: "m076", n: "뉴먼", g: "환경", t: "방어공간이론", f: "영역성·자연적 감시·이미지·환경", u: 8, l: 33, alt: "" },
-    { id: "m077", n: "제이콥스(거리의 눈)", g: "환경", t: "환경범죄학 · 거리의 눈", f: "사람들의 시선 = 자연적 감시", u: 8, l: 33, alt: "" },
+    { id: "m077", n: "제이콥스", g: "환경", t: "환경범죄학 · 거리의 눈", f: "사람들의 시선 = 자연적 감시", u: 8, l: 33, alt: "" },
     { id: "m078", n: "클라크", g: "환경", t: "상황적 범죄예방 · CRAVED", f: "합리적 선택 · 비용과 이익 계산", u: 8, l: 33, alt: "" },
-    { id: "m079", n: "코니쉬·클라크", g: "환경", t: "상황적 범죄예방 · 5원리", f: "25기법 · 노·위·보·자·변", u: 8, l: 35, alt: "" },
-    { id: "m080", n: "코헨·펠슨", g: "환경", t: "일상활동이론", f: "동·대·보 3요소 · VIVA", u: 8, l: 35, alt: "" },
-    { id: "m081", n: "에크", g: "환경", t: "범죄삼각형", f: "통제인(handler)", u: 8, l: 33, alt: "" },
-    { id: "m082", n: "브랜팅햄", g: "환경", t: "범죄패턴이론", f: "장소 + 시간 패턴", u: 8, l: 33, alt: "" },
-    { id: "m083", n: "윌슨·켈링", g: "환경", t: "깨진 유리창 이론", f: "무관용 · 공식 통제가 비공식 통제를 되살린다", u: 8, l: 33, alt: "" },
-    { id: "m084", n: "골드스타인", g: "환경", t: "문제지향 경찰활동", f: "SARA · 조·분·대·평", u: 8, l: 33, alt: "" },
+    { id: "m079", n: "코니쉬·클라크", g: "환경", t: "상황적 범죄예방 · 5원리", f: "25기법 · 노·위·보·자·변 = 노력 증가·위험 증가·보상 감소·자극 감소·변명 제거", u: 8, l: 35, alt: "" },
+    { id: "m080", n: "코헨·펠슨", g: "환경", t: "일상활동이론", f: "동·대·보 3요소 = 동기화된 범죄자·적절한 대상·보호자 부재 · VIVA", u: 8, l: 35, alt: "" },
+    { id: "m081", n: "에크", g: "환경", t: "범죄삼각형", f: "범죄삼각형 + 통제인(handler)", u: 8, l: 33, alt: "" },
+    { id: "m082", n: "브랜팅햄", g: "환경", t: "범죄패턴이론", f: "장소 + 시간 패턴", u: 8, l: 33, alt: "브렌팅햄" },
+    { id: "m083", n: "윌슨·켈링", g: "환경", t: "깨진 유리창 이론", f: "무질서 방치 → 비공식 통제 붕괴", u: 8, l: 33, alt: "" },
+    { id: "m084", n: "골드스타인", g: "환경", t: "문제지향 경찰활동", f: "SARA · 조·분·대·평 = 조사(scanning)·분석·대응·평가", u: 8, l: 33, alt: "" },
     { id: "m085", n: "톤리·패링턴", g: "환경", t: "발달적 예방", f: "위험요인 · 보호요인", u: 8, l: 33, alt: "" },
     { id: "m086", n: "폴락", g: "여성", t: "여성범죄 · 기사도정신", f: "체포·기소·유죄판결 하기를 꺼린다 → 암수", u: 10, l: 6, alt: "" },
     { id: "m087", n: "애들러", g: "여성", t: "여성범죄 · 신여성범죄자", f: "여성의 사회적 역할 ↑ → 범죄도 닮아간다", u: 10, l: 6, alt: "" },
     { id: "m088", n: "사이먼", g: "여성", t: "여성범죄 · 사회참여→재산범죄", f: "직업 관련 범죄 기회 ↑", u: 10, l: 6, alt: "" },
     { id: "m089", n: "체스니-린드", g: "여성", t: "여성범죄 · 지위비행 이중 잣대", f: "소년사법이 소녀에게 더 가혹", u: 10, l: 6, alt: "" },
     { id: "m090", n: "헤이건", g: "여성", t: "권력통제이론", f: "계급·가족구조가 남녀를 다르게 통제", u: 10, l: 6, alt: "" },
-    { id: "m091", n: "헨티히", g: "피해", t: "피해자학 · 취약성 기준", f: "일반적·심리학적 피해자", u: 9, l: 44, alt: "" },
+    { id: "m091", n: "헨티히", g: "피해", t: "피해자학 · 취약성 기준", f: "취약성 기준 · 일반적/심리학적", u: 9, l: 44, alt: "" },
     { id: "m092", n: "멘델존", g: "피해", t: "피해자학 · 유책성 5단계", f: "책임 정도 순 · 가상의 피해자", u: 9, l: 44, alt: "" },
     { id: "m093", n: "쉐이퍼", g: "피해", t: "피해자학 · 기능적 책임성 7유형", f: "1968 · 정치적 피해자", u: 9, l: 44, alt: "" },
-    { id: "m094", n: "엘렌베르거", g: "피해", t: "피해자학 · 심리학적 기준", f: "잠재적 피해자 · 일반적 피해자", u: 9, l: 44, alt: "" },
+    { id: "m094", n: "엘렌베르거", g: "피해", t: "피해자학 · 심리학적 기준", f: "심리학적 기준 · 잠재적 피해자", u: 9, l: 44, alt: "" },
     { id: "m095", n: "울프강", g: "피해", t: "피해자학 · 피해자 촉진", f: "필라델피아 코호트 · 소수 만성범죄자", u: 9, l: 44, alt: "" },
     { id: "m096", n: "아미르", g: "피해", t: "피해자학 · 강간 피해자 연구", f: "피해자 유발 · 마조히즘", u: 9, l: 44, alt: "" },
     { id: "m097", n: "힌델랑", g: "피해", t: "생활양식-노출이론", f: "노출 + 방어능력 · 젊고 남자·미혼", u: 9, l: 44, alt: "" },
@@ -11386,23 +11386,59 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { k: 'B', t: '특징 변별', s: '학자·이론 ↔ 한 줄 단서' },
     { k: 'C', t: '역방향', s: '이론·특징 → 학자' }
   ];
+  /* 같은 판 동시 출제 금지 — 동명이인 '제이콥스'(XYY 연구 / 거리의 눈) */
+  var MM_NO_PAIR = [['m019', 'm077']];
   var MM = {
     open: false, phase: 'home', mode: 'A', fam: '', onlyChecked: false,
     round: [], left: [], right: [], sel: null, matched: {}, missed: {}, missRec: {},
-    pass: 1, total: 0, firstTry: 0, wrongTaps: 0,
-    strip: null, shake: null, _shTok: 0, _stTok: 0, _t0: 0
+    pass: 1, total: 0, firstTry: 0, elim: 0, wrongTaps: 0, fill: null,
+    strip: null, shake: null, _shTok: 0, _stTok: 0, _t0: 0, _saveWarned: false
   };
   var MMS = null;
 
+  function mmNum(v) { v = Number(v); return (isFinite(v) && v > 0) ? Math.floor(v) : 0; }
+  function mmDayStr(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
+    var y = +v.slice(0, 4), m = +v.slice(5, 7), d = +v.slice(8, 10);
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+    return v;
+  }
+  function mmCleanStat(o) {
+    if (!o || typeof o !== 'object') return { s: 0, r: 0, w: 0, k: 0, d: '', a: '', lk: '' };
+    return {
+      s: mmNum(o.s), r: mmNum(o.r), w: mmNum(o.w),
+      k: Math.min(mmNum(o.k), MM_GAP.length),
+      d: mmDayStr(o.d), a: mmDayStr(o.a), lk: mmDayStr(o.lk)
+    };
+  }
+  /* 저장소를 읽을 때 필드별 타입을 검사하고(깨진 값·NaN 차단) 첫 저장부터 v:1을 남긴다 */
   function mmLoad() {
     if (MMS) return MMS;
     try { MMS = JSON.parse(localStorage.getItem(MMKEY) || 'null'); } catch (e) { MMS = null; }
-    if (!MMS || typeof MMS !== 'object') MMS = {};
-    if (!MMS.p || typeof MMS.p !== 'object') MMS.p = {};
-    if (!Array.isArray(MMS.recent)) MMS.recent = [];
+    if (!MMS || typeof MMS !== 'object' || Array.isArray(MMS)) MMS = {};
+    var clean = { v: 1, p: {}, recent: [] };
+    if (MMS.p && typeof MMS.p === 'object' && !Array.isArray(MMS.p)) {
+      Object.keys(MMS.p).forEach(function (id) {
+        if (mmById(id)) clean.p[id] = mmCleanStat(MMS.p[id]);
+      });
+    }
+    if (Array.isArray(MMS.recent)) {
+      clean.recent = MMS.recent.filter(function (x) { return typeof x === 'string' && !!mmById(x); })
+        .filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 18);
+    }
+    MMS = clean;
     return MMS;
   }
-  function mmSaveStore() { try { localStorage.setItem(MMKEY, JSON.stringify(mmLoad())); } catch (e) {} }
+  function mmSaveStore() {
+    try { localStorage.setItem(MMKEY, JSON.stringify(mmLoad())); }
+    catch (e) {
+      if (!MM._saveWarned) {
+        MM._saveWarned = true;
+        toast('이 브라우저에서는 기록을 저장하지 못해요 — 짝맞추기 기록이 남지 않아요');
+      }
+    }
+  }
   function mmById(id) { for (var i = 0; i < MM_PAIRS.length; i++) if (MM_PAIRS[i].id === id) return MM_PAIRS[i]; return null; }
   function mmStat(id) { var m = mmLoad(); return m.p[id] || null; }
   function mmDayAdd(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return dstr(d); }
@@ -11412,6 +11448,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function mmWeakCount(fam) { return mmScope(fam).filter(function (p) { return mmIsWeak(p.id); }).length; }
   function mmDueCount(fam) { return mmScope(fam).filter(function (p) { return mmIsDue(p.id); }).length; }
   function mmSeenCount() { var m = mmLoad(), n = 0; MM_PAIRS.forEach(function (p) { if (m.p[p.id] && m.p[p.id].s) n++; }); return n; }
+  function mmStableCount() { var m = mmLoad(), n = 0; MM_PAIRS.forEach(function (p) { if (m.p[p.id] && (m.p[p.id].k || 0) >= 2) n++; }); return n; }
   function mmCheckedList() {
     var ck = (S.checked && S.checked['cri']) || {}, out = {};
     Object.keys(ck).forEach(function (n) { if (ck[n]) out[n] = 1; });
@@ -11420,6 +11457,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function mmCheckedCount(fam) {
     var ck = mmCheckedList();
     return mmScope(fam).filter(function (p) { return !!ck[p.l]; }).length;
+  }
+  /* 체크한 강의 짝이 5개 미만이 된 갈래에서는 토글을 조용히 무시하지 않고 끄고 알린다 */
+  function mmDropCheckedIfInvalid(notify) {
+    if (MM.onlyChecked && mmCheckedCount(MM.fam) < 5) {
+      MM.onlyChecked = false;
+      if (notify) toast('이 갈래는 체크한 강의 짝이 5개 미만이라 ‘체크한 강의에서만’을 껐어요');
+      return true;
+    }
+    return false;
   }
   function mmFamName() {
     if (!MM.fam) return '전체';
@@ -11430,42 +11476,74 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
-  /* 한 판 고르기 — 약한 짝·밀린 복습 → 새 짝 → 외운 짝 순서. 최근에 나온 짝은 뒤로.
-     같은 이론·같은 특징이 두 번 나오면 짝이 모호해지므로 절대 중복 없이 고른다. */
-  function mmPickRound(weakOnly) {
+  function mmNoPairConflict(id, usedId) {
+    for (var i = 0; i < MM_NO_PAIR.length; i++) {
+      var pr = MM_NO_PAIR[i];
+      if (pr[0] === id && usedId[pr[1]]) return true;
+      if (pr[1] === id && usedId[pr[0]]) return true;
+    }
+    return false;
+  }
+  /* 0 약한 짝 · 1 밀린 복습 · 2 새 짝 · 3 외운 짝. recent(+10)는 같은 등급 안에서만 뒤로 보낸다 */
+  function mmScoreOf(p, today, rec) {
+    var s = mmStat(p.id), tier;
+    if (!s || !s.s) tier = 2;
+    else if (mmIsWeak(p.id)) tier = 0;
+    else if (s.d && s.d <= today) tier = 1;
+    else tier = 3;
+    return tier * 100 + (rec.indexOf(p.id) >= 0 ? 10 : 0);
+  }
+  /* 한 판 고르기 — 약한 짝(0) → 밀린 복습(1) → 새 짝(2) → 외운 짝(3).
+     같은 이론·같은 특징·MM_NO_PAIR(동명이인) 동시 출제를 막고 절대 중복 없이 고른다.
+     weakKind: '' 일반 5짝 · 'weak' 약한 짝 먼저 · 'due' 오늘 복습 먼저.
+     먼저 뽑을 짝이 5개 미만이면 같은 갈래의 다른 짝으로 5짝을 채운다(1짝 판이 소거법 정답이 되는 것 방지). */
+  function mmPickRound(weakKind) {
     var pool = mmScope(MM.fam);
     if (MM.onlyChecked) {
       var ck = mmCheckedList();
       var cf = pool.filter(function (p) { return !!ck[p.l]; });
       if (cf.length >= 5) pool = cf;
+      else { MM.onlyChecked = false; toast('체크한 강의 짝이 5개 미만이라 ‘체크한 강의에서만’을 껐어요'); }
     }
     var today = todayStr(), rec = mmLoad().recent || [];
-    var cand = pool.slice();
-    if (weakOnly) {
-      var w = cand.filter(function (p) { return mmIsWeak(p.id) || mmIsDue(p.id); });
-      if (w.length) cand = w;
+    function ordered(list) {
+      var c = list.slice();
+      mmShuffle(c);
+      c.sort(function (a, b) { return mmScoreOf(a, today, rec) - mmScoreOf(b, today, rec); });
+      return c;
     }
-    mmShuffle(cand);
-    function score(p) {
-      var s = mmStat(p.id), sc;
-      if (!s || !s.s) sc = 2;
-      else if (mmIsWeak(p.id)) sc = 0;
-      else if (s.d && s.d <= today) sc = 1;
-      else sc = 3;
-      if (rec.indexOf(p.id) >= 0) sc += 10;
-      return sc;
+    var out = [], usedT = {}, usedF = {}, usedId = {};
+    function take(list) {
+      for (var i = 0; i < list.length && out.length < 5; i++) {
+        var p = list[i];
+        if (usedT[p.t] || usedF[p.f] || usedId[p.id] || mmNoPairConflict(p.id, usedId)) continue;
+        usedT[p.t] = 1; usedF[p.f] = 1; usedId[p.id] = 1; out.push(p);
+      }
     }
-    cand.sort(function (a, b) { return score(a) - score(b); });
-    var out = [], usedT = {}, usedF = {};
-    for (var i = 0; i < cand.length && out.length < 5; i++) {
-      var p = cand[i];
-      if (usedT[p.t] || usedF[p.f]) continue;
-      usedT[p.t] = 1; usedF[p.f] = 1; out.push(p);
+    var kept = 0;
+    if (weakKind) {
+      var first = pool.filter(function (p) { return weakKind === 'due' ? mmIsDue(p.id) : mmIsWeak(p.id); });
+      take(ordered(first));
+      kept = out.length;
+      if (out.length < 5) {
+        var rest = pool.filter(function (p) { return first.indexOf(p) < 0; });
+        take(ordered(rest));
+      }
+    } else {
+      take(ordered(pool));
     }
+    MM.fill = (weakKind && kept > 0 && kept < out.length) ? { kind: weakKind, kept: kept, total: out.length } : null;
     return out;
   }
   function mmBuildSides(ids) {
     var L = [], R = [], arr = mmShuffle(ids.slice());
+    var n = arr.length;
+    /* 모드 C: 이론·특징 비율은 매판 무작위로 3:2 / 2:3 교차 */
+    var tCount = Math.floor(n / 2);
+    if (n % 2 === 1) tCount = Math.random() < 0.5 ? Math.ceil(n / 2) : Math.floor(n / 2);
+    var tags = [];
+    for (var ti = 0; ti < n; ti++) tags.push(ti < tCount ? 'theory' : 'feature');
+    if (n > 1) mmShuffle(tags);
     arr.forEach(function (id, idx) {
       var p = mmById(id);
       if (!p) return;
@@ -11476,7 +11554,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         L.push({ pid: id, text: p.n, sub: p.t, kind: 'scholar' });
         R.push({ pid: id, text: p.f, kind: 'feature' });
       } else {
-        if (idx % 2 === 0) L.push({ pid: id, tag: '이론', text: p.t, kind: 'theory' });
+        if (tags[idx] === 'theory') L.push({ pid: id, tag: '이론', text: p.t, kind: 'theory' });
         else L.push({ pid: id, tag: '특징', text: p.f, kind: 'feature' });
         R.push({ pid: id, text: p.n, kind: 'scholar' });
       }
@@ -11486,13 +11564,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmStart(opts) {
     opts = opts || {};
-    var list = mmPickRound(!!opts.weakOnly);
+    var kind = opts.weakOnly === 'due' ? 'due' : (opts.weakOnly ? 'weak' : '');
+    mmDropCheckedIfInvalid(true);
+    var list = mmPickRound(kind);
     if (!list.length) { toast('고를 짝이 부족해요'); return; }
     var ids = list.map(function (p) { return p.id; });
     var m = mmLoad();
     m.recent = ids.concat(m.recent || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 18);
     mmSaveStore();
-    MM.round = ids; MM.total = ids.length; MM.firstTry = 0; MM.wrongTaps = 0;
+    MM.round = ids; MM.total = ids.length; MM.firstTry = 0; MM.elim = 0; MM.wrongTaps = 0;
     MM.matched = {}; MM.missed = {}; MM.missRec = {}; MM.sel = null; MM.strip = null; MM.shake = null;
     MM.pass = 1; MM.phase = 'play'; MM._t0 = Date.now();
     mmBuildSides(ids);
@@ -11501,15 +11581,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmStartRetry() {
     var ids = Object.keys(MM.missed);
-    MM.pass = 2; MM.matched = {}; MM.sel = null; MM.strip = null; MM.shake = null;
+    MM.pass = 2; MM.matched = {}; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null;
     mmBuildSides(ids);
     mmRender();
     var b = $('#match .mm-body'); if (b) b.scrollTop = 0;
   }
-  /* 틀린 순간 바로 약한 짝으로 저장한다 — 판을 도중에 닫아도 기록이 남는다 */
+  /* 틀린 순간 양쪽 짝 모두 약한 짝으로 저장한다 — 판을 도중에 닫아도 기록이 남는다 */
   function mmRecordMiss(pid) {
     var m = mmLoad();
-    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '' });
+    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '', a: '', lk: '' });
     s.s = (s.s || 0) + 1;
     s.w = (s.w || 0) + 1;
     s.k = 0;
@@ -11517,22 +11597,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     s.a = todayStr();
     mmSaveStore();
   }
+  /* clean: k는 하루 1회만 올린다(같은 날 반복으로 간격표가 당일에 소진되지 않게) */
   function mmRecordClean(pid) {
     var m = mmLoad();
-    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '' });
+    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '', a: '', lk: '' });
+    var today = todayStr();
     s.s = (s.s || 0) + 1;
     s.r = (s.r || 0) + 1;
-    s.k = (s.k || 0) + 1;
-    s.d = mmDayAdd(MM_GAP[Math.min(s.k, MM_GAP.length) - 1]);
-    s.a = todayStr();
+    if (s.lk !== today) {
+      s.k = (s.k || 0) + 1;
+      s.lk = today;
+      s.d = mmDayAdd(MM_GAP[Math.min(s.k, MM_GAP.length) - 1]);
+    }
+    s.a = today;
     mmSaveStore();
   }
+  /* 판 끝 즉시 재도전은 단기기억 확인이므로 k를 올리지 않는다 */
   function mmRecordRetry(pid) {
     var m = mmLoad();
-    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '' });
+    var s = m.p[pid] || (m.p[pid] = { s: 0, r: 0, w: 0, k: 0, d: '', a: '', lk: '' });
     s.r = (s.r || 0) + 1;
-    s.k = Math.max(1, s.k || 0);
-    s.d = todayStr();
     s.a = todayStr();
     mmSaveStore();
   }
@@ -11550,10 +11634,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmHit(pid) {
     MM.sel = null; MM.strip = null; MM.shake = null;
+    var remain = 0;
+    for (var k = 0; k < MM.left.length; k++) if (!MM.matched[MM.left[k].pid]) remain++;
+    var lastOne = remain === 1;   /* 이번에 맞힌 짝이 판의 마지막 1짝 = 소거법 정답 */
     MM.matched[pid] = true;
     sfx('ok');
     if (MM.pass === 1) {
-      if (!MM.missRec[pid]) { MM.firstTry++; mmRecordClean(pid); }
+      if (!MM.missRec[pid]) {
+        if (lastOne) MM.elim++;                 /* 소거법 정답은 clean·k 증가에서 제외 */
+        else { MM.firstTry++; mmRecordClean(pid); }
+      }
     } else {
       mmRecordRetry(pid);
     }
@@ -11567,8 +11657,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     mmSyncCta();
   }
   function mmMiss(lpid, rpid) {
-    MM.missed[lpid] = true;
+    /* 오답에 관여한 양쪽(왼쪽 짝·잘못 고른 오른쪽 짝) 모두 기록하고 그 판에서 clean 제외 */
+    MM.missed[lpid] = true; MM.missed[rpid] = true;
     if (!MM.missRec[lpid]) { MM.missRec[lpid] = 1; mmRecordMiss(lpid); }
+    if (!MM.missRec[rpid]) { MM.missRec[rpid] = 1; mmRecordMiss(rpid); }
     MM.wrongTaps++;
     MM.sel = null;
     MM.shake = { L: lpid, R: rpid };
@@ -11578,7 +11670,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var tk = ++MM._shTok;
     setTimeout(function () { if (MM._shTok === tk && MM.shake) { MM.shake = null; if (MM.phase === 'play') mmRender(); } }, 460);
     var tk2 = ++MM._stTok;
-    setTimeout(function () { if (MM._stTok === tk2 && MM.strip) { MM.strip = null; if (MM.phase === 'play') mmRender(); } }, 3200);
+    setTimeout(function () { if (MM._stTok === tk2 && MM.strip) { MM.strip = null; if (MM.phase === 'play') mmRender(); } }, 4500);
   }
   function mmEntryHtml() {
     var weak = mmWeakCount('');
@@ -11612,6 +11704,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (isM) inner += '<i class="mm-bd ok">맞음 ✓</i>';
     else if (isS) inner += '<i class="mm-bd sel">선택됨</i>';
     return '<button type="button" class="' + cls + '" data-mm-card="' + side + '" data-pid="' + pid + '" data-i="' + i + '"' +
+      (isM ? ' tabindex="-1"' : '') +
       ' aria-disabled="' + (isM ? 'true' : 'false') + '" aria-pressed="' + (isS ? 'true' : 'false') + '"' +
       ' aria-label="' + escA(aria) + '">' + inner + '</button>';
   }
@@ -11621,12 +11714,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '<div class="mm-strip" role="status" aria-live="polite">' +
       '<span class="mm-strip-k">정답 짝</span>' +
       '<div class="mm-strip-b"><b>' + esc(p.n) + '</b> : ' + esc(p.t) + ' — ' + esc(p.f) +
+      (p.alt ? '<em class="mm-alt">다른 표기 · ' + esc(p.alt) + '</em>' : '') +
       '<i>' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · 이 짝은 판 끝에 한 번 더 나와요</i></div>' +
       '</div>';
   }
+  function mmFillNoteHtml() {
+    if (!MM.fill || !MM.fill.kept) return '';
+    var k = MM.fill.kind === 'due' ? '오늘 복습할 짝' : '약한 짝';
+    return '<p class="mm-retrybar mm-fillnote">' + k + ' ' + MM.fill.kept + '짝 + 같은 갈래의 다른 짝 ' +
+      (MM.fill.total - MM.fill.kept) + '짝을 섞었어요 · 짧은 판이 소거법 정답이 되지 않도록 5짝으로 채워요</p>';
+  }
   function mmHomeHtml() {
     var fam = MM.fam;
-    var due = mmDueCount(fam), weak = mmWeakCount(fam), seen = mmSeenCount();
+    var due = mmDueCount(fam), weak = mmWeakCount(fam), seen = mmSeenCount(), stable = mmStableCount();
     var ckCnt = mmCheckedCount(fam);
     var ckDis = ckCnt < 5;
     var h = '';
@@ -11634,7 +11734,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<div class="mm-statrow">' +
       '<span>오늘 복습할 짝<b>' + due + '</b></span>' +
       '<span>약한 짝<b>' + weak + '</b></span>' +
-      '<span>외운 짝<b>' + seen + '/' + MM_PAIRS.length + '</b></span></div>';
+      '<span>본 짝<b>' + seen + '/' + MM_PAIRS.length + '</b></span>' +
+      '<span>안정 짝<b>' + stable + '/' + MM_PAIRS.length + '</b></span></div>';
 
     h += '<div class="mm-sec">방식 <em>' + (MM.mode === 'A' ? '학자 → 이론' : (MM.mode === 'B' ? '학자·이론 → 특징' : '이론·특징 → 학자')) + '</em></div>';
     h += '<div class="mm-modes" role="group" aria-label="짝맞추기 방식">';
@@ -11666,7 +11767,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (due > 0) h += '<button type="button" class="btn ghost" data-mm-act="due">📅 오늘 복습할 짝 · ' + due + '짝</button>';
     h += '</div>';
 
-    h += '<p class="mm-note">틀린 짝은 <b>정답 짝 한 줄</b>만 바로 보여 주고, 잘못 붙인 조합은 남기지 않아요. 판이 끝나면 그 짝을 <b>한 번 더</b> 묻고 <b>약한 짝</b>으로 저장해요.</p>';
+    h += '<p class="mm-note">틀린 짝은 <b>정답 짝 한 줄</b>만 바로 보여 주고, 잘못 붙인 조합은 남기지 않아요. 판이 끝나면 그 짝을 <b>한 번 더</b> 묻고 <b>약한 짝</b>으로 저장해요. <b>본 짝</b>은 한 번이라도 본 짝, <b>안정 짝</b>은 연속 정답 2회 이상으로 외운 짝이에요.</p>';
     h += '<button type="button" class="mm-reset" data-mm-act="reset">짝맞추기 기록 지우기</button>';
     return h;
   }
@@ -11685,6 +11786,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       : '왼쪽 단서(이론 또는 특징)와 맞는 학자를 오른쪽에서 눌러요.';
     h += '<p class="mm-instr">' + instr + '</p>';
     if (MM.pass === 2) h += '<p class="mm-retrybar">틀렸던 ' + n + '짝을 다시 물어요 — 바로 보고 다시 맞혀 보세요.</p>';
+    if (MM.pass === 1) h += mmFillNoteHtml();
+    h += '<p class="mm-foot">틀린 짝은 정답 짝만 보여 줘요 · 판의 마지막 1짝은 소거법이라 기록에서 빼요</p>';
     var lh = MM.mode === 'A' ? '학자' : (MM.mode === 'B' ? '학자 · 이론' : '단서');
     var rh = MM.mode === 'A' ? '이론' : (MM.mode === 'B' ? '결정적 특징' : '학자');
     h += '<div class="mm-colh"><span>' + lh + '</span><span>' + rh + '</span></div>';
@@ -11695,7 +11798,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     MM.right.forEach(function (c, i) { h += mmCardHtml(c, 'R', i); });
     h += '</div></div>';
     if (MM.strip) h += mmStripHtml();
-    h += '<p class="mm-foot">틀린 짝은 잘못 붙인 조합을 남기지 않고 정답 짝만 보여 줘요 · 판 끝에 한 번 더</p>';
     return h;
   }
   function mmDoneHtml() {
@@ -11706,7 +11808,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<div class="mm-done-ico" aria-hidden="true">🎉</div>';
     h += '<h2 class="mm-done-t">' + total + '짝 완료!</h2>';
     h += '<p class="mm-done-sub">첫 시도 <b>' + ft + ' / ' + total + '</b> · 정답률 <b>' + pct + '%</b>' +
-      (missIds.length ? ' · 다시 맞힌 짝 ' + missIds.length + '개' : ' · 전부 한 번에 맞혔어요') + '</p>';
+      (missIds.length ? ' · 다시 맞힌 짝 ' + missIds.length + '개' : (MM.elim ? ' · 마지막 1짝은 소거법' : ' · 전부 한 번에 맞혔어요')) + '</p>';
+    if (MM.elim) h += '<p class="mm-elimnote">마지막 남은 1짝은 소거법이라 첫 시도·clean 기록에서 뺐어요.</p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
     if (missIds.length) {
       h += '<div class="mm-sec">틀린 짝 정리 <em>이름 : 이론 — 결정적 특징</em></div>';
@@ -11715,6 +11818,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         h += '<div class="mm-sumcard">' +
           '<div class="mm-sct"><b>' + esc(p.n) + '</b> : ' + esc(p.t) + '</div>' +
           '<p class="mm-scf">' + esc(p.f) + '</p>' +
+          (p.alt ? '<p class="mm-scalt">다른 표기 · ' + esc(p.alt) + '</p>' : '') +
           '<i>' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · ' + esc(p.g) + '</i>' +
           '</div>';
       });
@@ -11727,9 +11831,50 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<button type="button" class="mm-reset" data-mm-act="close">닫기</button>';
     return h;
   }
+  function mmFocusKey(el) {
+    if (!el || !el.getAttribute) return null;
+    if (el.hasAttribute('data-mm-card')) return 'card:' + el.getAttribute('data-mm-card') + ':' + el.getAttribute('data-pid');
+    if (el.hasAttribute('data-mm-act')) return 'act:' + el.getAttribute('data-mm-act');
+    if (el.hasAttribute('data-mm-mode')) return 'mode:' + el.getAttribute('data-mm-mode');
+    if (el.hasAttribute('data-mm-fam')) return 'fam:' + el.getAttribute('data-mm-fam');
+    if (el.hasAttribute('data-mm-chk')) return 'chk';
+    return null;
+  }
+  function mmFocusTo(t) {
+    if (!t || t.disabled) return false;
+    try { t.focus({ preventScroll: true }); } catch (e) { try { t.focus(); } catch (e2) { return false; } }
+    return true;
+  }
+  /* mmRender가 innerHTML을 다시 그려도 키보드 포커스가 사라지지 않게 복원한다 */
+  function mmRestoreFocus(el, key) {
+    var parts = key.split(':'), target = null;
+    if (parts[0] === 'card') {
+      var col = parts[1], pid = parts[2];
+      target = el.querySelector('.mm-card[data-mm-card="' + col + '"][data-pid="' + pid + '"]');
+      if (target && target.classList.contains('ok')) {
+        var cards = Array.prototype.slice.call(el.querySelectorAll('.mm-card[data-mm-card="' + col + '"]'));
+        var idx = cards.indexOf(target), alt = null, i;
+        for (i = idx + 1; i < cards.length; i++) if (!cards[i].classList.contains('ok')) { alt = cards[i]; break; }
+        if (!alt) for (i = idx - 1; i >= 0; i--) if (!cards[i].classList.contains('ok')) { alt = cards[i]; break; }
+        target = alt;
+      }
+    } else if (parts[0] === 'act') {
+      target = el.querySelector('[data-mm-act="' + parts[1] + '"]');
+      if (!target && MM.phase === 'play') target = el.querySelector('.mm-card:not(.ok)');
+    } else if (parts[0] === 'mode') {
+      target = el.querySelector('[data-mm-mode="' + parts[1] + '"]');
+    } else if (parts[0] === 'fam') {
+      target = el.querySelector('[data-mm-fam="' + parts[1] + '"]');
+    } else if (parts[0] === 'chk') {
+      target = el.querySelector('[data-mm-chk]');
+    }
+    if (target) { mmFocusTo(target); return; }
+    if (parts[0] === 'card') { try { el.focus({ preventScroll: true }); } catch (e) {} }
+  }
   function mmRender() {
     var el = document.getElementById('match');
     if (!el) return;
+    var prevFocus = (document.activeElement && el.contains(document.activeElement)) ? mmFocusKey(document.activeElement) : null;
     var body, cnt;
     if (MM.phase === 'home') { body = mmHomeHtml(); cnt = '5짝'; }
     else if (MM.phase === 'play') {
@@ -11748,6 +11893,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '</div>';
     el.classList.toggle('hidden', !MM.open);
     document.body.classList.toggle('mm-on', MM.open);
+    if (prevFocus) mmRestoreFocus(el, prevFocus);
   }
   function mmOpen() {
     MM.open = true; MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null;
@@ -11757,27 +11903,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b = $('#match .mm-body'); if (b) b.scrollTop = 0;
   }
   function mmClose() {
-    MM.open = false; MM.phase = 'home'; MM.strip = null; MM.shake = null; MM.sel = null;
+    MM.open = false; MM.phase = 'home'; MM.strip = null; MM.shake = null; MM.sel = null; MM.fill = null;
     var el = document.getElementById('match');
     if (el) el.classList.add('hidden');
     document.body.classList.remove('mm-on');
     mmSyncCta();
   }
-  function mmHome() { MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; mmRender(); }
+  function mmHome() { MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null; mmRender(); }
   function mmClick(e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-mm-card],[data-mm-act],[data-mm-mode],[data-mm-fam],[data-mm-chk]') : null;
     if (!t) return;
     var card = t.getAttribute('data-mm-card');
     if (card) { mmSelect(card, t.getAttribute('data-pid')); return; }
     if (t.hasAttribute('data-mm-mode')) { MM.mode = t.getAttribute('data-mm-mode'); sfx('tap'); mmRender(); return; }
-    if (t.hasAttribute('data-mm-fam')) { MM.fam = t.getAttribute('data-mm-fam') || ''; sfx('tap'); mmRender(); return; }
+    if (t.hasAttribute('data-mm-fam')) { MM.fam = t.getAttribute('data-mm-fam') || ''; mmDropCheckedIfInvalid(true); sfx('tap'); mmRender(); return; }
     if (t.hasAttribute('data-mm-chk')) { if (t.disabled) return; MM.onlyChecked = !MM.onlyChecked; sfx('tap'); mmRender(); return; }
     var act = t.getAttribute('data-mm-act');
     if (act === 'close') mmClose();
     else if (act === 'home') { sfx('tap'); mmHome(); }
     else if (act === 'start') { sfx('tap'); mmStart(); }
-    else if (act === 'weak') { sfx('tap'); mmStart({ weakOnly: true }); }
-    else if (act === 'due') { sfx('tap'); mmStart({ weakOnly: true }); }
+    else if (act === 'weak') { sfx('tap'); mmStart({ weakOnly: 'weak' }); }
+    else if (act === 'due') { sfx('tap'); mmStart({ weakOnly: 'due' }); }
     else if (act === 'next') { sfx('tap'); mmStart(); }
     else if (act === 'reset') {
       if (!confirm('짝맞추기 기록(약한 짝·복습 일정)을 지울까요?')) return;
@@ -11788,7 +11934,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var el = document.getElementById('match');
     if (el) el.addEventListener('click', mmClick);
     document.addEventListener('keydown', function (e) { if (MM.open && e.key === 'Escape') { e.preventDefault(); mmClose(); } });
+    window.addEventListener('storage', function (e) {
+      if (e.key !== MMKEY) return;
+      MMS = null;
+      if (MM.open) mmRender();
+      mmSyncCta();
+    });
   })();
+
   /* 표에서 G-POINT를 누르면 그 포인트 켈리 기출을 한 문제씩(직전 문제와 안 겹치게) */
   function startGp(n) {
     var pool = gpQuestions(n);

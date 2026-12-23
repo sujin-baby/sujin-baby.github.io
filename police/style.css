@@ -3988,7 +3988,7 @@ mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
 body.mm-on{overflow:hidden}
 #match .mm-in{display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;height:100%;min-height:0}
 #match .mm-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 8px}
-.mm-x{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2);font-size:16px;font-weight:800}
+.mm-x{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2);font-size:16px;font-weight:800}
 .mm-head{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .mm-head b{font-size:15.5px;font-weight:900;letter-spacing:-.4px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mm-head i{font-size:11.5px;font-style:normal;font-weight:700;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3997,7 +3997,7 @@ body.mm-on{overflow:hidden}
 
 .mm-lead{margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--ink2);line-height:1.5;word-break:keep-all}
 .mm-lead b{color:var(--ink)}
-.mm-statrow{display:flex;gap:6px;margin:0 0 10px}
+.mm-statrow{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 10px}
 .mm-statrow span{flex:1 1 0;min-width:0;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:7px 4px 6px;
   font-size:11px;font-weight:800;color:var(--ink2);white-space:nowrap;letter-spacing:-.3px}
 .mm-statrow b{display:block;font-size:17px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.25}
@@ -4007,12 +4007,12 @@ body.mm-on{overflow:hidden}
 .mm-mode{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 4px;min-height:52px;border-radius:12px;
   background:var(--card2);border:1.5px solid var(--line2);color:var(--ink2)}
 .mm-mode b{font-size:12.5px;font-weight:900;letter-spacing:-.3px;white-space:nowrap}
-.mm-mode i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink3);white-space:nowrap}
+.mm-mode i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink3);white-space:normal;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .mm-mode.on{background:rgba(110,139,255,.18);border-color:var(--c);color:#fff}
 .mm-mode.on i{color:#c6d0ff}
 .mm-fams{display:flex;gap:6px;overflow-x:auto;padding:0 0 4px;scrollbar-width:none}
 .mm-fams::-webkit-scrollbar{display:none}
-.mm-fam{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:8px 10px;min-height:38px;border-radius:99px;background:var(--card2);
+.mm-fam{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:9px 11px;min-height:44px;border-radius:99px;background:var(--card2);
   border:1px solid var(--line2);font-size:12px;font-weight:800;color:var(--ink2);white-space:nowrap;letter-spacing:-.2px}
 .mm-fam b{font-size:11px;font-weight:900;color:var(--ink3)}
 .mm-fam.on{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.6);color:var(--gold)}
@@ -4030,10 +4030,10 @@ body.mm-on{overflow:hidden}
 .mm-acts .btn{width:100%}
 .mm-note{margin:10px 0 0;font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.5;word-break:keep-all}
 .mm-note b{color:var(--ink2)}
-.mm-reset{align-self:center;margin:12px 0 0;padding:8px 10px;font-size:11.5px;font-weight:800;color:var(--ink3);text-decoration:underline}
+.mm-reset{align-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:12px 0 0;padding:8px 14px;font-size:11.5px;font-weight:800;color:var(--ink3);text-decoration:underline}
 
 .mm-btop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 6px}
-.mm-home{font-size:12.5px;font-weight:800;color:var(--ink2);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:36px}
+.mm-home{display:inline-flex;align-items:center;font-size:12.5px;font-weight:800;color:var(--ink2);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;min-height:44px}
 .mm-progress-txt{font-size:13px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
 .mm-progress-txt b{font-size:16px;font-weight:900;color:var(--ink)}
 .mm-bar{height:8px;border-radius:99px;background:var(--card3);overflow:hidden;margin:0 0 8px}
@@ -4047,11 +4047,11 @@ body.mm-on{overflow:hidden}
 .mm-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .mm-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
   width:100%;min-height:52px;padding:8px 10px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line2);
-  color:var(--ink);text-align:left;line-height:1.28;letter-spacing:-.2px;word-break:keep-all;
+  color:var(--ink);text-align:left;line-height:1.28;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere;
   transition:transform .08s,border-color .12s,background .12s}
 .mm-card:active{transform:scale(.98)}
 .mm-card:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.mm-card .mm-txt{display:block;font-size:13.5px;font-weight:800}
+.mm-card .mm-txt{display:block;max-width:100%;font-size:13.5px;font-weight:800;overflow-wrap:anywhere}
 .mm-card .mm-sub{display:block;font-size:11.5px;font-weight:700;color:var(--ink3)}
 .mm-card .mm-tag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:900;color:var(--ink3);
   background:var(--card3);border-radius:6px;padding:1px 5px;margin-bottom:1px}
@@ -4069,10 +4069,14 @@ body.mm-on{overflow:hidden}
 .mm-strip{margin:10px 0 0;padding:9px 10px;border-radius:12px;background:rgba(110,139,255,.14);border:1px solid rgba(110,139,255,.5);
   display:flex;gap:8px;align-items:flex-start}
 .mm-strip-k{flex:0 0 auto;font-size:11px;font-weight:900;color:#c9d4ff;background:rgba(110,139,255,.28);border-radius:6px;padding:2px 6px;margin-top:1px;white-space:nowrap}
-.mm-strip-b{flex:1 1 auto;min-width:0;font-size:13px;font-weight:800;color:var(--ink);line-height:1.45;word-break:keep-all}
+.mm-strip-b{flex:1 1 auto;min-width:0;font-size:13px;font-weight:800;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
 .mm-strip-b b{font-weight:900;color:#fff}
 .mm-strip-b i{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--ink3);margin-top:2px}
-.mm-foot{margin:10px 0 0;font-size:11px;font-weight:700;color:var(--ink3);line-height:1.45;word-break:keep-all}
+.mm-foot{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--ink3);line-height:1.45;word-break:keep-all}
+.mm-fillnote{background:rgba(110,139,255,.12);border-color:rgba(110,139,255,.4);color:#dbe4ff}
+.mm-strip-b .mm-alt{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:#ffe1a1;margin-top:2px}
+.mm-scalt{margin:2px 0 2px;font-size:12px;font-weight:800;color:#ffe1a1;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.mm-elimnote{margin:0 0 8px;font-size:11.5px;font-weight:700;color:var(--ink3);text-align:center;word-break:keep-all}
 
 .mm-done-ico{font-size:36px;text-align:center;margin:6px 0 2px;line-height:1}
 .mm-done-t{font-size:22px;font-weight:900;text-align:center;margin:0 0 4px;letter-spacing:-.5px}
@@ -4081,9 +4085,9 @@ body.mm-on{overflow:hidden}
 .mm-done-bar{height:10px;border-radius:99px;background:var(--card3);overflow:hidden;margin:0 0 4px}
 .mm-done-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#6ee7b7);border-radius:99px}
 .mm-sumcard{background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:9px 11px;margin:0 0 7px}
-.mm-sct{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.4;word-break:keep-all}
+.mm-sct{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .mm-sct b{font-weight:900;color:#fff;font-size:14.5px}
-.mm-scf{margin:3px 0 2px;font-size:13px;font-weight:800;color:#c9d4ff;line-height:1.45;word-break:keep-all}
+.mm-scf{margin:3px 0 2px;font-size:13px;font-weight:800;color:#c9d4ff;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
 .mm-sumcard i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink3)}
 
 @media(max-width:360px){
