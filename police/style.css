@@ -4060,7 +4060,7 @@ body.mm-on{overflow:hidden}
 .mm-card .mm-bd{align-self:flex-start;font-style:normal;font-size:10.5px;font-weight:900;border-radius:99px;padding:1px 6px;margin-top:2px}
 .mm-card .mm-bd.sel{background:rgba(110,139,255,.3);color:#dbe4ff}
 .mm-card .mm-bd.ok{background:rgba(52,211,153,.22);color:#a7f3d0}
-.mm-card.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.10);pointer-events:none}
+.mm-card.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.10)}
 .mm-card.ok .mm-txt{color:#cbf5e3}
 .mm-card.bad{border-color:var(--red);background:rgba(248,113,113,.16);animation:mmShake .42s ease}
 @keyframes mmShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
@@ -4074,8 +4074,8 @@ body.mm-on{overflow:hidden}
 .mm-strip-n{font-size:15.5px;font-weight:900;color:#fff;letter-spacing:-.3px;word-break:keep-all}
 .mm-strip-ar{font-size:12px;font-weight:800;color:var(--ink3)}
 .mm-strip-t{font-style:normal;font-size:14px;font-weight:900;color:#FFD678;letter-spacing:-.2px;word-break:keep-all}
-.mm-strip-x{flex:0 0 auto;width:32px;height:32px;margin:-3px -3px 0 0;border-radius:10px;background:rgba(255,255,255,.06);
-  border:1px solid rgba(174,185,201,.32);color:#D7E0EE;font-size:17px;font-weight:800;line-height:1;
+.mm-strip-x{flex:0 0 auto;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:12px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(174,185,201,.32);color:#D7E0EE;font-size:19px;font-weight:800;line-height:1;
   display:flex;align-items:center;justify-content:center}
 .mm-strip-x:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 

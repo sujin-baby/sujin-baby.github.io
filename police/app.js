@@ -11699,7 +11699,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmSelect(side, pid) {
     if (MM.phase !== 'play') return;
-    if (MM.matched[pid]) return;
+    if (MM.matched[pid]) {
+      /* 이미 맞힌 카드를 눌러도 열려 있는 정답 짝 설명 띠는 닫는다 */
+      if (MM.strip) { MM._stTok++; MM.strip = null; mmRender(); }
+      return;
+    }
     /* 다음 카드를 누르면 정답 짝 설명 띠는 바로 닫는다 */
     if (MM.strip) { MM._stTok++; MM.strip = null; }
     if (!MM.sel) { MM.sel = { side: side, pid: pid }; sfx('tap'); mmRender(); return; }
@@ -11808,7 +11812,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 두문자 — pair.f에 '='가 있으면 그 확장형(예: 성·개·보·물 = 성취지향·…),
      없으면 SCHOLARS.t의 원형 두문자(예: 고·칼·우 — 칼리카크가 + 우생학). 임의로 줄이거나 바꾸지 않는다 */
+  /* pair.f의 '=' 구간이 두문자가 아니라 정의 문장인 3쌍 — SCHOLARS.t(진짜 두문자)를 쓴다 */
+  var MM_MNEMONIC_T = { m063: 1, m070: 1, m077: 1 };
   function mmMnemonicOf(pair, sc) {
+    if (MM_MNEMONIC_T[pair.id] && sc && sc.t) return String(sc.t);
     var segs = String(pair.f || '').split(' · ');
     for (var i = 0; i < segs.length; i++) {
       if (segs[i].indexOf('=') >= 0) return segs.slice(i).join(' · ');
@@ -11922,7 +11929,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<p class="mm-instr">' + instr + '</p>';
     if (MM.pass === 2) h += '<p class="mm-retrybar">틀렸던 ' + n + '짝을 다시 물어요 — 바로 보고 다시 맞혀 보세요.</p>';
     if (MM.pass === 1) h += mmFillNoteHtml();
-    h += '<p class="mm-foot">틀린 짝은 정답 짝만 보여 줘요 · 판의 마지막 1짝은 소거법이라 첫 시도·clean 기록에서 빼요</p>';
+    h += '<p class="mm-foot">틀린 짝은 정답 짝 해설을 바로 보여 줘요 · 판의 마지막 1짝은 소거법이라 첫 시도·clean 기록에서 빼요</p>';
     var lh = MM.mode === 'A' ? '학자' : (MM.mode === 'B' ? '학자 · 이론' : '단서');
     var rh = MM.mode === 'A' ? '이론' : (MM.mode === 'B' ? '결정적 특징' : '학자');
     h += '<div class="mm-colh"><span>' + lh + '</span><span>' + rh + '</span></div>';
