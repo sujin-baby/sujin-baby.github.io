@@ -11388,7 +11388,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     m011: '이름·나라·체형을 바꿔 적으면 틀려요 — 크레취머=독일·세장·투사·비만형, 셸던=미국·내배엽·중배엽·외배엽.',
     m012: '이름·나라·체형을 바꿔 적으면 틀려요 — 셸던=미국·내배엽·중배엽·외배엽(범죄 다발 중배엽, 비만=내배엽).',
     /* SCHOLARS.x 원본의 '아래 카드' 같은 화면 밖 위치 안내를 짝맞추기 화면용 문장으로 대체 */
-    m037: '집합효율성을 쇼·맥케이 것으로 바꾸면 틀린다 — 발달 쪽의 ‘샘슨·라웁’(연령등급이론)과 구분.',
+    m037: '집합효율성을 쇼·맥케이 것으로 바꾸면 틀려요 — 발달 쪽의 ‘샘슨·라웁’(연령등급이론)과 구분해요.',
     m003: '케틀레를 ‘순전한 자유의사론자’로 적으면 틀려요. ‘사회학의 아버지·사회물리학’은 콩트예요.',
     m004: '게리를 벨기에, 케틀레를 프랑스로 바꿔 내면 틀려요. (게리 = 프랑스 · 케틀레 = 벨기에)',
     m005: '콩트는 철학자예요. ‘사회는 범죄를 예비’는 케틀레, 범죄학 정의(입·위·반)는 서덜랜드예요.',
@@ -11409,10 +11409,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     m055: '사회유대이론만 넣으면 같은 축이라 틀려요(엘리엇은 긴장·통제·학습 통합).',
     m061: '연령-범죄 곡선(그린버그)과 이름을 바꿔 적으면 틀려요.',
     m072: '저자 짝을 바꾸면 틀려요. 영국의 신범죄학 3인(테일러·월튼·영)이고, 좌파 현실주의(영)와 구분해요.',
-    m090: '‘범죄는 학습된다’는 서덜랜드로 바꾸면 틀려요.',
+    m090: '가부장적 가정일수록 남녀 비행 차이가 커지고, 균형 잡힌 가정일수록 차이가 줄어요 — 이 방향을 뒤집으면 틀려요.',
     m091: '유책성 기준은 멘델존, 취약성 기준은 헨티히예요.',
     m094: '헨티히(취약성)와 기준·유형을 바꿔 적으면 틀려요.',
-    m096: '중화기법 종류와 사례를 서로 바꿔 내면 틀려요.',
+    m096: '피해자 유발·마조히즘 강간 피해자 연구를 헨티히(취약성 기준)나 멘델존(유책성 5단계)으로 바꾸면 틀려요.',
     m098: '생활양식-노출이론은 힌델랑, 구조적-선택이론은 미쓰·메이어예요.'
   };
   var MM_SCH_BY_BASE = null;
@@ -11899,6 +11899,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 두문자 — 카드 f는 뜻이 바로 통하는 핵심 특징만(1~2줄) 싣고,
      '두문자 = 풀이' 전체 문구는 해설 띠(.mm-strip)·완료 화면(mmDoneHtml)에만 보여 준다(2026-12-23).
      아래 map은 예전 f에 있던 확장형 두문자를 그대로 옮긴 것 — 임의로 줄이거나 바꾸지 않는다.
+     m017의 순위 구호('생생 > 생 > 양 > 없')는 앞글자 두문자가 아니라서 MM_MN_AMGI로 [암기] 라벨을 단다.
      나머지 쌍은 SCHOLARS.t의 원형 두문자(예: 고·칼·우 — 칼리카크가 + 우생학)를 쓴다 */
   var MM_MNEMONIC_FULL = {
     m017: '생생 > 생 > 양 > 없 = 생부·양부 모두 > 생부만 > 양부만 > 둘 다 없음',
@@ -11917,9 +11918,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 두문자 라벨 분류 — SCHOLARS.t(= mmMnemonicOf 결과) 98명 전수 점검(2026-12-23). 표시 전용, SCHOLARS·data.js 원본 무변경
      · 기본: 앞·중간 글자를 따서 축약한 진짜 두문자 구호 → [두문자] 박스
      · MM_MN_HIDE: 순위·비교·정의 문장이 위 k 설명 줄과 겹침 → 박스 자체를 숨김(중복 제거)
-     · MM_MN_AMGI: 진짜 두문자는 아니지만 k에 없는 유용한 암기 포인트 → [암기] 라벨 */
-  var MM_MN_HIDE = { m017: 1, m056: 1, m064: 1, m066: 1 };
-  var MM_MN_AMGI = { m057: 1, m068: 1 };
+     · MM_MN_AMGI: 앞글자 두문자는 아니지만 k에 없는 유용한 암기 포인트 → [암기] 라벨
+       (m017 '생생 > 생 > 양 > 없'은 순위 구호라 두문자가 아니라 [암기]로 보여 준다) */
+  var MM_MN_HIDE = { m056: 1, m064: 1, m066: 1 };
+  var MM_MN_AMGI = { m017: 1, m057: 1, m068: 1 };
   function mmMnemonicLabel(pair) {
     if (MM_MN_HIDE[pair.id]) return '';
     if (MM_MN_AMGI[pair.id]) return '암기';
@@ -11935,7 +11937,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (sc && sc.t) return String(sc.t);
     return '';
   }
-  /* 피드백 띠의 함정 줄 — SCHOLARS.x 그대로 쓰되, 390px에서 3줄을 넘는 6건만 같은 뜻으로 짧게 */
+  /* 피드백 띠의 함정 줄 — 390px에서 3줄을 넘지 않게 다듬은 학자 32명은 아래 MM_TRAP_SHORT를 쓰고, 나머지는 SCHOLARS.x를 그대로 쓴다(2026-12-23) */
   function mmTrapShort(pair, sc) {
     if (MM_TRAP_SHORT[pair.id]) return MM_TRAP_SHORT[pair.id];
     return sc && sc.x ? String(sc.x) : '';
