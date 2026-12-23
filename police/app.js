@@ -11386,7 +11386,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     m006: '‘여성적 특징 과도’로 뒤집으면 틀린다 — ‘유전학적 열등성’은 고링(영국).',
     m007: '‘교화 불가능·사형 불가피’는 페리가 아니다 — 이탈리아 3인의 주장을 바꿔 낸다.',
     m011: '이름·나라·체형을 바꿔 낸다 — 크레취머=세장·투사·비만형, 셸던=내배엽·중배엽·외배엽.',
-    m012: '이름·나라·체형을 바꿔 낸다 — 셸던=내배엽·중배엽·외배엽(범죄 다발 중배엽, 비만=내배엽).'
+    m012: '이름·나라·체형을 바꿔 낸다 — 셸던=내배엽·중배엽·외배엽(범죄 다발 중배엽, 비만=내배엽).',
+    /* SCHOLARS.x 원본의 '아래 카드' 같은 화면 밖 위치 안내를 짝맞추기 화면용 문장으로 대체 */
+    m037: '집합효율성을 쇼·맥케이 것으로 바꾸면 틀린다 — 발달 쪽의 ‘샘슨·라웁’(연령등급이론)과 구분.'
   };
   var MM_SCH_BY_BASE = null;
   function mmSchBaseName(n) { return String(n || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ''); }
@@ -11961,7 +11963,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var p = mmById(id); if (!p) return;
         var sc = mmScholarOf(p);
         var mn = mmMnemonicOf(p, sc);
-        var trap = sc && sc.x ? String(sc.x) : '';
+        var trap = mmTrapShort(p, sc);
         /* 피드백 띠와 같은 위계 — 제목 바로 아래 ⚠ 시험 함정, 그 아래 핵심 설명·두문자 */
         h += '<div class="mm-sumcard">' +
           '<div class="mm-sum-h"><b>' + esc(p.n) + '</b>' +
