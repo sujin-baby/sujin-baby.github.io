@@ -11292,11 +11292,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m014", n: "고다드", g: "생물", t: "가계연구 · 우생학", f: "칼리카크가 · 산아제한", u: 4, l: 11, alt: "" },
     { id: "m015", n: "랑게", g: "생물", t: "쌍생아 연구", f: "일란성 쌍생아 일치율 ↑", u: 4, l: 11, alt: "" },
     { id: "m016", n: "슐징어", g: "생물", t: "입양아 연구(덴마크)", f: "생물학적 부모의 범죄성 영향", u: 4, l: 11, alt: "슐싱어" },
-    { id: "m017", n: "허칭스·메드닉", g: "생물", t: "입양아 연구(생부·양부)", f: "생생 > 생 > 양 > 없 = 생부·양부 모두 > 생부만 > 양부만 > 둘 다 없음", u: 4, l: 11, alt: "" },
+    { id: "m017", n: "허칭스·메드닉", g: "생물", t: "입양아 연구(생부·양부)", f: "범죄율: 생부·양부 > 생부만 > 양부만 > 없음", u: 4, l: 11, alt: "" },
     { id: "m018", n: "크로우", g: "생물", t: "입양아 연구(어머니 기준)", f: "범죄자인 어머니의 양자", u: 4, l: 11, alt: "" },
     { id: "m019", n: "제이콥스", g: "생물", t: "염색체 연구(XYY)", f: "스코틀랜드 · XYY 1965", u: 4, l: 11, alt: "" },
     { id: "m020", n: "프로이드", g: "심리", t: "정신분석학", f: "이드·에고·슈퍼에고", u: 4, l: 14, alt: "" },
-    { id: "m021", n: "아이젠크", g: "심리", t: "성격이론", f: "성격 3차원 · 외·신·정 = 외향성·신경증·정신병질", u: 4, l: 15, alt: "" },
+    { id: "m021", n: "아이젠크", g: "심리", t: "성격이론", f: "성격 3차원", u: 4, l: 15, alt: "" },
     { id: "m022", n: "반두라", g: "심리", t: "사회학습이론 · 관찰학습", f: "관찰학습 · 대리강화 · 보보인형", u: 4, l: 14, alt: "" },
     { id: "m023", n: "스키너", g: "심리", t: "행동주의", f: "조작적 조건형성 · 동물실험", u: 4, l: 14, alt: "" },
     { id: "m024", n: "볼비", g: "심리", t: "애착이론", f: "모성 애착 결핍", u: 4, l: 14, alt: "보울비" },
@@ -11307,22 +11307,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m029", n: "뒤르켐", g: "구조", t: "아노미이론", f: "『자살론』 · 범죄는 정상", u: 5, l: 18, alt: "" },
     { id: "m030", n: "머튼", g: "구조", t: "긴장이론(아노미)", f: "문화적 목표 ↔ 제도적 수단 · 적응 5", u: 5, l: 19, alt: "" },
     { id: "m031", n: "애그뉴", g: "구조", t: "일반긴장이론", f: "긴장 3유형 · 실패·제거·제시", u: 5, l: 19, alt: "아그뉴" },
-    { id: "m032", n: "메스너·로젠펠드", g: "구조", t: "제도적 아노미", f: "아메리칸드림 4가치 · 성·개·보·물 = 성취지향·개인주의·보편주의·물질만능", u: 5, l: 19, alt: "" },
+    { id: "m032", n: "메스너·로젠펠드", g: "구조", t: "제도적 아노미", f: "아메리칸드림 4가지", u: 5, l: 19, alt: "" },
     { id: "m033", n: "쇼·맥케이", g: "구조", t: "사회해체이론 · 전이지대", f: "빠른 이동성 + 인종·민족 이질성", u: 5, l: 18, alt: "쇼와 맥케이" },
     { id: "m034", n: "파크·버제스", g: "구조", t: "인간생태학", f: "동심원 5지대", u: 5, l: 20, alt: "" },
     { id: "m035", n: "콘하우저", g: "구조", t: "사회해체이론 · 해체와 하위문화 분리", f: "빈곤·민족 다양성·주거 불안정", u: 5, l: 18, alt: "" },
     { id: "m036", n: "버식·웹", g: "구조", t: "사회해체이론 · 지역사회 조직화", f: "이웃 네트워크 부재 → 비공식 감시 약화", u: 5, l: 18, alt: "" },
     { id: "m037", n: "샘슨", g: "구조", t: "집합효율성", f: "신뢰 + 개입 의지", u: 5, l: 18, alt: "" },
     { id: "m038", n: "셀린", g: "구조", t: "문화갈등이론", f: "집단별 행위규범과 법의 갈등", u: 5, l: 23, alt: "" },
-    { id: "m039", n: "밀러", g: "구조", t: "하위문화이론", f: "관심의 초점 6 · 말·강·영·흥·운·자 = 말썽·강인함·영악함·흥분추구·운명주의·자율성", u: 5, l: 20, alt: "" },
+    { id: "m039", n: "밀러", g: "구조", t: "하위문화이론", f: "관심의 초점 6가지", u: 5, l: 20, alt: "" },
     { id: "m040", n: "코헨", g: "구조", t: "비행하위문화", f: "지위좌절 · 반동형성", u: 5, l: 20, alt: "" },
     { id: "m041", n: "클로워드·올린", g: "구조", t: "차별적 기회구조", f: "범죄적·갈등적·도피적 3하위문화", u: 5, l: 20, alt: "클라워드·올린 / 클라워드와 올린" },
     { id: "m042", n: "콜빈", g: "구조", t: "차별적 강제이론", f: "잠재적 특질 · 강제적·비일관적 통제", u: 5, l: 21, alt: "" },
     { id: "m043", n: "서덜랜드", g: "학습", t: "차별적 접촉이론", f: "9명제 · 입법·위반·대응", u: 6, l: 20, alt: "" },
-    { id: "m044", n: "타르드", g: "학습", t: "모방이론", f: "모방 3법칙 · 밀·방·삽 = 밀접접촉·방향(하류→상류)·삽입(새 유행 대체)", u: 6, l: 20, alt: "" },
+    { id: "m044", n: "타르드", g: "학습", t: "모방이론", f: "모방 3법칙", u: 6, l: 20, alt: "" },
     { id: "m045", n: "글레이저", g: "학습", t: "차별적 동일시", f: "직접 접촉 없이도 학습", u: 6, l: 20, alt: "" },
-    { id: "m046", n: "버지스·에이커스", g: "학습", t: "사회학습이론 · 차별적 강화", f: "4요소 · 접·정·강·모 = 차별적 접촉·정의·차별적 강화·모방", u: 6, l: 20, alt: "" },
-    { id: "m047", n: "사이크스·마차", g: "학습", t: "중화이론 · 드리프트", f: "중화 5기법 · 책가피비상 = 책임·가해·피해자 부정·비난자 비난·충성심 호소", u: 6, l: 20, alt: "사익스·마츠아 · 맛차" },
+    { id: "m046", n: "버지스·에이커스", g: "학습", t: "사회학습이론 · 차별적 강화", f: "사회학습 4요소", u: 6, l: 20, alt: "" },
+    { id: "m047", n: "사이크스·마차", g: "학습", t: "중화이론 · 드리프트", f: "중화 5기법", u: 6, l: 20, alt: "사익스·마츠아 · 맛차" },
     { id: "m048", n: "레크리스", g: "통제", t: "봉쇄이론", f: "내적·외적 봉쇄", u: 6, l: 21, alt: "레클리스" },
     { id: "m049", n: "나이", g: "통제", t: "통제이론 · 가정", f: "가정의 비공식 간접통제", u: 6, l: 21, alt: "나이(Nye)" },
     { id: "m050", n: "허쉬", g: "통제", t: "사회유대이론", f: "애착·전념·참여·신념", u: 6, l: 21, alt: "히르시" },
@@ -11338,28 +11338,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m060", n: "그린버그", g: "통제", t: "연령-범죄곡선", f: "10대 후반 정점 · 20대 이후 감소", u: 7, l: 25, alt: "" },
     { id: "m061", n: "호체·호프만", g: "통제", t: "범죄생활 곡선", f: "범죄생활 곡선 · 생애 궤적", u: 7, l: 25, alt: "" },
     { id: "m062", n: "탄넨바움", g: "낙인", t: "낙인이론 · 악의 극화", f: "공식 개입이 없어도 낙인", u: 6, l: 22, alt: "타넨바움 · 태넌바움" },
-    { id: "m063", n: "레머트", g: "낙인", t: "낙인이론 · 1차→2차 일탈", f: "2차 일탈 = 낙인 뒤 정체성", u: 6, l: 22, alt: "" },
+    { id: "m063", n: "레머트", g: "낙인", t: "낙인이론 · 1차→2차 일탈", f: "2차 일탈은 낙인 뒤 정체성", u: 6, l: 22, alt: "" },
     { id: "m064", n: "베커", g: "낙인", t: "낙인이론 · 순차적 모델", f: "낙인 → 새 환경 → 다음 일탈", u: 6, l: 22, alt: "" },
     { id: "m065", n: "슈어", g: "낙인", t: "낙인이론 · 자아낙인·3차 일탈", f: "심리적 협상 실패로 스스로 낙인", u: 6, l: 22, alt: "" },
     { id: "m066", n: "브레이스웨이트", g: "낙인", t: "재통합적 수치이론", f: "비행은 수치, 사람은 다시 받아 줌", u: 6, l: 22, alt: "" },
     { id: "m067", n: "볼드", g: "갈등", t: "집단갈등이론", f: "집단 이익 충돌 · 입법정책", u: 7, l: 23, alt: "" },
-    { id: "m068", n: "터크", g: "갈등", t: "권력갈등이론", f: "조직화 O·교활 X = 최고", u: 7, l: 23, alt: "" },
+    { id: "m068", n: "터크", g: "갈등", t: "권력갈등이론", f: "조직화 O·교활 X일 때 갈등 확률 최고", u: 7, l: 23, alt: "" },
     { id: "m069", n: "퀴니", g: "갈등", t: "경제계급론", f: "적응·저항·지배억압", u: 7, l: 23, alt: "" },
-    { id: "m070", n: "스피처", g: "갈등", t: "갈등이론 · 문제 인구", f: "문제 인구 = 비숙련 노동자", u: 7, l: 23, alt: "" },
+    { id: "m070", n: "스피처", g: "갈등", t: "갈등이론 · 문제 인구", f: "문제 인구는 비숙련 노동자", u: 7, l: 23, alt: "" },
     { id: "m071", n: "챔블리스·사이드만", g: "갈등", t: "도구적 마르크스주의", f: "합의론의 신화", u: 7, l: 23, alt: "세이드만" },
     { id: "m072", n: "테일러·월튼·영", g: "갈등", t: "비판범죄학", f: "『신범죄학』", u: 7, l: 23, alt: "" },
     { id: "m073", n: "봉거", g: "갈등", t: "마르크스주의 범죄학", f: "마르크스주의 최초 적용", u: 7, l: 23, alt: "" },
     { id: "m074", n: "마르크스", g: "갈등", t: "갈등이론의 뿌리", f: "계급 · 소외", u: 7, l: 23, alt: "" },
     { id: "m075", n: "제프리", g: "환경", t: "환경범죄학 · CPTED 개념화", f: "억제·복귀·환경개선 3모델", u: 8, l: 33, alt: "" },
     { id: "m076", n: "뉴먼", g: "환경", t: "방어공간이론", f: "영역성·자연적 감시·이미지·환경", u: 8, l: 33, alt: "" },
-    { id: "m077", n: "제이콥스", g: "환경", t: "환경범죄학 · 거리의 눈", f: "사람들의 시선 = 자연적 감시", u: 8, l: 33, alt: "" },
+    { id: "m077", n: "제이콥스", g: "환경", t: "환경범죄학 · 거리의 눈", f: "사람들의 시선이 자연적 감시", u: 8, l: 33, alt: "" },
     { id: "m078", n: "클라크", g: "환경", t: "상황적 범죄예방 · CRAVED", f: "합리적 선택 · 비용과 이익 계산", u: 8, l: 33, alt: "" },
-    { id: "m079", n: "코니쉬·클라크", g: "환경", t: "상황적 범죄예방 · 5원리", f: "25기법 · 노·위·보·자·변 = 노력 증가·위험 증가·보상 감소·자극 감소·변명 제거", u: 8, l: 35, alt: "" },
-    { id: "m080", n: "코헨·펠슨", g: "환경", t: "일상활동이론", f: "동·대·보 3요소 = 동기화된 범죄자·적절한 대상·보호자 부재 · VIVA", u: 8, l: 35, alt: "" },
+    { id: "m079", n: "코니쉬·클라크", g: "환경", t: "상황적 범죄예방 · 5원리", f: "5원리 · 25기법", u: 8, l: 35, alt: "" },
+    { id: "m080", n: "코헨·펠슨", g: "환경", t: "일상활동이론", f: "동기화된 범죄자·적절한 대상·보호자 부재", u: 8, l: 35, alt: "" },
     { id: "m081", n: "에크", g: "환경", t: "범죄삼각형", f: "범죄삼각형 + 통제인(handler)", u: 8, l: 33, alt: "" },
     { id: "m082", n: "브랜팅햄", g: "환경", t: "범죄패턴이론", f: "장소 + 시간 패턴", u: 8, l: 33, alt: "브렌팅햄" },
     { id: "m083", n: "윌슨·켈링", g: "환경", t: "깨진 유리창 이론", f: "무질서 방치 → 비공식 통제 붕괴", u: 8, l: 33, alt: "" },
-    { id: "m084", n: "골드스타인", g: "환경", t: "문제지향 경찰활동", f: "SARA · 조·분·대·평 = 조사(scanning)·분석·대응·평가", u: 8, l: 33, alt: "" },
+    { id: "m084", n: "골드스타인", g: "환경", t: "문제지향 경찰활동", f: "SARA 4단계", u: 8, l: 33, alt: "" },
     { id: "m085", n: "톤리·패링턴", g: "환경", t: "발달적 예방", f: "위험요인 · 보호요인", u: 8, l: 33, alt: "" },
     { id: "m086", n: "폴락", g: "여성", t: "여성범죄 · 기사도정신", f: "체포·기소·유죄판결 하기를 꺼린다 → 암수", u: 10, l: 6, alt: "" },
     { id: "m087", n: "애들러", g: "여성", t: "여성범죄 · 신여성범죄자", f: "여성의 사회적 역할 ↑ → 범죄도 닮아간다", u: 10, l: 6, alt: "" },
@@ -11450,6 +11450,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   var MMKEY = 'police_scholar_match_v1';
   var MM_GAP = [1, 3, 7, 14, 30, 60];
+  /* 일반 다음 5짝 전략 상수(2026-12-23 뮤즈 합의 ② 혼합·간격형)
+     · 한 판 약한 짝 상한 2짝 · 약한 짝이 15개 이상 쌓이면 집중 복습 안내 */
+  var MM_WEAK_CAP = 2;
+  var MM_WEAK_PILE = 15;
   var MM_GROUPS = SCH_GROUPS.map(function (g) { return { k: g[0], t: g[2] || g[1] }; });
   var MM_UNITS = ['범죄의 개념과 정의', '범죄학의 발전과 연구방법', '범죄의 측정과 암수범죄', '고전주의·억제이론', '생물학적·심리학적 원인론', '사회구조이론', '사회과정이론', '갈등·발달·통합이론', '범죄예측·범죄예방·CPTED', '교정·소년사법·피해자', '범죄유형론 (특수·마약·조직)'];
   var MM_MODES = [
@@ -11461,7 +11465,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var MM_NO_PAIR = [['m019', 'm077']];
   var MM = {
     open: false, phase: 'home', mode: 'A', fam: '', onlyChecked: false,
-    round: [], left: [], right: [], sel: null, matched: {}, missed: {}, missRec: {},
+    round: [], prevIds: [], left: [], right: [], sel: null, matched: {}, missed: {}, missRec: {},
     pass: 1, total: 0, firstTry: 0, elim: 0, wrongTaps: 0, fill: null,
     strip: null, shake: null, _shTok: 0, _stTok: 0, _t0: 0, _saveWarned: false
   };
@@ -11555,6 +11559,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return false;
   }
+  /* 직전 판 쿨다운 — 1) 새 판 시작 때 남긴 MM.prevIds 2) 진행 중인 직전 판 MM.round
+     3) 페이지를 새로 열었으면 recent(최신순) 맨 앞 5개 = 직전 판 5짝 */
+  function mmCooldownIds() {
+    if (MM.prevIds && MM.prevIds.length) return MM.prevIds.slice(0, 5);
+    if (MM.round && MM.round.length) return MM.round.slice(0, 5);
+    return (mmLoad().recent || []).slice(0, 5);
+  }
+  /* 쿨다운이 지난 약한 짝끼리의 순서 — ① 오래 안 본 것(a 오름차순, 같으면 덜 본 s 오름차순)
+     ② 틀린 횟수(w)가 많은 순 */
+  function mmWeakCmp(a, b) {
+    var sa = mmStat(a.id) || {}, sb = mmStat(b.id) || {};
+    var la = sa.a || '', lb = sb.a || '';
+    if (la !== lb) return la < lb ? -1 : 1;
+    if ((sa.s || 0) !== (sb.s || 0)) return (sa.s || 0) - (sb.s || 0);
+    return (sb.w || 0) - (sa.w || 0);
+  }
   /* 0 약한 짝 · 1 밀린 복습 · 2 새 짝 · 3 외운 짝. recent(+10)는 같은 등급 안에서만 뒤로 보낸다.
      소거법으로 본 짝(s만 있고 r·w·k·d 없음)은 아직 풀어 보지 않은 짝이므로 '새 짝'으로 둔다 */
   function mmScoreOf(p, today, rec) {
@@ -11568,7 +11588,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 한 판 고르기 — 약한 짝(0) → 밀린 복습(1) → 새 짝(2) → 외운 짝(3).
      같은 이론·같은 특징·MM_NO_PAIR(동명이인) 동시 출제를 막고 절대 중복 없이 고른다.
      weakKind: '' 일반 5짝 · 'weak' 약한 짝 먼저 · 'due' 오늘 복습 먼저.
-     먼저 뽑을 짝이 5개 미만이면 같은 갈래의 다른 짝으로 5짝을 채운다(1짝 판이 소거법 정답이 되는 것 방지). */
+     먼저 뽑을 짝이 5개 미만이면 같은 갈래의 다른 짝으로 5짝을 채운다(1짝 판이 소거법 정답이 되는 것 방지).
+     일반 5짝(weakKind '')은 ② 혼합·간격형(2026-12-23 뮤즈 합의):
+       · 직전 판 짝은 약한 짝이더라도 1판 쿨다운(제외) — 5짝을 못 채울 때만 예외로 뒤에 채운다
+       · 약한 짝(tier 0)은 한 판 최대 MM_WEAK_CAP(2)짝, 오래 안 본 순 → 틀린 횟수 많은 순
+       · 나머지는 밀린 복습(1) → 새 짝(2) → 외운 짝(3)
+     집중 모드('weak'·'due')는 사용자가 의도해서 들어가는 판이라 기존 동작 그대로 둔다. */
   function mmPickRound(weakKind) {
     var pool = mmScope(MM.fam);
     if (MM.onlyChecked) {
@@ -11582,6 +11607,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var c = list.slice();
       mmShuffle(c);
       c.sort(function (a, b) { return mmScoreOf(a, today, rec) - mmScoreOf(b, today, rec); });
+      return c;
+    }
+    function weakOrdered(list) {
+      var c = list.slice();
+      mmShuffle(c);
+      c.sort(mmWeakCmp);
       return c;
     }
     var out = [], usedT = {}, usedF = {}, usedId = {};
@@ -11602,7 +11633,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         take(ordered(rest));
       }
     } else {
-      take(ordered(pool));
+      var cd = mmCooldownIds(), inCd = {};
+      cd.forEach(function (id) { inCd[id] = 1; });
+      var avail = pool.filter(function (p) { return !inCd[p.id]; });
+      var cool = pool.filter(function (p) { return !!inCd[p.id]; });
+      var weakAvail = weakOrdered(avail.filter(function (p) { return mmIsWeak(p.id); }));
+      var weakMore = weakAvail.slice(MM_WEAK_CAP);
+      take(weakAvail.slice(0, MM_WEAK_CAP));
+      take(ordered(avail.filter(function (p) { return !mmIsWeak(p.id); })));
+      if (out.length < 5) take(weakMore);                                                   /* 비약한 짝이 부족 → 상한 넘어 쿨다운 지난 약한 짝 */
+      if (out.length < 5) take(weakOrdered(cool.filter(function (p) { return mmIsWeak(p.id); })));  /* 그래도 부족 → 쿨다운 중인 약한 짝 */
+      if (out.length < 5) take(ordered(cool.filter(function (p) { return !mmIsWeak(p.id); })));     /* 마지막으로 쿨다운 중인 나머지 짝 */
     }
     MM.fill = (weakKind && kept > 0 && kept < out.length) ? { kind: weakKind, kept: kept, total: out.length } : null;
     return out;
@@ -11644,7 +11685,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var m = mmLoad();
     m.recent = ids.concat(m.recent || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 18);
     mmSaveStore();
-    MM.round = ids; MM.total = ids.length; MM.firstTry = 0; MM.elim = 0; MM.wrongTaps = 0;
+    MM.round = ids; MM.prevIds = ids.slice(); MM.total = ids.length; MM.firstTry = 0; MM.elim = 0; MM.wrongTaps = 0;
     MM.matched = {}; MM.missed = {}; MM.missRec = {}; MM.sel = null; MM.strip = null; MM.shake = null;
     MM.pass = 1; MM.phase = 'play'; MM._t0 = Date.now();
     mmBuildSides(ids);
@@ -11742,6 +11783,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     mmSyncCta();
   }
   function mmMiss(lpid, rpid) {
+    /* 오답 직전 상태의 해설 노출 이력으로 초면/재오답을 가른다 — mmRecordMiss가 s를 올리기 전에 캡처
+       (s === 0 또는 !s = 초면 · s > 0 또는 재오답 = 이미 본 짝) */
+    var preSt = mmStat(lpid);
+    var firstExp = !(preSt && (preSt.s || 0) > 0);
     /* 오답에 관여한 양쪽(왼쪽 짝·잘못 고른 오른쪽 짝) 모두 기록하고 그 판에서 clean 제외 */
     MM.missed[lpid] = true; MM.missed[rpid] = true;
     if (!MM.missRec[lpid]) { MM.missRec[lpid] = 1; mmRecordMiss(lpid); }
@@ -11749,14 +11794,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     MM.wrongTaps++;
     MM.sel = null;
     MM.shake = { L: lpid, R: rpid };
-    MM.strip = { pid: lpid, rpid: rpid };
+    MM.strip = { pid: lpid, rpid: rpid, firstExp: firstExp };
     sfx('no');
     mmRender();
     mmShowStrip();
     var tk = ++MM._shTok;
-    setTimeout(function () { if (MM._shTok === tk && MM.shake) { MM.shake = null; if (MM.phase === 'play') mmRender(); } }, 460);
+    setTimeout(function () {
+      if (MM._shTok !== tk || !MM.shake) return;
+      MM.shake = null;
+      if (MM.phase !== 'play') return;
+      /* 📝 내 메모를 열고 있으면 다시 그리지 않는다 — 입력칸·포커스·연 글을 그대로 둔다(빨간 테두리만 정리) */
+      if (mmMemoBusy()) {
+        var bads = document.querySelectorAll('#match .mm-card.bad');
+        for (var bi = 0; bi < bads.length; bi++) bads[bi].classList.remove('bad');
+      } else mmRender();
+    }, 460);
     /* 자동으로 닫히지 않음 — 사용자가 × 버튼·다음 카드·맞힌 카드 탭으로만 닫힘 */
     MM._stTok++;
+  }
+  /* 📝 내 메모 상자가 열려 있거나 입력 중이면 짝맞추기의 자동 다시 그리기(mmRender)를 미룬다 */
+  function mmMemoBusy() {
+    var a = document.activeElement;
+    if (a && a.closest && a.closest('#match .qmemo')) return true;
+    return !!document.querySelector('#match .qmemo-b:not(.hidden)');
   }
   /* 정답 짝 띠가 화면 밖이면 스크롤해서 보여 준다 */
   function mmShowStrip() {
@@ -11811,11 +11871,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return h + '</ul>';
   }
-  /* 두문자 — pair.f에 '='가 있으면 그 확장형(예: 성·개·보·물 = 성취지향·…),
-     없으면 SCHOLARS.t의 원형 두문자(예: 고·칼·우 — 칼리카크가 + 우생학). 임의로 줄이거나 바꾸지 않는다 */
+  /* 두문자 — 카드 f는 뜻이 바로 통하는 핵심 특징만(1~2줄) 싣고,
+     '두문자 = 풀이' 전체 문구는 해설 띠(.mm-strip)·완료 화면(mmDoneHtml)에만 보여 준다(2026-12-23).
+     아래 map은 예전 f에 있던 확장형 두문자를 그대로 옮긴 것 — 임의로 줄이거나 바꾸지 않는다.
+     나머지 쌍은 SCHOLARS.t의 원형 두문자(예: 고·칼·우 — 칼리카크가 + 우생학)를 쓴다 */
+  var MM_MNEMONIC_FULL = {
+    m017: '생생 > 생 > 양 > 없 = 생부·양부 모두 > 생부만 > 양부만 > 둘 다 없음',
+    m021: '외·신·정 = 외향성·신경증·정신병질',
+    m032: '성·개·보·물 = 성취지향·개인주의·보편주의·물질만능',
+    m039: '말·강·영·흥·운·자 = 말썽·강인함·영악함·흥분추구·운명주의·자율성',
+    m044: '밀·방·삽 = 밀접접촉·방향(하류→상류)·삽입(새 유행 대체)',
+    m046: '접·정·강·모 = 차별적 접촉·정의·차별적 강화·모방',
+    m047: '책가피비상 = 책임·가해·피해자 부정·비난자 비난·충성심 호소',
+    m079: '노·위·보·자·변 = 노력 증가·위험 증가·보상 감소·자극 감소·변명 제거',
+    m080: '동·대·보 3요소 = 동기화된 범죄자·적절한 대상·보호자 부재 · VIVA',
+    m084: '조·분·대·평 = 조사(scanning)·분석·대응·평가'
+  };
   /* pair.f의 '=' 구간이 두문자가 아니라 정의 문장인 3쌍 — SCHOLARS.t(진짜 두문자)를 쓴다 */
   var MM_MNEMONIC_T = { m063: 1, m070: 1, m077: 1 };
+  /* 두문자 라벨 분류 — SCHOLARS.t(= mmMnemonicOf 결과) 98명 전수 점검(2026-12-23). 표시 전용, SCHOLARS·data.js 원본 무변경
+     · 기본: 앞·중간 글자를 따서 축약한 진짜 두문자 구호 → [두문자] 박스
+     · MM_MN_HIDE: 순위·비교·정의 문장이 위 k 설명 줄과 겹침 → 박스 자체를 숨김(중복 제거)
+     · MM_MN_AMGI: 진짜 두문자는 아니지만 k에 없는 유용한 암기 포인트 → [암기] 라벨 */
+  var MM_MN_HIDE = { m017: 1, m056: 1, m064: 1, m066: 1 };
+  var MM_MN_AMGI = { m057: 1, m068: 1 };
+  function mmMnemonicLabel(pair) {
+    if (MM_MN_HIDE[pair.id]) return '';
+    if (MM_MN_AMGI[pair.id]) return '암기';
+    return '두문자';
+  }
   function mmMnemonicOf(pair, sc) {
+    if (MM_MNEMONIC_FULL[pair.id]) return MM_MNEMONIC_FULL[pair.id];
     if (MM_MNEMONIC_T[pair.id] && sc && sc.t) return String(sc.t);
     var segs = String(pair.f || '').split(' · ');
     for (var i = 0; i < segs.length; i++) {
@@ -11836,6 +11922,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var sc = mmScholarOf(p);
     var mn = mmMnemonicOf(p, sc);
     var trap = mmTrapShort(p, sc);
+    var firstExp = !!MM.strip.firstExp;
+    var trapHtml = trap ? '<div class="mm-trap"><b class="mm-trc">⚠ 함정</b><span>' + esc(trap) + '</span></div>' : '';
+    var kHtml = mmKHtml(sc, 2);
     var h = '<div class="mm-strip" role="status" aria-live="polite">';
     h += '<div class="mm-sh">' +
       '<span class="mm-strip-k">정답 짝</span>' +
@@ -11844,17 +11933,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<em class="mm-strip-t">' + esc(p.t) + '</em></div>' +
       '<button type="button" class="mm-strip-x" data-mm-strip-close="1" aria-label="정답 짝 설명 닫기">×</button>' +
       '</div>';
-    /* 2026-12-23 — 틀린 직후 시선이 먼저 닿도록 ⚠ 함정(구분 조건)을 헤더 바로 아래로 올린다 */
-    if (trap) h += '<div class="mm-trap"><b class="mm-trc">⚠ 함정</b><span>' + esc(trap) + '</span></div>';
-    h += mmKHtml(sc, 2);
+    /* 2026-12-23 — 초면(오답 직전 s=0)은 핵심 설명을 먼저, 이미 본 짝(재오답)은 ⚠ 함정을 먼저 보여 준다 */
+    if (firstExp) { h += kHtml + trapHtml; }
+    else { h += trapHtml + kHtml; }
+    var mnLabel = mmMnemonicLabel(p);
     if (!sc) h += '<div class="mm-mn"><b class="mm-mnc">특징</b><span>' + esc(p.f) + '</span></div>';
-    else if (mn) h += '<div class="mm-mn"><b class="mm-mnc">두문자</b><span>' + esc(mn) + '</span></div>';
+    else if (mn && mnLabel) h += '<div class="mm-mn"><b class="mm-mnc">' + mnLabel + '</b><span>' + esc(mn) + '</span></div>';
     if (p.alt || (p2 && p2.id !== p.id && p2.alt)) {
       h += '<div class="mm-alts">' +
         (p.alt ? '<em class="mm-alt">다른 표기 · ' + esc(p.alt) + '</em>' : '') +
         (p2 && p2.id !== p.id && p2.alt ? '<em class="mm-alt">잘못 고른 짝 다른 표기 · ' + esc(p2.alt) + '</em>' : '') +
         '</div>';
     }
+    /* 가벼운 선택형 인출 단서 — 강제하지 않고 닫기·다음 카드 탭을 막지 않는다 */
+    h += '<p class="mm-cue">닫기 전에, 이 학자·이론의 핵심 차이를 1초만 떠올려 보세요</p>';
+    /* 📝 내 메모 — 문제 화면과 같은 qmemo·같은 저장 키(S.memos['mm:' + p.id]); 해설 띠 하단(메타 위)에서 접었다 편다 */
+    h += memoBlock('mm:' + p.id, { cls: ' mm-memo', closed: true, title: '내 메모', empty: '눌러서 쓰기', rows: 2,
+      ph: '이 학자·이론에서 헷갈린 점·암기 팁을 적어 두면 다시 틀렸을 때 그대로 나와요 (자동 저장)' });
     h += '<div class="mm-meta">' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · 이 짝은 판 끝에 한 번 더 나와요</div>';
     return h + '</div>';
   }
@@ -11880,6 +11975,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span>약한 짝<b>' + weak + '</b></span>' +
       '<span>본 짝<b>' + seen + '/' + MM_PAIRS.length + '</b></span>' +
       '<span>안정 짝<b>' + stable + '/' + MM_PAIRS.length + '</b></span></div>';
+
+    /* 약한 짝 병목 유도 신호 — 15개 이상 쌓이면 집중 복습(약한 짝 먼저)으로 바로 이어 준다 */
+    if (weak >= MM_WEAK_PILE) {
+      h += '<div class="mm-weakpile" role="status">' +
+        '<p>약한 짝이 <b>' + weak + '</b>개 쌓였어요 · 집중 복습으로 한 번 털어내요</p>' +
+        '<button type="button" class="btn ghost" data-mm-act="weak">약한 짝 먼저</button>' +
+        '</div>';
+    }
 
     h += '<div class="mm-sec">방식 <em>' + (MM.mode === 'A' ? '학자 → 이론' : (MM.mode === 'B' ? '학자·이론 → 특징' : '이론·특징 → 학자')) + '</em></div>';
     h += '<div class="mm-modes" role="group" aria-label="짝맞추기 방식">';
@@ -11957,12 +12060,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (missIds.length ? ' · 다시 맞힌 짝 ' + missIds.length + '개' : (elim ? '' : ' · 전부 한 번에 맞혔어요')) + '</p>';
     if (elim) h += '<p class="mm-elimnote">마지막 남은 1짝은 소거법이라 첫 시도·정답률 계산에서 뺐어요(본 짝 기록에는 포함).</p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
+    /* 완료 화면에서도 약한 짝이 15개 이상 쌓이면 집중 복습으로 바로 이어 준다 */
+    var weakNow = mmWeakCount(MM.fam);
+    if (weakNow >= MM_WEAK_PILE) {
+      h += '<div class="mm-weakpile" role="status">' +
+        '<p>약한 짝이 <b>' + weakNow + '</b>개 쌓였어요 · 집중 복습으로 한 번 털어내요</p>' +
+        '<button type="button" class="btn ghost" data-mm-act="weak">약한 짝 먼저</button>' +
+        '</div>';
+    }
     if (missIds.length) {
       h += '<div class="mm-sec">틀린 짝 정리 <em>학자 · 이론 · 시험 함정 · 핵심 설명</em></div>';
       missIds.forEach(function (id) {
         var p = mmById(id); if (!p) return;
         var sc = mmScholarOf(p);
         var mn = mmMnemonicOf(p, sc);
+        var mnLabel = mmMnemonicLabel(p);
         var trap = mmTrapShort(p, sc);
         /* 피드백 띠와 같은 위계 — 제목 바로 아래 ⚠ 시험 함정, 그 아래 핵심 설명·두문자 */
         h += '<div class="mm-sumcard">' +
@@ -11972,9 +12084,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           (trap ? '<div class="mm-trap"><b class="mm-trc">⚠ 시험 함정</b><span>' + esc(trap) + '</span></div>' : '') +
           mmKHtml(sc, 3) +
           (sc ? '' : '<p class="mm-scf">' + esc(p.f) + '</p>') +
-          (mn ? '<div class="mm-mn"><b class="mm-mnc">두문자</b><span>' + esc(mn) + '</span></div>' : '') +
+          (mn && mnLabel ? '<div class="mm-mn"><b class="mm-mnc">' + mnLabel + '</b><span>' + esc(mn) + '</span></div>' : '') +
           (p.alt ? '<p class="mm-scalt">다른 표기 · ' + esc(p.alt) + '</p>' : '') +
           '<i class="mm-smeta">' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · ' + esc(p.g) + '</i>' +
+          /* 📝 내 메모 — 해설 띠와 같은 키('mm:' + p.id)로 이어서 적고 본다 */
+          memoBlock('mm:' + p.id, { cls: ' mm-memo', title: '내 메모', empty: '눌러서 쓰기', rows: 2,
+            ph: '이 학자·이론에서 헷갈린 점·암기 팁을 적어 두면 다시 틀렸을 때 그대로 나와요 (자동 저장)' }) +
           '</div>';
       });
     }
@@ -12079,6 +12194,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '</div>';
     el.classList.toggle('hidden', !MM.open);
     document.body.classList.toggle('mm-on', MM.open);
+    bindMemo(el);   /* 📝 내 메모 — 다시 그릴 때마다 새 메모 상자를 연결(입력·지우기·되돌리기·자동 저장) */
     if (prevFocus) mmRestoreFocus(el, prevFocus);
   }
   /* 닫을 때 포커스를 돌려놓을 버튼 — mmOpen()을 실제로 호출한 opener (#mmOpen 등) */
@@ -12144,7 +12260,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   (function mmInit() {
     var el = document.getElementById('match');
     if (el) el.addEventListener('click', mmClick);
-    document.addEventListener('keydown', function (e) { if (MM.open && e.key === 'Escape') { e.preventDefault(); mmClose(); } });
+    document.addEventListener('keydown', function (e) {
+      if (!MM.open || e.key !== 'Escape') return;
+      /* 📝 내 메모 입력 중 Esc는 메모 칸만 빠져나온다 — 입력 중 다이얼로그가 통째로 닫히지 않게 */
+      var et = e.target;
+      if (et && et.closest && et.closest('#match .qmemo-in')) { e.preventDefault(); try { et.blur(); } catch (x) {} return; }
+      e.preventDefault(); mmClose();
+    });
     window.addEventListener('storage', function (e) {
       if (e.key !== MMKEY) return;
       MMS = null;

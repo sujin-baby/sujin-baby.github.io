@@ -4047,12 +4047,13 @@ body.mm-on{overflow:hidden}
 .mm-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .mm-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
   width:100%;min-height:52px;padding:8px 10px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line2);
-  color:var(--ink);text-align:left;line-height:1.28;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere;
+  color:var(--ink);text-align:left;line-height:1.28;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:break-word;
   transition:transform .08s,border-color .12s,background .12s}
 .mm-card:active{transform:scale(.98)}
 .mm-card:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.mm-card .mm-txt{display:block;max-width:100%;font-size:13.5px;font-weight:800;overflow-wrap:anywhere}
-.mm-card .mm-sub{display:block;font-size:11.5px;font-weight:700;color:var(--ink3)}
+/* 2026-12-23 — 한글 단어 중간이 찢어지지 않게 keep-all + break-word(예: ‘물…질만능’ 방지) */
+.mm-card .mm-txt{display:block;max-width:100%;font-size:13.5px;font-weight:800;word-break:keep-all;overflow-wrap:break-word}
+.mm-card .mm-sub{display:block;font-size:11.5px;font-weight:700;color:var(--ink3);word-break:keep-all;overflow-wrap:break-word}
 .mm-card .mm-tag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:900;color:var(--ink3);
   background:var(--card3);border-radius:6px;padding:1px 5px;margin-bottom:1px}
 .mm-card.mm-feature .mm-txt{font-size:13px}
@@ -4100,6 +4101,21 @@ body.mm-on{overflow:hidden}
 .mm-meta{font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.45;word-break:keep-all}
 .mm-foot{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--ink3);line-height:1.45;word-break:keep-all}
 .mm-fillnote{background:rgba(110,139,255,.12);border-color:rgba(110,139,255,.4);color:#dbe4ff}
+/* 가벼운 선택형 인출 단서 — .mm-strip 맨 아래(메타 위) 한 줄, 누름을 막지 않음 */
+.mm-cue{margin:0;padding-top:1px;font-size:11.5px;font-weight:700;color:#C6D2EA;line-height:1.45;word-break:keep-all}
+/* 약한 짝 병목 안내 — 15개 이상 쌓였을 때 홈·완료 화면에 한 줄 + 약한 짝 먼저 버튼 */
+.mm-weakpile{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:10px 11px;border-radius:12px;
+  background:rgba(251,191,36,.13);border:1px solid rgba(251,191,36,.42)}
+.mm-weakpile p{margin:0;font-size:12.5px;font-weight:800;color:#ffe1a1;line-height:1.45;word-break:keep-all}
+.mm-weakpile b{font-weight:900;color:#fff}
+.mm-weakpile .btn{width:100%;min-height:44px;padding:10px 12px;font-size:13.5px}
+/* 📝 내 메모 — 짝맞추기 해설 띠(.mm-strip)·완료 요약 카드(.mm-sumcard) 안에서는 컴팩트하게 (2026-12-23) */
+.mm-strip .qmemo,.mm-sumcard .qmemo{margin:0;border-color:rgba(174,185,201,.28);background:rgba(17,22,34,.35)}
+.mm-strip .qmemo.has,.mm-sumcard .qmemo.has{border-color:rgba(110,139,255,.5);background:rgba(110,139,255,.10)}
+.mm-strip .qmemo-h,.mm-sumcard .qmemo-h{padding:8px 10px;min-height:44px;font-size:12.5px}
+.mm-strip .qmemo-x,.mm-sumcard .qmemo-x{font-size:11.5px}
+.mm-strip .qmemo-b,.mm-sumcard .qmemo-b{padding:0 9px 9px}
+.mm-strip .qmemo-in,.mm-sumcard .qmemo-in{min-height:44px;max-height:150px;font-size:13px;padding:8px 9px}
 .mm-scalt{margin:0;font-size:12px;font-weight:800;color:#FFE1A1;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
 .mm-elimnote{margin:0 0 8px;font-size:11.5px;font-weight:700;color:var(--ink3);text-align:center;word-break:keep-all}
 
