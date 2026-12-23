@@ -3935,6 +3935,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var wx = hlShapeOnce(whyHtml + '\u0007' + exHtml).split('\u0007');
       if (wx.length === 2) { whyHtml = wx[0]; exHtml = wx[1]; }
     }
+    /* 2026-12-23 (IMG_5838): 해설과 쉬운 예를 합쳐 같은 낱말은 한 가지 색으로 (첫 줄 보라 → 뒷줄 노랑 방지) */
+    var ux = hlUnifyColors(whyHtml + '\u0007' + exHtml).split('\u0007');
+    if (ux.length === 2) { whyHtml = ux[0]; exHtml = ux[1]; }
     var whyPlain = String(why || '').replace(/\[\[|\]\]/g, '');
     var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + whyPlain) : '';
     var mns = mnFor(q, oxScopeTxt);
@@ -6202,7 +6205,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function expHtml(q, it, wrong, opt) {
     var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
     var out = pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong, opt); }); });
-    return (q && q.s !== 'pol') ? hlShapeOnce(out) : out;   /* v7.3.87: 낱말당 도형 한 번 (경찰학은 진도 전이라 그대로) */
+    out = (q && q.s !== 'pol') ? hlShapeOnce(out) : out;   /* v7.3.87: 낱말당 도형 한 번 (경찰학은 진도 전이라 그대로) */
+    return hlUnifyColors(out);
   }
   function expHtml0(q, it, wrong, opt) {
     var noAnsLine = !!(opt && opt.noAnsLine);   /* 12/20: #fbCmp 대조 박스가 '정답'을 이미 보여 주면 아래 '정답 B ...' 줄을 겹쳐 내지 않는다 */
@@ -6667,7 +6671,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return (ix ? '<br>' : '') + '<b class="def-k">' + esc(dm2[1]) + '</b> : ' + T(dm2[2]);
     }).join('');
     /* 선지 카드는 선지 문장 + '해설 : …' 두 줄이 한 칸에 묶여도 형광펜은 합쳐 2개까지만 (선지 하나 설명 = 2개 상한) */
-    restHtml = hlCapHtml(restHtml);
+    restHtml = hlCapHtml(restHtml, false, true);
     return '<div class="fb-op' + (rightKey && k === rightKey ? ' right' : '') + '">' +
       '<span class="fb-opk">' + esc(k) + '</span>' +
       (jv ? judgeMark(jv, 'big') : (ox ? '<span class="fb-ox ' + (ox === 'O' ? 'o' : 'x') + '">' + ox + '</span>' : '')) +
@@ -7465,7 +7469,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (HL_CONCL.test(String(inner || '').replace(/<[^>]*>/g, ''))) base += 7;
     return base;
   }
-  function hlCapHtml(html, noCap) {
+  function hlCapHtml(html, noCap, noPair) {
     if (noCap || !html) return html;
     var s = String(html);
     if (s.indexOf('<mark') < 0) return html;
@@ -7511,7 +7515,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 짝 색 형광펜 (수진 님 제안·피클 승인 12/22): 학자·이론 짝이 2~3개 비교 해설이면
        짝마다 같은 색 하나로 묶는다. 짝 1개·4개 이상·학자 없는 단독 이론명은 기존 색 유지,
        결론 문장은 칠하지 않고 형광펜+밑줄 이중 표시를 쓰지 않는다. */
-    (function () {
+    if (!noPair) (function () {
       var seq = list.filter(function (x) { return keep[x.i] && /hl-scholar|hl-major/.test(x.full); });
       var pairs = [], cur = null;
       seq.forEach(function (x) {
@@ -7558,6 +7562,77 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var out = '', pos = 0;
     list.forEach(function (x) {
       out += s.slice(pos, x.i) + (keep[x.i] ? x.full : x.inner);
+      pos = x.i + x.len;
+    });
+    return out + s.slice(pos);
+  }
+
+  /* ---------- 2026-12-23 (IMG_5838): 한 해설 안에서 같은 낱말은 한 가지 색 ----------
+     짝 색(hl-pairN)·보라 승격·형광펜 상한이 부른(hlText 호출별) 한정으로 같은 이론명이
+     첫 등장 보라 → 재등장 노랑처럼 색이 바뀌던 문제를 막는다. 최종 해설 HTML에서 같은 낱말(표시 안쪽 글자, 공백 정리)을
+     한 색으로 통일한다. 우선순위: 긍정·부정 결론(빨강·파랑·자주) → 짝 색 → 핵심 키워드(민트) → 학자명(보라) → 이론(노랑) → 숫자(주황).
+     같은 순위면 더 많이 나온 색, 그래도 같으면 먼저 나온 색. */
+  var HL_COLOR_PRI = { 'hl-pos': 1, 'hl-neg': 1, 'hl-stage': 1,
+    'hl-pair1': 2, 'hl-pair2': 2, 'hl-pair3': 2,
+    'hl-key': 3, 'hl-scholar': 4, 'hl-major': 5, 'hl-num': 6 };
+  var HL_COLOR_TOKENS = /^(hl-pair[123]|hl-pos|hl-neg|hl-guilt|hl-stage|hl-scholar|hl-major|hl-key|hl-pdf|hl-num)$/;
+  function hlColorKey(cls) {
+    var c = ' ' + String(cls || '') + ' ';
+    if (/\bhl-pair1\b/.test(c)) return 'hl-pair1';
+    if (/\bhl-pair2\b/.test(c)) return 'hl-pair2';
+    if (/\bhl-pair3\b/.test(c)) return 'hl-pair3';
+    if (/\bhl-pos\b/.test(c)) return 'hl-pos';
+    if (/\bhl-neg\b|\bhl-guilt\b/.test(c)) return 'hl-neg';
+    if (/\bhl-stage\b/.test(c)) return 'hl-stage';
+    if (/\bhl-scholar\b/.test(c)) return 'hl-scholar';
+    if (/\bhl-major\b/.test(c)) return 'hl-major';
+    if (/\bhl-key\b|\bhl-pdf\b/.test(c)) return 'hl-key';
+    if (/\bhl-num\b/.test(c)) return 'hl-num';
+    return '';
+  }
+  function hlRecolorMark(cls, rest, target) {
+    var toks = String(cls || '').split(/\s+/).filter(function (x) { return x && !HL_COLOR_TOKENS.test(x); });
+    toks.unshift(target);
+    var out = '<mark class="' + toks.join(' ') + '"' + (rest || '') + '>';
+    var ti = HL_TIER_NAME[target];
+    if (ti) out = out.replace(/title="[^"]*"/, 'title="' + ti + '"');
+    return out;
+  }
+  function hlUnifyColors(html) {
+    var s = String(html == null ? '' : html);
+    if (!s || s.indexOf('<mark') < 0) return s;
+    var re = /<mark class="([^"]*)"([^>]*)>([\s\S]*?)<\/mark>/g, m, list = [], groups = {};
+    while ((m = re.exec(s))) {
+      var txt = String(m[3]).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      var col = hlColorKey(m[1]);
+      if (!txt || !col) continue;
+      var it = { i: m.index, len: m[0].length, cls: m[1], rest: m[2], inner: m[3], col: col };
+      list.push(it);
+      var g = groups[txt] || (groups[txt] = { colors: {}, first: list.length });
+      g.colors[col] = g.colors[col] || { n: 0, first: list.length, items: [] };
+      g.colors[col].n++; g.items = g.items || [];
+      g.colors[col].items.push(it);
+      g.items.push(it);
+    }
+    var change = {};
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k], keys = Object.keys(g.colors);
+      if (keys.length < 2) return;
+      keys.sort(function (a, b) {
+        var pa = HL_COLOR_PRI[a] || 9, pb = HL_COLOR_PRI[b] || 9;
+        if (pa !== pb) return pa - pb;
+        if (g.colors[a].n !== g.colors[b].n) return g.colors[b].n - g.colors[a].n;
+        return g.colors[a].first - g.colors[b].first;
+      });
+      var win = keys[0];
+      g.items.forEach(function (x) { if (x.col !== win) change[x.i] = win; });
+    });
+    if (!Object.keys(change).length) return s;
+    var out = '', pos = 0;
+    list.forEach(function (x) {
+      if (x.i < pos) return;
+      out += s.slice(pos, x.i);
+      out += change[x.i] ? hlRecolorMark(x.cls, x.rest, change[x.i]) + x.inner + '</mark>' : s.slice(x.i, x.i + x.len);
       pos = x.i + x.len;
     });
     return out + s.slice(pos);
@@ -13850,7 +13925,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        빈칸 지문 해설이 기계 규칙('…아니라' 뒤 낱말은 빨강)으로 색이 붙었다 (cr17#07 '살인죄')
        v7.3.100 (12/17): 자료실 4지선다(위클리 테스트) 해설에도 같은 표를 쓴다 — 표가 있는데도 안 먹었다 (cr22#07 '법인') */
     var out = pnWith({ a: it.a, key: bid + '#' + it.n }, function () { return lrExpHtml0(it, bid); });
-    return /^pol/.test(String(bid || '')) ? out : hlShapeOnce(out);   /* v7.3.87: 낱말당 도형 한 번 */
+    out = /^pol/.test(String(bid || '')) ? out : hlShapeOnce(out);   /* v7.3.87: 낱말당 도형 한 번 */
+    return hlUnifyColors(out);
   }
   function lrExpHtml0(it, bid) {
     var e = it.e;
@@ -14022,7 +14098,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var out = pnWith({ a: it.a, key: bid + '#' + it.n }, function () {
       return '<div class="lr-ex"><span class="lr-ex-k">🔎 쉬운 예</span>' + hlText(txt, bid) + '</div>';
     });
-    return hlShapeOnce(out);
+    return hlUnifyColors(hlShapeOnce(out));
   }
   function lrMnHtml(p, it) {
     var mns = mnForPrint(p, it);
