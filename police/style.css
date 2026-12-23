@@ -4066,16 +4066,41 @@ body.mm-on{overflow:hidden}
 @keyframes mmShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 @media(prefers-reduced-motion:reduce){.mm-card.bad{animation:none}}
 
-.mm-strip{margin:10px 0 0;padding:9px 10px;border-radius:12px;background:rgba(110,139,255,.14);border:1px solid rgba(110,139,255,.5);
-  display:flex;gap:8px;align-items:flex-start}
-.mm-strip-k{flex:0 0 auto;font-size:11px;font-weight:900;color:#c9d4ff;background:rgba(110,139,255,.28);border-radius:6px;padding:2px 6px;margin-top:1px;white-space:nowrap}
-.mm-strip-b{flex:1 1 auto;min-width:0;font-size:13px;font-weight:800;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
-.mm-strip-b b{font-weight:900;color:#fff}
-.mm-strip-b i{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--ink3);margin-top:2px}
+.mm-strip{flex:0 0 auto;margin:10px 0 0;padding:12px 12px 11px;border-radius:14px;background:rgba(110,139,255,.14);
+  border:1px solid rgba(110,139,255,.5);display:flex;flex-direction:column;gap:8px;text-align:left}
+.mm-sh{display:flex;align-items:flex-start;gap:8px}
+.mm-strip-k{flex:0 0 auto;font-size:11px;font-weight:900;color:#c9d4ff;background:rgba(110,139,255,.28);border-radius:7px;padding:3px 7px;margin-top:2px;white-space:nowrap;line-height:1.2}
+.mm-snames{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;line-height:1.35}
+.mm-strip-n{font-size:15.5px;font-weight:900;color:#fff;letter-spacing:-.3px;word-break:keep-all}
+.mm-strip-ar{font-size:12px;font-weight:800;color:var(--ink3)}
+.mm-strip-t{font-style:normal;font-size:14px;font-weight:900;color:#FFD678;letter-spacing:-.2px;word-break:keep-all}
+.mm-strip-x{flex:0 0 auto;width:32px;height:32px;margin:-3px -3px 0 0;border-radius:10px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(174,185,201,.32);color:#D7E0EE;font-size:17px;font-weight:800;line-height:1;
+  display:flex;align-items:center;justify-content:center}
+.mm-strip-x:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+
+/* 핵심 설명 — 라벨 칩 + 설명 문장 */
+.mm-klist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mm-klist li{display:flex;align-items:flex-start;gap:6px;min-width:0}
+.mm-kc{flex:0 0 auto;margin-top:1px;font-size:10.5px;font-weight:900;color:#C3CFE2;background:rgba(255,255,255,.05);
+  border:1px solid rgba(174,185,201,.32);border-radius:6px;padding:2px 6px;line-height:1.25;white-space:nowrap}
+.mm-kt{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:600;color:#DCE4F0;line-height:1.55;letter-spacing:-.1px;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 두문자(연한 박스) · 시험 함정(호박색 박스) */
+.mm-mn,.mm-trap{display:flex;align-items:flex-start;gap:6px;padding:6px 8px;border-radius:9px}
+.mm-mn{background:rgba(17,22,34,.45);border:1px solid rgba(174,185,201,.22)}
+.mm-mnc{flex:0 0 auto;margin-top:1px;font-size:10.5px;font-weight:900;color:#B8C5D8;border:1px solid rgba(174,185,201,.35);border-radius:6px;padding:2px 6px;line-height:1.25;white-space:nowrap}
+.mm-mn > span{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#DCE4F0;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.mm-trap{background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.36)}
+.mm-trc{flex:0 0 auto;margin-top:1px;font-size:10.5px;font-weight:900;color:#FDBA74;border:1px solid rgba(251,146,60,.45);border-radius:6px;padding:2px 6px;line-height:1.25;white-space:nowrap}
+.mm-trap > span{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;color:#FFE3B8;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+
+.mm-alts{display:flex;flex-direction:column;gap:2px}
+.mm-alt{display:block;font-style:normal;font-size:12px;font-weight:800;color:#FFE1A1;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.mm-meta{font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.45;word-break:keep-all}
 .mm-foot{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--ink3);line-height:1.45;word-break:keep-all}
 .mm-fillnote{background:rgba(110,139,255,.12);border-color:rgba(110,139,255,.4);color:#dbe4ff}
-.mm-strip-b .mm-alt{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:#ffe1a1;margin-top:2px}
-.mm-scalt{margin:2px 0 2px;font-size:12px;font-weight:800;color:#ffe1a1;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.mm-scalt{margin:0;font-size:12px;font-weight:800;color:#FFE1A1;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
 .mm-elimnote{margin:0 0 8px;font-size:11.5px;font-weight:700;color:var(--ink3);text-align:center;word-break:keep-all}
 
 .mm-done-ico{font-size:36px;text-align:center;margin:6px 0 2px;line-height:1}
@@ -4084,11 +4109,15 @@ body.mm-on{overflow:hidden}
 .mm-done-sub b{color:var(--ink)}
 .mm-done-bar{height:10px;border-radius:99px;background:var(--card3);overflow:hidden;margin:0 0 4px}
 .mm-done-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#6ee7b7);border-radius:99px}
-.mm-sumcard{background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:9px 11px;margin:0 0 7px}
-.mm-sct{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-.mm-sct b{font-weight:900;color:#fff;font-size:14.5px}
-.mm-scf{margin:3px 0 2px;font-size:13px;font-weight:800;color:#c9d4ff;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
-.mm-sumcard i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink3)}
+/* 완료 화면 틀린 짝 정리 — 제목 → 핵심 설명 → 두문자 → 시험 함정 → 메타 */
+.mm-sumcard{background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:12px 13px;margin:0 0 10px;
+  display:flex;flex-direction:column;gap:8px}
+.mm-sum-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;line-height:1.35}
+.mm-sum-h b{font-size:16px;font-weight:900;color:#fff;letter-spacing:-.3px;word-break:keep-all}
+.mm-sum-ar{font-size:12px;font-weight:800;color:var(--ink3)}
+.mm-sum-t{font-style:normal;font-size:14px;font-weight:900;color:#FFD678;letter-spacing:-.2px;word-break:keep-all}
+.mm-scf{margin:0;font-size:13px;font-weight:600;color:#DCE4F0;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.mm-smeta{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.45}
 
 @media(max-width:360px){
   .mm-card{padding:7px 8px;min-height:48px}
@@ -4096,4 +4125,5 @@ body.mm-on{overflow:hidden}
   .mm-card.mm-feature .mm-txt{font-size:12px}
   .mm-mode b{font-size:11.5px}
   .mm-mode i{font-size:10px}
+  .mm-kt{font-size:13px}
 }

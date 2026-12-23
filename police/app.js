@@ -11376,6 +11376,75 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m098", n: "미쓰·메이어", g: "피해", t: "구조적-선택이론", f: "거시 구조 → 생활양식 선택 제한", u: 9, l: 44, alt: "" },
   ];
 
+  /* ── MM_PAIRS ↔ SCHOLARS 1:1 매칭 (2026-12-23)
+     · SCHOLARS(학자별 총정리 98장)의 k(핵심 설명)·x(시험 함정)·t(두문자)를 짝맞추기 피드백과 완료 정리에 그대로 쓴다.
+     · pair.n으로 찾고, 동명이인 '제이콥스'(m019 XYY ↔ m077 거리의 눈)는 카드 이름의 괄호 힌트와
+       pair.t·pair.f 낱말이 s·d·k·x 중 어디에 더 겹치는지로 가른다. 없는 카드는 null. */
+  var MM_TRAP_SHORT = {
+    m001: '『감옥상태론』=하워드, 파놉티콘=벤담(책 이름은 아님) — 베카리아·벤담의 나라·책을 바꿔 낸다.',
+    m002: '파놉티콘=벤담(영국), 『감옥상태론』=하워드 — 베카리아와 나라·책을 바꿔 낸다.',
+    m006: '‘여성적 특징 과도’로 뒤집으면 틀린다 — ‘유전학적 열등성’은 고링(영국).',
+    m007: '‘교화 불가능·사형 불가피’는 페리가 아니다 — 이탈리아 3인의 주장을 바꿔 낸다.',
+    m011: '이름·나라·체형을 바꿔 낸다 — 크레취머=세장·투사·비만형, 셸던=내배엽·중배엽·외배엽.',
+    m012: '이름·나라·체형을 바꿔 낸다 — 셸던=내배엽·중배엽·외배엽(범죄 다발 중배엽, 비만=내배엽).'
+  };
+  var MM_SCH_BY_BASE = null;
+  function mmSchBaseName(n) { return String(n || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ''); }
+  function mmSchPlainText(sc) {
+    var parts = [sc.n, sc.s, sc.d, sc.t, sc.x];
+    (sc.k || []).forEach(function (kv) { parts.push(kv[0], kv[1]); });
+    return parts.join(' ');
+  }
+  function mmSchWords(str) {
+    return String(str || '').split(/[^0-9A-Za-z가-힣]+/).filter(function (w) { return w.length >= 2; });
+  }
+  function mmSchIndex() {
+    if (MM_SCH_BY_BASE) return MM_SCH_BY_BASE;
+    var idx = {};
+    SCHOLARS.forEach(function (sc) {
+      var b = mmSchBaseName(sc.n);
+      if (!idx[b]) idx[b] = [];
+      idx[b].push(sc);
+    });
+    MM_SCH_BY_BASE = idx;
+    return idx;
+  }
+  function mmAltBaseNames(alt) {
+    if (!alt) return [];
+    var out = [];
+    String(alt).split(/[\/·]/).forEach(function (part) {
+      var b = mmSchBaseName(part.replace(/와|과/g, ''));
+      if (b.length >= 2 && out.indexOf(b) < 0) out.push(b);
+    });
+    return out;
+  }
+  function mmScholarOf(pair) {
+    if (!pair) return null;
+    var i;
+    /* 1) 이름이 글자 그대로 같은 학자 카드 */
+    for (i = 0; i < SCHOLARS.length; i++) if (SCHOLARS[i].n === pair.n) return SCHOLARS[i];
+    /* 2) 괄호를 뗀 이름(또는 다른 표기)으로 후보 찾기 */
+    var idx = mmSchIndex(), cand = (idx[mmSchBaseName(pair.n)] || []).slice();
+    if (!cand.length) {
+      mmAltBaseNames(pair.alt).forEach(function (b) {
+        (idx[b] || []).forEach(function (sc) { if (cand.indexOf(sc) < 0) cand.push(sc); });
+      });
+    }
+    if (!cand.length) return null;
+    if (cand.length === 1) return cand[0];
+    /* 3) 동명이인 — 괄호 힌트(예: XYY)와 pair.t·pair.f 낱말이 겹치는 카드로 가른다 */
+    var hintTxt = ' ' + pair.n + ' ' + pair.t + ' ' + pair.f + ' ';
+    var words = mmSchWords(pair.t + ' ' + pair.f);
+    var best = null, bestScore = -1;
+    cand.forEach(function (sc) {
+      var txt = mmSchPlainText(sc), score = 0;
+      words.forEach(function (w) { if (txt.indexOf(w) >= 0) score++; });
+      var hint = (String(sc.n).match(/\((.*?)\)/) || [])[1];
+      if (hint && hintTxt.indexOf(hint) >= 0) score += 3;
+      if (score > bestScore) { best = sc; bestScore = score; }
+    });
+    return best;
+  }
 
   var MMKEY = 'police_scholar_match_v1';
   var MM_GAP = [1, 3, 7, 14, 30, 60];
@@ -11631,6 +11700,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function mmSelect(side, pid) {
     if (MM.phase !== 'play') return;
     if (MM.matched[pid]) return;
+    /* 다음 카드를 누르면 정답 짝 설명 띠는 바로 닫는다 */
+    if (MM.strip) { MM._stTok++; MM.strip = null; }
     if (!MM.sel) { MM.sel = { side: side, pid: pid }; sfx('tap'); mmRender(); return; }
     if (MM.sel.side === side) {
       MM.sel = (MM.sel.pid === pid) ? null : { side: side, pid: pid };
@@ -11675,10 +11746,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     MM.strip = { pid: lpid, rpid: rpid };
     sfx('no');
     mmRender();
+    mmShowStrip();
     var tk = ++MM._shTok;
     setTimeout(function () { if (MM._shTok === tk && MM.shake) { MM.shake = null; if (MM.phase === 'play') mmRender(); } }, 460);
+    /* 해설을 읽을 시간 — 8초 뒤에 자동으로 닫힌다(띠를 눌러도 유지, × 또는 다음 카드로만 즉시 닫힘) */
     var tk2 = ++MM._stTok;
-    setTimeout(function () { if (MM._stTok === tk2 && MM.strip) { MM.strip = null; if (MM.phase === 'play') mmRender(); } }, 4500);
+    setTimeout(function () { if (MM._stTok === tk2 && MM.strip) { MM.strip = null; if (MM.phase === 'play') mmRender(); } }, 8000);
+  }
+  /* 정답 짝 띠가 화면 밖이면 스크롤해서 보여 준다 */
+  function mmShowStrip() {
+    var b = document.querySelector('#match .mm-body'), s = document.querySelector('#match .mm-strip');
+    if (!b || !s) return;
+    var br = b.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    if (sr.bottom > br.bottom - 6) b.scrollTop += Math.ceil(sr.bottom - br.bottom + 12);
+    else if (sr.top < br.top) b.scrollTop -= Math.ceil(br.top - sr.top + 8);
   }
   function mmEntryHtml() {
     var weak = mmWeakCount('');
@@ -11716,17 +11797,57 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       ' aria-disabled="' + (isM ? 'true' : 'false') + '" aria-pressed="' + (isS ? 'true' : 'false') + '"' +
       ' aria-label="' + escA(aria) + '">' + inner + '</button>';
   }
+  /* SCHOLARS.k 항목을 라벨 칩 + 설명 줄로 — 피드백 띠는 2개, 완료 정리는 3개까지 */
+  function mmKHtml(sc, limit) {
+    if (!sc || !sc.k || !sc.k.length) return '';
+    var h = '<ul class="mm-klist">';
+    sc.k.slice(0, limit).forEach(function (kv) {
+      h += '<li><span class="mm-kc">' + esc(kv[0]) + '</span><span class="mm-kt">' + esc(kv[1]) + '</span></li>';
+    });
+    return h + '</ul>';
+  }
+  /* 두문자 — pair.f에 '='가 있으면 그 확장형(예: 성·개·보·물 = 성취지향·…),
+     없으면 SCHOLARS.t의 원형 두문자(예: 고·칼·우 — 칼리카크가 + 우생학). 임의로 줄이거나 바꾸지 않는다 */
+  function mmMnemonicOf(pair, sc) {
+    var segs = String(pair.f || '').split(' · ');
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i].indexOf('=') >= 0) return segs.slice(i).join(' · ');
+    }
+    if (sc && sc.t) return String(sc.t);
+    return '';
+  }
+  /* 피드백 띠의 함정 줄 — SCHOLARS.x 그대로 쓰되, 390px에서 3줄을 넘는 6건만 같은 뜻으로 짧게 */
+  function mmTrapShort(pair, sc) {
+    if (MM_TRAP_SHORT[pair.id]) return MM_TRAP_SHORT[pair.id];
+    return sc && sc.x ? String(sc.x) : '';
+  }
   function mmStripHtml() {
     var p = mmById(MM.strip.pid);
     if (!p) return '';
     var p2 = MM.strip.rpid ? mmById(MM.strip.rpid) : null;
-    return '<div class="mm-strip" role="status" aria-live="polite">' +
+    var sc = mmScholarOf(p);
+    var mn = mmMnemonicOf(p, sc);
+    var trap = mmTrapShort(p, sc);
+    var h = '<div class="mm-strip" role="status" aria-live="polite">';
+    h += '<div class="mm-sh">' +
       '<span class="mm-strip-k">정답 짝</span>' +
-      '<div class="mm-strip-b"><b>' + esc(p.n) + '</b> : ' + esc(p.t) + ' — ' + esc(p.f) +
-      (p.alt ? '<em class="mm-alt">다른 표기 · ' + esc(p.alt) + '</em>' : '') +
-      (p2 && p2.id !== p.id && p2.alt ? '<em class="mm-alt">잘못 고른 짝 다른 표기 · ' + esc(p2.alt) + '</em>' : '') +
-      '<i>' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · 이 짝은 판 끝에 한 번 더 나와요</i></div>' +
+      '<div class="mm-snames"><b class="mm-strip-n">' + esc(p.n) + '</b>' +
+      '<span class="mm-strip-ar" aria-hidden="true">→</span>' +
+      '<em class="mm-strip-t">' + esc(p.t) + '</em></div>' +
+      '<button type="button" class="mm-strip-x" data-mm-strip-close="1" aria-label="정답 짝 설명 닫기">×</button>' +
       '</div>';
+    h += mmKHtml(sc, 2);
+    if (!sc) h += '<div class="mm-mn"><b class="mm-mnc">특징</b><span>' + esc(p.f) + '</span></div>';
+    else if (mn) h += '<div class="mm-mn"><b class="mm-mnc">두문자</b><span>' + esc(mn) + '</span></div>';
+    if (trap) h += '<div class="mm-trap"><b class="mm-trc">⚠ 함정</b><span>' + esc(trap) + '</span></div>';
+    if (p.alt || (p2 && p2.id !== p.id && p2.alt)) {
+      h += '<div class="mm-alts">' +
+        (p.alt ? '<em class="mm-alt">다른 표기 · ' + esc(p.alt) + '</em>' : '') +
+        (p2 && p2.id !== p.id && p2.alt ? '<em class="mm-alt">잘못 고른 짝 다른 표기 · ' + esc(p2.alt) + '</em>' : '') +
+        '</div>';
+    }
+    h += '<div class="mm-meta">' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · 이 짝은 판 끝에 한 번 더 나와요</div>';
+    return h + '</div>';
   }
   function mmFillNoteHtml() {
     if (!MM.fill || !MM.fill.kept) return '';
@@ -11781,7 +11902,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (due > 0) h += '<button type="button" class="btn ghost" data-mm-act="due">📅 오늘 복습할 짝 · ' + due + '짝</button>';
     h += '</div>';
 
-    h += '<p class="mm-note">틀린 짝은 <b>정답 짝 한 줄</b>만 바로 보여 주고, 잘못 붙인 조합은 남기지 않아요. 판이 끝나면 그 짝을 <b>한 번 더</b> 묻고 <b>약한 짝</b>으로 저장해요. <b>본 짝</b>은 한 번이라도 본 짝, <b>안정 짝</b>은 연속 정답 2회 이상으로 외운 짝이에요.</p>';
+    h += '<p class="mm-note">틀린 짝은 <b>정답 짝 해설</b>(핵심 설명·두문자·함정)을 바로 보여 주고, 잘못 붙인 조합은 남기지 않아요. 판이 끝나면 그 짝을 <b>한 번 더</b> 묻고 <b>약한 짝</b>으로 저장해요. <b>본 짝</b>은 한 번이라도 본 짝, <b>안정 짝</b>은 연속 정답 2회 이상으로 외운 짝이에요.</p>';
     h += '<button type="button" class="mm-reset" data-mm-act="reset">짝맞추기 기록 지우기</button>';
     return h;
   }
@@ -11828,14 +11949,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (elim) h += '<p class="mm-elimnote">마지막 남은 1짝은 소거법이라 첫 시도·정답률 계산에서 뺐어요(본 짝 기록에는 포함).</p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
     if (missIds.length) {
-      h += '<div class="mm-sec">틀린 짝 정리 <em>이름 : 이론 — 결정적 특징</em></div>';
+      h += '<div class="mm-sec">틀린 짝 정리 <em>학자 · 이론 · 핵심 설명 · 함정</em></div>';
       missIds.forEach(function (id) {
         var p = mmById(id); if (!p) return;
+        var sc = mmScholarOf(p);
+        var mn = mmMnemonicOf(p, sc);
+        var trap = sc && sc.x ? String(sc.x) : '';
         h += '<div class="mm-sumcard">' +
-          '<div class="mm-sct"><b>' + esc(p.n) + '</b> : ' + esc(p.t) + '</div>' +
-          '<p class="mm-scf">' + esc(p.f) + '</p>' +
+          '<div class="mm-sum-h"><b>' + esc(p.n) + '</b>' +
+          '<span class="mm-sum-ar" aria-hidden="true">→</span>' +
+          '<em class="mm-sum-t">' + esc(p.t) + '</em></div>' +
+          mmKHtml(sc, 3) +
+          (sc ? '' : '<p class="mm-scf">' + esc(p.f) + '</p>') +
+          (mn ? '<div class="mm-mn"><b class="mm-mnc">두문자</b><span>' + esc(mn) + '</span></div>' : '') +
+          (trap ? '<div class="mm-trap"><b class="mm-trc">⚠ 시험 함정</b><span>' + esc(trap) + '</span></div>' : '') +
           (p.alt ? '<p class="mm-scalt">다른 표기 · ' + esc(p.alt) + '</p>' : '') +
-          '<i>' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · ' + esc(p.g) + '</i>' +
+          '<i class="mm-smeta">' + esc(MM_UNITS[p.u] || '') + ' · 기본 ' + p.l + '강 · ' + esc(p.g) + '</i>' +
           '</div>';
       });
     }
@@ -11973,8 +12102,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmHome() { MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null; mmRender(); }
   function mmClick(e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-mm-card],[data-mm-act],[data-mm-mode],[data-mm-fam],[data-mm-chk]') : null;
+    var t = e.target && e.target.closest ? e.target.closest('[data-mm-strip-close],[data-mm-card],[data-mm-act],[data-mm-mode],[data-mm-fam],[data-mm-chk]') : null;
     if (!t) return;
+    if (t.hasAttribute('data-mm-strip-close')) {
+      /* 정답 짝 띠의 × 버튼 — 설명만 닫고 보드는 그대로 */
+      MM._stTok++; MM.strip = null;
+      if (MM.phase === 'play') {
+        var mEl = document.getElementById('match');
+        mmRender();
+        if (mEl) { try { mEl.focus({ preventScroll: true }); } catch (x) {} }
+      }
+      return;
+    }
     var card = t.getAttribute('data-mm-card');
     if (card) { mmSelect(card, t.getAttribute('data-pid')); return; }
     if (t.hasAttribute('data-mm-mode')) { MM.mode = t.getAttribute('data-mm-mode'); sfx('tap'); mmRender(); return; }

@@ -7,10 +7,12 @@
 /* 🛟 부팅 감시 (2026-12-23) — 스크립트 로드 실패·renderAll 중단으로 정적 0/0 화면에 멈췄을 때
    · 이번 VER에 아직 재시도 안 했으면: 서비스워커 캐시를 비우고 1회만 자동 새로고침(sessionStorage로 막아 무한 새로고침 방지)
    · 이미 1회 재시도했는데도 appReady !== '1'이면: "화면을 불러오다 멈췄어요 · 다시 불러오기" 배너를 띄운다
-   · 정상 부팅(appReady === '1')이면 배너는 절대 안 뜨고 재시도 카운터를 지운다 */
+   · 정상 부팅(appReady === '1')이면 배너는 절대 안 뜨고 재시도 카운터를 지운다
+   · DOMContentLoaded가 오지 않게 스크립트·스타일이 매달려도 head 실행 10초 뒤 한 번은 점검한다
+   · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612231050';
+  var VER = '202612231105';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -55,21 +57,30 @@
       if (!isReady()) return;
       clearInterval(iv);
       if (b.parentNode) b.parentNode.removeChild(b);
+      /* 늦게 정상 부팅되면 다음에 다시 열 때를 위해 재시도 카운터도 지운다 */
+      try { sessionStorage.removeItem(RETRY_KEY); } catch (e) {}
     }, 300);
   }
   function check() {
     if (isReady()) { try { sessionStorage.removeItem(RETRY_KEY); } catch (e) {} return; }
-    var tried = null;
+    var tried = null, marked = false;
     try { tried = sessionStorage.getItem(RETRY_KEY); } catch (e) {}
     if (tried !== VER) {
-      try { sessionStorage.setItem(RETRY_KEY, VER); } catch (e) {}
-      clearPoliceCaches(function () { location.reload(); });
-      return;
+      try { sessionStorage.setItem(RETRY_KEY, VER); marked = true; } catch (e) {}
+      /* sessionStorage에 못 쓰는 환경 — 자동 새로고침을 반복하면 무한 루프가 되니 바로 배너만 띄운다 */
+      if (marked) {
+        clearPoliceCaches(function () { location.reload(); });
+        return;
+      }
     }
     showBanner();
   }
-  function arm() { setTimeout(check, WAIT_MS); }
+  var bootArmed = false, bootChecked = false;
+  function runCheck() { if (bootChecked) return; bootChecked = true; check(); }
+  function arm() { if (bootArmed) return; bootArmed = true; setTimeout(runCheck, WAIT_MS); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+  /* 스크립트·스타일이 매달려 DOMContentLoaded가 오지 않아도 head 실행 10초 뒤 한 번은 반드시 점검 */
+  setTimeout(function () { bootArmed = true; runCheck(); }, 10000);
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -83,7 +94,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612231050">
+<link rel="stylesheet" href="style.css?v=202612231105">
 </head>
 <body>
 
@@ -708,8 +719,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612231050"></script>
-<script src="data.js?v=202612231050"></script>
-<script src="app.js?v=202612231050"></script>
+<script src="lib.js?v=202612231105"></script>
+<script src="data.js?v=202612231105"></script>
+<script src="app.js?v=202612231105"></script>
 </body>
 </html>
