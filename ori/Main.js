@@ -15591,6 +15591,7 @@ function expAnswers_(r, runs) {
  */
 const EXP2_FROM = new Date(2026, 10, 17);
 const EXP3_FROM = new Date(2026, 11, 18);
+const EXP4_FROM = new Date(2026, 11, 24);   // 4차: 2027 백발백중 중학 영어 최종점검 기대평(270건, 12.24~01.06)
 const EXP2_LINKS = [
   ['예스24', '짱 시험유형 1-1', 'https://www.yes24.com/product/goods/200928851'],
   ['예스24', '짱 시험유형 2-1', 'https://www.yes24.com/product/goods/200929119'],
@@ -15603,14 +15604,17 @@ const EXP2_LINKS = [
   ['교보문고', '짱 시험유형 3-1', 'https://product.kyobobook.co.kr/detail/S000221974789']
 ];
 const EXP2_DAYS = ['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-23'], EXP2_PER_DAY = 3;
+// 4차는 3차가 아직 진행 중인 날(12.24·12.28~30)에 겹치므로 날짜만으로 가르면 3차가 270으로 바뀜 → 캠페인 이름(중학 영어 최종점검)으로 가름
+function expIs4_(r) { return /중학\s*영어|최종점검/.test(String((r && (r['캠페인'] || r['명단 제목'])) || '')); }
 function expBatch_(r) {
   if (!(r && r['진행일'] instanceof Date)) return 1;
   const t = dayStart_(r['진행일']);
+  if (t >= EXP4_FROM.getTime() && expIs4_(r)) return 4;
   return t >= EXP3_FROM.getTime() ? 3 : (t >= EXP2_FROM.getTime() ? 2 : 1);
 }
 function expSameBatch_(x, r) { return expBatch_(x) === expBatch_(r); }
-// 기대평 의뢰 전체 건수 (1차 27링크 × 15 = 405, 2차 9링크 × 15 = 135, 3차 18링크 × 20 = 360)
-function expTotal_(r) { const b = expBatch_(r); return b === 3 ? 360 : (b === 2 ? EXP2_LINKS.length : EXP_LINKS.length) * 15; }
+// 기대평 의뢰 전체 건수 (1차 27링크 × 15 = 405, 2차 9링크 × 15 = 135, 3차 18링크 × 20 = 360, 4차 18링크 × 15 = 270)
+function expTotal_(r) { const b = expBatch_(r); return b === 4 ? 270 : (b === 3 ? 360 : (b === 2 ? EXP2_LINKS.length : EXP_LINKS.length) * 15); }
 function expFee2_() { const n = EXP2_LINKS.length; return '총 ' + n + '건, ' + (n * 1000).toLocaleString('en-US') + '원'; }
 function expNotice2_() {
   const n = EXP2_LINKS.length;

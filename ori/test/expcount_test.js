@@ -28,6 +28,10 @@ console.log('expPer_ 가격 "14000, 13000" =', G("expPer_({ '가격': '14000, 13
 const t1 = G("expTotal_({ '진행일': new Date(2026, 9, 26) })");
 const t2 = G("expTotal_({ '진행일': new Date(2026, 10, 17) })");
 const t3 = G("expTotal_({ '진행일': new Date(2026, 11, 18) })");
-console.log('expTotal_ 1차/2차/3차 =', t1, t2, t3);
-if (t1 !== 405 || t2 !== 135 || t3 !== 360) ok = false;
+const t4 = G("expTotal_({ '진행일': new Date(2026, 11, 24), '캠페인': '백발백중 중학 영어 최종점검 기대평' })");
+// 4차와 날짜가 겹치는 3차(12.24·12.28~30 진행 중)는 그대로 360이어야 함
+const t3b = G("expTotal_({ '진행일': new Date(2026, 11, 24), '캠페인': '백발백중 도서 기대평' })");
+const t3c = G("expTotal_({ '진행일': new Date(2026, 11, 28), '캠페인': '백발백중 도서 기대평' })");
+console.log('expTotal_ 1차/2차/3차/4차 =', t1, t2, t3, t4, '/ 3차 12.24·12.28 =', t3b, t3c);
+if (t1 !== 405 || t2 !== 135 || t3 !== 360 || t4 !== 270 || t3b !== 360 || t3c !== 360) ok = false;
 process.exit(ok ? 0 : 1);
