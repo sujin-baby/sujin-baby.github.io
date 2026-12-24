@@ -5,7 +5,7 @@
      — 예전에는 fetch 핸들러가 큰 앱 파일까지 caches.match + r.clone() + caches.put()으로 복사해서
        iPhone Safari 저전력 모드에서 ?v=가 바뀌면 6.6MB data.js를 가로채다 끊겨 정적 0/0 화면으로 멈췄다
    · VER이 바뀌면 activate에서 예전 police-* 캐시를 지운다 */
-var VER = '202612250200';
+var VER = '202612250300';
 var CACHE = 'police-' + VER;
 var SHELL = [
   './',
