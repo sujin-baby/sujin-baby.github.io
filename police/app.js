@@ -6650,6 +6650,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else if (hasAns && !jh && !noAnsLine) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
     else if (hasAns && !noAnsLine) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
     /* 틀렸을 때만: 선지별 ⭕/🔺 판정을 해설 맨 위에 (수진 님 "틀렸을 때 옳은 거 동그라미 옳지 않은 거 세모") */
+    var hPreJh = h;   /* Phase 3: 자동 '한 줄 핵심'은 판정표(jh)보다 위에 세운다 — 판정표가 길면 핵심이 첫 화면 밖으로 밀린다 */
     h += jh;
     /* 이 문제 주제의 암기 카드 — 두문자·주제·풀이·함정을 한 장만 (12/10)
        · k와 m만 그리던 예전과 달리 t(무엇에 대한 카드인지)와 d(함정)까지 보여 준다
@@ -6728,7 +6729,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 정답 선지를 그대로 복붙한 꼴이면 버린다 */
       if (autoKeyTxt && norm(keyPlain(autoKeyTxt)).replace(/…$/, '') === norm(ansTxt)) autoKeyTxt = '';
       if (autoKeyTxt) {
-        h += '<p class="fb-key"><span class="fb-tag">한 줄 핵심</span>' + T(autoKeyTxt) + '</p>';
+        var akHtml = '<p class="fb-key"><span class="fb-tag">한 줄 핵심</span>' + T(autoKeyTxt) + '</p>';
+        if (jh) h = hPreJh + akHtml + h.slice(hPreJh.length);   /* 선지별 O/X 판정표보다 위로 */
+        else h += akHtml;
         /* 맨 위 핵심 박스와 같은 문장이 아래 해설 블록에 또 나오면 그 블록은 건너뛴다 (coreTxt 와 같은 규칙) */
         var akN = norm(keyPlain(autoKeyTxt)), akCore = akN.replace(/…$/, '');
         blocks.forEach(function (bk) {
