@@ -2540,6 +2540,11 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-msheet-h b{font-size:13px;font-weight:900;color:var(--ink);letter-spacing:-.25px}
 .lr-msheet-h button{font-size:12px;font-weight:800;color:var(--ink2);background:var(--card2);
   border:1px solid var(--line2);border-radius:9px;padding:5px 10px}
+/* 12/24 (수진 님 "메모 닫기창 크기좀키워 누르기힘들어"): 메모 시트 닫기(✕)를 44×44 터치 영역 + 22px 아이콘으로 */
+#lrMemoSheetX{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-width:44px;min-height:44px;width:44px;height:44px;padding:0;margin:-6px -4px -6px 0;
+  font-size:22px;line-height:1;border-radius:12px;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#lrMemoSheetX:active{background:var(--card3);transform:scale(.96)}
 #lrMemoSheetIn{display:block;width:100%;min-height:92px;max-height:38vh;resize:none;overflow-y:auto;
   font-family:inherit;font-size:14px;line-height:1.55;color:var(--ink);background:rgba(0,0,0,.35);
   border:1px solid var(--line2);border-radius:11px;padding:9px 10px;letter-spacing:-.2px}
@@ -3268,13 +3273,14 @@ mark.hl-guilt{background:none;border-bottom:0;padding:0;border-radius:0;
 
 /* ===== v7.3 자료실 '답안 표시' — 가로 한 줄 스크롤 → 10칸씩 여러 줄 격자 =====
    수진 님 12/09 녹화: 손가락이 조금만 닿아도 번호 줄이 좌우·위아래로 움찔 → "두 줄 세 줄로 한 번에 보이게"
-   · 40번까지(형사법 프린트는 전부 36번 이하)는 4줄 안에 다 보이고 움직이지 않는다 (스크롤 자체가 없음)
-   · 그보다 긴 범죄학 프린트(53~147번)만 4줄 높이 안에서 위아래로 (좌우는 막음, 끝에 닿아도 화면 전체가 끌려가지 않게 overscroll contain)
-   · 펼치기 = 8줄까지
+   · 12/24 (수진 님 "문항숫자 4줄로펼쳐지니까 문제가눈에안들어와 2줄로줄이고 스크롤로 내릴수있게해"):
+     기본은 **딱 2줄(64px = 28px 버튼 2줄 + 4px 간격 + 2px 안쪽 여백)** 만 보이고 나머지는 위아래 스크롤
+     — 줄 높이 28 + 간격 4 = 32, 2줄 60 + 위아래 여백 4 = 64. 좌우는 막고 overscroll contain
+   · 펼치기(.full) = 종전처럼 8줄(최대 256px)까지 한 번에
    · 예전 세로 44px 누름판(::after)이 위아래 줄을 덮고 줄을 위아래로 흔들었다 → 격자에서는 버튼 크기 그대로 */
 #lrOmr #lrOmrGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;
-  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
-  padding:2px;margin:0;max-height:128px}
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  padding:2px;margin:0;max-height:64px}
 #lrOmr.full #lrOmrGrid{max-height:min(46vh,256px)}
 #lrOmr .omr-b{min-width:0;width:100%;height:28px;font-size:12px;border-radius:8px;padding:0}
 #lrOmr .omr-b::after,#lrOmr .omr-b.wr::after,#lrOmr .omr-b.on.wr::after{top:0;left:0;height:100%;width:100%;transform:none}

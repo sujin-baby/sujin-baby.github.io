@@ -3936,7 +3936,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (wx.length === 2) { whyHtml = wx[0]; exHtml = wx[1]; }
     }
     /* 2026-12-23 (IMG_5838): 해설과 쉬운 예를 합쳐 같은 낱말은 한 가지 색으로 (첫 줄 보라 → 뒷줄 노랑 방지) */
-    var ux = hlUnifyColors(whyHtml + '\u0007' + exHtml).split('\u0007');
+    var ux = hlUnifyColors(hlContrastDemote(whyHtml + '\u0007' + exHtml)).split('\u0007');
     if (ux.length === 2) { whyHtml = ux[0]; exHtml = ux[1]; }
     var whyPlain = String(why || '').replace(/\[\[|\]\]/g, '');
     var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + whyPlain) : '';
@@ -6206,7 +6206,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
     var out = pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong, opt); }); });
     out = (q && q.s !== 'pol') ? hlShapeOnce(out) : out;   /* v7.3.87: 낱말당 도형 한 번 (경찰학은 진도 전이라 그대로) */
-    return hlUnifyColors(out);
+    return hlUnifyColors(hlContrastDemote(out));
   }
   function expHtml0(q, it, wrong, opt) {
     var noAnsLine = !!(opt && opt.noAnsLine);   /* 12/20: #fbCmp 대조 박스가 '정답'을 이미 보여 주면 아래 '정답 B ...' 줄을 겹쳐 내지 않는다 */
@@ -6806,7 +6806,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        (띄어쓴 '아노미 이론'·'사회유대 이론'은 hlRe가 이론·학파 앞을 \s?로 받으므로 같은 항목 하나로 둘 다 잡힌다) */
     '아노미이론', '차별접촉이론', '사회학습이론', '제도적 아노미이론', '차별적 기회이론', '학습이론',
     '고전주의 범죄학파', '실증주의 범죄학파', '고전주의 범죄학이론', '고전주의 범죄이론', '고전학파 범죄이론', '다원주의 갈등이론',
-    '행동주의 학습이론', '미시 학습이론'
+    '행동주의 학습이론', '미시 학습이론',
+    /* 12/24 (IMG_5845·5846·5851·5853): 띄어쓴 복합 이론·학파 이름이 뒤 조각('학습이론'·'하위문화이론'·'긴장이론')만
+       칠해지고 앞 수식어(사회적·비행적·일반·폭력적…)는 떨어지던 문제 — hlRe가 빈칸을 \s?로 받으므로 전체 이름을 한 항목으로 넣어
+       '… 이론'·'…이론' 둘 다 한 덩어리로 칠한다. '새로운·다른·대표적·주요·기존·이·그·어떤' 같은 일반 수식어는 넣지 않는다 */
+    '사회적 학습이론', '비행적 하위문화이론', '비행 하위문화이론', '일반 긴장이론', '폭력적 하위문화이론', '폭력 하위문화이론', '폭력하위문화이론',
+    '차별적 동일시이론', '차별적 강화이론', '차별 강화이론', '사회적 유대이론', '사회 유대이론', '일상 활동이론',
+    '보수적 갈등이론', '급진적 갈등이론', '비판적 갈등이론', '구조적 선택이론', '동심원 이론', '재통합적 수치심 이론', '재통합적 수치이론',
+    '발달범죄학 이론', '페미니스트 이론', '하류계층 하위문화이론', '깨진 유리창 이론', '깨어진 유리창 이론', '깨진유리창 이론',
+    '성별 차이 이론', '사회갈등 이론', '차별적 교제 이론', '통합 갈등이론', '네트워크 이론', '심리학적 학습이론',
+    '폭의 이론', '유일형 이론', '응보 이론', '전통적 억제이론', '문화일탈 이론', '기회구조이론', '갈등이론', '통제이론',
+    '고전주의 학파', '실증주의 학파', '이탈리아 학파', '시카고 학파', '프로이드 학파',
+    '고전주의 범죄학', '실증주의 범죄학', '신고전주의 범죄학', '신실증주의 범죄학', '평화구축 범죄학', '문화 범죄학',
+    '페미니스트 범죄학', '갈등론적 범죄학', '급진적 범죄학', '마르크스주의 범죄학', '마르크스적 범죄학', '사회주의적 범죄학',
+    '사회주의 범죄학', '페미니즘 범죄학', '환경 범죄학', '자유주의 범죄학', '계급주의 범죄학', '이탈리아 범죄학',
+    '비판적 범죄학', '비판주의 범죄학', '생물학적 범죄학', '심리학적 범죄학', '통계학적 범죄학', '경험론적 범죄학',
+    '실증주의적 범죄학', '이론적 범죄학'
   ]);
   /* 세부 핵심 키워드·법률 용어 — 민트색 */
   var HL_KEY = hlUniq([
@@ -7597,6 +7612,85 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ti = HL_TIER_NAME[target];
     if (ti) out = out.replace(/title="[^"]*"/, 'title="' + ti + '"');
     return out;
+  }
+  /* ---------- 🎯 대조 문맥의 '비교 대상' 학자는 무색으로 (수진 님 12/24 IMG_5844 확정 — "주인공만 강조색 · 비교 대상은 무색으로 빼기") ----------
+     '클로워드와 올린은 코헨과는 달리 …' 에서 주인공(클로워드·올린)은 보라 그대로 두고, 비교 대상(코헨)만 형광펜을 벗겨 평문으로 남긴다.
+     · 적용 문맥은 확실한 둘만 — ① 학자(들) + 와/과(는)·의 ○○와(과) + 달리/다르게   ② 학자 + 이/가 + 아니라
+     · '~지만'·'~와 비교하여'처럼 대등하게 견주는 설명은 건드리지 않는다.
+     · '쇼와 맥케이와 달리'·'코헨·밀러와는 달리'처럼 와/과/·로 묶인 앞 비교 대상도 같이 벗기되, 그보다 앞의 주어(클로워드와 올린은)는 건드리지 않는다.
+     · 지운 표시는 글자를 그대로 남긴다 (해설 내용은 한 글자도 줄이지 않는다) */
+  var HL_SCHOLAR_NORM = null;
+  function hlScholarNorm() {
+    if (HL_SCHOLAR_NORM) return HL_SCHOLAR_NORM;
+    HL_SCHOLAR_NORM = {};
+    (HL_SCHOLAR || []).forEach(function (x) {
+      var k = String(x).replace(/\s+/g, '').replace(/\([^)]*\)/g, '');
+      if (k) HL_SCHOLAR_NORM[k] = 1;
+    });
+    return HL_SCHOLAR_NORM;
+  }
+  function hlContrastDemote(html) {
+    var s = String(html == null ? '' : html);
+    if (!s || s.indexOf('<mark') < 0) return s;
+    var set = hlScholarNorm(), re = /<mark class="([^"]*)"([^>]*)>([\s\S]*?)<\/mark>/g, m;
+    var PART = /(?:와는|과는|에서는|에는|에도|에게|한테|이랑|랑|으로|은|는|이|가|을|를|의|도|와|과|만|조차|마저|부터|까지|처럼|보다|에|께|이다|이에요|예요)$/;
+    function stripT(x) { return String(x || '').replace(/<[^>]*>/g, ''); }
+    function keyOf(t) { return String(t || '').replace(/\s+/g, '').replace(PART, '').replace(PART, ''); }
+    var marks = [], plain = '', last = 0;
+    while ((m = re.exec(s))) {
+      plain += stripT(s.slice(last, m.index)).replace(/\s+/g, ' ');   /* 태그는 빈칸 하나로 */
+      var inner = stripT(m[3]), ps = plain.length;
+      plain += inner;
+      marks.push({ i: m.index, len: m[0].length, inner: m[3], txt: inner, ps: ps, pe: plain.length });
+      last = m.index + m[0].length;
+    }
+    if (!marks.length) return s;
+    plain += stripT(s.slice(last)).replace(/\s+/g, ' ');
+    function isSch(mk) {
+      var t = mk.txt.replace(/\s+/g, '').trim();
+      return !!(t && (set[t] || set[keyOf(mk.txt)]));
+    }
+    var D_CONTRAST = /^(?:와|과|이랑|랑|의)?\s?(?:는|은)?\s?(?:달리|다르게)(?![가-힣])/;
+    var D_OF = /^의\s?(?:견해|주장|입장|관점|설명|이론|학설|생각|분류|연구|실험|모형|모델|개념|정의|기준)?\s?(?:와|과)?\s?(?:는|은)?\s?(?:달리|다르게)(?![가-힣])/;
+    var D_ANIRA = /^(?:이|가)?\s?아니라(?![가-힣])/;
+    var demote = {}, logs = [];
+    function hitAfter(mk) {
+      var after = plain.slice(mk.pe, mk.pe + 60).replace(/^\s+/, '');
+      var tail = mk.txt.replace(/\s+$/, '');
+      var hasPart = /(?:와는|과는|와|과|이랑|랑)$/.test(tail);
+      if (D_CONTRAST.test(after)) return '달리';
+      if (hasPart && /^(?:는|은)?\s?(?:달리|다르게)(?![가-힣])/.test(after)) return '달리';
+      if (D_OF.test(after)) return '달리';
+      if (D_ANIRA.test(after)) return '아니라';
+      return '';
+    }
+    function linkPrev(prev, mk) {
+      if (!isSch(prev)) return false;
+      var gap = plain.slice(prev.pe, mk.ps);
+      if (/^\s*$/.test(gap)) return /(?:와는|과는|와|과|이랑|랑|·|및)$/.test(prev.txt.replace(/\s+$/, ''));
+      return /^\s*(?:와|과|·|및|하고|이랑|랑)\s*$/.test(gap);
+    }
+    marks.forEach(function (mk, k) {
+      if (!isSch(mk)) return;
+      var why = hitAfter(mk);
+      if (!why) return;
+      demote[k] = 1;
+      if (window.HL_CONTRAST_CHECK) logs.push([plain.slice(Math.max(0, mk.ps - 24), Math.min(plain.length, mk.pe + 26)).replace(/\s+/g, ' '), why, mk.txt]);
+      for (var p = k - 1; p >= 0; p--) {
+        if (!linkPrev(marks[p], marks[p + 1])) break;
+        demote[p] = 1;
+        if (window.HL_CONTRAST_CHECK) logs.push([plain.slice(Math.max(0, marks[p].ps - 24), Math.min(plain.length, marks[p].pe + 26)).replace(/\s+/g, ' '), why + '-묶음', marks[p].txt]);
+      }
+    });
+    if (window.HL_CONTRAST_CHECK && logs.length) logs.forEach(function (x) { try { console.log('[hlContrastDemote] ' + JSON.stringify(x)); } catch (e) {} });
+    if (!Object.keys(demote).length) return s;
+    var out = '', pos = 0;
+    marks.forEach(function (mk, k) {
+      if (!demote[k] || mk.i < pos) return;
+      out += s.slice(pos, mk.i) + mk.inner;
+      pos = mk.i + mk.len;
+    });
+    return out + s.slice(pos);
   }
   function hlUnifyColors(html) {
     var s = String(html == null ? '' : html);
@@ -13926,7 +14020,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        v7.3.100 (12/17): 자료실 4지선다(위클리 테스트) 해설에도 같은 표를 쓴다 — 표가 있는데도 안 먹었다 (cr22#07 '법인') */
     var out = pnWith({ a: it.a, key: bid + '#' + it.n }, function () { return lrExpHtml0(it, bid); });
     out = /^pol/.test(String(bid || '')) ? out : hlShapeOnce(out);   /* v7.3.87: 낱말당 도형 한 번 */
-    return hlUnifyColors(out);
+    return hlUnifyColors(hlContrastDemote(out));
   }
   function lrExpHtml0(it, bid) {
     var e = it.e;
@@ -14098,7 +14192,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var out = pnWith({ a: it.a, key: bid + '#' + it.n }, function () {
       return '<div class="lr-ex"><span class="lr-ex-k">🔎 쉬운 예</span>' + hlText(txt, bid) + '</div>';
     });
-    return hlUnifyColors(hlShapeOnce(out));
+    return hlUnifyColors(hlContrastDemote(hlShapeOnce(out)));
   }
   function lrMnHtml(p, it) {
     var mns = mnForPrint(p, it);
@@ -14129,7 +14223,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += lrOxAnsBox(it);
     h += lrLawHtml(p, it);
     /* 정답·요약(it.s)도 같은 PN_OX 표로 색을 정한다 — 표가 없으면 기계 규칙 (12/17 cr22#07 '법인'이 초록으로만 나왔다) */
-    if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(ans, true, p.i); }) + '</div></div>';
+    if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + hlContrastDemote(pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(ans, true, p.i); })) + '</div></div>';
     var eh = lrExpHtml(it, p.i);
     h += eh;
     h += lrExHtml(it, p.i);
@@ -14243,7 +14337,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.s && it.s.length) {
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(it.s, true, p.i); }) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) +
+        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + hlContrastDemote(pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(it.s, true, p.i); })) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) +
         lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
       var qOpen2 = lrSolIsOpen(st.k, st.done);
