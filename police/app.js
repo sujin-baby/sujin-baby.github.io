@@ -6730,6 +6730,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (autoKeyTxt && norm(keyPlain(autoKeyTxt)).replace(/…$/, '') === norm(ansTxt)) autoKeyTxt = '';
       if (autoKeyTxt) {
         var akHtml = '<p class="fb-key"><span class="fb-tag">한 줄 핵심</span>' + T(autoKeyTxt) + '</p>';
+        /* 정답 선지 전체 문장(b)이 길면 핵심 박스가 첫 화면 밖으로 밀린다 — 위 '정답 C' 카드에 전체 문장이 이미 보이므로
+           긴 정답 문장만 '정답 C' 칩으로 줄이고 한 줄 핵심을 위로 올린다 */
+        var akAnsRe = new RegExp('<div class="fb-ansline"><span>정답 ' + letter + '</span><b>[\\s\\S]*?</b></div>');
+        if (keyPlain(ansTxt).length > 55) {
+          var akAnsRep = '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
+          if (akAnsRe.test(hPreJh)) hPreJh = hPreJh.replace(akAnsRe, akAnsRep);
+          if (akAnsRe.test(h)) h = h.replace(akAnsRe, akAnsRep);
+        }
         if (jh) h = hPreJh + akHtml + h.slice(hPreJh.length);   /* 선지별 O/X 판정표보다 위로 */
         else h += akHtml;
         /* 맨 위 핵심 박스와 같은 문장이 아래 해설 블록에 또 나오면 그 블록은 건너뛴다 (coreTxt 와 같은 규칙) */
