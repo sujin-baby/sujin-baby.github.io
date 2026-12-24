@@ -4149,3 +4149,40 @@ body.mm-on{overflow:hidden}
   .mm-mode i{font-size:10px}
   .mm-kt{font-size:13px}
 }
+
+/* ============================================================
+   v7.3.103 (2026-12-25) 390px 터치 타깃·상태 글리프·잘림 교정 (L-08·L-09·L-11)
+   · 보이는 모양은 최대한 유지하고, 누르는 판(::after)을 44px까지 넓힌다
+   ============================================================ */
+.hud-btn{width:36px;height:36px;position:relative}
+.hud-btn::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100%,44px);height:max(100%,44px);border-radius:12px;background:transparent}
+.top-dday{min-height:34px;padding-top:5px;padding-bottom:5px}
+.hud-chip{min-height:34px;position:relative}
+.seg-b{min-height:38px}
+.chip{min-height:40px}
+#mixAll{width:18px;height:18px}
+summary.lib-gh{min-height:40px;display:flex;align-items:center}
+.lr-tools .lr-aibtn{position:relative;min-height:36px}
+.lr-tools .lr-aibtn::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100%,44px);height:max(100%,44px);border-radius:12px;background:transparent}
+.lr-sol>summary{min-height:40px;padding-top:8px;padding-bottom:8px}
+.lr-omr .omr-b{height:36px}
+.lr-chiprow{padding:9px 0 10px;margin:-9px 0 -10px}
+.lr-chip::after{top:-9px;bottom:-10px}
+@media(pointer:fine){
+  .hud-btn::after,.lr-tools .lr-aibtn::after{display:none}
+}
+/* L-09: 답안 번호판 맞음/틀림/보류를 색만으로 표시하지 않는다 — 작은 글리프를 함께 단다 */
+.lr-omr .omr-g{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:9px;font-weight:900;line-height:1;
+  pointer-events:none;opacity:.92}
+.lr-omr .omr-b.on .omr-g{color:#111}
+/* L-11: 잘리지 않게 — 자료실 카드 부제는 두 줄까지, 홈 노드 옆 제목은 줄바꿈 허용 */
+.lr-tinfo i{margin-top:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;line-height:1.35}
+.nlabel{white-space:normal;overflow:visible;text-overflow:clip;width:max-content;max-width:118px;line-height:1.25}
+/* L-08 (390px 실측): 자료실 답안 번호판을 36px로 키우고 두 줄 높이(80px)도 함께 맞춘다.
+   ::after 누름판은 아래 줄과 겹치지 않는 40px까지만 (36 + 4px 간격) */
+#lrOmr #lrOmrGrid{max-height:80px}
+#lrOmr .omr-b{height:36px}
+#lrOmr .omr-b::after,#lrOmr .omr-b.wr::after,#lrOmr .omr-b.on.wr::after{top:0;left:0;height:max(100%,40px);width:100%;transform:none}

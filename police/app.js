@@ -4244,7 +4244,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (k === 'h') return '<mark class="stem-hl">' + dirWordHtml(esc(txt)) + '</mark>';
     return dirWordHtml(esc(txt));
   }
-  function hlHtml(s, marks, sg) { return markedHtml(s, marks, sg); }
   /* 🔧 2026-12-10 판례·법령 날짜 보호 — '2007. 6. 29.'의 마침표를 문장 끝으로 오인해
      해설이 '6.' '29.'처럼 숫자만 남은 문단으로 찢어지던 문제 (수진 님 IMG_4629 · boot008 등 18문항).
      연.월.일 3마디 날짜만 잠시 다른 글자(\u0001)로 바꿔 두고 문장을 나눈 뒤 공백으로 되돌린다.
@@ -6703,7 +6702,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 결론이 부정(불성립·무죄·위법·해당 없음)이면 ▲ 파랑
      · 판례가 아닌 핵심 구문은 핵심 키워드 민트(.hl-key/.hl-pdf)로 통일한다 (12/06 형광펜 3계층 이후) */
   var CASE_SIG = /(판례|대법원|대판|전원합의체|선고\s*\d{4}[도다그]|\d{4}\s*[도다그]\s*\d+|결정\s*\d{4}|판결)/;
-  var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게|도록)?|인정되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던)|없(?:다|습니다|음|는|을|어|었|던|고|네|지)?|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함|될|되었|됨)?)/;
+  var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게|도록)?|인정되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던)|없(?:다|습니다|음|는|을|어|었|던|고|네|지|이|게|으면|어도|다는(?:\s?점)?)|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함|될|되었|됨)?)/;
   var CASE_POS = /(성립(?:한다|됩니다|함|된다)|인정(?:된다|됩니다|함|한다)|적법(?:하다|이다|함)|가능(?:하다|함)|타당(?:하다|함)|해당(?:한다|됩니다|함)|정당(?:하다|함)|허용(?:된다|합니다|함)|유효(?:하다|함)|긍정(?:된다|한다|함))/;
   /* 문장 단위로 끊는다 — 마침표·물음표·느낌표 뒤에 띄어쓰기가 오면 문장 끝 */
   function splitSents(t) {
@@ -6743,6 +6742,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var k = hit.i;
       while (k > 0 && hit.i - k < 4 && !/[\s,·.()\[\]"'”’]/.test(s.charAt(k - 1))) k--;
       if (k < hit.i) { hit.len += hit.i - k; hit.i = k; }
+    }
+    /* v7.3.102 (2026-12-25 · L-02): '아니에요·없다·않는다'처럼 서술어 꼬리만 단독으로 칠하지 않는다
+       — 바로 앞 명사구(최대 두 어절·14자)까지 끌어오고, 앞말이 없으면 결론색을 버린다 */
+    var PURE_TAIL = /^(?:아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던|라)|아닌|없(?:다|습니다|음|는|을|어|었|던|고|네|지|이|게|으면|어도|다는(?:\s?점)?)|않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게|도록)?)$/;
+    if (PURE_TAIL.test(s.slice(hit.i, hit.i + hit.len))) {
+      var k2 = hit.i, sp = 0;
+      while (k2 > 0 && hit.i - k2 < 14) {
+        var c2 = s.charAt(k2 - 1);
+        if (/[,·.()\[\]"'”’\n]/.test(c2)) break;
+        if (c2 === ' ') { if (sp >= 2) break; sp++; }
+        k2--;
+      }
+      /* 14자에서 끊겨 낱말 중간이면 그 조각은 버리고 다음 어절부터 */
+      if (k2 > 0 && !/[\s,·.()\[\]"'”’\n]/.test(s.charAt(k2 - 1))) {
+        while (k2 < hit.i && s.charAt(k2) !== ' ') k2++;
+      }
+      while (k2 < hit.i && s.charAt(k2) === ' ') k2++;
+      if (k2 < hit.i) { hit.len += hit.i - k2; hit.i = k2; }
+      else return null;
     }
     return hit;
   }
@@ -7523,16 +7541,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 학자·이론명은 외울 짝이라 상한과 별도로 남긴다 (최대 4덩어리) — 결론 구절이 자리를 차지해
          윌슨·켈링=깨진 유리창 같은 짝이 지워지면 안 된다 (수진 님 12/22) */
       var smUnits = units.filter(function (u) { return u.items.some(function (x) { return /hl-(?:scholar|major|pair\d)/.test(x.full); }); });
-      var anchor = smUnits.slice(0, 4);
-      /* 학자명이 4자리를 먼저 채워도 hl-major(중화기술·표류 같은 이론명)가 잘리지 않게 한 자리는 이론명 몫으로 남긴다 (뮤즈 12/22) */
-      if (anchor.length === 4 && !anchor.some(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })) {
-        var majUnit = smUnits.filter(function (u) { return u.items.some(function (x) { return /hl-major/.test(x.full); }); })[0];
-        if (majUnit) anchor = anchor.slice(0, 3).concat([majUnit]);
+      /* v7.3.102 (2026-12-25 · L-03): 상한 2덩어리 복원 — 학자↔이론 짝 1쌍만 한 덩어리로 우선 남긴다.
+         전에는 학자 4덩어리 + 점수 2덩어리(최대 12개)까지 남아 경찰학 54·범죄학 692블록이 과밀했다 */
+      var anchor = [];
+      for (var ai = 0; ai < smUnits.length; ai++) {
+        if (!smUnits[ai].items.some(function (x) { return /hl-scholar/.test(x.full); })) continue;
+        anchor = [smUnits[ai]];
+        var nxt = smUnits[ai + 1];
+        if (nxt && nxt.items.some(function (x) { return /hl-major/.test(x.full); })) {
+          var lx = smUnits[ai].items[smUnits[ai].items.length - 1], nx0 = nxt.items[0];
+          var gg = s.slice(lx.i + lx.len, nx0.i).replace(/<[^>]*>/g, '');
+          if (gg.length <= 30 && !/[.?!]/.test(gg)) anchor.push(nxt);   /* 학자↔이론 짝 1쌍 = 한 덩어리 */
+        }
+        break;
       }
+      if (!anchor.length && smUnits.length) anchor = [smUnits[0]];
       anchor.forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
       /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
       units.filter(function (u) { return anchor.indexOf(u) < 0; })
-        .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, HL_MAX)
+        .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, Math.max(0, HL_MAX - anchor.length))
         .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     }
     /* 짝 색 형광펜 (수진 님 제안·피클 승인 12/22): 학자·이론 짝이 2~3개 비교 해설이면
@@ -13556,17 +13583,6 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     out.sort(function (a, b) { return a[0] - b[0]; });
     return out;
   }
-  function hlHtml(raw, bid) {
-    var s = String(raw || '');
-    var rs = s ? pdfHlRanges(s, bid) : [];
-    if (!rs.length) return esc(s);
-    var h = '', pos = 0;
-    rs.forEach(function (r) {
-      h += esc(s.slice(pos, r[0])) + '<mark class="hl-pdf">' + esc(s.slice(r[0], r[1])) + '</mark>';
-      pos = r[1];
-    });
-    return h + esc(s.slice(pos));
-  }
   /* ---------- PDF 줄바꿈 정리 (수진 님 12/05 IMG_4147) ----------
      ① 원문자 보기(㉠~㉯, ⓐ~ⓩ)가 한 줄에 붙어 나온 발문은 항목별로 끊어 읽게 한다.
      ② 해설에서 "㉠" "㉡" "㉢은 …" 처럼 마커만 따로 떨어진 줄은 "㉠, ㉡, ㉢은 …"으로 잇는다.
@@ -14192,7 +14208,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function lrExText(it) {
     var t = (it && it.ex) ? String(it.ex) : '';
     if (!String(t).trim()) { var tw = libTwin(it); t = (tw && tw.ex) ? String(tw.ex) : ''; }
-    return String(t || '').replace(/^\s*예\s*\)\s*/, '').trim();
+    return String(t || '').replace(/^(?:\s*예\s*\)\s*)+/, '').trim();
   }
   function lrExHtml(it, bid) {
     var txt = lrExText(it);
@@ -14231,10 +14247,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += lrOxAnsBox(it);
     h += lrLawHtml(p, it);
     /* 정답·요약(it.s)도 같은 PN_OX 표로 색을 정한다 — 표가 없으면 기계 규칙 (12/17 cr22#07 '법인'이 초록으로만 나왔다) */
-    if (ans) h += '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + hlContrastDemote(pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(ans, true, p.i); })) + '</div></div>';
+    var sumH = ans ? '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + hlContrastDemote(pnWith({ a: it.a, key: p.i + '#' + it.n }, function () { return lrLinesHtml(ans, true, p.i); })) + '</div></div>' : '';
     var eh = lrExpHtml(it, p.i);
+    var exH = lrExHtml(it, p.i);
+    /* v7.3.102 (L-05): 한 카드 안 해설·정답요약·쉬운 예의 같은 낱말 색을 한 번에 통일한다 */
+    if (eh || exH || sumH) {
+      var up = hlUnifyColors(sumH + '\u0007' + eh + '\u0007' + exH).split('\u0007');
+      sumH = up[0] || ''; eh = up[1] || ''; exH = up[2] || '';
+    }
+    h += sumH;
     h += eh;
-    h += lrExHtml(it, p.i);
+    h += exH;
     h += lrEthHtml(it);
     h += lrMnHtml(p, it);
     /* 📄 정답·해설을 펼쳐 '정답을 확인'했으니 스스로 채점할 수 있게 (2026-12-10) */
@@ -14505,8 +14528,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (has) cls += right ? ' okc' : (pst === 'no' ? ' noc' : ' pkc');
       if (wr) cls += ' wr';                                 /* 오답노트 담김 — 우상단 작은 점만 */
       if (it.sec) cls += ' sec';
+      var stTxt = has ? (right ? ' · 맞음' : (pst === 'no' ? ' · 틀림' : ' · 채점 보류')) : '';
+      var stGly = has ? (right ? '✓' : (pst === 'no' ? '✗' : '△')) : '';
       h += '<button class="' + cls + '" type="button" data-lj="' + j + '" aria-label="' + (j + 1) + '번' +
-        (j === LR.idx ? ' · 지금 보는 번호' : '') + (wr ? ' · 오답노트에 담김' : '') + '">' + (j + 1) + '</button>';
+        (j === LR.idx ? ' · 지금 보는 번호' : '') + (wr ? ' · 오답노트에 담김' : '') + stTxt + '">' + (j + 1) +
+        (stGly ? '<i class="omr-g" aria-hidden="true">' + stGly + '</i>' : '') + '</button>';
     });
     return h;
   }
@@ -15477,7 +15503,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 🎙️ 사람 목소리 팟캐스트 5편 · 연속 재생 ---------- */
   var PD = {
-    cur: 0, repeat: true, playing: false, ver: '202612180140',
+    cur: 0, repeat: true, playing: false, ver: '202612180700',
     eps: [
       { t: 'Ep.1 형사법 횡령·신용카드', f: 'audio/ep01.mp3', d: '2분 15초' },
       { t: 'Ep.2 형사법 사기·배임·장물', f: 'audio/ep02.mp3', d: '6분 41초' },
