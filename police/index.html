@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612250500';
+  var VER = '202612250600';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612250500">
+<link rel="stylesheet" href="style.css?v=202612250600">
 </head>
 <body>
 
@@ -455,6 +455,8 @@
     <div class="stat wide"><b id="stToday">0</b><span>오늘 체크한 강의</span></div>
   </div>
   <div id="stRet7" class="ret-card"></div>
+  <div id="stCal" class="ret-card"></div>
+  <div id="stWhy" class="ret-card"></div>
   <h2 class="sec-title">🧠 기억 창고</h2>
   <div id="stMem" class="mem-card"></div>
   <h2 class="sec-title">과목별 진도</h2>
@@ -466,6 +468,7 @@
   <button class="btn ghost wide" id="stWrongGo">🩹 오답 바로 복습</button>
   <div id="stWrong" class="wrong-list"></div>
   <h2 class="sec-title">설정</h2>
+  <button class="btn ghost wide" id="stGoalBtn">🎯 오늘 목표 문제 수 바꾸기 (30문제)</button>
   <button class="btn ghost wide" id="legendBtn">🎨 형광펜 색 뜻</button>
   <button class="btn ghost wide" id="installTip">📲 홈화면에 추가하는 방법</button>
   <button class="btn danger wide" id="reset">학습 기록 초기화</button>
@@ -725,8 +728,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612250500"></script>
-<script src="data.js?v=202612250500"></script>
-<script src="app.js?v=202612250500"></script>
+<script src="lib.js?v=202612250600"></script>
+<script src="data.js?v=202612250600"></script>
+<script src="app.js?v=202612250600"></script>
 </body>
 </html>

@@ -213,6 +213,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 🗓️ 문항별 풀이 기록 S.qd[id] = [마지막으로 푼 날, 푼 횟수, 마지막에 맞혔으면 1] (2026-12-07)
        → 누적 복습·오늘 강의 문제가 '안 푼 것·가장 오래 안 본 것'부터 꺼내는 데 쓴다 */
     if (!S.qd || typeof S.qd !== 'object') S.qd = {};
+    /* 🎯 확신 보정 — 확신/보통으로 푼 문제의 [푼 수, 맞힌 수] (2026-12-25) */
+    if (!S.cal || typeof S.cal !== 'object') S.cal = { s: [0, 0], n: [0, 0] };
+    if (!Array.isArray(S.cal.s)) S.cal.s = [0, 0];
+    if (!Array.isArray(S.cal.n)) S.cal.n = [0, 0];
     /* 🔤 '이 카드 안 맞아요'로 이 문항에서 숨긴 두문자 (키: '문항ID|카드ID') · 2026-12-10 */
     if (!S.mnNo || typeof S.mnNo !== 'object') S.mnNo = {};
     /* 📄 자료실 프린트 풀이 기록 — { 'lib:cr21:s08': 고른 보기 } · 2026-12-16
@@ -708,7 +712,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="sheet-meta">기본값 2027-08-21은 최근 3년 2차 필기일(2024.8.17 / 2025.8.30 / 2026.8.22)이 모두 8월 토요일이었던 것을 근거로 한 <b>예상일</b>입니다. 2027년 1월 경찰청 공고가 나오면 날짜를 눌러 고쳐 주세요.</div>' +
       '<input type="date" id="ddayInput" class="date-input" value="' + iso + '">' +
       '<button class="btn primary" id="ddaySave">이 날짜로 저장</button>' +
-      '<button class="btn ghost" id="ddayReset">예상일(2027-08-21)로 되돌리기</button>';
+      '<button class="btn ghost" id="ddayReset">예상일(2027-08-21)로 되돌리기</button>' +
+      '<button class="btn ghost" id="ddayGoal">🎯 오늘 목표: ' + (S.dayGoal || 30) + '문제 바꾸기</button>';
     $('#sheet').classList.remove('hidden');
     $('#ddaySave').onclick = function () {
       var v = $('#ddayInput').value;
@@ -719,6 +724,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#ddayReset').onclick = function () {
       S.dday = DTARGET; S.ddayNote = '예상일'; save(); closeSheet(); renderDday(); sfx('tap');
     };
+    $('#ddayGoal').onclick = function () { sfx('tap'); openGoalSheet(); };   /* 12/25: 헤더 오늘 10/30 → D-day 시트 → 오늘 목표 변경 */
   }
 
   /* ---------- 학습 계획 (달력형) ---------- */
@@ -2220,6 +2226,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el.classList.toggle('done', done);
     var dn = $('#gbDone'); if (dn) dn.classList.toggle('hidden', !done);
     var st = $('#gbSet'); if (st) st.textContent = goal + '문제 ▾';
+    var sg = $('#stGoalBtn'); if (sg) sg.textContent = '🎯 오늘 목표 문제 수 바꾸기 (' + goal + '문제)';
   }
   function openGoalSheet() {
     var opts = [10, 20, 30, 50], cur = S.dayGoal || 30;
@@ -2235,7 +2242,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#sheet').classList.remove('hidden');
     $$('#sheetIn .goal-opt').forEach(function (b) {
       b.onclick = function () {
-        S.dayGoal = Number(b.getAttribute('data-n')); S.goal.q = S.dayGoal; save(); closeSheet(); renderGoalBar(); renderQuest(); renderMascot(); renderDash(); renderPassRoutine(); sfx('tap');
+        S.dayGoal = Number(b.getAttribute('data-n')); S.goal.q = S.dayGoal; save(); closeSheet(); renderGoalBar(); renderStageV2(); renderQuest(); renderMascot(); renderDash(); renderPassRoutine(); sfx('tap');
         toast('오늘 목표를 ' + S.dayGoal + '문제로 바꿨어요');
       };
     });
@@ -3082,6 +3089,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<div class="ret-row"><span>최근 30일</span><b>' + (aPct >= 0 ? aPct + '%' : '–') + '</b><i>' + (r7.n ? r7.ok + '/' + r7.n + '문항' : '쓰는 중') + '</i></div>' +
         '</div>';
     }
+    /* 🏷 오답 원인(why) 유형별 건수 — 오답노트·복습 순서 요약 (2026-12-25) */
+    var wsy = $('#stWhy');
+    if (wsy) {
+      var wc = { unknown: 0, confused: 0, slip: 0, none: 0 }, wtot = 0;
+      Object.keys(S.wrong || {}).forEach(function (kk) {
+        var ww = S.wrong[kk]; if (!ww) return; wtot++;
+        var k2 = (ww.why && wc[ww.why] != null) ? ww.why : 'none'; wc[k2]++;
+      });
+      var wh = '';
+      if (wtot) {
+        wh = WHY_OPTS.map(function (o) {
+          return '<span class="wy-chip ' + o.k + '"><b>' + esc(o.l) + '</b>' + wc[o.k] + '건</span>';
+        }).join('') + (wc.none ? '<span class="wy-chip none"><b>태그 없음</b>' + wc.none + '건</span>' : '');
+      } else wh = '<span class="wy-empty">아직 오답이 없어요</span>';
+      wsy.innerHTML = '<div class="ret-h">🏷 오답 원인 · 오답노트 ' + wtot + '개<i>몰라서 → 먼저, 헷갈려서 → 다음, 실수 → 뒤로 복습 순서에 반영돼요 · 해설 아래 ‘왜 틀렸나요?’에서 고쳐요</i></div>' +
+        '<div class="wy-chips">' + wh + '</div>';
+    }
+    /* 🎯 확신 vs 보통 정답률 — 메타인지 보정 2줄 (2026-12-25) */
+    var cal = $('#stCal');
+    if (cal) {
+      var cs = calStats(), g = cs.gap;
+      var gTxt = g == null ? '확신·보통 두 종류를 각각 1문제 이상 풀면 차이가 보여요'
+        : (g >= 15 ? '확신한 문제를 더 잘 맞혀요 — 확신 감각이 잘 맞아요'
+        : (g < 0 ? '확신했는데 오히려 더 틀렸어요 — 확신을 조금 아껴 쓰고 근거를 한 번 더 확인해요'
+        : '확신과 보통 정답률 차이가 작아요 — 확신 판단을 조금 더 신중히'));
+      cal.innerHTML = '<div class="ret-h">🎯 확신 vs 보통 정답률<i>답하기 전 🎯 확신을 켜고 푼 문제와 그냥 푼 문제의 정답률 — 차이가 크면 자기 판단을 잘 아는 것(보정 좋음), 작거나 반대면 보정이 어긋난 것</i></div>' +
+        '<div class="ret-rows">' +
+        '<div class="ret-row"><span>🎯 확신</span><b>' + (cs.sPct >= 0 ? cs.sPct + '%' : '–') + '</b><i>' + (cs.sN ? cs.sO + '/' + cs.sN + '문항' : '아직 없음') + '</i></div>' +
+        '<div class="ret-row"><span>보통</span><b>' + (cs.nPct >= 0 ? cs.nPct + '%' : '–') + '</b><i>' + (cs.nN ? cs.nO + '/' + cs.nN + '문항' : '아직 없음') + '</i></div>' +
+        '</div><p class="cal-note">' + esc(gTxt) + (g != null ? ' · 차이 ' + (g > 0 ? '+' : '') + g + '%p' : '') + '</p>';
+    }
     // 약점 단원
     var wk = $('#stWeak'); wk.innerHTML = '';
     var ws = weakUnits();
@@ -3232,7 +3270,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (mode === 'speed') n = Math.min(pool.length, 60);
     if (mode === 'weakUnit') n = Math.min(pool.length, 20);
     if (mode === 'pre') n = Math.min(pool.length, 3);
-    if (mode === 'wrong') n = Math.min(pool.length, opt.cap || Math.min(WRONG_CAP, S.qlen));
+    if (mode === 'wrong') n = Math.min(pool.length, opt.cap || Math.min(WRONG_CAP, S.qlen));   /* 2026-12-25: 한 세션은 S.qlen(기본 10)문항, 하루 묶음은 RV_CAP(20) — 끝나면 남은 묶음은 '지금 이어서' 버튼으로 */
     var pick;
     if (mode === 'gp') pick = pool.slice();
     else if (opt.keepOrder) pick = pool.slice(0, n);   /* 회차별 기출은 실제 시험 번호 순서 그대로 */
@@ -3250,7 +3288,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!pick.length) pick = shuffle(pool).slice(0, n);
       var restN = Math.max(0, rs.left.length - pick.length);
       var outWN = poolWrongOutN();
-      title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 남은 ' + restN + '개는 내일' : '') + (outWN ? ' · 진도 밖 ' + outWN + '건' : '');
+      title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 오늘 남은 ' + restN + '개 더' : '') + (outWN ? ' · 진도 밖 ' + outWN + '건' : '');
     } else if (mode === 'all' || mode === 'today') pick = spacedPick(pool, n);   /* 🗓️ 안 푼 것·오래된 것 먼저 */
     else pick = qs(pool, n);
     var items = pick.map(function (q) {
@@ -3864,6 +3902,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var isIdk = val === 'IDK';
     var right = !isIdk && val === it.ans;
     var sureNow = !!OX.sure && !isIdk;
+    if (!isIdk) calMark(sureNow, right);   /* 🎯 확신 보정 — 확신/보통 정답률 (12/25) */
     lockSureToggle('#oxSure', sureNow);
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.disabled = true;
@@ -4328,20 +4367,48 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     stemKwPaint(q);   /* 갈아 끼운 지문에도 조건 낱말 ⭕/△ 다시 */
   }
 
-  /* 발문 고정 바(.q-stick-in)가 max-height를 넘쳐 안에서 스크롤해야 하는지 (긴 박스형 지문)
-     · 넘칠 때만 .ov — 아래쪽을 흐리게 해 '더 있다'는 걸 보여 준다 */
-  function qStickFit() {
+  /* 발문 고정 바(.q-stick-in) — 2026-12-25 (뇌과학 TOP 5 #1): 고정 높이로 ㉠㉡ 중간에서 잘리던 문제 해소
+     · 기본은 높이 제한 없이 지문 전체를 보여 준다 (스크롤 0에서는 절대 잘리지 않는다)
+     · 지문이 240px을 넘으면 스크롤을 내리기 시작할 때만 6줄쯤으로 압축해 위에 붙게 한다 → ‘지문 펼치기 ▾’로 다시 펼친다
+     · 정말 초장문(550px 초과)은 펼쳐 두면 화면에 붙지 않고 그냥 스크롤되며, 늘 ‘지문 접기/펼치기’ 토글이 보인다 */
+  var STEM_LONG = 240, STEM_XLONG = 550;
+  function qStemLabel() {
+    var s = $('#qStick'), t = $('#qStemTg');
+    if (!s || !t) return;
+    var cap = s.classList.contains('capped');
+    t.classList.toggle('hidden', !(cap || s.classList.contains('xlong')));
+    t.textContent = cap ? '지문 펼치기 ▾' : '지문 접기 ▴';
+    t.setAttribute('aria-expanded', cap ? 'false' : 'true');
+  }
+  function qStemMask() {
     var el = $('#qStickIn');
-    if (!el) return;
-    var upd = function () { el.classList.toggle('ov', el.scrollHeight - el.scrollTop > el.clientHeight + 2); };
-    el.onscroll = upd;
-    upd();
-    if (window.ResizeObserver) {
-      try {
-        if (el._ro) el._ro.disconnect();
-        el._ro = new ResizeObserver(upd);
-        el._ro.observe(el);
-      } catch (e) { el._ro = null; }
+    if (el) el.classList.toggle('ov', el.clientHeight > 0 && el.scrollHeight - el.scrollTop > el.clientHeight + 2);
+  }
+  function qStemCap(on, manual) {
+    var s = $('#qStick');
+    if (!s || !s.classList.contains('long')) return;
+    s.classList.toggle('capped', !!on);
+    if (manual != null) s._manual = manual;
+    qStemLabel(); qStemMask();
+  }
+  function qStickFit() {
+    var el = $('#qStickIn'), st = $('#qStick'), bd = $('#qBody');
+    if (!el || !st) return;
+    st.classList.remove('long', 'xlong', 'capped');
+    st._manual = '';
+    var h = el.scrollHeight;
+    if (h > STEM_LONG) st.classList.add('long');
+    if (h > STEM_XLONG) st.classList.add('xlong');
+    qStemLabel(); qStemMask();
+    if (bd && !bd._stemScroll) {
+      bd._stemScroll = 1;
+      bd.addEventListener('scroll', function () {
+        var s2 = $('#qStick'), b2 = $('#qBody');
+        if (MINI) return;   /* 미니 모의고사는 접기 버튼이 없으니 자동 압축하지 않는다 */
+        if (!s2 || !b2 || !s2.classList.contains('long') || s2.classList.contains('xlong')) return;
+        if (s2._manual === 'open') { qStemMask(); return; }
+        if (b2.scrollTop > 24 && !s2.classList.contains('capped')) qStemCap(true, null);
+      }, { passive: true });
     }
   }
 
@@ -4816,7 +4883,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          문제 발문(과 힌트 버튼)만 위에 붙어 "가장 적절한 것은?"을 계속 보게 한다
          · 12/21 수진 님: 개수형(2개~5개 보기)은 지문을 넓게(q-stick.count-q) · 보기는 2×2(count-opts) */
       '<div class="q-stick' + (fixedOptKind(q) === 'count' ? ' count-q' : '') + '" id="qStick"><div class="q-stick-in" id="qStickIn">' + stemHtml(q.q, q) + '</div>' +
-      '<button class="hint-btn" id="qHint" type="button">💡 힌트</button></div>' +
+      '<div class="q-stick-btns"><button class="hint-btn q-stem-tg hidden" id="qStemTg" type="button" aria-expanded="true">지문 접기 ▴</button>' +
+      '<button class="hint-btn" id="qHint" type="button">💡 힌트</button></div></div>' +
       '<div id="hintBox"></div><div class="opts' + (fixedOptKind(q) === 'count' ? ' count-opts' : '') + '">';
     it.order.forEach(function (oi, idx) {
       h += '<button class="opt" data-i="' + oi + '"><span class="k">' + keys[idx] + '</span><span>' + esc(q.o[oi]) + '</span></button>';
@@ -4836,6 +4904,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     var hb = $('#qHint');
     if (hb) hb.onclick = useHint;
+    var stg = $('#qStemTg');
+    if (stg) {
+      stg.onclick = function (ev) {
+        if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+        var s2 = $('#qStick'); if (!s2) return;
+        if (s2.classList.contains('capped')) qStemCap(false, 'open');
+        else qStemCap(true, 'close');
+        sfx('tap');
+      };
+    }
     bindSureToggle('#qSure', function (on) { QS.sure = on; });
     var ib = $('#qIdk');
     if (ib) ib.onclick = answerIdk;
@@ -4988,9 +5066,27 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 묶음을 다 풀어도 오답 집중을 다시 누르면 밀린 것부터 이어서 낸다 (더 하고 싶은 날은 막지 않는다) */
   var RV_CAP = 20;
   function rvKey() { return S.mix ? 'mix' : String(S.subj); }
+  /* 🏷 오답 원인(why) 가중치 (2026-12-25): 몰라서 → 먼저, 헷갈려서 → 다음, 태그 없음 → 그 다음, 실수 → 뒤 */
+  var WHY_W = { unknown: 0, confused: 1, slip: 3 };
+  function whyWeight(w) { var k = w && w.why; return (k && WHY_W[k] != null) ? WHY_W[k] : 2; }
+  /* 🎯 확신 보정 (2026-12-25): 🎯 확신을 켜고 푼 문제 / 보통으로 푼 문제의 [푼 수, 맞힌 수] */
+  function calMark(sure, right) {
+    if (!S.cal || typeof S.cal !== 'object') S.cal = { s: [0, 0], n: [0, 0] };
+    var a = sure ? S.cal.s : S.cal.n;
+    if (!Array.isArray(a)) { a = [0, 0]; if (sure) S.cal.s = a; else S.cal.n = a; }
+    a[0]++; if (right) a[1]++;
+  }
+  function calStats() {
+    var c = S.cal || {}, a = Array.isArray(c.s) ? c.s : [0, 0], b = Array.isArray(c.n) ? c.n : [0, 0];
+    var sN = a[0] || 0, sO = a[1] || 0, nN = b[0] || 0, nO = b[1] || 0;
+    var sPct = sN ? Math.round(sO / sN * 100) : -1, nPct = nN ? Math.round(nO / nN * 100) : -1;
+    return { sN: sN, sO: sO, nN: nN, nO: nO, sPct: sPct, nPct: nPct, gap: (sN && nN) ? (sPct - nPct) : null };
+  }
   function wrongOrder(a, b) {
     var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
     if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
+    var qa = whyWeight(wa), qb = whyWeight(wb);
+    if (qa !== qb) return qa - qb;
     var da = String(wa.due || wa.d || ''), db = String(wb.due || wb.d || '');
     if (da !== db) return da < db ? -1 : 1;
     /* 12/07: 졸업이 21일 단계까지 늘어서 — 같은 날이면 덜 익힌 단계(어제 틀린 것)부터 */
@@ -5023,8 +5119,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var outNote = outN ? ' · 진도 밖 오답 ' + outN + '건' : '';
     if (!r.total) return outN ? ('진도 밖 오답 ' + outN + '건') : '오답 없음';
     var tail = long ? ' (1·3·7·21·45·90일 간격으로 6번 맞히면 졸업)' : '';
-    if (r.left.length) return '오늘 복습 ' + r.left.length + (r.over.length ? ' · 밀린 ' + r.over.length : '') + ' · 전체 ' + r.total + outNote + tail;
-    if (r.setN) return '오늘 복습 끝 ✓' + (r.over.length ? ' · 밀린 ' + r.over.length + '은 내일' : '') + ' · 전체 ' + r.total + outNote;
+    if (r.left.length) return '오늘 복습 ' + r.left.length + (r.over.length ? ' · 오늘 상한 초과 ' + r.over.length : '') + ' · 전체 ' + r.total + outNote + tail;
+    if (r.setN) return '오늘 복습 끝 ✓' + (r.over.length ? ' · 오늘 상한 초과 ' + r.over.length + '은 내일 묶음으로' : '') + ' · 전체 ' + r.total + outNote;
     return '오답 ' + r.total + '문제' + outNote + tail;
   }
 
@@ -5569,6 +5665,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var treeBefore = memTier(q) === 3;   /* v7.3.3: 🌳 기준이 S.qd 단계라 qdMark 전에 본다 */
     var hintNow = !!(it.hintUsed || QS.hintUsed);
     var sureNow = !!QS.sure && !idk;
+    if (!idk && !QS.speed) calMark(sureNow, right);   /* 🎯 확신 보정 — 확신/보통 정답률 (12/25) */
     lockSureToggle('#qSure', sureNow);
     qdMark(q, right, { hint: hintNow, sure: sureNow });
     // 단원별 정답 집계
@@ -5783,7 +5880,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el.style.maxHeight = '';
     el.classList.remove('hidden', 'ok', 'no');
     el.classList.add(ok ? 'ok' : 'no');
-    setTimeout(qStickFit, 30);   /* 해설 시트가 열리면 발문 바가 짙어져 내부 스크롤 여부를 다시 본다 */
+    setTimeout(function () { var s0 = $('#qStick'); if (s0 && s0.classList.contains('long') && s0._manual !== 'open') qStemCap(true, null); else qStemMask(); }, 30);   /* 해설 시트가 열리면 긴 지문은 접어 해설 자리를 넓힌다 (‘지문 펼치기’로 다시 펼침) */
     var fbIt = QS && QS.items ? QS.items[QS.i] : null;
     var fbAi = Number(q.a) || 0;
     if (fbIt && fbIt.order && fbIt.order.indexOf) { var fk = fbIt.order.indexOf(q.a); if (fk >= 0) fbAi = fk; }
@@ -6084,12 +6181,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var LAW_NOTES = [
     { s: 'crim', re: /친족상도례|친족\s?간의?\s?범행|제328조|§\s?328/,
       t: '2025.12 형법 개정',
+      sh: '친족 간 재산범죄 → 고소가 있어야 공소제기(친고죄)로 바뀜 · ‘형 면제’ 삭제',
       b: '헌재 2024. 6. 27. 2020헌마468 헌법불합치에 따라 ‘형을 면제한다’가 없어지고, 친족 간 재산범죄는 모두 고소가 있어야 공소제기(친고죄)로 바뀌었어요. 적용 범죄(권리행사방해·절도·사기·공갈·횡령·배임·장물 / 강도·손괴 X)와 친족관계 판례는 그대로예요. ‘형 면제’ 보기·해설은 개정 전 기준이에요.' },
     { s: 'crim', re: /§\s?365|제365조|본범.{0,40}(?:감경|면제)|친족\s?장물/,
       t: '형법 §365② (현행)',
+      sh: '본범과 친족관계면 형을 감경하거나 면제할 수 있다(임의적) — ‘반드시 감면’은 옛 문구',
       b: '장물범과 본범 사이에 §328①의 친족관계가 있으면 형을 ‘감경하거나 면제할 수 있다’(임의적)예요. ‘감경 또는 면제한다’(반드시 감면)는 개정 전 문구예요. §365① 친족 간 장물죄는 §328 준용이라 고소가 있어야 공소제기돼요.' },
     { s: 'crim', re: /재정\s?신청[^.]{0,80}(?:고등법원|지방법원\s?본원|합의부)|(?:고등법원|지방법원\s?본원\s?합의부)[^.]{0,80}재정/,
       t: '형사소송법 개정 — 재정신청 관할',
+      sh: '2027. 2. 5. 시행 — 재정신청 관할이 지방법원 본원 합의부로 바뀔 예정(현행은 고등법원)',
       b: '개정 형사소송법 §260①은 재정신청을 지방공소청 소재지를 관할하는 ‘지방법원 본원 합의부’가 맡게 했어요(2027. 2. 5. 시행 예정). 그 전까지 현행은 ‘고등법원’이에요. 시험일에 어느 쪽이 시행 중인지 확인하세요.' }
   ];
   function lawNoteHtml(q, scopeTxt) {
@@ -6100,7 +6200,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var out = '';
     LAW_NOTES.forEach(function (n) {
       if (n.s && n.s !== q.s) return;
-      if (n.re.test(txt)) out += '<div class="fb-law"><b>⚖️ ' + esc(n.t) + '</b>' + esc(n.b) + '</div>';
+      /* 2026-12-25 (뇌과학 TOP 5 #2): 개정 안내는 오답 직후 1줄 요약 + 탭 펼침 — '바르게 고친 문장'이 바로 위로 올라온다 */
+      if (n.re.test(txt)) out += '<details class="fb-law"><summary><b>⚖️ ' + esc(n.t) + '</b><span class="fb-law-s">' + esc(n.sh || '') + '</span></summary><div class="fb-law-b">' + esc(n.b) + '</div></details>';
     });
     return out;
   }
@@ -6593,8 +6694,40 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       });
     }
+    /* 📊 표·나열 접기 (2026-12-25 · 뇌과학 TOP 5 #2): 슈나이더 10분법 같은 긴 목록형 표(4줄 이상·140자 이상)는
+       기본 <details>로 접어 핵심 해설이 맨 위에 바로 보이게 한다 — 탭하면 전체 표가 펼쳐진다 */
+    var TBL_ROW = /^(?:【|❙|∙|•|·|구\s*분\s*[·|]|\|)/;
+    (function () {
+      var ti = 0;
+      while (ti < blocks.length) {
+        var b0 = blocks[ti];
+        if (!b0 || b0.skip || b0.k || b0.def || !b0.t || !TBL_ROW.test(String(b0.t).trim())) { ti++; continue; }
+        var tj = ti, tlen = 0;
+        while (tj < blocks.length) {
+          var bx = blocks[tj];
+          if (!bx || bx.skip || bx.k || bx.def || !bx.t) break;
+          var tx = String(bx.t).trim();
+          if (!TBL_ROW.test(tx)) break;
+          tlen += tx.length; tj++;
+        }
+        if (tj - ti >= 4 && tlen >= 140) {
+          for (var tk = ti; tk < tj; tk++) blocks[tk].tbl = 1;
+          blocks[ti].tblOpen = 1; blocks[ti].tblN = tj - ti;
+          /* 표 제목은 【…】·'구분 ·'으로 시작할 때만 요약줄에 쓴다 — 첫 줄이 그냥 목록 항목이면 줄 수만 */
+          blocks[ti].tblT = /^(?:【|구\s*분)/.test(String(b0.t).trim())
+            ? String(b0.t).replace(/[【】❙]/g, '').replace(/\s+/g, ' ').trim().slice(0, 26) : '';
+        }
+        ti = (tj > ti) ? tj : ti + 1;
+      }
+    })();
+    var tblOpen = false;
     blocks.forEach(function (bk, i) {
       if (bk.skip) return;
+      if (tblOpen && !bk.tbl) { h += '</div></details>'; tblOpen = false; }
+      if (bk.tblOpen) {
+        h += '<details class="fb-tbl"><summary><span>📊 표 펼쳐 보기</span><i>' + esc(bk.tblT || '') + (bk.tblT ? ' · ' : '') + bk.tblN + '줄</i></summary><div class="fb-tbl-in">';
+        tblOpen = true;
+      }
       if (bk.def) {
         h += defBlockHtml('', bk.def.map(function (r) { return defRow(r[0], T(r[1])); }));
         return;
@@ -6643,6 +6776,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (i === 0 && !coreTxt && !noFbKey) h += '<p class="fb-key">' + T(s) + '</p>';
       else h += '<p class="fb-p">' + T(s) + '</p>';
     });
+    if (tblOpen) h += '</div></details>';
     h += mnHtml;
     if (tr) {
       h += '<div class="fb-tr"><b>해석</b>' + esc(tr) + '</div>';
@@ -6728,7 +6862,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 결론이 부정(불성립·무죄·위법·해당 없음)이면 ▲ 파랑
      · 판례가 아닌 핵심 구문은 핵심 키워드 민트(.hl-key/.hl-pdf)로 통일한다 (12/06 형광펜 3계층 이후) */
   var CASE_SIG = /(판례|대법원|대판|전원합의체|선고\s*\d{4}[도다그]|\d{4}\s*[도다그]\s*\d+|결정\s*\d{4}|판결)/;
-  var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게|도록)?|인정되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|되지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|지\s*않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게)?|아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던)|없(?:다|습니다|음|는|을|어|었|던|고|네|지|이|게|으면|어도|다는(?:\s?점)?)|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함|될|되었|됨)?)/;
+  var CASE_NEG = /(성립하지\s*않(?:는다|습니다|음|고|아요|아|요|은|을|았|었|기|게|도록)?|인정되지\s*않(?:는다|습니다|음|고|아요|아|요|은|을|았|었|기|게)?|해당(?:하지|되지)\s*않(?:는다|습니다|음|고|아요|아|요|은|을|았|었|기|게)?|되지\s*않(?:는다|습니다|음|고|아요|아|요|은|을|았|었|기|게)?|지\s*않(?:는다|습니다|음|고|아요|아|요|은|을|았|었|기|게)?|아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던)|없(?:다|습니다|음|는|을|어요|어|었|던|고|네|지|이|게|으면|어도|다는(?:\s?점)?)|불성립|무죄|위법(?:하다|이다|함)|불가(?:하다|능하다|함)|부정(?:된다|한다|함)|무효(?:이다|다|함)|배제(?:된다|한다|함)|허용되지\s*않|조각(?:된다|한다|함|될|되었|됨)?)/;
   var CASE_POS = /(성립(?:한다|됩니다|함|된다)|인정(?:된다|됩니다|함|한다)|적법(?:하다|이다|함)|가능(?:하다|함)|타당(?:하다|함)|해당(?:한다|됩니다|함)|정당(?:하다|함)|허용(?:된다|합니다|함)|유효(?:하다|함)|긍정(?:된다|한다|함))/;
   /* 문장 단위로 끊는다 — 마침표·물음표·느낌표 뒤에 띄어쓰기가 오면 문장 끝 */
   function splitSents(t) {
@@ -6771,7 +6905,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* v7.3.102 (2026-12-25 · L-02): '아니에요·없다·않는다'처럼 서술어 꼬리만 단독으로 칠하지 않는다
        — 바로 앞 명사구(최대 두 어절·14자)까지 끌어오고, 앞말이 없으면 결론색을 버린다 */
-    var PURE_TAIL = /^(?:아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던|라)|아닌|없(?:다|습니다|음|는|을|어|었|던|고|네|지|이|게|으면|어도|다는(?:\s?점)?)|않(?:는다|습니다|음|고|아|요|은|을|았|었|기|게|도록)?)$/;
+    var PURE_TAIL = /^(?:아니(?:다|된다|합니다|하다|함|에요|예요|고|었|었던|라)|아닌|없(?:다|습니다|음|는|을|어요|어|었|던|고|네|지|이|게|으면|어도|다는(?:\s?점)?)|않(?:는다|습니다|음|고|아요|아|요|은|을|았|었|기|게|도록)?)$/;
     if (PURE_TAIL.test(s.slice(hit.i, hit.i + hit.len))) {
       var k2 = hit.i, sp = 0;
       while (k2 > 0 && hit.i - k2 < 14) {
@@ -8226,8 +8360,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var bonus = acc === 100 ? 20 : 10;
     S.xp += bonus;
     if (S.days[todayStr()]) S.days[todayStr()].xp = (S.days[todayStr()].xp || 0) + bonus;
-    /* ▶ 오늘 공부 ①: 오답 복습(wrong 세션)을 끝까지 풀었다 */
-    if (QS.mode === 'wrong') flowRec().s1 = 1;
+    /* ▶ 오늘 공부 ①: 오답 복습(wrong 세션)을 끝까지 풀었다 — 오늘 묶음이 아직 남았으면 ①은 끝나지 않은 것 */
+    var rvLeftN = 0;
+    if (QS.mode === 'wrong') { rvLeftN = rvStatus().left.length; if (!rvLeftN) flowRec().s1 = 1; }
     /* ▶ 오늘 공부 ②: 오늘 강의 문제를 끝까지 풀었다 */
     if (QS.mode === 'today' || QS.mode === 'lecture') flowRec().s2 = 1;
     /* ▶ 오늘 공부 ③: 누적 복습을 끝까지 풀었다 (흐름 밖에서 풀어도 인정) */
@@ -8244,6 +8379,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="streak-pop"><span>🔥</span><b>' + (S.streak.n || 0) + '일 연속</b><i>최고 ' + (S.streak.best || 0) + '일</i></div>' +
       '<div class="rows"><div class="row"><span>정답률</span><i>' + acc + '%</i></div>' +
       '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + qGoal() + '문제</i></div>' +
+      (QS.mode === 'wrong' ? '<div class="row"><span>오늘 남은 오답</span><i>' + rvLeftN + '개</i></div>' : '') +
       (QS.rTot ? '<div class="row"><span>🔁 다시 풀어 바로잡음</span><i>' + QS.rOk + '/' + QS.rTot + '</i></div>' : '') +
       (QS.grew ? '<div class="row"><span>🌳 뿌리내린 기억</span><i>+' + QS.grew + '</i></div>' : '') + '</div>' +
       recallHtml(QS.items.map(function (x) { return x.q; }).filter(function (q, k, all) {
@@ -8251,7 +8387,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var w = S.wrong[q.i];
         return QS.wrongIds.indexOf(q.i) >= 0 || !!(w && w.guess && w.d === todayStr());
       })) +
-      (fnx ? '<button class="btn primary wide" id="qFlowNext">' +
+      (rvLeftN ? '<button class="btn primary wide" id="qRvNext">▶ 남은 ' + rvLeftN + '개 지금 이어서 →</button>' : '') +
+      (fnx && !(rvLeftN && fnx.k === 'rv') ? '<button class="btn ' + (rvLeftN ? 'ghost' : 'primary') + ' wide" id="qFlowNext">' +
         (fnx.k === 'rv' ? '▶ 이어서 ① ' + esc(fnx.n) + '문제' : fnx.k === 'lec' ? '▶ 다음 ② 오늘 강의 문제' : '▶ 다음 ③ 누적 복습 · 오래된 것부터') + '</button>' : '') +
       (QS.wrongIds.length ? '<button class="btn ghost wide" id="qRetryWrong">🩹 틀린 ' + QS.wrongIds.length + '문제 바로 복습</button>' : '') +
       '<button class="btn ' + (fnx ? 'ghost' : 'primary') + ' wide" id="qAgain">한 번 더</button>' +
@@ -8268,6 +8405,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (retry) retry.onclick = function () { closeQuiz(); startSession('ids', { ids: wrongNow, title: '틀린 문제 다시 풀기' }); };
     var fnb = $('#qFlowNext');
     if (fnb) fnb.onclick = function () { var k = fnx.k; closeQuiz(); renderAll(); flowGo(k); };
+    var rvb = $('#qRvNext');
+    if (rvb) rvb.onclick = function () { closeQuiz(); renderAll(); startSession('wrong', { flow: 1 }); };
     if (fromFlow && !fnx) toast('🎉 오늘 공부 3단계 끝! 수고했어요');
     renderHud(); renderReview(); renderStats(); renderQuest(); renderMascot(); renderChallenges(); renderPass(); renderDash();
     checkPromotion();
@@ -8780,6 +8919,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   };
   var _legendBtn = $('#legendBtn');
   if (_legendBtn) _legendBtn.onclick = function () { sfx('tap'); openLegendSheet(); };
+  var _stGoal = $('#stGoalBtn');
+  if (_stGoal) _stGoal.onclick = function () { sfx('tap'); openGoalSheet(); };
   $('#installTip').onclick = function () {
     toast('사파리 하단 공유(⬆️) → "홈 화면에 추가"');
   };
@@ -10438,7 +10579,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       ] },
       { u: '생물학적·심리학적 원인론', g: '생물학적 원인론', tip: '체형은 중배엽, 유전은 쌍생아 — 숫자보다 짝이 포인트', rows: [
         { k: '생래적 범죄인', w: '롬브로조', b: ['태어날 때부터 타고난 범죄자', '안면·두개골 특징으로 판별'], t: '격세유전' },
-        { k: '체형이론', w: '셸던', c: ['내배엽', '중배엽', '외배엽'], b: ['내배엽 : 비만·온순', '중배엽 : 근육질·활동적 — 범죄 다발', '외배엽 : 마르고 예민'], t: '내중외' },
+        { k: '체형이론', w: '셀던', c: ['내배엽', '중배엽', '외배엽'], b: ['내배엽 : 비만·온순', '중배엽 : 근육질·활동적 — 범죄 다발', '외배엽 : 마르고 예민'], t: '내중외' },
         { k: '가족·쌍생아 연구', b: ['일란성 쌍생아 : 범죄 일치율이 높음', '범죄자 가계 연구 : 유전 가능성'], t: '유전 ↔ 환경' },
         { k: '신경생리 연구', b: ['전두엽 손상 → 충동 통제 저하', '호르몬·신경전달물질의 영향'] }
       ] },
@@ -10469,8 +10610,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         { k: '차별적 접촉이론', w: '서덜랜드 1939', b: ['친밀한 집단과의 상호작용으로 범죄를 학습', '학습 내용 : 범죄 기술 + 동기·합리화', '9명제로 정리'], t: '9명제' },
         { k: '차별적 동일시', w: '글레이저', b: ['직접 접촉이 없어도 준거인물을 동일시하며 학습'] },
         { k: '차별적 강화', w: '버지스·에이커스', b: ['차별접촉 + 학습 + 강화', '보상과 처벌이 행동을 강화'] },
-        { k: '중화기술 5', w: '사이크스·마차 1957', c: ['책임부인', '가해부인', '피해부인', '비난자 비난', '상위가치 충성'], t: '책·가·피·비·상' },
-        { k: '드리프트론', w: '마차', b: ['비행은 자유와 통제 사이를 떠도는 상태', '중화로 죄책감을 잠시 끔'] }
+        { k: '중화기술 5', w: '사이크스·맛차 1957', c: ['책임부인', '가해부인', '피해부인', '비난자 비난', '상위가치 충성'], t: '책·가·피·비·상' },
+        { k: '드리프트론', w: '맛차', b: ['비행은 자유와 통제 사이를 떠도는 상태', '중화로 죄책감을 잠시 끔'] }
       ] },
       { u: '사회과정이론', g: '통제이론', rows: [
         { k: '사회유대이론', w: '허쉬 1969', c: ['애착', '전념', '참여', '신념'], v: '사회와의 유대가 약할수록 비행', t: '애·전·참·신' },
@@ -10816,14 +10957,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       k: [['세장형', '키 크고 마름 · 분열기질 · 조발성·절도'],
           ['투사형', '근육질(운동형) · 점착기질 · 대인범죄·성범죄'],
           ['비만형', '키 크고 뚱뚱 · 순환기질 · 누범성']],
-      x: '셸던(미국)과 크레취머(독일)의 이름·나라·체형을 서로 바꿔 낸다 — 크레취머(독일)는 세장형·투사형·비만형, 셸던(미국)은 내배엽·중배엽·외배엽이고 범죄 다발은 셸던의 중배엽(비만=내배엽 vs 투사=중배엽).',
+      x: '셀던(미국)과 크레취머(독일)의 이름·나라·체형을 서로 바꿔 낸다 — 크레취머(독일)는 세장형·투사형·비만형, 셀던(미국)은 내배엽·중배엽·외배엽이고 범죄 다발은 셀던의 중배엽(비만=내배엽 vs 투사=중배엽).',
       t: '세투비 — 세장형·투사형·비만형' },
-    { n: '셸던', g: '생물', s: '미국 · 체형이론', d: '내배엽 · 중배엽 · 외배엽', a: '셀던',
+    { n: '셀던', g: '생물', s: '미국 · 체형이론', d: '내배엽 · 중배엽 · 외배엽', a: '셸던',
       k: [['기준', '소화기관·뼈·근육·신경·피부 조직의 발달 비율'],
           ['내배엽', '비만·온순'],
           ['중배엽', '근육질·활동적 — 범죄 다발'],
           ['외배엽', '마르고 예민']],
-      x: '셸던(미국)과 크레취머(독일)의 이름·나라·체형을 서로 바꿔 낸다 — 셸던(미국)은 내배엽·중배엽·외배엽이고 범죄 다발은 중배엽, 비만은 내배엽(크레취머 독일의 투사형과 헷갈리게 낸다). 셀던으로도 표기.',
+      x: '셀던(미국)과 크레취머(독일)의 이름·나라·체형을 서로 바꿔 낸다 — 셀던(미국)은 내배엽·중배엽·외배엽이고 범죄 다발은 중배엽, 비만은 내배엽(크레취머 독일의 투사형과 헷갈리게 낸다). 셸던으로도 표기.',
       t: '내중외 — 중배엽이 범죄' },
     { n: '덕데일', g: '생물', s: '미국 · 가계연구', d: '쥬크가 연구',
       k: [['연구', '쥬크가 — 범죄자 집안에서 범죄자·부랑자가 잇달아 나옴'],
@@ -10845,7 +10986,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { n: '슐징어', g: '생물', s: '덴마크 · 입양아 연구', d: '입양아로 유전 영향 확인', a: '슐싱어',
       k: [['연구', '덴마크 입양아 연구'],
           ['결론', '생물학적 부모의 범죄성이 양자의 범죄에 영향을 준다']],
-      x: '체형이론과 연결하면 틀린다 — 체형은 크레취머·셸던.',
+      x: '체형이론과 연결하면 틀린다 — 체형은 크레취머·셀던.',
       t: '슐·덴입 — 덴마크 입양아' },
     { n: '허칭스·메드닉', g: '생물', s: '입양아 연구', d: '생부·양부 비교',
       k: [['연구', '입양아의 생부모·양부모 범죄성과 양자의 범죄를 비교'],
@@ -10913,7 +11054,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       k: [['발양성', '낙관·경솔·허언 → 상습누범·사기·무전취식'],
           ['우울성', '염세·자책 → 자살·강박적 성범죄'],
           ['의지박약성', '환경에 저항하지 못함']],
-      x: '유형 이름을 서로 바꿔 낸다. 독일 슈나이더(정신병질 유형)와 미국 셸던(체형)을 섞으면 틀린다.',
+      x: '유형 이름을 서로 바꿔 낸다. 독일 슈나이더(정신병질 유형)와 미국 셀던(체형)을 섞으면 틀린다.',
       t: '발·우·의' },
 
     /* ── 4. 사회구조 · 아노미 · 하위문화 · 해체 ── */
@@ -11021,7 +11162,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           ['주장', '보상과 처벌이 범죄 행동을 강화']],
       x: '4요소에 “중화”를 끼워 넣으면 틀린다.',
       t: '접·정·강·모' },
-    { n: '사이크스·마차', g: '학습', s: '중화이론 · 드리프트', d: '1957', a: '사익스·마츠아 · 맛차',
+    { n: '사이크스·맛차', g: '학습', s: '중화이론 · 드리프트', d: '1957', a: '사익스·마츠아 · 마차',
       k: [['중화 5', '책임의 부정 · 가해의 부정 · 피해자의 부정 · 비난자에 대한 비난 · 고도의 충성심에 호소'],
           ['드리프트', '비행은 자유와 통제 사이를 떠도는 상태'],
           ['전제', '비행청소년도 죄책감·수치심을 느낀다']],
@@ -11029,7 +11170,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       t: '책가피비상 — 중화 5기법' },
 
     /* ── 6. 통제 · 발달 · 통합이론 ── */
-    { n: '레크리스', g: '통제', s: '봉쇄이론', d: '내적 · 외적 봉쇄', a: '레클리스',
+    { n: '레클리스', g: '통제', s: '봉쇄이론', d: '내적 · 외적 봉쇄', a: '레크리스',
       k: [['내적', '자기통제력·자아의식·책임감'],
           ['외적', '가족·친구·사회와의 유대'],
           ['별칭', '범죄학 = 영토 없는 제왕의 학문'],
@@ -11575,7 +11716,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m009", n: "고링", g: "생물", t: "통계적 실증주의", f: "유전학적 열등성 · 피어슨과 통계", u: 4, l: 9, alt: "" },
     { id: "m010", n: "후튼", g: "생물", t: "생물학적 원인론", f: "17,000명 조사 · 생래적 범죄인설 부활", u: 4, l: 9, alt: "" },
     { id: "m011", n: "크레취머", g: "생물", t: "체형이론(독일)", f: "세장형·투사형·비만형", u: 4, l: 10, alt: "" },
-    { id: "m012", n: "셸던", g: "생물", t: "체형이론(미국)", f: "내배엽·중배엽·외배엽 · 중배엽이 범죄", u: 4, l: 10, alt: "셀던" },
+    { id: "m012", n: "셀던", g: "생물", t: "체형이론(미국)", f: "내배엽·중배엽·외배엽 · 중배엽이 범죄", u: 4, l: 10, alt: "셸던" },
     { id: "m013", n: "덕데일", g: "생물", t: "가계연구 · 쥬크가", f: "쥬크가 · 유전 긍정", u: 4, l: 11, alt: "" },
     { id: "m014", n: "고다드", g: "생물", t: "가계연구 · 우생학", f: "칼리카크가 · 산아제한", u: 4, l: 11, alt: "" },
     { id: "m015", n: "랑게", g: "생물", t: "쌍생아 연구", f: "일란성 쌍생아 일치율 ↑", u: 4, l: 11, alt: "" },
@@ -11610,8 +11751,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m044", n: "타르드", g: "학습", t: "모방이론", f: "모방 3법칙", u: 6, l: 20, alt: "" },
     { id: "m045", n: "글레이저", g: "학습", t: "차별적 동일시", f: "직접 접촉 없이도 학습", u: 6, l: 20, alt: "" },
     { id: "m046", n: "버지스·에이커스", g: "학습", t: "사회학습이론 · 차별적 강화", f: "사회학습 4요소", u: 6, l: 20, alt: "" },
-    { id: "m047", n: "사이크스·마차", g: "학습", t: "중화이론 · 드리프트", f: "중화 5기법", u: 6, l: 20, alt: "사익스·마차 · 맛차" },
-    { id: "m048", n: "레크리스", g: "통제", t: "봉쇄이론", f: "내적·외적 봉쇄", u: 6, l: 21, alt: "레클리스" },
+    { id: "m047", n: "사이크스·맛차", g: "학습", t: "중화이론 · 드리프트", f: "중화 5기법", u: 6, l: 20, alt: "사익스·마츠아 · 마차" },
+    { id: "m048", n: "레클리스", g: "통제", t: "봉쇄이론", f: "내적·외적 봉쇄", u: 6, l: 21, alt: "레크리스" },
     { id: "m049", n: "나이", g: "통제", t: "통제이론 · 가정", f: "가정의 비공식 간접통제", u: 6, l: 21, alt: "나이(Nye)" },
     { id: "m050", n: "허쉬", g: "통제", t: "사회유대이론", f: "애착·전념·참여·신념", u: 6, l: 21, alt: "히르시" },
     { id: "m051", n: "갓프레드슨·허쉬", g: "통제", t: "자기통제이론", f: "낮은 자기통제 + 기회", u: 6, l: 21, alt: "" },
@@ -11673,8 +11814,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     m002: '파놉티콘(원형 감옥)은 벤담이에요. 베카리아는 『범죄와 형벌』에서 신속·확실·비례 3요소를 말했어요.',
     m006: '‘여성적 특징 과도’로 바꾸면 틀려요 — ‘유전학적 열등성’은 고링(영국)이에요.',
     m007: '‘교화 불가능·사형 불가피’는 페리가 아니에요. 이탈리아 3인(롬브로조·페리·가로팔로)의 주장을 서로 바꿔 적으면 틀려요.',
-    m011: '이름·나라·체형을 바꿔 적으면 틀려요 — 크레취머=독일·세장·투사·비만형, 셸던=미국·내배엽·중배엽·외배엽.',
-    m012: '이름·나라·체형을 바꿔 적으면 틀려요 — 셸던=미국·내배엽·중배엽·외배엽(범죄 다발 중배엽, 비만=내배엽).',
+    m011: '이름·나라·체형을 바꿔 적으면 틀려요 — 크레취머=독일·세장·투사·비만형, 셀던=미국·내배엽·중배엽·외배엽.',
+    m012: '이름·나라·체형을 바꿔 적으면 틀려요 — 셀던=미국·내배엽·중배엽·외배엽(범죄 다발 중배엽, 비만=내배엽).',
     /* SCHOLARS.x 원본의 '아래 카드' 같은 화면 밖 위치 안내를 짝맞추기 화면용 문장으로 대체 */
     m037: '집합효율성을 쇼·맥케이 것으로 바꾸면 틀려요 — 발달 쪽의 ‘샘슨·라웁’(연령등급이론)과 구분해요.',
     m003: '케틀레를 ‘순전한 자유의사론자’로 적으면 틀려요. ‘사회학의 아버지·사회물리학’은 콩트예요.',
@@ -11686,7 +11827,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     m013: '우생학·산아제한은 고다드이고, 덕데일은 공공정책을 주장했어요.',
     m018: '아버지 기준으로 바꾸면 틀려요 — 크로우는 범죄자인 ‘어머니’의 양자를 봤어요.',
     m024: '볼비를 ‘차별적 강화이론’과 바꿔 적으면 틀려요(보울비로도 표기).',
-    m028: '유형 이름을 서로 바꾸면 틀려요. 독일 슈나이더(정신병질 유형)와 미국 셸던(체형)을 섞어도 틀려요.',
+    m028: '유형 이름을 서로 바꾸면 틀려요. 독일 슈나이더(정신병질 유형)와 미국 셀던(체형)을 섞어도 틀려요.',
     m029: '유기적 → 기계적으로 뒤집으면 틀려요. 이기적 자살(통합 부족)과 아노미적 자살(규제 약화)도 서로 바꾸면 틀려요.',
     m039: '클로워드·올린의 차별적 기회구조와 뒤바꿔 적으면 틀려요.',
     m040: '미시이론으로 분류하면 틀려요. 일상활동이론의 코헨(L. Cohen)과는 다른 사람이에요.',
@@ -12816,7 +12957,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnpr-cri-004", "s": "cri", "k": "뒤르 = 아노미·통합", "t": "뒤르켐의 아노미 이론", "m": "사회적 통합력 저하 → 아노미 → 자살·일탈", "d": "범죄를 사회의 정상적 현상으로 봄. 형벌은 사회 발전에 따라 응보적→복원적으로 간다는 주장은 틀린 것.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["뒤르켐", "뒤르껭"]},
     {"id": "mnpr-cri-005", "s": "cri", "k": "타르 = 모방 3법칙", "t": "타르드의 모방의 법칙", "m": "접촉·모방 → 사회학습. 모방은 내적→외적, 열등→우월, 이전→신규 순", "d": "범죄는 사회적 학습의 산물. '생래적 소질 때문'이라고 하면 타르드가 아니다.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["타르드", "따르드"]},
     {"id": "mnpr-cri-006", "s": "cri", "k": "아샤 = 4유형", "t": "아샤펜부르크의 범죄인 분류", "m": "우발적 · 정서적 · 이기적 · 습벽적(상습)", "d": "'직업적'·'생래적'은 롬브로조·페리 쪽 분류라 아샤펜부르크에 넣으면 오답.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["아샤펜부르크"]},
-    {"id": "mnpr-cri-007", "s": "cri", "k": "크레취=독일 / 셸던=미국", "t": "체형이론 두 사람", "m": "크레취머(독일)=세장형·투사형·비만형 / 셸던(미국)=내배엽·중배엽·외배엽", "d": "이름·나라·체형 명칭을 서로 바꿔 낸다. 크레취머의 투사형(근육질)은 셸던의 중배엽과 같은 자리에 놓여 함정이 된다. 범죄 다발은 셸던 중배엽.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["크레취머"]},
+    {"id": "mnpr-cri-007", "s": "cri", "k": "크레취=독일 / 셀던=미국", "t": "체형이론 두 사람", "m": "크레취머(독일)=세장형·투사형·비만형 / 셀던(미국)=내배엽·중배엽·외배엽", "d": "이름·나라·체형 명칭을 서로 바꿔 낸다. 크레취머의 투사형(근육질)은 셀던의 중배엽과 같은 자리에 놓여 함정이 된다. 범죄 다발은 셀던 중배엽.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["크레취머"]},
     {"id": "mnpr-cri-008", "s": "cri", "k": "생부>양부", "t": "허칭스·메드닉 입양아 연구", "m": "생부·양부 모두 범죄자 > 생부만 > 양부만 > 둘 다 비범죄자", "d": "'양부만 범죄자일 때 가장 높다'고 뒤집으면 오답. 유전(생부)의 영향을 보여 준 연구.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["허칭스"]},
     {"id": "mnpr-cri-009", "s": "cri", "k": "지·성·정", "t": "심리학적 원인론 3요소 — 지능·성격·정서", "m": "지능 · 성격 · 정서", "d": "심리학적 원인론은 지능·성격·정서 같은 개인 내부의 특성에서 범죄 원인을 찾는다. 감각·의지는 심리학 일반의 3요소라 이 자리에 넣으면 오답.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["심리학적 원인론", "프로이트"]},
     {"id": "mnpr-cri-010", "s": "cri", "k": "프로이드 = 이·에·슈", "t": "프로이트의 정신분석", "m": "이드(본능·무의식) · 에고(현실) · 슈퍼에고(양심)", "d": "이드는 쾌락 원칙, 에고는 현실 원칙, 슈퍼에고는 도덕 원칙. 자아·초자아로 표기한 교재도 있지만 같은 말이고, 슈퍼에고를 '본능'으로 바꾸면 오답.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["정신분석"]},

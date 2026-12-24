@@ -4195,3 +4195,59 @@ summary.lib-gh{min-height:40px;display:flex;align-items:center}
 #lrOmr #lrOmrGrid{max-height:80px}
 #lrOmr .omr-b{height:36px}
 #lrOmr .omr-b::after,#lrOmr .omr-b.wr::after,#lrOmr .omr-b.on.wr::after{top:0;left:0;height:max(100%,40px);width:100%;transform:none}
+
+/* ============================================================
+   2026-12-25 (Phase 1 · 뇌과학 TOP 5 코드·UX)
+   ① 긴 지문 잘림 해소 — 기본 펼침 · 스크롤할 때만 sticky 압축 · 초장문만 접기 토글
+   ② 해설의 긴 표·나열 접기(📊 표 펼쳐 보기) · 법 개정 안내 1줄 요약 + 탭 펼침
+   ============================================================ */
+.q-stick .q-stick-in{max-height:none;overflow-y:visible}
+#quiz:has(#qFb:not(.hidden)) .q-stick .q-stick-in{max-height:none}
+.q-stick.count-q .q-stick-in{max-height:none}
+#quiz:has(#qFb:not(.hidden)) .q-stick.count-q .q-stick-in{max-height:none}
+.q-stick.long{position:static}                        /* 펼친 긴 지문은 화면 위에 붙어 선지를 가리지 않는다 */
+.q-stick.long.capped{position:sticky;top:0}
+.q-stick.long.capped .q-stick-in{max-height:9.6em;overflow:hidden}
+#quiz:has(#qFb:not(.hidden)) .q-stick.long.capped .q-stick-in,
+#quiz:has(#qFb:not(.hidden)) .q-stick.count-q.long.capped .q-stick-in{max-height:9.6em;overflow:hidden}
+.q-stick.long.capped .q-stick-in.ov{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),rgba(0,0,0,.12));
+  mask-image:linear-gradient(180deg,#000 calc(100% - 22px),rgba(0,0,0,.12))}
+.q-stick-btns{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+.q-stick-btns .hint-btn{margin:0}
+.q-stick .q-stem-tg{font-size:12px;padding:4px 8px;border-radius:99px;white-space:nowrap}
+
+/* 해설 속 긴 표·나열 — 기본 접힘 */
+details.fb-tbl{margin:6px 0 8px;border:1px dashed var(--line2);border-radius:10px;background:rgba(255,255,255,.025);overflow:hidden}
+details.fb-tbl > summary{display:flex;align-items:center;gap:6px;padding:8px 10px;list-style:none;cursor:pointer;
+  font-size:12.5px;font-weight:900;color:var(--ink2);line-height:1.35}
+details.fb-tbl > summary::-webkit-details-marker{display:none}
+details.fb-tbl > summary span{flex:0 0 auto}
+details.fb-tbl > summary i{flex:1 1 auto;min-width:0;font-style:normal;font-weight:700;font-size:12px;color:var(--ink3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.fb-tbl > summary::after{content:'▾';flex:0 0 auto;font-size:11px;color:var(--ink3)}
+details.fb-tbl[open] > summary::after{content:'▴'}
+.fb-tbl-in{padding:0 10px 8px;border-top:1px dashed var(--line2)}
+.fb-tbl-in > :first-child{margin-top:8px}
+
+/* ⚖️ 법 개정 안내 — 오답 직후 1줄 요약 + 탭 펼침 */
+details.fb-law{padding:0;overflow:hidden}
+details.fb-law > summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;list-style:none;cursor:pointer;
+  padding:8px 10px 8px 11px}
+details.fb-law > summary::-webkit-details-marker{display:none}
+details.fb-law > summary b{display:inline;margin:0;order:1;color:#F5C76A;font-weight:800}
+details.fb-law > summary::after{content:'▾ 탭';order:2;margin-left:auto;font-size:11px;font-weight:800;color:var(--ink3);white-space:nowrap}
+details.fb-law[open] > summary::after{content:'▴ 접기'}
+details.fb-law > summary .fb-law-s{order:3;flex:1 1 100%;font-size:12px;font-weight:700;color:var(--ink2);line-height:1.45;word-break:keep-all}
+details.fb-law[open] > summary .fb-law-s{display:none}
+details.fb-law .fb-law-b{padding:0 10px 9px 11px;font-size:12.5px;line-height:1.6;color:var(--ink2);word-break:keep-all}
+
+/* 🏷 기록 탭 — 오답 원인 요약 · 🎯 확신 보정 */
+.wy-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wy-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:99px;font-size:12px;font-weight:800;
+  border:1px solid var(--line2);background:var(--card2);color:var(--ink2)}
+.wy-chip b{font-weight:900;color:var(--ink)}
+.wy-chip.unknown{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.12)}
+.wy-chip.confused{border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.12)}
+.wy-chip.slip{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.12)}
+.wy-empty{font-size:12px;font-weight:700;color:var(--ink3)}
+.ret-card .cal-note{margin:7px 0 0;font-size:12px;font-weight:800;color:var(--ink2);line-height:1.45;word-break:keep-all}
