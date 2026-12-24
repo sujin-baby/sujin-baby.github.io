@@ -3740,9 +3740,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     swipeTip('-ox');
     var oxNext2 = $('#oxNext2');
     if (oxNext2) {
-      oxNext2.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →';
+      /* 12/25 (재검토 2/2 TOP 11): 답하기 전에는 '건너뛰기 →'로 흐리게 — 실수로 무경고 건너뛰지 않게 */
+      oxNext2.classList.toggle('skip', !OX.locked);
+      oxNext2.textContent = !OX.locked ? '건너뛰기 →' : ((OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →');
       oxNext2.onclick = function () {
         if (!OX || OX.over) return;
+        if (!OX.locked) {
+          var nSkip = Date.now();
+          if (!(OX._skipArm && nSkip - OX._skipArm < 2500)) {
+            OX._skipArm = nSkip;
+            toast('아직 안 풀었어요 · 한 번 더 누르면 건너뜁니다');
+            return;
+          }
+        }
+        OX._skipArm = 0;
         OX.i++;
         if (OX.i >= OX.items.length) finishOx(); else renderOx();
       };
@@ -4003,6 +4014,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       setupSelfChip($('#oxSelf'), q, right, isIdk, function () { syncOxMark(q); });
       oxFbReveal(fbEl);
     }
+    /* 12/25: 답한 뒤에는 건너뛰기 →를 다음 문제 →로 되돌린다 */
+    var oxNextB = $('#oxNext2');
+    if (oxNextB) { oxNextB.classList.remove('skip'); oxNextB.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →'; }
     touchStreak(); save();
     renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass();
   }
@@ -4779,7 +4793,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function renderQ() {
     closeAiSheet();   /* 12/19: 다른 문항으로 넘어가면 열려·접혀 있던 AI 질문 시트를 닫는다 (대화는 문항별로 저장돼 있음) */
     var it = QS.items[QS.i], q = it.q;
-    QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1; QS.sure = false;
+    QS.locked = false; QS.sel = -1; QS.hintUsed = !!it.hintUsed; QS.hintGone = -1; QS.sure = false; QS._skipArm = 0;
     document.body.classList.toggle('boss', !!it.boss);
     $('#qBar').style.width = (QS.i / QS.items.length * 100) + '%';
     $('#qCount').textContent = it.retry ? ('🔁 ' + (QS.i - QS.base + 1) + '/' + (QS.items.length - QS.base)) : ((QS.i + 1) + '/' + (QS.base || QS.items.length));
@@ -5291,12 +5305,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (foot) foot.style.display = miniOn ? 'none' : '';
     if (miniOn) {
       if (p2) p2.disabled = MINI.i <= 0;
-      if (n2) { n2.disabled = MINI.i + 1 >= MINI.items.length; n2.textContent = '다음 문제 →'; }
+      if (n2) { n2.disabled = MINI.i + 1 >= MINI.items.length; n2.textContent = '다음 문제 →'; n2.classList.remove('skip'); }
     } else {
       if (p2) p2.disabled = !(QS && QS.i > 0 && !QS.finished && !QS.speed);
       if (n2) {
         n2.disabled = !(QS && !QS.finished && !QS.speed);
-        n2.textContent = (QS && QS.i + 1 >= QS.items.length) ? (retryCands().length ? '🔁 틀린 문제 다시 →' : QS.pre ? '예습 끝 →' : '결과 보기 →') : '다음 문제 →';
+        /* 12/25 (재검토 2/2 TOP 11): 답하기 전에는 '건너뛰기 →'로 흐리게 — 실수로 무경고 건너뛰지 않게 */
+        var needAns = !!(QS && !QS.finished && !QS.speed && !QS.locked);
+        n2.classList.toggle('skip', needAns);
+        n2.textContent = needAns ? '건너뛰기 →' : ((QS && QS.i + 1 >= QS.items.length) ? (retryCands().length ? '🔁 틀린 문제 다시 →' : QS.pre ? '예습 끝 →' : '결과 보기 →') : '다음 문제 →');
       }
     }
     var f = $('#fbPrev');
@@ -5787,9 +5804,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (showCmp) {
         var pDisp = (fbIt && fbIt.order && fbIt.order.indexOf) ? fbIt.order.indexOf(pOi) : pOi;
         if (pDisp < 0) pDisp = pOi;
-        cmpEl.innerHTML = '<div class="farow no"><span class="fa-k">내가 고른 선지</span><span class="fa-v"><i class="fa-l">' + ('ABCD'.charAt(pDisp) || '?') + '</i>' + esc(q.o[pOi]) + '</span></div>' +
-          '<div class="farow ok"><span class="fa-k">정답</span><span class="fa-v"><i class="fa-l">' + ('ABCD'.charAt(fbAi) || '?') + '</i>' + esc(q.o[q.a] || '') + '</span></div>';
+        /* 12/25 (재검토 2/2 TOP 1): 대조 박스를 슬림하게 — 긴 선지(형사법 41%)가 363px로 부풀어 해설 첫 줄을 가리던 문제.
+           · '정답' 행은 뺀다(위 보기 카드의 초록 강조 + 아래 해설 첫 줄 '정답 B …'와 겹침) → '내가 고른 선지'만 남긴다
+           · 선지 글은 CSS로 2줄 말줄임, 탭하면 펼침  → 오답 직후에도 해설 첫 줄이 스크롤 없이 보인다 */
+        cmpEl.innerHTML = '<div class="farow no" role="button" tabindex="0" aria-expanded="false" title="탭하면 전체를 보여줘요"><span class="fa-k">내가 고른 선지</span><span class="fa-v"><i class="fa-l">' + ('ABCD'.charAt(pDisp) || '?') + '</i>' + esc(q.o[pOi]) + '</span><span class="fa-tap">펼침 ▾</span></div>';
         cmpEl.classList.remove('hidden');
+        cmpEl.onclick = function () {
+          var r = cmpEl.querySelector('.farow.no');
+          if (!r) return;
+          var on = r.classList.toggle('open');
+          r.setAttribute('aria-expanded', on ? 'true' : 'false');
+        };
       } else {
         cmpEl.classList.add('hidden');
         cmpEl.innerHTML = '';
@@ -5798,7 +5823,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var scReset = el.querySelector('.fb-scroll');
     if (scReset) scReset.scrollTop = 0;   /* 해설을 읽다 내린 스크롤이 남지 않게 — 대조 박스가 맨 위에 보이도록 */
     /* 12/20 (IMG_5463): 오답 대조 박스(#fbCmp)에 '정답 B X (틀리다)'가 이미 뜨면 해설 맨 위의 같은 '정답 B ...' 배지는 겹치므로 뺀다 */
-    el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok, { noAnsLine: showCmp }) + hlQuizBtnHtml();
+    /* 12/25: 대조 박스가 '정답' 행을 빼고 '내가 고른 선지'만 보여 주므로, 해설 첫 줄 '정답 B …'는 그대로 둔다 */
+    el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok, { noAnsLine: false }) + hlQuizBtnHtml();
     el.querySelector('.fb-text').setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 */
     umPaintZone(el.querySelector('.fb-text'));
     bindMnNo(el.querySelector('.fb-text'), q);
@@ -7543,23 +7569,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var smUnits = units.filter(function (u) { return u.items.some(function (x) { return /hl-(?:scholar|major|pair\d)/.test(x.full); }); });
       /* v7.3.102 (2026-12-25 · L-03): 상한 2덩어리 복원 — 학자↔이론 짝 1쌍만 한 덩어리로 우선 남긴다.
          전에는 학자 4덩어리 + 점수 2덩어리(최대 12개)까지 남아 경찰학 54·범죄학 692블록이 과밀했다 */
-      var anchor = [];
+      var anchor = [], anchorUnits = 0;
       for (var ai = 0; ai < smUnits.length; ai++) {
         if (!smUnits[ai].items.some(function (x) { return /hl-scholar/.test(x.full); })) continue;
         anchor = [smUnits[ai]];
+        anchorUnits = 1;
         var nxt = smUnits[ai + 1];
         if (nxt && nxt.items.some(function (x) { return /hl-major/.test(x.full); })) {
           var lx = smUnits[ai].items[smUnits[ai].items.length - 1], nx0 = nxt.items[0];
           var gg = s.slice(lx.i + lx.len, nx0.i).replace(/<[^>]*>/g, '');
-          if (gg.length <= 30 && !/[.?!]/.test(gg)) anchor.push(nxt);   /* 학자↔이론 짝 1쌍 = 한 덩어리 */
+          /* 12/25 (재검토 1/2 §3-C): 학자↔이론 1쌍은 한 덩어리로 센다 — 전에는 학자·이론을 각각 한 덩어리로
+             계산해 남는 자리가 0이 되어, 머튼·아노미 뒤의 '긴장이론' 같은 핵심 이론이 잘렸다(52블록) */
+          if (gg.length <= 30 && !/[.?!]/.test(gg)) anchor.push(nxt);   /* 학자↔이론 짝 1쌍 = 한 덩어리(anchorUnits 는 그대로 1) */
         }
         break;
       }
-      if (!anchor.length && smUnits.length) anchor = [smUnits[0]];
+      if (!anchor.length && smUnits.length) { anchor = [smUnits[0]]; anchorUnits = 1; }
       anchor.forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
       /* 점수가 같으면 뒤에 온 표시 — 한국어 문장의 결론은 뒤에 온다 */
       units.filter(function (u) { return anchor.indexOf(u) < 0; })
-        .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, Math.max(0, HL_MAX - anchor.length))
+        .sort(function (a, b) { return b.sc - a.sc || b.i - a.i; }).slice(0, Math.max(0, HL_MAX - anchorUnits))
         .forEach(function (u) { u.items.forEach(function (x) { keep[x.i] = 1; }); });
     }
     /* 짝 색 형광펜 (수진 님 제안·피클 승인 12/22): 학자·이론 짝이 2~3개 비교 해설이면
@@ -8695,6 +8724,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function goFootNext() {
     if (MINI && !MINI.over) { miniGo(1); return; }
     if (!QS || QS.finished || QS.speed) return;
+    /* 12/25 (재검토 2/2 TOP 11): 답하기 전엔 '건너뛰기 →'. 눌러도 바로 넘어가지 않고 한 번 더 눌러야 넘어간다(2.5초 안) */
+    if (!QS.locked) {
+      var nowSkip = Date.now();
+      if (!(QS._skipArm && nowSkip - QS._skipArm < 2500)) {
+        QS._skipArm = nowSkip;
+        toast('아직 안 풀었어요 · 한 번 더 누르면 건너뜁니다');
+        return;
+      }
+    }
+    QS._skipArm = 0;
     if (QS.i + 1 >= QS.items.length) {
       if (!QS.finished && addRetryRound()) { clearTimeout(QS._t); $('#qFb').classList.add('hidden'); QS.i++; renderQ(); sfx('tap'); return; }
       if (!QS.finished) finish();

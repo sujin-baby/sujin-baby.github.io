@@ -225,7 +225,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 /* fx + toast */
 .fx{position:fixed;inset:0;pointer-events:none;z-index:90}
 .conf{position:absolute;width:9px;height:9px;border-radius:2px;will-change:transform,opacity}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--safe-b));z-index:95;background:#101828;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:99px;box-shadow:0 10px 30px -12px #101828;animation:fade .2s}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--safe-b));z-index:95;background:#101828;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:99px;box-shadow:0 10px 30px -12px #101828;animation:fade .2s;pointer-events:none}
 
 .node.done::before{content:"✓";position:absolute;top:-3px;right:-3px;width:21px;height:21px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center;border:2px solid #fff;z-index:3}
 
@@ -2421,6 +2421,8 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
   max-width:560px;width:100%;margin:0 auto}
 .q-foot .btn{padding:14px 10px;font-size:15px;border-radius:14px}
 .q-foot .btn:disabled{opacity:.35;filter:none}
+/* 12/25 (재검토 2/2 TOP 11): 답하기 전 '다음 문제 →'는 '건너뛰기 →'로 흐리게 — 실수로 무경고 건너뛰지 않게 */
+.q-foot .btn.primary.skip{background:var(--card2)!important;color:var(--ink2)!important;border:1.5px solid var(--line2)!important;border-bottom-width:4px!important;box-shadow:none!important}
 /* 해설 시트에는 '오답노트 담기'만 — 이전/다음은 아래 바로 옮겨가 혼자 남으므로 폭을 채운다 */
 .fb-foot #fbMark{flex:1 1 100%;width:100%;padding:12px;border-radius:12px;font-size:13px;font-weight:900}
 @media(max-width:360px){.q-foot .btn{font-size:14px;padding:13px 6px}}
@@ -3883,18 +3885,23 @@ mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
 @media(max-width:360px){ .q-stick .q-text{font-size:15px} .q-stick .q-bi{font-size:13px} }
 
 /* 12/19 학습과학 개선 ②③④: 오답 대조 박스 · 미니모의 결과 한 줄 · 빈칸 해설 발췌 · 확신 오답 버튼 */
-.fb-cmp{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}
+/* 12/25 (재검토 2/2 TOP 1): 대조 박스 슬림화 — '내가 고른 선지' 1행만, 선지 글은 2줄 말줄임(탭하면 펼침).
+   긴 선지가 363px로 부풀어 해설 첫 줄을 가리던 문제 해소 */
+.fb-cmp{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
 .fb-cmp.hidden{display:none}
-.fb-cmp .farow{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;
-  font-size:13px;font-weight:800;line-height:1.45;word-break:keep-all;letter-spacing:-.2px}
-.fb-cmp .farow.no{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.45);color:#ffd6d6}
+.fb-cmp .farow{display:flex;align-items:flex-start;gap:6px;padding:6px 9px;border-radius:10px;
+  font-size:12.5px;font-weight:800;line-height:1.4;word-break:keep-all;letter-spacing:-.2px}
+.fb-cmp .farow.no{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.45);color:#ffd6d6;cursor:pointer}
 .fb-cmp .farow.ok{background:rgba(52,211,153,.13);border:1px solid rgba(52,211,153,.48);color:#c9f5e0}
-.fb-cmp .fa-k{flex:0 0 auto;padding-top:1px;font-size:12px;font-weight:900;opacity:.9;white-space:nowrap}
-.fb-cmp .fa-v{flex:1 1 auto;min-width:0}
+.fb-cmp .fa-k{flex:0 0 auto;padding-top:1px;font-size:11.5px;font-weight:900;opacity:.9;white-space:nowrap}
+.fb-cmp .fa-v{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fb-cmp .farow.open .fa-v{display:block;-webkit-line-clamp:unset;overflow:visible}
 .fb-cmp .fa-l{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;
   border-radius:6px;font-style:normal;font-size:12px;font-weight:900;margin-right:5px;vertical-align:1px}
 .fb-cmp .farow.no .fa-l{background:#b91c1c;color:#fff}
 .fb-cmp .farow.ok .fa-l{background:#15803d;color:#fff}
+.fb-cmp .fa-tap{flex:0 0 auto;align-self:center;font-size:11px;font-weight:800;opacity:.72;white-space:nowrap}
+.fb-cmp .farow.open .fa-tap{display:none}
 .mini-msg{font-size:13.5px!important;font-weight:800!important;color:var(--ink)!important;margin:-12px 0 14px!important;
   letter-spacing:-.2px;word-break:keep-all}
 .blank-fb .blank-note{font-size:12.5px;color:var(--ink2);line-height:1.55;margin:0 0 12px;word-break:keep-all}
@@ -3907,6 +3914,8 @@ mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
 /* 🏷 오답 원인 태그 (몰라서 / 헷갈려서 / 실수) — 한 번 탭으로 기록 */
 .why-box{margin:2px 0 10px}
 .fb-why.hidden{display:none}
+/* 12/25 (재검토 2/2 TOP 13): '왜 틀렸나요?' 태그는 해설을 다 읽은 뒤에 — 해설 아래로 옮겨 구분선을 긋는다 */
+.fb-why{margin-top:12px!important;padding-top:10px;border-top:1px dashed var(--line)}
 .why-box .why-q{display:inline-block;font-size:12.5px;font-weight:900;color:var(--ink2);margin:0 7px 0 0;letter-spacing:-.2px;vertical-align:middle}
 .why-box .why-chips{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle}
 .why-chip{flex:0 0 auto;padding:6px 11px;border-radius:99px;border:1px solid var(--line2);background:var(--card2);

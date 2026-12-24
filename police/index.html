@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612250400';
+  var VER = '202612250500';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612250400">
+<link rel="stylesheet" href="style.css?v=202612250500">
 </head>
 <body>
 
@@ -500,8 +500,9 @@
       <div class="fb-head" id="fbHead"></div>
       <div class="fb-cmp hidden" id="fbCmp"></div>
       <div class="fb-wrongprog hidden" id="fbWrongProg"></div>
-      <div class="fb-why why-box hidden" id="fbWhy"></div>
       <div class="fb-text" id="fbText"></div>
+      <!-- 12/25 (재검토 2/2 TOP 13): '왜 틀렸나요?' 원인 태그는 해설·쉬운 예를 다 읽은 뒤에 → 해설 아래로 이동 -->
+      <div class="fb-why why-box hidden" id="fbWhy"></div>
     </div>
     <div class="fb-foot">
       <button class="btn ghost" id="fbMark" aria-pressed="false">🔖 오답노트 담기</button>
@@ -724,8 +725,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612250400"></script>
-<script src="data.js?v=202612250400"></script>
-<script src="app.js?v=202612250400"></script>
+<script src="lib.js?v=202612250500"></script>
+<script src="data.js?v=202612250500"></script>
+<script src="app.js?v=202612250500"></script>
 </body>
 </html>
