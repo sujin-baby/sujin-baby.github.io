@@ -3591,7 +3591,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (q.oxTopic) {
           stmt = oxStripPron(stmt);
           if (stmt.indexOf('[') !== 0) stmt = '[' + String(q.oxTopic) + '] ' + stmt;
-          out.push({ st: stmt, ans: isAns ? 'O' : 'X', q: q, srcAns: isAns, optExp: optExp, idx: i });
+          /* 2026-12-25 Phase 3: oxSub 분기와 똑같이 neg(옳지 않은 것)를 반전한다 —
+             부정문 oxTopic 문항이 '정답 선지 = O'로 뒤집혀 나오던 잠재 버그 (c4218-47-005 등) */
+          out.push({ st: stmt, ans: neg ? (isAns ? 'X' : 'O') : (isAns ? 'O' : 'X'), q: q, srcAns: isAns, optExp: optExp, idx: i });
           return;
         }
         if (subj) {
@@ -6328,6 +6330,109 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     return preferCite ? (cite || concl) : (concl || cite);
   }
+  /* 🔑 한 줄 핵심(fb-key) 자동 추출 (2026-12-25 Phase 3 · 뇌과학 TOP 2)
+     · fb-key(시험에 나오는 문장)·fb-fix(바르게 고친 문장)가 없는 4지선다에서 e의 핵심 결론 1문장을 뽑는다
+     · 순서 ① 정답 선지 줄(③ …)의 첫 결론 문장 ② 본문 첫 결론 문장 ③ 개수·조합형 — 틀린 항목(㉣ (X) …) 줄 ④ 마지막 — 정답 보기
+     · 정답 선지를 그대로 복붙하지 않는다(autoKeyTxt === 정답 보기면 버림)
+     · 길이 70자 내외(최대 78자): 문장 경계 → 쉼표·줄표 경계에서 끊고 [[강조]] 안은 자르지 않는다 */
+  var KEY_OPT_RE = /^(?:[①-④]|[㉠-㉥]|[ㄱㄴㄷㄹ]\s*\.|[가나다라]\s*\.)/;
+  var KEY_META_RE = /^\s*(?:[①-⑤]\s*(?:\(?[A-E]\)\s*)?|\(?[A-E]\)\s*)?[이가]\s*(?:가장\s*)?(?:적절하지|옳지|바르지|맞지|틀린|틀렸|적절|옳|바르|맞)[^.!?—]*?(?:요|다)(?:\([^)]{1,12}\))?\s*(?:[.!?]|—)\s*/;
+  function keyPlain(s) { return String(s == null ? '' : s).replace(/\[\[|\]\]/g, '').trim(); }
+  function keyClip(txt, lim) {
+    lim = lim || 78;
+    var t = String(txt || '').replace(/\s+/g, ' ').trim();
+    if (keyPlain(t).length <= lim) return t;
+    var plain = 0, cut = t.length, lastB = -1, br = 0, i, ch;
+    for (i = 0; i < t.length; i++) {
+      ch = t.charAt(i);
+      if (ch === '[' && t.charAt(i + 1) === '[') { br++; i++; continue; }
+      if (ch === ']' && t.charAt(i + 1) === ']' && br > 0) { br--; i++; continue; }
+      plain++;
+      if (plain > lim) { cut = i; break; }
+      if (br === 0 && plain >= 16 && (ch === ',' || ch === '·' || ch === ';' || ch === '—')) lastB = i + 1;
+      else if (br === 0 && plain >= 16 && /[.?]/.test(ch) && /^\s/.test(t.charAt(i + 1) || ' ')) lastB = i + 1;
+    }
+    if (lastB > 0 && keyPlain(t.slice(0, lastB)).length >= 20) cut = lastB;
+    var out = t.slice(0, cut).replace(/[\s,·;—]+$/, '');
+    var o1 = (out.match(/\[\[/g) || []).length, o2 = (out.match(/\]\]/g) || []).length;
+    while (o2 < o1) { out += ']]'; o2++; }
+    return out + (/[.!?…]$/.test(out) ? '' : '…');
+  }
+  function keyCleanBody(b) {
+    var s = String(b || '').trim(), k;
+    for (k = 0; k < 4; k++) {
+      var before = s;
+      s = s.replace(/^\(\s*[A-Ea-eOX×○]\s*\)\s*/, '').replace(/^[OX×○]\s+(?=[가-힣])/, '');
+      s = s.replace(/^정답\s*[①-④0-9]?\s*[:：]?\s*/, '');
+      var mm = s.match(KEY_META_RE);
+      if (mm && keyPlain(s).length - keyPlain(mm[0]).length >= 12) s = s.slice(mm[0].length);
+      s = s.replace(/^(?:이|이것은|이것|이 지문은|이 선지는|해당\s*지문은)?\s*(?:틀린|틀렸|옳지\s*않은)\s*(?:지문|문장|보기|설명)(?:이에요|이다|입니다)?\.?\s*/, '');
+      s = s.trim();
+      if (s === before) break;
+    }
+    return s;
+  }
+  function keyNorm(s) { return String(s == null ? '' : s).replace(/[\s.,·"'“”‘’(){}\[\]]/g, ''); }
+  function keyIsAns(cand, q, ai) {
+    var a = q && q.o && q.o[ai] != null ? String(q.o[ai]) : '';
+    return !!a && keyNorm(keyPlain(cand)).replace(/…$/, '') === keyNorm(a);
+  }
+  function keyFromE(q, sents) {
+    if (!q || !sents || !sents.length) return '';
+    if ((q.o || []).length !== 4) return '';
+    var ai = Number(q.a) || 0, sym = '①②③④'.charAt(ai), i, j, s, b, one, parts;
+    var PART_START = /^(?:은|는|이|가|을|를|과|와|도|의)\s/;
+    /* ① 정답 선지 줄 — '③ (X) …' · '①은 …' · '③이 가장 적절해요. …' · '③ 3개예요. …' */
+    var ansLine = '';
+    for (i = 0; i < sents.length; i++) { s = String(sents[i]).trim(); if (s.charAt(0) === sym) { ansLine = s; break; } }
+    if (ansLine) {
+      var rest = ansLine.slice(1);
+      /* '①은 …'처럼 기호에 조사가 붙은 요약 줄은 기호째로, '③ (X) …'는 기호를 떼고(조사는 아래에서 처리) */
+      b = (/^[은는이가]/.test(rest) && !/^[이가]\s*(?:가장\s*)?(?:적절|옳|바르|맞|틀린|틀렸)/.test(rest)) ? ansLine : rest;
+      parts = splitSentDateSafe(b);
+      var acc = '';
+      for (j = 0; j < parts.length; j++) {
+        one = keyCleanBody(String(parts[j]).trim());
+        var pl = keyPlain(one).length;
+        if (pl < 14) { if (one) acc = (acc ? acc + ' ' : '') + one; continue; }
+        if (PART_START.test(one)) continue;
+        var cand0 = keyClip(acc ? (acc + ' ' + one) : one);
+        /* 정답 선지를 그대로 옮긴 꼴이면 이 후보는 버리고 다음 후보로 (복붙 금지) */
+        if (!keyIsAns(cand0, q, ai)) return cand0;
+      }
+      if (keyPlain(acc).length >= 14) { var cand1 = keyClip(acc); if (!keyIsAns(cand1, q, ai)) return cand1; }
+    }
+    /* ② 본문 첫 결론 문장 (선지 줄·정의 줄·'정답 N' 줄은 뺀다) */
+    for (i = 0; i < sents.length; i++) {
+      s = String(sents[i]).trim();
+      if (!s || KEY_OPT_RE.test(s) || DEF_LINE.test(s) || /^[가나다라]\s*\(/.test(s)) continue;
+      if (/^정답\s*[①-④OX0-9]?\s*(?:\([^)]*\))?\s*$/.test(s)) continue;
+      one = keyCleanBody(s);
+      if (keyPlain(one).length >= 14 && !PART_START.test(one)) { var cand2 = keyClip(one); if (!keyIsAns(cand2, q, ai)) return cand2; }
+    }
+    /* ③ 틀린 항목 줄 — '㉣ (X) …' · '① (X) …' · '가 (X) …' */
+    for (i = 0; i < sents.length; i++) {
+      s = String(sents[i]).trim();
+      var mx = s.match(/^([㉠-㉥]|[①-④]|[가나다라])\s*\(?\s*[X×]\s*\)?\s*(.+)$/);
+      if (mx) { b = keyCleanBody(mx[2]); if (keyPlain(b).length >= 10 && !PART_START.test(b)) return keyClip(mx[1] + ' (X) ' + b); }
+    }
+    /* ③' 개수·조합형 — 해설 머리 '정답 ③ (㉠㉢㉤)'에서 정답 지문 묶음을 꺼낸다 */
+    for (i = 0; i < sents.length; i++) {
+      s = String(sents[i]).trim();
+      var mh = s.match(/^정답\s*[①-④]?\s*\(([^)]{1,30})\)/);
+      if (!mh) continue;
+      var items = mh[1].trim(), ansOpt0 = q.o && q.o[ai] != null ? String(q.o[ai]).trim() : '';
+      if (/모두\s*(?:틀|X)/.test(items)) return keyClip('정답 ' + (ansOpt0 || '0개') + ' — 모두 틀린 지문이에요.');
+      if (/[㉠-㉦가-라]/.test(items)) return keyClip('정답 ' + (ansOpt0 ? ansOpt0 + ' — ' : '') + (isNegQ(q) ? '틀린' : '맞는') + ' 지문은 ' + items);
+    }
+    /* ④ 마지막 — 정답 보기 */
+    var ansOpt = q.o && q.o[ai] != null ? String(q.o[ai]).trim() : '';
+    if (ansOpt && keyPlain(ansOpt).length >= 2) {
+      var hasEnd = /(?:다|요|음|함|됨)[.。]?$/.test(ansOpt);
+      return keyClip('정답: ' + ansOpt + (hasEnd ? '' : '예요.'));
+    }
+    return '';
+  }
   function expHtml(q, it, wrong, opt) {
     var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
     var out = pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong, opt); }); });
@@ -6526,8 +6631,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (hasAns && neg && fixTxt) {
       if (!noAnsLine) h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
         '<em class="fb-neg-badge">❌ 틀린 지문</em></div>';
-      h += '<div class="fb-fix"><span class="fb-fix-k">✅ 바르게 고친 문장 — 이걸 외워요</span>' +
-        '<div class="fb-fix-t">' + T(fixTxt) + '</div></div>' +
+      /* 2026-12-25 Phase 3: 부정문의 '바르게 고친 문장'을 fb-key(한 줄 핵심)로 통일 —
+         다른 문항의 '한 줄 핵심'과 같은 자리·같은 클래스라 오답 첫 화면의 결론 블록이 하나가 된다 */
+      h += '<p class="fb-key"><span class="fb-fix-k">✅ 바르게 고친 문장 — 이걸 외워요</span>' + T(fixTxt) + '</p>' +
         '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
         '<div class="fb-answrong-t">' + esc(wrongStmtTxt) + '</div></div>';
     } else if (hasAns && neg && q.fx === '-') {
@@ -6613,6 +6719,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (/^\s*정답(?:\s|$|[^가-힣])/.test(String(coreTxt))) dupCore = true;   /* '정답 B (㉠㉢㉤)' 같은 답 요약 줄 */
       if (dupCore) coreTxt = '';
       else h += '<p class="fb-key"><span class="fb-tag">시험에 나오는 문장</span>' + T(coreTxt) + '</p>';
+    }
+    /* 🔑 2026-12-25 Phase 3: fb-key(시험에 나오는 문장)·fb-fix(바르게 고친 문장)가 모두 비어 있는 4지선다 —
+       e에서 '한 줄 핵심' 1문장을 뽑아 오답 첫 화면 맨 위에 세운다 (keyFromE: 정답 선지 줄 → 본문 → ㉣(X) 줄 → 정답 보기) */
+    var autoKeyTxt = '';
+    if (!coreTxt && wrong && hasAns && !noFbKey && (q.o || []).length === 4 && !(q.fx === '-')) {
+      autoKeyTxt = keyFromE(q, sents);
+      /* 정답 선지를 그대로 복붙한 꼴이면 버린다 */
+      if (autoKeyTxt && norm(keyPlain(autoKeyTxt)).replace(/…$/, '') === norm(ansTxt)) autoKeyTxt = '';
+      if (autoKeyTxt) {
+        h += '<p class="fb-key"><span class="fb-tag">한 줄 핵심</span>' + T(autoKeyTxt) + '</p>';
+        /* 맨 위 핵심 박스와 같은 문장이 아래 해설 블록에 또 나오면 그 블록은 건너뛴다 (coreTxt 와 같은 규칙) */
+        var akN = norm(keyPlain(autoKeyTxt)), akCore = akN.replace(/…$/, '');
+        blocks.forEach(function (bk) {
+          if (!bk || !bk.t || bk.def || bk.k) return;
+          var cX = String(bk.t).replace(/^[①-④㉠-㉥ㄱ-ㅎA-D]\s*\n?\s*(?:\((?:O|X)\)\s*)?/, '');
+          var bN = norm(cX.replace(/\[\[|\]\]/g, ''));
+          if (bN && (bN === akN || bN === akCore || (akCore.length >= 18 && bN.indexOf(akCore) === 0))) bk.skip = 1;
+        });
+      }
     }
     /* 수진 님: 해설 카드는 '풀이 → 오답 → 해석' 순서로 읽히게. 라벨 블록만 있던 자리끼리 순서를 바꾸고
        일반 문단 자리는 그대로 둔다(경찰 기출 해설 등 라벨 없는 해설은 영향 없음) */
@@ -6773,7 +6898,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var isCore = !!coreTxt && (norm(s) === norm(coreTxt) || norm(sCmp) === norm(coreTxt));
       if (isCore) return;                     /* 위 핵심 박스에서 이미 보여 줬다 */
       if (/^[①-④]/.test(s) || /^[-·•]/.test(s)) h += '<p class="fb-li">' + T(s) + '</p>';
-      else if (i === 0 && !coreTxt && !noFbKey) h += '<p class="fb-key">' + T(s) + '</p>';
+      else if (i === 0 && !coreTxt && !noFbKey && !autoKeyTxt) h += '<p class="fb-key">' + T(s) + '</p>';
       else h += '<p class="fb-p">' + T(s) + '</p>';
     });
     if (tblOpen) h += '</div></details>';
