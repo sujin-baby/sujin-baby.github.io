@@ -7139,7 +7139,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     '페미니스트 범죄학', '갈등론적 범죄학', '급진적 범죄학', '마르크스주의 범죄학', '마르크스적 범죄학', '사회주의적 범죄학',
     '사회주의 범죄학', '페미니즘 범죄학', '환경 범죄학', '자유주의 범죄학', '계급주의 범죄학', '이탈리아 범죄학',
     '비판적 범죄학', '비판주의 범죄학', '생물학적 범죄학', '심리학적 범죄학', '통계학적 범죄학', '경험론적 범죄학',
-    '실증주의적 범죄학', '이론적 범죄학'
+    '실증주의적 범죄학', '이론적 범죄학',
+    /* 12/25 (IMG_6213 · 반쪽 이론명 전수 스캔): 앞 수식어가 떨어지고 뒤 조각('문화이론'·'범죄원인론'·'실증학파'·'형벌이론'…)만
+       칠해지던 띄어쓴 복합 이론·학파·범죄학 이름 — hlRe가 빈칸을 \s?로 받으므로 띄어쓴·붙여쓴 둘 다 한 덩어리로 잡힌다 */
+    '하류계층 문화이론', '하층계급 문화이론',
+    '생물학적 범죄원인론', '심리학적 범죄원인론', '사회학적 범죄원인론', '생물사회학적 범죄원인론',
+    '이탈리아 실증학파', '이탈리아 범죄학파', '페미니스트 범죄이론', '페미니즘 범죄이론',
+    '자기 통제 이론', '차별적 강제이론', '차별적 강압이론', '차별적 접촉강화이론', '차별적 동일화이론',
+    '절대적 형벌이론', '상대적 형벌이론', '합일적 형벌이론', '사회적 상호작용이론', '피해자-가해자 상호작용이론',
+    '제도적 아노미', '현대 사회생태이론', '사회생태이론', '물리적 환경설계', '1세대 환경설계', '2세대 환경설계', '심리학적 범죄이론',
+    '상징적 상호작용이론'
   ]);
   /* 세부 핵심 키워드·법률 용어 — 민트색 */
   var HL_KEY = hlUniq([
@@ -7806,6 +7815,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (HL_CONCL.test(String(inner || '').replace(/<[^>]*>/g, ''))) base += 7;
     return base;
   }
+  /* 12/25 (IMG_6212): 공동학자 묶기 — '윌슨(Wilson)과 켈링(Kelling)'처럼 이름 사이에 영문·연도 괄호가 끼어도
+     괄호를 뺀 나머지가 연결어(와·과···및)와 공백뿐이면 같은 짝으로 한 덩어리 묶는다 */
+  function hlCoGap(gap) {
+    var g = String(gap || '').replace(/\([^()]{1,40}\)/g, '');
+    return g.length > 0 && /^[\s·와과및]+$/.test(g);
+  }
   function hlCapHtml(html, noCap, noPair) {
     if (noCap || !html) return html;
     var s = String(html);
@@ -7830,7 +7845,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var prev = units.length ? units[units.length - 1] : null;
         var last = prev ? prev.items[prev.items.length - 1] : null;
         var gap = last ? s.slice(last.i + last.len, x.i).replace(/<[^>]*>/g, '') : '';
-        if (prev && /hl-(?:scholar|pair\d)/.test(x.full) && /hl-(?:scholar|pair\d)/.test(last.full) && /^[\s·와과]+$/.test(gap)) {
+        if (prev && /hl-(?:scholar|pair\d)/.test(x.full) && /hl-(?:scholar|pair\d)/.test(last.full) && hlCoGap(gap)) {
           prev.items.push(x); prev.sc = Math.max(prev.sc, x.sc); prev.i = x.i;
         } else units.push({ items: [x], sc: x.sc, i: x.i });
       });
@@ -7894,7 +7909,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           var kd = /hl-scholar/.test(x.full) ? 's' : 'm';
           var gp = le < 0 ? '' : s.slice(le, x.i).replace(/<[^>]*>/g, '');
           var ua = kd === 's' ? sU : mU;
-          if (lk === kd && /^[\s·과와및]+$/.test(gp) && ua.length) ua[ua.length - 1].push(x);
+          if (lk === kd && hlCoGap(gp) && ua.length) ua[ua.length - 1].push(x);
           else ua.push([x]);
           lk = kd; le = x.i + x.len;
         });
@@ -7944,7 +7959,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     toks.unshift(target);
     var out = '<mark class="' + toks.join(' ') + '"' + (rest || '') + '>';
     var ti = HL_TIER_NAME[target];
-    if (ti) out = out.replace(/title="[^"]*"/, 'title="' + ti + '"');
+    if (ti && !(target === 'hl-scholar' && /title="이론·학파"/.test(rest || ''))) out = out.replace(/title="[^"]*"/, 'title="' + ti + '"');
     return out;
   }
   /* ---------- 🎯 대조 문맥의 '비교 대상' 학자는 무색으로 (수진 님 12/24 IMG_5844 확정 — "주인공만 강조색 · 비교 대상은 무색으로 빼기") ----------
@@ -8026,6 +8041,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return out + s.slice(pos);
   }
+  var HL_MAJOR_NORM = null;
+  function hlMajorNorm() {
+    if (HL_MAJOR_NORM) return HL_MAJOR_NORM;
+    HL_MAJOR_NORM = {};
+    (HL_MAJOR || []).forEach(function (x) { var k = String(x).replace(/\s+/g, ''); if (k) HL_MAJOR_NORM[k] = 1; });
+    return HL_MAJOR_NORM;
+  }
   function hlUnifyColors(html) {
     var s = String(html == null ? '' : html);
     if (!s || s.indexOf('<mark') < 0) return s;
@@ -8055,6 +8077,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var win = keys[0];
       g.items.forEach(function (x) { if (x.col !== win) change[x.i] = win; });
     });
+    /* 12/25 (IMG_6212): 한 해설(본문+쉬운 예) 안에서 이론명 색을 하나로 — 학자↔이론 1짝으로 이론명이 보라(hl-scholar)가 됐으면
+       같은 해설의 노랑(hl-major) 이론명도 보라로 맞춘다 ('사회해체이론' 보라 vs '환경범죄학' 노랑 방지).
+       짝 색(hl-pairN)·형광펜 상한(HL_MAX)·판정 색(빨강·파랑·민트)은 건드리지 않는다 */
+    (function () {
+      var mn = hlMajorNorm(), hasPurpleTheory = false, majors = [];
+      list.forEach(function (x) {
+        var col = change[x.i] || x.col;
+        var tx = String(x.inner).replace(/<[^>]*>/g, '').replace(/\s+/g, '');
+        var isTheory = /title="이론·학파"/.test(x.rest || '') || !!mn[tx] || /(?:이론|학파|범죄학|원인론)$/.test(tx);
+        if (col === 'hl-scholar' && isTheory) hasPurpleTheory = true;
+        if (col === 'hl-major' && isTheory) majors.push(x);
+      });
+      if (hasPurpleTheory) majors.forEach(function (x) { change[x.i] = 'hl-scholar'; });
+    })();
     if (!Object.keys(change).length) return s;
     var out = '', pos = 0;
     list.forEach(function (x) {
