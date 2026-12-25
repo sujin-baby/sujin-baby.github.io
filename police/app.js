@@ -4716,6 +4716,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (v.trim()) S.memos[k] = v; else delete S.memos[k];
     clearTimeout(_memoT);
     _memoT = setTimeout(save, 300);      /* 타자마다 저장하지 않고 잠깐 쉬면 저장 */
+    /* 12/25: 해설 시트 안 '내 메모'가 열려 있는 문제면 시트 안 미리보기도 같이 맞춘다 */
+    if (_fbMemoKey && k === _fbMemoKey) { try { fbMemoPaint(); } catch (e) {} }
   }
   function oxMemoKey(it) { return (it && it.q) ? (it.idx != null ? it.q.i + '#o' + it.idx : it.q.i) : ''; }
   /* ---------- ↩ 메모 지우기 되돌리기 (수진 님 12/16 "지우기 잘못 눌러서 쓴 메모가 날아갔다")
@@ -5875,6 +5877,37 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var key = tws[0];
     b.onclick = function () { sfx('tap'); openLibItemKey(key); };
   }
+  /* ============================================================
+     📝 해설 시트 안 '내 메모' (2026-12-25 · 화면 녹화 frame_12~15)
+     · 문제 풀기 전에 '내 메모'에 적어 둔 글이 해설 시트가 열리면 시트에 덮여 안 보였다
+       (시트가 화면 아래를 차지해 보기 아래의 메모 칸이 가려짐)
+     · 해설 시트 안, '내가 고른 선지' 바로 아래에 한 줄 미리보기로 바로 보여 주고
+       누르면 메모 전체가 펼쳐진다 (고치기는 보기 아래 '내 메모' 칸에서 그대로)
+     · 그 문제에 저장된 메모가 없으면 칸 자체를 숨겨 자리를 차지하지 않는다
+     ============================================================ */
+  var _fbMemoKey = null;
+  function fbMemoPaint() {
+    var el = $('#fbMemo');
+    if (!el) return;
+    var v = _fbMemoKey ? memoTxt(_fbMemoKey) : '';
+    if (!String(v).trim()) { el.classList.add('hidden'); el.classList.remove('open'); el.innerHTML = ''; return; }
+    var wasOpen = el.classList.contains('open');
+    el.innerHTML = '<button class="fb-memo-h" type="button" aria-expanded="' + (wasOpen ? 'true' : 'false') + '">' +
+        '<span class="fb-memo-t">📝 내 메모</span>' +
+        '<span class="fb-memo-v">' + esc(memoPreview(v, 42)) + '</span>' +
+        '<span class="fb-memo-tap">' + (wasOpen ? '접기 ▴' : '펼침 ▾') + '</span>' +
+      '</button>' +
+      '<div class="fb-memo-b' + (wasOpen ? '' : ' hidden') + '">' + esc(v) + '</div>';
+    el.classList.remove('hidden');
+    el.classList.toggle('open', wasOpen);
+    el.querySelector('.fb-memo-h').onclick = function () {
+      var on = el.classList.toggle('open');
+      el.querySelector('.fb-memo-b').classList.toggle('hidden', !on);
+      el.querySelector('.fb-memo-tap').textContent = on ? '접기 ▴' : '펼침 ▾';
+      this.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (_fbUpd) requestAnimationFrame(function () { try { _fbUpd(); } catch (e) {} });
+    };
+  }
   function fb(ok, q, gain, bonus, idk, oi) {
     initFbDrag();
     var el = $('#qFb');
@@ -5919,6 +5952,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         cmpEl.innerHTML = '';
       }
     }
+    /* 12/25: 이 문제에 저장된 '내 메모'가 있으면 시트 안에도 바로 보여 준다 (없으면 숨김) */
+    _fbMemoKey = q && q.i ? q.i : null;
+    fbMemoPaint();
     var scReset = el.querySelector('.fb-scroll');
     if (scReset) scReset.scrollTop = 0;   /* 해설을 읽다 내린 스크롤이 남지 않게 — 대조 박스가 맨 위에 보이도록 */
     /* 12/20 (IMG_5463): 오답 대조 박스(#fbCmp)에 '정답 B X (틀리다)'가 이미 뜨면 해설 맨 위의 같은 '정답 B ...' 배지는 겹치므로 뺀다 */
@@ -8261,6 +8297,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function nextQ() {
     if (!QS) return;
     clearTimeout(QS._t);
+    _fbMemoKey = null;
     $('#qFb').classList.add('hidden');
     document.body.classList.remove('boss');
     if (QS.pendingBoss && QS.pendingAt === QS.i) {
@@ -17913,8 +17950,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var isMemo = function (t) {
       return !!(t && t.classList && (t.classList.contains('qmemo-in') || t.id === 'lrMemoSheetIn'));
     };
+    /* 2026-12-25 (화면 녹화 frame_04): 메모 입력칸에 포커스가 가 키보드가 올라오면
+       하단 고정 바(.q-foot·.ox-foot·.lr-foot)가 메모 입력칸 위를 덮었다
+       → 키보드가 올라와 있는 동안(body.kbmemo) 그 바를 CSS로 숨기고,
+         메모 칸이 '저장됨 ✓·지우기' 줄까지 온전히 보이도록 화면 가운데쯤으로 올린다
+       · 자료실 메모 시트(#lrMemoSheetIn)는 시트가 스스로 키보드 높이를 맞추므로(lrSheetFit) 건드리지 않는다 */
+    var revealMemo = function (t) {
+      if (!t || t.id === 'lrMemoSheetIn' || !t.closest) return;
+      var box = t.closest('.qmemo');
+      if (!box) return;
+      try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      catch (e) { try { box.scrollIntoView(); } catch (x) {} }
+    };
     document.addEventListener('focusin', function (e) {
-      if (isMemo(e.target)) document.body.classList.add('kbmemo');
+      if (!isMemo(e.target)) return;
+      document.body.classList.add('kbmemo');
+      var ta = e.target;
+      setTimeout(function () { if (document.activeElement === ta) revealMemo(ta); }, 280);
     });
     document.addEventListener('focusout', function (e) {
       if (!isMemo(e.target)) return;
@@ -17923,6 +17975,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         document.body.classList.remove('kbmemo');
       }, 60);
     });
+    /* iOS는 키보드 높이를 조금씩 알려 준다 — 키보드가 다 올라온 뒤 한 번 더 자리를 잡는다 */
+    if (window.visualViewport) {
+      var _mvT = null;
+      window.visualViewport.addEventListener('resize', function () {
+        if (!document.body.classList.contains('kbmemo')) return;
+        var ae = document.activeElement;
+        if (!isMemo(ae)) return;
+        clearTimeout(_mvT);
+        _mvT = setTimeout(function () { revealMemo(document.activeElement); }, 140);
+      });
+    }
   }
 
   /* 오답 공식 암기장 정리 — G-POINT 표가 준비된 뒤에 한 번(같은 공식 카드 병합) */
