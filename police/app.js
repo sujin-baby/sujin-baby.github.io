@@ -3962,8 +3962,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var kwm = it.q.s !== 'gtelp' ? kwMap(q, it.idx) : null;   /* v7.2 핵심 단어 ⭕/△ */
-    var whyHtml = (it.q.s !== 'gtelp' ? pnWith({ a: q.oxs || '', key: pnKeyQ(q), s: q.s },   /* v7.3.86: 문항별 표(PN_OX)는 OX뿐 아니라 모든 문항 해설에 — 하나하나 대조한 결정이 규칙보다 먼저 */
-      function () { return kwWith(kwm, function () { return hlText(why); }); }) : esc(String(why).replace(/\[\[|\]\]/g, ''))).replace(/\n/g, '<br>');
+    var whyPairBlk = hlBlockHasPair(kwm, String(why).split('\n'));
+    var whyHtml = (it.q.s !== 'gtelp' ? hlBlkPair(whyPairBlk, function () { return pnWith({ a: q.oxs || '', key: pnKeyQ(q), s: q.s },   /* v7.3.86: 문항별 표(PN_OX)는 OX뿐 아니라 모든 문항 해설에 — 하나하나 대조한 결정이 규칙보다 먼저 */
+      function () { return kwWith(kwm, function () { return hlText(why); }); }); }) : esc(String(why).replace(/\[\[|\]\]/g, ''))).replace(/\n/g, '<br>');
     /* '이름 : 뜻' 줄은 이름을 굵게 */
     whyHtml = whyHtml.split('<br>').map(function (ln) {
       var dm = ln.match(DEF_LINE);
@@ -3982,7 +3983,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 1줄 OX의 쉬운 예도 앞의 '예) '는 떼고 보여준다(수진 님 12/05) */
     if (exTxt) exTxt = String(exTxt).replace(/^\s*예\s*\)\s*/, '');
     exTxt = oxExNovel(exTxt, why);   /* v7.2: 해설과 겹치는 말은 빼고 새 내용만 */
-    var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? pnWith({ a: q.oxs || '', key: pnKeyQ(q), s: q.s }, function () { return kwWith(kwm, function () { return hlText(exTxt); }); }) : esc(exTxt)) + '</div>') : '';
+    var exHtml = exTxt ? ('<div class="ox-ex">🔎 ' + (it.q.s !== 'gtelp' ? hlBlkPair(whyPairBlk, function () { return pnWith({ a: q.oxs || '', key: pnKeyQ(q), s: q.s }, function () { return kwWith(kwm, function () { return hlText(exTxt); }); }); }) : esc(exTxt)) + '</div>') : '';
     if (it.q.s !== 'gtelp' && it.q.s !== 'pol') {   /* v7.3.87: 해설·쉬운 예를 한 해설로 보고 낱말당 도형 한 번 */
       var wx = hlShapeOnce(whyHtml + '\u0007' + exHtml).split('\u0007');
       if (wx.length === 2) { whyHtml = wx[0]; exHtml = wx[1]; }
@@ -6471,7 +6472,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function expHtml(q, it, wrong, opt) {
     var kwm = q && q.s !== 'gtelp' ? kwMap(q) : null;   /* v7.2 핵심 단어 ⭕/△ */
-    var out = pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong, opt); }); });
+    /* 12/26 (IMG_6326·6327): 이 문항 해설 블록에 짝 표시(hl-pair1~3)가 하나라도 있으면 자동 강조를 전부 끈다 */
+    var out = hlBlkPair(hlBlockHasPair(kwm, String((q && (q.eh || q.e)) || '').split('\n')), function () {
+      return pnWith(q ? { a: q.oxs || '', key: pnKeyQ(q), s: q.s } : null, function () { return kwWith(kwm, function () { return expHtml0(q, it, wrong, opt); }); });
+    });
     out = (q && q.s !== 'pol') ? hlShapeOnce(out) : out;   /* v7.3.87: 낱말당 도형 한 번 (경찰학은 진도 전이라 그대로) */
     return hlUnifyColors(hlContrastDemote(out));
   }
@@ -7727,6 +7731,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (x === 'p2u' || x === 'p2h') return 'hl-pair2';
     if (x === 'p3u' || x === 'p3h') return 'hl-pair3';
     return (x === 'st') ? 'hl-stage' : ((x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key')); }
+  /* 12/26 (IMG_6326·6327): 같은 색 짝(hl-pair1~3)이 하나라도 있는 문항/보충지문 블록(본문 t · 해설 e 전체)에서는
+     다른 자동 강조(보라 학자명·노랑 이론명·민트 핵심 키워드·숫자)를 전부 끈다 — 한 화면 색을 짝 3색 이하로 묶어
+     같은 사람·개념이 위는 라임, 아래는 보라처럼 두 색으로 쪼개지는 일을 막는다. 사람이 찍은 짝 표시만 남긴다. */
+  var HL_BLK_PAIR = false;
+  function hlPairKwOn(v) { return /^p[123][uh]$/.test(String(v || '')); }
+  function hlBlockHasPair(kwMap, lines) {
+    if (!kwMap) return false;
+    var arr = Array.isArray(lines) ? lines : [lines];
+    for (var bi = 0; bi < arr.length; bi++) {
+      var bt = String(arr[bi] == null ? '' : arr[bi]), bre = /\[\[([^\[\]\n]{1,70})\]\]/g, bm;
+      while ((bm = bre.exec(bt))) if (hlPairKwOn(kwMap[bm[1]])) return true;
+    }
+    return false;
+  }
+  function hlBlkPair(flag, fn) {
+    var prev = HL_BLK_PAIR;
+    HL_BLK_PAIR = (typeof flag === 'function') ? !!flag() : !!flag;
+    try { return fn(); } finally { HL_BLK_PAIR = prev; }
+  }
+  function libItemPair(it) {
+    if (!it || !it.kw) return false;
+    var arr = [];
+    if (it.t) arr = arr.concat(it.t);
+    if (it.e) arr = arr.concat(it.e);
+    if (it.s) arr = arr.concat(it.s);
+    if (it.q) arr = arr.concat(it.q);
+    if (it.ex) arr.push(String(it.ex));
+    return hlBlockHasPair(it.kw, arr);
+  }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
     /* 12/23 (IMG_5769): 범죄학 대비 표현 '[[오답]]보다 [[정답]]'·'[[오답]]이 아니라 [[정답]]'은 둘 다 초록이면 구분이 흐려진다 —
@@ -7746,6 +7779,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       cands.push([at, at + inner.length, cls, /^hl-pair/.test(cls) ? 7 : (cls === 'hl-key' ? 1 : 6), !plain && !!(HL_KW && HL_KW[inner]), plain ? '' : (d && d.r), plain ? '' : (d && d.v)]);
       return inner;
     });
+    /* 12/26 (IMG_6326·6327): 짝(hl-pair) 블록에서는 자동 강조를 하나도 치지 않는다 — 짝 표시만 남긴다 */
+    if (!HL_BLK_PAIR) {
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
     if (bid) pdfHlRanges(raw, bid).forEach(function (r) { if (!plain && pnFixed(raw.slice(r[0], r[1])) === '-') return; cands.push([r[0], r[1], 'hl-key', 1]); });
     /* 낱말 계층 — 우선순위가 높은 층이 낮은 층을 잘라 낸다 */
@@ -7786,6 +7821,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (/^\s*에\s*따라/.test(rest)) return false;                                     /* '나이에 따라' = 연령 */
       return /통제/.test(rest);
     });
+    }
     /* 12/23 (IMG_5822): '아노미이론'의 '아노미'처럼 더 긴 낱말 안에 통째로 들어 있는 짧은 낱말 후보는 버린다 —
        짧은 쪽이 먼저 자리를 차지해 '아노미'(보라) + '이론'(노랑)처럼 한 이론명이 두 조각·두 색으로 쪼개지던 원인.
        [[핵심구]]·PDF 굵은 글씨 후보(c[7] 없음)는 이 비교에서 건드리지 않는다 */
@@ -7841,6 +7877,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 함정(죄 안 됨·무죄)·숫자·조문은 형광펜 안쪽은 건드리지 않고 칠한다
        · 12/10: 숫자 패턴이 '제1명'의 '1명'처럼 한글 낱말 중간에서 걸리지 않게 앞 글자를 본다 */
     TRAP_PATTERNS.forEach(function (p) {
+      if (HL_BLK_PAIR) return;   /* 12/26: 짝 블록에서는 숫자·조문 자동 강조도 끈다 */
       if (p[1] === 'guilt' && HL_PN && HL_PN.s === 'cri') return;   /* 12/23: 범죄학에는 '죄가 되지 않는·무죄' 파란 결론 밑줄을 긋지 않는다 (cri-ox-052) */
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>|<span class="hl-no">[\s\S]*?<\/span>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
@@ -7886,8 +7923,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return g.length > 0 && /^[\s·와과및]+$/.test(g);
   }
   function hlCapHtml(html, noCap, noPair) {
-    if (noCap || !html) return html;
+    if (!html) return html;
     var s = String(html);
+    if (HL_BLK_PAIR) {   /* 12/26 (IMG_6326·6327): 짝 블록은 사람이 찍은 짝 표시(hl-pair1~3)만 남기고 나머지 강조는 모두 벗긴다 (noCap 여부와 무관) */
+      var pOut = '', pPos = 0, pRe = /<mark class="([^"]*)"[^>]*>([\s\S]*?)<\/mark>|<span class="hl-no">([\s\S]*?)<\/span>/g, pM;
+      while ((pM = pRe.exec(s))) {
+        pOut += s.slice(pPos, pM.index) + (pM[1] !== undefined && /\bhl-pair[123]\b/.test(pM[1]) ? pM[0] : (pM[3] !== undefined ? pM[3] : pM[2]));
+        pPos = pM.index + pM[0].length;
+      }
+      return pOut + s.slice(pPos);
+    }
+    if (noCap) return html;
     if (s.indexOf('<mark') < 0) return html;
     var re = /<mark class="([^"]*)"[^>]*>([\s\S]*?)<\/mark>/g, list = [], m;
     while ((m = re.exec(s))) list.push({ i: m.index, len: m[0].length, inner: m[2], full: m[0], sc: hlMarkScore(m[1], m[2]) });
@@ -14889,9 +14935,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return h + '</div>';
   }
   function lrCardHtml(p, it) {
-    if (it.k === 'q') return lrQHtml(p, it);
-    if (it.sec) return lrSecHtml(p, it);
-    return lrOxHtml(p, it);
+    /* 12/26 (IMG_6326·6327): 짝 표시가 있는 카드(본문 t · 해설 e · 쉬운 예 전체)는 짝 색만 남기고 자동 강조(보라·노랑·민트)를 끈다 */
+    return hlBlkPair(libItemPair(it), function () {
+      if (it.k === 'q') return lrQHtml(p, it);
+      if (it.sec) return lrSecHtml(p, it);
+      return lrOxHtml(p, it);
+    });
   }
   /* 카드 안 메모칸 — 한 장씩 보기에서는 하단 고정 📝 버튼(메모 시트)과 겹치지 않게 감춘다 */
   function lrInlineMemo(p, it) {
