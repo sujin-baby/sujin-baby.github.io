@@ -4049,9 +4049,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          틀린 문장의 핵심 단어는 해설 아래 '핵심 단어' 줄에 ⭕/△로 따로 보여 준다 (해설에 이미 칠해진 단어는 빼고) */
       /* v7.3.11 (수진 님 12/12): 틀린(X) 지문에도 조건 낱말에 ⭕/△ — 색은 그 조건의 실제 결론 (kwPaintEl 설명) */
       var kwmS = kwm;
-      if (kwm && q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 OX 지문에도 파란(kw 'n'·'nu')은 칠하지 않는다 */
-        kwmS = {}; for (var kk in kwm) if (kwm[kk] !== 'n' && kwm[kk] !== 'nu') kwmS[kk] = kwm[kk];
-        if (!Object.keys(kwmS).length) kwmS = null;
+      if (kwm && q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 OX 지문에도 파란(kw 'n'·'nu')은 칠하지 않는다
+         12/27 (1묶음 ③): 빨강(kw 'p'·'pu')도 칠하지 않는다 — 범죄학은 밑줄+형광펜만 */
+        kwmS = criNoRedMap(kwm);
       }
       if (stEl && kwmS) stEl.innerHTML = oxStmtKwHtml(it.st, kwmS);
       var mkBtn = $('#oxMark');
@@ -7655,14 +7655,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return n;
   }
   /* 문제 화면(문제은행·오답노트) — 답한 뒤 OX 문항 지문에 (q.kw) */
+  /* 12/27 (1묶음 ③): 범죄학(cri)은 형사법식 빨강·파랑 결론 밑줄(hl-pos·hl-neg)을 그리지 않는다 — 밑줄+형광펜만.
+     지문·OX 문장·자료실 지문을 칠하는 맵에서 p·pu·n·nu를 뺀다 (같은 색 짝·''·st는 그대로) */
+  function criNoRedMap(map) {
+    if (!map) return null;
+    var m = {}, k;
+    for (k in map) if (map[k] !== 'p' && map[k] !== 'pu' && map[k] !== 'n' && map[k] !== 'nu') m[k] = map[k];
+    return Object.keys(m).length ? m : null;
+  }
   function stemKwPaint(q) {
     if (!q || q.s === 'gtelp' || !q.kw) return;
     var map = kwMap(q);
     if (!map) return;
-    if (q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 지문에는 틀린 문장 파란 밑줄(kw 'n'·'nu')을 칠하지 않는다 */
-      var fm = {}; for (var fk in map) if (map[fk] !== 'n' && map[fk] !== 'nu') fm[fk] = map[fk];
-      if (!Object.keys(fm).length) return;
-      map = fm;
+    if (q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 지문에는 틀린 문장 파란 밑줄(kw 'n'·'nu')을 칠하지 않는다
+      12/27 (1묶음 ③): 형사법식 빨강 밑줄(kw 'p'·'pu')도 칠하지 않는다 — 범죄학은 밑줄+형광펜만 */
+      map = criNoRedMap(map);
+      if (!map) return;
     }
     $$('#quiz .q-text, #quiz .q-bt').forEach(function (el) {
       if (!el.querySelector('mark.kw')) kwPaintEl(el, map, true, true);
@@ -7684,6 +7692,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        ('다소 과장'·'대답'·'기레기'·'불친절'·'직불카드'·'임야를 매수한 일이 없음에도')은 지문에 하나도 안 칠해졌다 */
     var tbl = PN_OX[rec.p.i + '#' + rec.it.n] || null;
     var own = (rec.it.kw && Object.keys(rec.it.kw).length) ? rec.it.kw : null;
+    /* 12/27 (1묶음 ③): 범죄학 책(park…) 지문에도 형사법식 빨강·파랑 결론 밑줄(p·pu·n·nu)은 칠하지 않는다 */
+    if (/^park/.test(String(rec.p.i || ''))) own = criNoRedMap(own);
     var map = {}, has = false, k;
     if (own) { for (k in own) { map[k] = own[k]; has = true; } }
     if (tbl) { for (k in tbl) { if (!Object.prototype.hasOwnProperty.call(map, k)) { map[k] = tbl[k]; has = true; } } }
