@@ -7735,6 +7735,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      다른 자동 강조(보라 학자명·노랑 이론명·민트 핵심 키워드·숫자)를 전부 끈다 — 한 화면 색을 짝 3색 이하로 묶어
      같은 사람·개념이 위는 라임, 아래는 보라처럼 두 색으로 쪼개지는 일을 막는다. 사람이 찍은 짝 표시만 남긴다. */
   var HL_BLK_PAIR = false;
+  var HL_IN_EX = false;   /* 12/26: 쉬운 예 안에서는 범죄학 자동 숫자(주황 점선)를 끈다 (park5#21 '3년') */
   function hlPairKwOn(v) { return /^p[123][uh]$/.test(String(v || '')); }
   function hlBlockHasPair(kwMap, lines) {
     if (!kwMap) return false;
@@ -7879,6 +7880,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     TRAP_PATTERNS.forEach(function (p) {
       if (HL_BLK_PAIR) return;   /* 12/26: 짝 블록에서는 숫자·조문 자동 강조도 끈다 */
       if (p[1] === 'guilt' && HL_PN && HL_PN.s === 'cri') return;   /* 12/23: 범죄학에는 '죄가 되지 않는·무죄' 파란 결론 밑줄을 긋지 않는다 (cri-ox-052) */
+      if (p[1] === 'num' && HL_IN_EX && HL_PN && HL_PN.s === 'cri') return;   /* 12/26: 범죄학 쉬운 예의 '3년' 같은 숫자에 주황 점선을 긋지 않는다 */
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>|<span class="hl-no">[\s\S]*?<\/span>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
         var re = new RegExp('(^|[^가-힣])(' + p[0].source + ')', 'g');
@@ -13309,6 +13311,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mn-cri-155", "s": "cri", "k": "티피", "t": "티오 — 화이트칼라범죄 유형 (피해자가 누구인가)", "m": "피해자 중심 분류", "d": "티오의 화이트칼라범죄 유형 분류는 '피해자가 누구인가' = 피해자 중심. 에델헤르츠=가해자 중심(에가), 무어=수법(무방), 클리나드·예거=기업범죄 행위영역(클예기행).", "hit": ["티오"], "src": "수진 님 두문자 (26.12.26) · 박상민 범죄학"},
     {"id": "mn-cri-156", "s": "cri", "k": "무방", "t": "무어 — 화이트칼라범죄 유형 (방법·수법)", "m": "방법(수법)에 따른 분류", "d": "무어의 화이트칼라범죄 유형 분류는 방법·수법 기준. 에델헤르츠=가해자 중심(에가), 티오=피해자 중심(티피), 클리나드·예거=기업범죄 행위영역(클예기행).", "hit": ["무어"], "src": "수진 님 두문자 (26.12.26) · 박상민 범죄학"},
     {"id": "mn-cri-157", "s": "cri", "k": "클예기행", "t": "클리나드·예거 — 기업범죄 유형 (행위영역 기준)", "m": "기업범죄 행위영역 기준 분류", "d": "클리나드·예거의 기업범죄 유형 분류는 행위영역 기준. 에델헤르츠(에가)·티오(티피)·무어(무방)의 화이트칼라범죄 분류와 구분.", "hit": ["클리나드·예거","클리나드와 예거","예거","행위영역","기업범죄 유형"], "src": "수진 님 두문자 (26.12.26) · 박상민 범죄학"},
+    {"id": "mnadd-cri-205", "s": "cri", "k": "침해 해서 악성 · 그외 나머지 · 불콘 성도명스", "t": "사이버범죄의 유형 (경찰청 분류기준)", "m": "정보통신망 침해 = 해킹 · 서비스 거부공격(DDoS 등) · 악성프로그램 / 정보통신망 이용 = 사이버 사기 · 사이버 금융범죄(피싱·파밍·스미싱·메모리해킹·몸캠피싱 등) · 개인·위치정보 침해 · 사이버 저작권 침해 · 사이버 스팸메일 / 불법콘텐츠 = 사이버 성폭력 · 사이버 도박 · 사이버 명예훼손·모욕 · 사이버 스토킹", "d": "침해 해서 악성 = 정보통신망 침해 범죄(해킹·서비스 거부공격(DDoS 등)·악성프로그램, + 기타). 그외 나머지 = 정보통신망 이용 범죄(사이버 사기, 사이버 금융범죄(피싱·파밍·스미싱·메모리해킹·몸캠피싱 등), 개인·위치정보 침해, 사이버 저작권 침해, 사이버 스팸메일, + 기타). 불콘 성도명스 = 불법콘텐츠 범죄(사이버 성폭력·사이버 도박·사이버 명예훼손·모욕·사이버 스토킹, + 사이버 스팸메일·기타). 참고: 비싱 = 뱅크(Bank)의 B — 금융기관을 가장하는 수법.", "hit": ["정보통신망 침해", "정보통신망 이용", "불법콘텐츠", "불법 콘텐츠"], "src": "박상민 Justice 범죄학 교재 필기 사진 (2026-12-26 수진 님 · IMG_6356)"},
   ];
   var MN_SUB = { crim: '형사법 · 신광은', pol: '경찰학 · 장정훈', cri: '범죄학 · 박상민' };
   var MN = { f: 'all', edit: '', form: false, scope: 'progress', hide: false, shown: {} };
@@ -13387,6 +13390,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     'mnadd-cri-201': /코헨|Cohen/,
     'mnadd-cri-202': /코헨|Cohen/,
     'mnadd-cri-204': /골드버그|5요인|초요인/,
+    'mnadd-cri-205': /정보통신망\s*(침해|이용)|불법\s*콘텐츠/,   /* 사이버범죄의 유형(경찰청 분류기준) — 3분류 낱말이 있는 문항에만 (12/26) */
     'mnadd-crim-226': /배임|타인의\s*사무/,   /* 타인 같대 카드도 배임 쟁점에만 (12/21) */
     'mnadd-crim-225': /배임|타인의\s*사무/,   /* 배임 두문자는 배임·타인사무 쟁점 문항에만 (12/21 수진 님) */
     'mnadd-pol-227': /이해충돌/,
@@ -14107,7 +14111,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      ② 해설에서 "㉠" "㉡" "㉢은 …" 처럼 마커만 따로 떨어진 줄은 "㉠, ㉡, ㉢은 …"으로 잇는다.
      ③ 단어 중간에서 끊긴 줄("받" + "아 12세")은 띄어쓰기 없이 붙인다. */
   var MARK_ONLY = /^[㉠-㉯ⓐ-ⓩ]$/;
-  var ITEM_START = /^[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆※◇○●■□▲△▽▼★☆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ\[]/;
+  var ITEM_START = /^(?:[①-⑩㉠-㉯ⓐ-ⓩ➜➾◆※◇○●■□▲△▽▼★☆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ\[]|\d+\)\s|[ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ]\.\s)/;
   /* [보기1]·Ⅰ.Ⅱ.Ⅲ.·ⓐ~ⓔ 같은 구역표지는 앞에서 끊어 한 줄씩 보이게 한다 (수진 님 12/05 IMG_4149) */
   function brkText(t) {
     var s = String(t || ''), out = '', i = 0, cur = '', depth = 0;
@@ -14191,7 +14195,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var parts = lrSplitInline(l);
       parts.forEach(function (one, idx) {
         if (/^[·•⦁∙]/.test(one)) {
-          one.replace(/^[·•⦁∙]\s*/, '').split(/\s*[·•⦁∙]\s*/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });
+          one.replace(/^[·•⦁∙]\s*/, '').split(/\s+[·•⦁∙]\s+/).forEach(function (x) { if (x.trim()) add('· ' + x, true); });   /* 12/26: '사이버명예훼손·모욕'처럼 붙여 쓴 가운뎃점은 자르지 않는다 — 앞뒤 공백이 있는 ' · '만 새 불릿 */
           return;
         }
         add(one, false);
@@ -14733,7 +14737,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var txt = lrExText(it);
     if (!txt) return '';
     var out = pnWith(libPnCtx(it, bid), function () {
-      return '<div class="lr-ex"><span class="lr-ex-k">🔎 쉬운 예</span>' + hlText(txt, bid) + '</div>';
+      var prevEx = HL_IN_EX; HL_IN_EX = true;
+      try { return '<div class="lr-ex"><span class="lr-ex-k">🔎 쉬운 예</span>' + hlText(txt, bid) + '</div>'; }
+      finally { HL_IN_EX = prevEx; }
     });
     return hlUnifyColors(hlContrastDemote(hlShapeOnce(out)));
   }
