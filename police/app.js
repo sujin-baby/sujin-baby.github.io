@@ -7237,7 +7237,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var HL_MAJOR_GENERIC = /^(?:이|그|저|이런|그런|저런|어떤|다른|대표|대표적|주요|모든|각|여러|해당|하나의|특정|기존|새로운|새|옛|위|본|이와|그와|어느)/;
   var HL_KEY_RE = hlRe(HL_KEY);
   var HL_TIER_NAME = { 'hl-major': '이론·학파', 'hl-scholar': '학자명', 'hl-key': '시험 포인트',
-    'hl-pos': '긍정 · 그렇다·된다', 'hl-neg': '부정 · 아니다·안 된다' };
+    'hl-pos': '긍정 · 그렇다·된다', 'hl-neg': '부정 · 아니다·안 된다',
+    'hl-pair1': '같은 색 짝 1', 'hl-pair2': '같은 색 짝 2', 'hl-pair3': '같은 색 짝 3' };
   var HL_KEY_AUTO = false;
   /* 해설 하나를 그리는 동안(expHtml)만 켜지는 '이미 칠한 낱말' 목록 — 같은 말은 처음 한 번만 칠한다.
      판례 결론(⭕/▲)은 문장마다 뜻이 달라서 이 목록과 상관없이 매번 칠한다. */
@@ -7300,7 +7301,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!m || typeof m !== 'object') return null;
     var out = {}, n = 0, k, isPark = /^park/.test(String(bid || ''));
     for (k in m) {
-      if (isPark && m[k] !== 'p' && m[k] !== 'pu') continue;
+      if (isPark && m[k] !== 'p' && m[k] !== 'pu' && !/^p[123][uh]$/.test(m[k])) continue;   /* 12/26: p1u·p1h… = 같은 색 짝(밑줄↔형광펜) */
       out[k] = m[k]; n++;
     }
     return n ? out : null;
@@ -7362,7 +7363,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return res + out.slice(p);
   }
   function kwWrap(s) {
-    var words = kwWords(HL_KW);
+    /* 12/26: 같은 색 짝 코드(p1u·p1h…)는 [[ ]]로 사람이 직접 건 자리에만 칠한다 — 쉬운 예 같은 다른 글에서 자동으로 감싸지 않는다 */
+    var words = kwWords(HL_KW).filter(function (w) { return !/^p[123][uh]$/.test(HL_KW[w]); });
     if (!words.length) return s;
     /* 🔧 2026-12-10 낱말 경계 — '제왕절개'가 '제왕절개수술' 안에서 걸려 글자 중간부터 칠해지던 문제
        (앞 글자가 한글이면 낱말 중간, 뒤 글자가 한글이면 조사로 시작할 때만 낱말 경계) */
@@ -7453,6 +7455,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      '범죄능력이 없어서'·'계속범이 아니에요'처럼 결론을 가르는 말은 그대로 둔다 */
   var PN_NEUTRAL_U = { '임의성이': 1, '수박': 1, '지정': 1, '일정한 주거': 1 };
   function pnShape(cls, w, isKw, reason, foll, v) {
+    var pv = (v && typeof v === 'object') ? v.v : v;
+    if (pv === 'p1u' || pv === 'p2u' || pv === 'p3u') return ' hl-u';   /* 12/26: 짝 색 밑줄만 (배경 없음) */
+    if (pv === 'p1h' || pv === 'p2h' || pv === 'p3h') return '';        /* 12/26: 짝 색 형광펜 (배경 있음) */
     if (cls === 'hl-stage') return ' hl-u'; if (cls !== 'hl-pos' && cls !== 'hl-neg') return '';
     if (v === 'pu' || v === 'nu') return ' hl-u';
     /* 구·절·문장 전체가 긍정·부정인 경우(뒤에서 정해진 것)는 밑줄만 */
@@ -7715,7 +7720,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function pnTake(pm, ph) {
     return (pm && pm[ph] && pm[ph].length) ? pm[ph].shift() : '';
   }
-  function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v; return (x === 'st') ? 'hl-stage' : ((x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key')); }
+  /* 12/26 (IMG_6317·6318): 같은 색 짝 — 'p1u/p2u/p3u'는 그 색 밑줄만(배경 없음), 'p1h/p2h/p3h'는 그 색 형광펜(배경 있음)
+     짝 1 하늘/파랑 · 짝 2 노랑/앰버 · 짝 3 민트/초록 — 한 문항에 짝은 2개까지 */
+  function pnCls(v) { var x = (v && typeof v === 'object') ? v.v : v;
+    if (x === 'p1u' || x === 'p1h') return 'hl-pair1';
+    if (x === 'p2u' || x === 'p2h') return 'hl-pair2';
+    if (x === 'p3u' || x === 'p3h') return 'hl-pair3';
+    return (x === 'st') ? 'hl-stage' : ((x === 'p' || x === 'pu') ? 'hl-pos' : ((x === 'n' || x === 'nu') ? 'hl-neg' : 'hl-key')); }
   function hlBody(t, bid, plain) {
     var raw = String(t || ''), cands = [], nStrip = 0;
     /* 12/23 (IMG_5769): 범죄학 대비 표현 '[[오답]]보다 [[정답]]'·'[[오답]]이 아니라 [[정답]]'은 둘 다 초록이면 구분이 흐려진다 —
@@ -7732,7 +7743,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* v7.3.86: 하나하나 대조해서 '표시 안 함'으로 정한 말 — v7.3.90: 자리를 막아 둔다 (전에는 안쪽 '성립하지 않는다'에 함정 규칙이 파랑을 다시 칠했다) */
       if (d && d.v === '-') { cands.push([at, at + inner.length, 'hl-no', 9]); return inner; }
       /* 긍정·부정 핵심구는 학자명·학파 낱말보다 먼저 — 색이 곧 뜻이라 중간이 끊기면 안 된다 */
-      cands.push([at, at + inner.length, cls, cls === 'hl-key' ? 1 : 6, !plain && !!(HL_KW && HL_KW[inner]), plain ? '' : (d && d.r), plain ? '' : (d && d.v)]);
+      cands.push([at, at + inner.length, cls, /^hl-pair/.test(cls) ? 7 : (cls === 'hl-key' ? 1 : 6), !plain && !!(HL_KW && HL_KW[inner]), plain ? '' : (d && d.r), plain ? '' : (d && d.v)]);
       return inner;
     });
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
@@ -7821,7 +7832,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var w = raw.slice(r[0], r[1]);
       if (r[2] === 'hl-no') { out += '<span class="hl-no">' + esc(w) + '</span>'; pos = r[1]; return; }
       var dcd = (r[4] === 'table' || r[4] === 'kw') && pnPri();
-      out += (hlSeen(w) && !r[3] && !dcd) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3], r[4], raw.slice(r[1], r[1] + 16), r[5]) + (r[3] ? ' kw' : '') + (dcd ? ' pnt' : '') + (w.length > 14 ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
+      out += (hlSeen(w) && !r[3] && !dcd) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3], r[4], raw.slice(r[1], r[1] + 16), r[5]) + (r[3] ? ' kw' : '') + (dcd ? ' pnt' : '') + (w.length > 14 && !/^hl-pair/.test(r[2]) ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
       pos = r[1];
     });
     out += esc(raw.slice(pos));
@@ -7880,6 +7891,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (s.indexOf('<mark') < 0) return html;
     var re = /<mark class="([^"]*)"[^>]*>([\s\S]*?)<\/mark>/g, list = [], m;
     while ((m = re.exec(s))) list.push({ i: m.index, len: m[0].length, inner: m[2], full: m[0], sc: hlMarkScore(m[1], m[2]) });
+    /* 12/26 (IMG_6317·6318): 같은 색 짝 표시 — 문항별로 사람이 직접 정한 짝(kw 'p1u'·'p1h'·'p2u'·'p2h'…)이 있는 줄은
+       전역 상한 HL_MAX(=2)와 상관없이 짝 표시만 그대로 남긴다 (짝 2개 = 밑줄+형광펜 4토막이 다 보이게).
+       그 줄의 다른 자동 형광펜(학자·이론명 등)은 치지 않는다 — 조사·주변 말은 무색 그대로. HL_MAX 규칙 자체는 그대로 */
+    if (list.some(function (x) { return /\bhl-pair[123]\b/.test(x.full); })) {
+      var pOut = '', pPos = 0;
+      list.forEach(function (x) {
+        if (!/\bhl-pair[123]\b/.test(x.full) || x.i < pPos) return;
+        pOut += s.slice(pPos, x.i) + x.full; pPos = x.i + x.len;
+      });
+      return pOut + s.slice(pPos);
+    }
     var keep = {};
     if (list.length <= HL_MAX) {
       /* 12/23: 형광펜 상한(2개) 이하인 줄도 '학자↔이론 1짝 → 둘 다 보라' 규칙이 걸리도록 상한 계산만 건너뛴다 */

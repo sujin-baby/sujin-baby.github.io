@@ -2858,11 +2858,14 @@ mark.hl-pos{background:rgba(255,93,93,.18);color:#FFD9D9;border-bottom:2px solid
 mark.hl-neg,mark.hl-guilt{background:rgba(56,189,248,.16);color:#CDEFFF;border-bottom:2px solid rgba(56,189,248,.8)}
 mark.hl-major{background:rgba(251,191,36,.16);color:#FDE68A;border-bottom-color:rgba(251,191,36,.55)}
 mark.hl-scholar{background:rgba(167,139,250,.20);color:#DDD6FE;border-bottom-color:rgba(167,139,250,.6)}
-/* 짝 색 형광펜: 짝마다 같은 색 하나, 밑줄 없이 (수진 님 제안·피클 승인 12/22) */
+/* 짝 색 형광펜: 짝마다 같은 색 하나 (수진 님 제안·피클 승인 12/22 → 12/26 다크 대비 팔레트로 교체)
+   · 짝 1 하늘/파랑 · 짝 2 노랑/앰버 · 짝 3 민트/초록 — 색상환이 멀어 다크 배경(--card #171F2C)에서 첫눈에 갈린다
+   · 짝 = '조건·기준 구절'(그 색 밑줄만, .hl-u — 배경 없음) ↔ '이름·결론 낱말'(그 색 형광펜 — 배경 있음) 한 쌍
+   · 한 화면에 짝은 2개(색 2개)까지 — 색 남발 금지 (Richter, Scheiter & Eitel 2018) */
 mark.hl-pair1,mark.hl-pair2,mark.hl-pair3{border-radius:4px;padding:0 2px;font-weight:700;border-bottom:1.5px solid transparent;text-decoration:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-mark.hl-pair1{background:rgba(244,114,182,.22);color:#FBCFE8}
-mark.hl-pair2{background:rgba(56,189,248,.22);color:#BAE6FD}
-mark.hl-pair3{background:rgba(52,211,153,.22);color:#A7F3D0}
+mark.hl-pair1{background:rgba(56,189,248,.22);color:#BAE6FD}
+mark.hl-pair2{background:rgba(251,191,36,.20);color:#FDE68A}
+mark.hl-pair3{background:rgba(52,211,153,.20);color:#A7F3D0}
 mark.hl-key,mark.hl-pdf{background:rgba(52,211,153,.16);color:#A7F3D0;border-bottom-color:rgba(52,211,153,.5)}
 mark.hl-num{background:none;color:#FDBA74;font-weight:700;padding:0;border-radius:0;
   text-decoration:underline dotted #FB923C;text-decoration-thickness:2px;text-underline-offset:3px;border-bottom:0}
@@ -3257,6 +3260,13 @@ mark.hl-u{background:none;border-bottom:0;border-radius:0;padding:0;font-weight:
   text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-skip-ink:none}
 mark.hl-pos.hl-u{color:#FFD9D9;text-decoration-color:#ff5d5d} mark.hl-stage{background:rgba(232,121,249,.16);color:#F5D0FE;border-bottom:2px solid rgba(232,121,249,.85)} mark.hl-stage.hl-u{color:#F5D0FE;text-decoration-color:#e879f9}
 mark.hl-neg.hl-u{color:#CDEFFF;text-decoration-color:#38bdf8}
+/* 짝 색 밑줄만(.hl-u): 배경 없이 같은 색 2px 밑줄 — 받침 안 가리게 offset 4px · skip-ink none
+   (hl-u·hl-l 규칙보다 뒤 + 선택자 2클래스라 이 값이 이긴다) */
+mark.hl-pair1.hl-u,mark.hl-pair2.hl-u,mark.hl-pair3.hl-u{background:none;border-bottom:0;border-radius:0;padding:0;
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-skip-ink:none}
+mark.hl-pair1.hl-u{color:#BAE6FD;text-decoration-color:#38bdf8}
+mark.hl-pair2.hl-u{color:#FDE68A;text-decoration-color:#fbbf24}
+mark.hl-pair3.hl-u{color:#A7F3D0;text-decoration-color:#34d399}
 mark.hl-guilt{background:none;border-bottom:0;padding:0;border-radius:0;
   text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-color:#38bdf8;text-decoration-skip-ink:none}
 /* 모양이 위·아래 줄 글자와 닿지 않게 표시가 있는 해설은 줄 간격을 살짝 넉넉히 */
