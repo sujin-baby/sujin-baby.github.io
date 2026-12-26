@@ -3962,9 +3962,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       why = (right ? '정답이에요. ' : '이 문장은 원문과 다듬어진 부분이 있는 선지예요. ') + '출처: ' + (q.src || qLabel(q));
     }
     var kwm = it.q.s !== 'gtelp' ? kwMap(q, it.idx) : null;   /* v7.2 핵심 단어 ⭕/△ */
-    var whyPairBlk = hlBlockHasPair(kwm, String(why).split('\n'));
+    var whyPlain = String(why || '').replace(/\[\[|\]\]/g, '');
+    var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + whyPlain) : '';
+    var mns = mnFor(q, oxScopeTxt);
+    /* 12/27 (IMG_6380): 바로 아래 '🔤 암기 두문자' 카드가 뜨는 문항이면 해설 속 평문 '[두문자]' 줄은 카드와 같은 말이라 겹친다 — 화면에서만 뺀다 */
+    var whyShow = mns.length ? mnPlainSkip(why) : why;
+    var whyPairBlk = hlBlockHasPair(kwm, String(whyShow).split('\n'));
     var whyHtml = (it.q.s !== 'gtelp' ? hlBlkPair(whyPairBlk, function () { return pnWith({ a: q.oxs || '', key: pnKeyQ(q), s: q.s },   /* v7.3.86: 문항별 표(PN_OX)는 OX뿐 아니라 모든 문항 해설에 — 하나하나 대조한 결정이 규칙보다 먼저 */
-      function () { return kwWith(kwm, function () { return hlText(why); }); }); }) : esc(String(why).replace(/\[\[|\]\]/g, ''))).replace(/\n/g, '<br>');
+      function () { return kwWith(kwm, function () { return hlText(whyShow); }); }); }) : esc(String(whyShow).replace(/\[\[|\]\]/g, ''))).replace(/\n/g, '<br>');
     /* '이름 : 뜻' 줄은 이름을 굵게 */
     whyHtml = whyHtml.split('<br>').map(function (ln) {
       var dm = ln.match(DEF_LINE);
@@ -3991,12 +3996,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 2026-12-23 (IMG_5838): 해설과 쉬운 예를 합쳐 같은 낱말은 한 가지 색으로 (첫 줄 보라 → 뒷줄 노랑 방지) */
     var ux = hlUnifyColors(hlContrastDemote(whyHtml + '\u0007' + exHtml)).split('\u0007');
     if (ux.length === 2) { whyHtml = ux[0]; exHtml = ux[1]; }
-    var whyPlain = String(why || '').replace(/\[\[|\]\]/g, '');
-    var oxScopeTxt = it.optExp ? (String(it.stmt || '') + ' ' + whyPlain) : '';
-    var mns = mnFor(q, oxScopeTxt);
     var mnHtml = mns.length ? ('<div class="ox-mn">' + mns.map(function (m) {
-      return '<div class="ox-mn-item"><b>🔤 ' + esc(m.k) + '</b> <span>' + esc(m.t) + '</span>' +
-        (m.m ? '<div>' + esc(m.m) + '</div>' : '') + '</div>';
+      return '<div class="ox-mn-item"><b class="ox-mn-k">🔤 ' + esc(m.k) + '</b>' +
+        (m.t ? '<span class="ox-mn-t">' + esc(m.t) + '</span>' : '') +
+        (m.m ? mnMBodyHtml(m.m, 'ox-mn-m mn-m-box') : '') + '</div>';
     }).join('') + '</div>') : '';
     var bar = $('#oxBar');
     if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
@@ -4429,9 +4432,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        PN_OX 표·q.kw·'낱말@문맥'에 반영하거나, 기준에 안 맞으면 이유를 적어 답한다 (ori/CLAUDE_HANDOVER.md '수동 표시')
      ============================================================ */
   var UM = { sel: null, hideT: null };
-  var UM_CLS = { R: 'hl-pos', B: 'hl-neg', G: 'hl-key', P: 'hl-scholar' };
-  var UM_NAME = { R: '빨강', B: '파랑', G: '초록', P: '보라' };
-  var UM_SHN = { o: '⭕', t: '△', u: '밑줄' };
+  var UM_CLS = { R: 'hl-pos', B: 'hl-neg', G: 'hl-key', P: 'hl-scholar', K: 'um-pink', L: 'um-lime', O: 'um-orange', Y: 'um-yellow' };
+  var UM_NAME = { R: '빨강', B: '파랑', G: '초록', P: '보라', K: '핑크', L: '라임', O: '오렌지', Y: '노랑' };
+  var UM_SHN = { o: '⭕', t: '△', u: '밑줄', h: '형광펜' };
+  /* 12/27 (IMG_6382): 수진 님 — 밑줄·형광펜 색을 더. 범죄학 짝 색과 같은 팔레트(핑크·라임·오렌지) + 노랑
+     · sh 'u' = 밑줄(배경 없음, hl-u), 'h' = 형광펜(배경) · 기존 R·B·G·P·'-' 저장값은 그대로 쓴다 */
+  var UM_EXTRA = /^[KLOY]$/;
   var UM_BTNS = [
     ['R', 'o', '<mark class="hl-pos hl-o">가</mark>', '빨강⭕'],
     ['R', 'u', '<mark class="hl-pos hl-u">가</mark>', '빨강 밑줄'],
@@ -4439,6 +4445,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     ['B', 'u', '<mark class="hl-neg hl-u">가</mark>', '파랑 밑줄'],
     ['G', 'u', '<mark class="hl-key">가</mark>', '초록'],
     ['P', 'u', '<mark class="hl-scholar">가</mark>', '보라'],
+    ['K', 'u', '<mark class="um-pink hl-u">가</mark>', '핑크 밑줄'],
+    ['K', 'h', '<mark class="um-pink">가</mark>', '핑크 형광'],
+    ['L', 'u', '<mark class="um-lime hl-u">가</mark>', '라임 밑줄'],
+    ['L', 'h', '<mark class="um-lime">가</mark>', '라임 형광'],
+    ['O', 'u', '<mark class="um-orange hl-u">가</mark>', '오렌지 밑줄'],
+    ['O', 'h', '<mark class="um-orange">가</mark>', '오렌지 형광'],
+    ['Y', 'u', '<mark class="um-yellow hl-u">가</mark>', '노랑 밑줄'],
+    ['Y', 'h', '<mark class="um-yellow">가</mark>', '노랑 형광'],
     ['-', 'u', '🧽', '지우기']
   ];
   function umList(key) { return (S.um && key && S.um[key]) || []; }
@@ -4496,6 +4510,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function umCls(r, nx) {
     var c = UM_CLS[r.c] || 'hl-key';
     if (r.c === 'R' || r.c === 'B') c += ' hl-' + (r.sh === 'o' || r.sh === 't' ? r.sh : 'u') + (r.sh === 'o' || r.sh === 't' ? kwSizeCls(r.t, nx) : '');
+    else if (UM_EXTRA.test(r.c)) c += (r.sh === 'u' ? ' hl-u' : '');
     return c + ' um';
   }
   function umPut(z, s, r) {
@@ -4536,9 +4551,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     b = document.createElement('div');
     b.id = 'umBar';
     b.className = 'um-bar hidden';
-    b.innerHTML = UM_BTNS.map(function (x) {
-      return '<button type="button" class="um-b" data-umc="' + x[0] + '" data-umsh="' + x[1] + '"><span class="um-g">' + x[2] + '</span><i>' + x[3] + '</i></button>';
-    }).join('') + '<button type="button" class="um-b um-send" data-umsend="1"><span class="um-g">📤</span><i>보내기</i></button>';
+    /* 12/27 (IMG_6382): 색 버튼은 가로 스크롤(.um-scroll), 지우기·보내기는 오른쪽 고정(.um-fixed) — 390px에서 버튼이 찌그러지지 않게 */
+    var col = [], fix = [];
+    UM_BTNS.forEach(function (x) {
+      var hb = '<button type="button" class="um-b" data-umc="' + x[0] + '" data-umsh="' + x[1] + '"><span class="um-g">' + x[2] + '</span><i>' + x[3] + '</i></button>';
+      if (x[0] === '-') fix.push(hb); else col.push(hb);
+    });
+    b.innerHTML = '<div class="um-scroll">' + col.join('') + '</div>' +
+      '<div class="um-fixed">' + fix.join('') + '<button type="button" class="um-b um-send" data-umsend="1"><span class="um-g">📤</span><i>보내기</i></button></div>';
     document.body.appendChild(b);
     $$('.um-b', b).forEach(function (btn) {
       btn.onmousedown = function (ev) { ev.preventDefault(); };   /* 컴퓨터에서 누르는 순간 고른 글자가 풀리지 않게 */
@@ -4578,7 +4598,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       umClear(x.z, x.s, x.e);
       toast('내 표시를 지웠어요 · 다시 열면 원래 표시로 보여요');
     } else {
-      var r = { t: x.t, pre: x.pre, post: x.post, c: c, sh: (c === 'R' || c === 'B') ? sh : 'u', at: todayStr(), sent: false };
+      var r = { t: x.t, pre: x.pre, post: x.post, c: c, sh: (c === 'R' || c === 'B' || UM_EXTRA.test(c)) ? sh : 'u', at: todayStr(), sent: false };
       L.push(r);
       umPut(x.z, x.s, r);
       toast(c === '-' ? '이 글자의 표시를 뺐어요 · 기록 탭 🖍에서 보내면 클로드·피클이 봐요' : '칠했어요 · 기록 탭 🖍에서 보내면 클로드·피클이 봐요');
@@ -4600,7 +4620,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (body) k = k.slice(0, -2);
     return (/^q:/.test(k) ? '문제 ' + k.slice(2) : '자료실 ' + k) + (body ? ' 지문' : '');
   }
-  function umDesc(r) { return r.c === '-' ? '표시 빼기' : (UM_NAME[r.c] || '') + ' ' + (r.c === 'R' || r.c === 'B' ? UM_SHN[r.sh] || '밑줄' : '형광'); }
+  function umDesc(r) { return r.c === '-' ? '표시 빼기' : (UM_NAME[r.c] || '') + ' ' + (r.c === 'R' || r.c === 'B' ? UM_SHN[r.sh] || '밑줄' : (UM_EXTRA.test(r.c) ? (r.sh === 'u' ? '밑줄' : '형광펜') : '형광')); }
   function umMsg(rows) {
     var lines = ['[수동 표시] ' + todayStr() + ' · ' + rows.length + '개 — 수진 님이 앱에서 직접 칠한 표시예요. 클로드·피클은 참고해서 반영하거나, 기준에 안 맞으면 이유를 적어 주세요.'];
     rows.forEach(function (x) {
@@ -6481,7 +6501,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function expHtml0(q, it, wrong, opt) {
     var noAnsLine = !!(opt && opt.noAnsLine);   /* 12/20: #fbCmp 대조 박스가 '정답'을 이미 보여 주면 아래 '정답 B ...' 줄을 겹쳐 내지 않는다 */
+    var mns = mnFor(q);   /* 아래 '🔤 이 문제의 암기 카드' — 카드가 뜨는 문항이면 해설 속 평문 '[두문자]' 줄은 겹치므로 화면에서 뺀다 (12/27 IMG_6380) */
     var raw = String(q.eh || q.e || '').replace(/\r/g, '').trim();
+    if (mns.length) raw = mnPlainSkip(raw);
     /* 💡 정답은 N번. — 위에 '정답 A'가 이미 뜨므로 아래 해설에서는 지운다 (수진 님: 정답이 A인데 밑에 정답은 4번. 이 뜸) */
     raw = raw.replace(/(?:^|\n)[ \t]*[💡\s]*(?:정답은|정답)\s*[1-4]\s*번\s*[.)．]?[ \t]*/g, '\n').replace(/^\n+/, '');
     /* v7.3.1: 조합형 해설 45문항이 '㉠ (O) … / ㉡ (X) … / ㉢ (X) …' 한 줄이라 ㉠ 카드 하나에 ㉡~㉥ 판정이 다 들어갔다 — 기호마다 줄을 나눈다 */
@@ -6698,14 +6720,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · 쟁점이 아닌 카드는 '이 카드 안 맞아요'로 이 문항에서 숨긴다(기기에 저장) */
     /* 12/13: 카드는 해설 문장 뒤로 옮긴다 — 틀린 직후엔 '정답·바로잡은 문장'(교정 피드백)을 먼저 봐야 오류가 고쳐진다.
        카드가 위에 있으면 바로잡은 문장이 화면 아래로 밀려 잘렸다(cri-56-003 화면). 카드는 고친 내용을 묶어 주는 보조 단서 */
-    var mns = mnFor(q), mnHtml = '';
+    var mnHtml = '';
     if (mns.length) {
       var m0 = mns[0], mT = mnType(m0);
       mnHtml = '<div class="fb-mn"><span class="fb-mn-h">🔤 이 문제의 암기 카드' +
         '<b class="fb-mn-type ' + mT + '">' + (MN_TYPE_LABEL[mT] || '암기 카드') + '</b></span>' +
-        '<div class="fb-mn-row"><b>' + esc(m0.k) + '</b>' +
+        '<div class="fb-mn-row"><b class="fb-mn-k">' + esc(m0.k) + '</b>' +
         (m0.t ? '<i class="fb-mn-t">' + esc(m0.t) + '</i>' : '') +
-        (m0.m ? '<i class="fb-mn-m">' + esc(m0.m) + '</i>' : '') +
+        (m0.m ? mnMBodyHtml(m0.m, 'fb-mn-m mn-m-box') : '') +
         (m0.d ? '<div class="fb-mn-d">' + esc(clipKeep(m0.d, 220)) + '</div>' : '') +
         '</div>' +
         '<button type="button" class="fb-mn-no" data-mnno="' + escA(m0.id) + '">이 카드 안 맞아요</button></div>';
@@ -6786,7 +6808,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           if (!bk || !bk.t || bk.def || bk.k) return;
           var cX = String(bk.t).replace(/^[①-④㉠-㉥ㄱ-ㅎA-D]\s*\n?\s*(?:\((?:O|X)\)\s*)?/, '');
           var bN = norm(cX.replace(/\[\[|\]\]/g, ''));
-          if (bN && (bN === akN || bN === akCore || (akCore.length >= 18 && bN.indexOf(akCore) === 0))) bk.skip = 1;
+          /* 12/27 (cri-park-589): 블록이 핵심 문장 뒤에 더 설명을 담고 있으면(예: '운명주의(fatalism)는 … 태도를 뜻한다')
+             같은 문장이 아니라 새 내용이라 건너뛰지 않는다. 핵심 문장이 중간에 잘린 경우(…)는 예전처럼 건너뛰고,
+             핵심 문장이 온전한데 블록이 더 길 때만 보인다 — 57문항이 여기 해당 */
+          if (bN && (bN === akN || bN === akCore || (akCore.length >= 18 && bN.indexOf(akCore) === 0 && (bN.length <= akCore.length + 6 || /…$/.test(akN))))) bk.skip = 1;
         });
       }
     }
@@ -7931,6 +7956,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var g = String(gap || '').replace(/\([^()]{1,40}\)/g, '');
     return g.length > 0 && /^[\s·와과및]+$/.test(g);
   }
+  /* 12/27 (IMG_6379 · park5 63/91): 학자명 표시가 괄호 안 부기인지 — '(대표 학자 모핏)'처럼
+     여는 괄호 뒤 '학자' 같은 부기 말만 있고 학자명 바로 뒤에 닫는 괄호가 오면 부기로 본다.
+     문장의 주어('머튼(Merton)은 …')나 괄호 속 나열('(레클리스) · …')은 아니다 */
+  function hlParenSch(s, x) {
+    var pre = String(s || '').slice(0, x.i).replace(/<[^>]*>/g, ''), post = String(s || '').slice(x.i + x.len).replace(/<[^>]*>/g, '');
+    var op = pre.lastIndexOf('(');
+    if (op < 0 || pre.indexOf(')', op) >= 0 || pre.length - op > 14) return false;
+    if (!/학자\s*$/.test(pre.slice(op + 1))) return false;
+    var cl = post.indexOf(')');
+    return cl >= 0 && cl <= 3;
+  }
   function hlCapHtml(html, noCap, noPair) {
     if (!html) return html;
     var s = String(html);
@@ -7987,6 +8023,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var anchor = [], anchorUnits = 0;
       for (var ai = 0; ai < smUnits.length; ai++) {
         if (!smUnits[ai].items.some(function (x) { return /hl-scholar/.test(x.full); })) continue;
+        /* 12/27 (IMG_6379 · park5 63/91): '(대표 학자 모핏)'처럼 괄호 안에 부기로만 붙은 학자명은 학자↔이론 '짝'이 아니라
+           상한 자리를 먼저 차지하지 않는다 — 같은 줄 앞의 이론명(노랑)이 학자명에 밀려 잘리지 않게,
+           괄호 학자는 건너뛰고 아래 첫 학자·이론 덩어리(보통 맨 앞 이론명) 기준으로 점수 순으로 고른다 */
+        if (smUnits[ai].items.every(function (x) { return hlParenSch(s, x); })) continue;
         anchor = [smUnits[ai]];
         anchorUnits = 1;
         var nxt = smUnits[ai + 1];
@@ -13530,6 +13570,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return true;
     });
   }
+  /* 12/27 (IMG_6380): 해설 글 안의 평문 '[두문자]' 줄 — 바로 아래 '🔤 암기 두문자' 카드가 그 내용을 그려 줄 때는
+     같은 말이 두 번 보이므로 그 줄들만 화면에서 뺀는다 (원본 data·lib 글은 그대로 둔다 — 카드가 없는 문항은 평문 그대로 남는다).
+     · 한 줄 '[두문자] 책가피비고 = …' → 그 한 줄
+     · '[두문자]' 머리줄 + 뒤따르는 '… → …' 줄들(park5#27 '침해 → …') → 머리줄부터 이어지는 → 줄까지 */
+  function mnPlainSkip(lines) {
+    var isArr = Array.isArray(lines), arr = isArr ? lines : String(lines == null ? '' : lines).split('\n'), out = [], i, x;
+    for (i = 0; i < arr.length; i++) {
+      x = String(arr[i] == null ? '' : arr[i]);
+      if (/^\s*\[두문자\]/.test(x)) {
+        if (!x.replace(/^\s*\[두문자\]/, '').trim()) { while (i + 1 < arr.length && /→/.test(String(arr[i + 1] || ''))) i++; }
+        continue;
+      }
+      out.push(arr[i]);
+    }
+    return isArr ? out : out.join('\n');
+  }
   function mnFor(q, scopeTxt) {
     if (!q || String(q.s) === 'gtelp') return [];
     var no = (S.mnNo && typeof S.mnNo === 'object') ? S.mnNo : {};
@@ -13572,6 +13628,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return false;
     });
   }
+  /* 12/27 (IMG_6380): '🔤 암기 두문자' 카드 공통 본문 — 두문자 탭 · 문제은행 해설 카드 · 자료실 카드 · 1줄 OX 카드가 같이 쓴다
+     · 본문(m)을 ' / ' 구분자에서 줄을 나눠 한 분류당 한 줄로 (붙여 쓴 슬래시 '행정/사법'은 나누지 않는다)
+     · '머리말 = 세부항목' 꼴의 줄은 머리말을 굵게·밝게(.mn-m-h), 세부항목은 한 단계 작은 차분한 색(.mn-m-d)으로 */
+  function mnMBodyHtml(m, clsBox) {
+    var s = String(m == null ? '' : m).trim();
+    if (!s) return '';
+    return '<div class="' + (clsBox || 'mn-m-box') + '">' + s.split(/\s+\/\s+/).map(function (ln) {
+      var t = String(ln || '').trim();
+      var mm = t.match(/^(.{1,40}?)\s*=\s*([\s\S]+)$/);
+      if (mm && mm[1].trim() && mm[2].trim()) return '<div class="mn-m-line"><b class="mn-m-h">' + esc(mm[1].trim()) + '</b><span class="mn-m-d"> = ' + esc(mm[2].trim()) + '</span></div>';
+      return '<div class="mn-m-line"><span class="mn-m-t">' + esc(t) + '</span></div>';
+    }).join('') + '</div>';
+  }
   function mnCardHtml(it, done) {
     if (MN.edit === it.id) {
       return '<article class="mn-card editing">' +
@@ -13596,13 +13665,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           '<button type="button" data-mnreset="' + escA(it.id) + '">바로잡힌 기본으로</button></div>' : '') +
       ((MN.hide && !MN.shown[it.id] && (it.m || it.d))
         ? '<button type="button" class="mn-cover" data-mnshow="' + escA(it.id) + '">🙈 <b>' + esc(it.k) + '</b> — 풀이를 먼저 소리 내어 떠올려 보세요<i>눌러서 확인</i></button>'
-        : (it.m ? (function () {
-        var lines = String(it.m).split(/\s*\/\s*/);
-        if (lines.length > 1) {
-          return '<div class="mn-m-box">' + lines.map(function (l) { return '<div class="mn-m-line">' + esc(l) + '</div>'; }).join('') + '</div>';
-        }
-        return '<div class="mn-m-box"><div class="mn-m-line">' + esc(it.m) + '</div></div>';
-      })() : '') +
+        : (it.m ? mnMBodyHtml(it.m) : '') +
       (it.d ? '<div class="mn-d-box"><span class="mn-d-icon">💡</span><div class="mn-d">' + esc(it.d) + '</div></div>' : '')) +
       '<div class="mn-foot"><span>' + esc(it.src) + '</span>' +
       '<button class="mn-done' + (done ? ' on' : '') + '" data-mndone="' + escA(it.id) + '">' +
@@ -13626,7 +13689,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var progItems = mnProgressItems(all);
     var subjName = (SUBJ[S.subj] && SUBJ[S.subj].name) || '';
     var isProg = MN.scope === 'progress';
-    var h = '<div class="mn-note">지금은 <b>' + (isProg ? esc(subjName) + ' 체크한 진도</b>에 나오는 두문자만' : '<b>전체 두문자</b>를') + ' 보여주고 있어요. ' +
+    var h = '<div class="mn-note">지금은 ' + (isProg ? '<b>' + esc(subjName) + ' 체크한 진도</b>에 나오는 두문자만' : '<b>전체 두문자</b>를') + ' 보여주고 있어요. ' +
       '강의에서 다른 버전을 보면 카드의 ✏️로 고치고, 새 두문자는 <b>＋ 추가</b>로 저장할 수 있어요.</div>';
     h += '<div class="mn-chips">' +
       '<button class="mn-chip' + (isProg ? ' on' : '') + '" data-mnscope="progress">📌 체크한 진도만<i>' + progItems.length + '</i></button>' +
@@ -14571,19 +14634,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '<summary data-lc="' + esc(lc) + '" data-lo="' + esc(lo) + '">' + esc(open ? lo : lc) + '</summary>';
   }
   /* 해설(it.e) — [[핵심구문]]과 PDF 굵은 글씨는 노란 형광펜, 판례 결론은 ⭕/▲ 구분 */
-  function lrExpHtml(it, bid) {
+  function lrExpHtml(it, bid, hideMn) {
     /* v7.3.23: 빈칸 지문(it.f)도 사람이 정한 ⭕/△ 표(PN_OX)를 쓴다 — 전에는 O/X 지문에만 표를 적용해
        빈칸 지문 해설이 기계 규칙('…아니라' 뒤 낱말은 빨강)으로 색이 붙었다 (cr17#07 '살인죄')
        v7.3.100 (12/17): 자료실 4지선다(위클리 테스트) 해설에도 같은 표를 쓴다 — 표가 있는데도 안 먹었다 (cr22#07 '법인') */
-    var out = pnWith(libPnCtx(it, bid), function () { return kwWith(libKwMap(it, bid), function () { return lrExpHtml0(it, bid); }); });
+    var out = pnWith(libPnCtx(it, bid), function () { return kwWith(libKwMap(it, bid), function () { return lrExpHtml0(it, bid, hideMn); }); });
     out = /^pol/.test(String(bid || '')) ? out : hlShapeOnce(out);   /* v7.3.87: 낱말당 도형 한 번 */
     return hlUnifyColors(hlContrastDemote(out));
   }
-  function lrExpHtml0(it, bid) {
+  function lrExpHtml0(it, bid, hideMn) {
     var e = it.e;
     if (!e) return '';
     var oxHead = it.k === 's' && !it.sec && /^[OX]$/.test(String(it.a || '').trim());
     var lines = Array.isArray(e) ? e : String(e).split('\n');
+    /* 12/27 (IMG_6380 · park5#27): 아래 '🔤 암기 두문자' 카드가 뜨면 해설 속 평문 '[두문자]' 줄은 같은 말이라 화면에서 뺸다 */
+    if (hideMn) lines = mnPlainSkip(lines);
     var h = '';
     lines.forEach(function (t) {
       var x = String(t || '').trim();
@@ -14753,13 +14818,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return hlUnifyColors(hlContrastDemote(hlShapeOnce(out)));
   }
-  function lrMnHtml(p, it) {
-    var mns = mnForPrint(p, it);
+  function lrMnHtml(p, it, mnsIn) {
+    var mns = mnsIn || mnForPrint(p, it);
     if (!mns.length) return '';
     return '<div class="lr-mn"><span class="lr-mn-h">🔤 암기 두문자</span>' +
       mns.map(function (m) {
-        return '<div class="lr-mn-row"><b>' + esc(m.k) + '</b>' +
-          (m.m ? '<i>' + esc(m.m) + '</i>' : '') + '</div>';
+        return '<div class="lr-mn-row"><b class="lr-mn-k">' + esc(m.k) + '</b>' +
+          (m.t ? '<i class="lr-mn-t">' + esc(m.t) + '</i>' : '') +
+          (m.m ? mnMBodyHtml(m.m, 'lr-mn-m mn-m-box') : '') + '</div>';
       }).join('') + '</div>';
   }
   /* 📄 자료실 빈칸 채점 줄 — 정답을 확인한 뒤 스스로 채점해 간격 반복에 넣는다 (2026-12-10) */
@@ -14774,7 +14840,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 빈칸 정답 + 해설을 한 토글로 — 한 번 더 누르면 접힌다 */
   function lrSolBlock(p, it, st) {
-    var ans = (it.s && it.s.length) ? it.s : null, hasExp = lrHasExp(it), hasEx = !!lrExText(it);
+    var mns = mnForPrint(p, it);
+    /* 12/27 (IMG_6380 · park5#27): 이 카드 아래에 '🔤 암기 두문자'가 실제로 뜨는 항목이면
+       정답·해설 안의 평문 '[두문자]' 줄은 카드와 같은 말이라 화면에서 뺸다 (원본 lib 글은 그대로) */
+    var hideMn = mns.length > 0;
+    var ans = (it.s && it.s.length) ? (hideMn ? mnPlainSkip(it.s) : it.s) : null;
+    if (ans && !ans.length) ans = null;
+    var hasExp = lrHasExp(it), hasEx = !!lrExText(it);
     if (!ans && !hasExp && !hasEx) return '';
     var open = lrSolIsOpen(st.k, st.done);
     var h = '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (open ? ' open' : '') + '>' + lrSumHtml(it, open) +
@@ -14783,7 +14855,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += lrLawHtml(p, it);
     /* 정답·요약(it.s)도 같은 PN_OX 표로 색을 정한다 — 표가 없으면 기계 규칙 (12/17 cr22#07 '법인'이 초록으로만 나왔다) */
     var sumH = ans ? '<div class="lr-fill"><b>정답</b><div class="lr-ansbody">' + hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(ans, true, p.i); }); })) + '</div></div>' : '';
-    var eh = lrExpHtml(it, p.i);
+    var eh = lrExpHtml(it, p.i, hideMn);
     var exH = lrExHtml(it, p.i);
     /* v7.3.102 (L-05): 한 카드 안 해설·정답요약·쉬운 예의 같은 낱말 색을 한 번에 통일한다 */
     if (eh || exH || sumH) {
@@ -14794,7 +14866,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += eh;
     h += exH;
     h += lrEthHtml(it);
-    h += lrMnHtml(p, it);
+    h += lrMnHtml(p, it, mns);
     /* 📄 정답·해설을 펼쳐 '정답을 확인'했으니 스스로 채점할 수 있게 (2026-12-10) */
     if (hasExp || ans || it.a || (it.o && it.o.length) || hasEx) h += lrRateHtml(p, it);
     h += lrSolMemoHtml(p, it);
@@ -14870,6 +14942,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function umBodyKey(p, it) { return p.i + '#' + it.n + ':b'; }
   function lrQHtml(p, it) {
     var st = lrAnsState(p, it), correct = libCorrectIdx(it);
+    /* 12/27 (IMG_6380 · park5#27): 아래 '🔤 암기 두문자' 카드가 실제로 뜨는 항목이면 해설 안의 평문 '[두문자]' 줄은 카드와 같은 말이라 뺸다 */
+    var mnsQ = mnForPrint(p, it), hideMnQ = mnsQ.length > 0;
+    var solLinesQ = (it.s && it.s.length) ? (hideMnQ ? mnPlainSkip(it.s) : it.s) : null;
     var h = '<div class="lr-item qz" data-item="' + esc(st.k) + '">' + lrCardHead(p, it, st) +
       '<div class="lr-body" data-um="' + esc(umBodyKey(p, it)) + '">' + lrQBogiHtml(p, it) + '</div>';
     if (it.o && it.o.length) {
@@ -14900,15 +14975,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else {
       h += '<p class="lr-tabn">이 문제는 보기가 표(A·B·C·D 칸)로 짜여 있어요. <b>원본 PDF p.' + it.p + '</b>에서 확인해 주세요.</p>';
     }
-    if (it.s && it.s.length) {
+    if (solLinesQ && solLinesQ.length) {
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(it.s, true, p.i); }); })) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) +
+        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(solLinesQ, true, p.i); }); })) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it, mnsQ) +
         lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
       var qOpen2 = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen2 ? ' open' : '') + '>' + lrSumHtml(it, qOpen2) +
-        '<div class="lr-solb lr-akeyonly" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
+        '<div class="lr-solb lr-akeyonly" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it, mnsQ) + lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     }
     h += '<div class="lr-tools">' + lrRedoBtn(p, it, st) + lrAiBtn(p, it) + lrWrongBtn(p, it) + '</div>';
     h += lrInlineMemo(p, it);

@@ -1387,12 +1387,13 @@ body.boss .quiz::before{content:"";position:absolute;inset:0;pointer-events:none
 .ox-fb.ok b{color:#8ee8c4} .ox-fb.no b{color:#ffb3b3}
 .ox-fb>span{display:block;color:var(--ink)}
 .ox-fb i{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:800;color:var(--gold)}
-.ox-mn{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(110,139,255,.1);border:1px solid rgba(110,139,255,.28)}
+.ox-mn{margin-top:9px;padding:9px 11px;border-radius:10px;background:rgba(110,139,255,.1);border:1px solid rgba(110,139,255,.28)}
 .ox-mn-item{font-size:13px;line-height:1.6;color:var(--ink)}
-.ox-mn-item+.ox-mn-item{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(110,139,255,.25)}
-.ox-mn-item b{display:inline;color:#93c5fd;font-size:13.5px;margin-right:4px}
-.ox-mn-item span{color:var(--ink2);font-weight:700}
-.ox-mn-item div{margin-top:3px;color:var(--ink2);font-size:12.5px;line-height:1.6}
+.ox-mn-item+.ox-mn-item{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(110,139,255,.25)}
+/* 12/27 (IMG_6380): 제목은 위 한 줄로 분리(굵게·파랑), 주제·본문은 그 아래 — 제목과 본문이 한 줄에 붙지 않게 */
+.ox-mn-item b.ox-mn-k{display:block;color:#93c5fd;font-size:15px;font-weight:800;line-height:1.5;margin:0 0 3px;letter-spacing:-.2px;word-break:keep-all}
+.ox-mn-item .ox-mn-t{display:block;color:var(--ink2);font-size:12.5px;font-weight:700;line-height:1.5;margin:0 0 4px;word-break:keep-all}
+.ox-mn-item .mn-m-box{background:rgba(0,0,0,.16);border-color:rgba(255,255,255,.08)}
 .ox-next{flex:1;padding:12px;font-size:14px;font-weight:900}
 .ox-idk{width:100%;margin-top:8px;padding:10px;font-size:12.5px;font-weight:800;border-radius:12px}
 .ox-idk:disabled{opacity:.4}
@@ -1905,10 +1906,18 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .mn-k-row{margin:2px 0 9px}
 .mn-k-badge{display:inline-block;font-size:19px;font-weight:900;letter-spacing:.5px;color:#fff;background:rgba(110,139,255,.16);border:1px solid rgba(110,139,255,.4);border-radius:10px;padding:5px 12px;line-height:1.35;word-break:keep-all}
 
-/* 풀이 상자 */
-.mn-m-box{background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;margin:0 0 9px}
-.mn-m-line{font-size:13px;font-weight:700;color:#e2e8f5;line-height:1.6}
-.mn-m-line:not(:last-child){margin-bottom:5px;padding-bottom:5px;border-bottom:1px dashed rgba(255,255,255,.08)}
+/* 풀이 상자 — 12/27 (IMG_6380): ' / '로 나눈 한 분류 = 한 줄, 머리말(굵게·밝게) + ' = ' + 세부항목(작고 차분한 색),
+   줄 간격 line-height 1.7 · 줄 사이 6px 이상. 두문자 탭·문제은행·자료실·1줄 OX 카드가 같은 클래스를 쓴다 */
+.mn-m-box{background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin:0 0 9px}
+.mn-m-line{font-size:13.5px;font-weight:600;color:#e2e8f5;line-height:1.7;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.mn-m-line + .mn-m-line{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.08)}
+.mn-m-h{font-weight:800;color:#fff}
+.mn-m-d{font-weight:500;font-size:12.5px;line-height:1.65;color:#b8c2d6}
+.mn-m-t{font-weight:600;color:#e2e8f5}
+.fb-mn .mn-m-box,.lr-mn .mn-m-box,.ox-mn .mn-m-box{background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.08);padding:8px 10px;margin:5px 0 0}
+.fb-mn .mn-m-line,.lr-mn .mn-m-line,.ox-mn .mn-m-line{font-size:13px;line-height:1.65;color:#f0e6cf}
+.fb-mn .mn-m-h,.lr-mn .mn-m-h,.ox-mn .mn-m-h{color:#fff}
+.fb-mn .mn-m-d,.lr-mn .mn-m-d,.ox-mn .mn-m-d{font-size:12.4px;color:#ded2b4}
 
 /* 암기 팁 상자 */
 .mn-d-box{display:flex;align-items:flex-start;gap:7px;background:rgba(255,194,75,.06);border-left:3px solid var(--gold);border-radius:4px 9px 9px 4px;padding:8px 10px;margin:0 0 9px}
@@ -1931,10 +1940,11 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .mn-empty b{display:block;font-size:14px;font-weight:900;color:var(--ink);margin-bottom:8px}
 .mn-empty p{font-size:12.5px;line-height:1.7;color:var(--ink2);margin:0}
 /* 해설 안의 🔤 두문자 줄 */
-.fb-mn{margin:0 0 11px;padding:8px 10px;border-radius:11px;background:rgba(255,194,75,.07);border:1px solid rgba(255,194,75,.25)}
+.fb-mn{margin:0 0 11px;padding:9px 11px;border-radius:11px;background:rgba(255,194,75,.07);border:1px solid rgba(255,194,75,.25)}
 .fb-mn-h{display:block;font-size:12px;font-weight:900;color:var(--gold);margin-bottom:3px}
 .fb-mn-row{font-size:12.8px;line-height:1.55;color:#f0e6cf}
-.fb-mn-row b{color:#fff;font-weight:900;margin-right:6px}
+/* 12/27 (IMG_6380): 제목(두문자 약어)은 위 한 줄로 분리 — 굵게·15px·여백 확보 (본문이 제목 오른쪽에 붙지 않게) */
+.fb-mn-row b.fb-mn-k{display:block;color:#fff;font-size:15px;font-weight:800;line-height:1.5;margin:0 0 3px;letter-spacing:-.2px;word-break:keep-all}
 .fb-mn-row i{font-style:normal;color:#ded2b4}
 
 /* --- 📊 내 약점 한눈에: 누적 풀이 분수 (맞힌/푼) --- */
@@ -2690,12 +2700,14 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-vv.x{color:#cdefff;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.5)}
 .lr-vans{flex:0 0 auto;font-style:normal;font-size:12px;font-weight:900;color:#0b0d10;background:#8ee8c4;
   border-radius:6px;padding:1px 5px;margin-left:3px;align-self:center}
-.lr-mn{margin:10px 0 2px;padding:8px 10px;border-radius:11px;background:rgba(255,194,75,.07);
+.lr-mn{margin:10px 0 2px;padding:9px 11px;border-radius:11px;background:rgba(255,194,75,.07);
   border:1px solid rgba(255,194,75,.26)}
 .lr-mn-h{display:block;font-size:12px;font-weight:900;color:var(--gold);margin-bottom:3px;letter-spacing:-.2px}
 .lr-mn-row{font-size:12.8px;line-height:1.55;color:#f0e6cf;letter-spacing:-.25px}
-.lr-mn-row b{color:#fff;font-weight:900;margin-right:6px}
+/* 12/27 (IMG_6380): 제목은 위 한 줄로 분리(굵게·15px), 주제·본문은 그 아래 줄 */
+.lr-mn-row b.lr-mn-k{display:block;color:#fff;font-size:15px;font-weight:800;line-height:1.5;margin:0 0 3px;letter-spacing:-.2px;word-break:keep-all}
 .lr-mn-row i{font-style:normal;color:#ded2b4}
+.lr-mn-t{display:block;font-style:normal;font-weight:800;color:#FFF3D6;font-size:12.8px;line-height:1.55;margin:0 0 4px;word-break:keep-all}
 /* 🔎 쉬운 예 — 자료실 문항 공통 (v7.3.101 · 수진 님 12/17) · 문제은행 .fb-ex와 같은 계열 색 */
 .lr-ex{margin:10px 0 2px;padding:8px 10px;border-radius:11px;background:rgba(120,200,255,.07);
   border:1px solid rgba(120,200,255,.22);font-size:12.8px;line-height:1.66;color:var(--ink);
@@ -3361,7 +3373,7 @@ mark.hl-t::after{left:-.22em;right:-.22em;top:-.34em;bottom:-.18em}
 .fb-mn-type{font-size:12px;font-weight:900;color:#0b0d10;background:var(--gold);border-radius:5px;padding:1px 5px;letter-spacing:0}
 .fb-mn-type.sum{background:#9fd0ff}
 .fb-mn-type.num{background:#b9f0c8}
-.fb-mn-t{display:block;font-style:normal;font-weight:900;color:#FFF3D6;margin:1px 0 2px}
+.fb-mn-t{display:block;font-style:normal;font-weight:800;color:#FFF3D6;font-size:12.8px;line-height:1.55;margin:0 0 4px;word-break:keep-all}
 .fb-mn-m{display:block;font-size:12.4px;line-height:1.55;color:#ded2b4}
 .fb-mn-d{margin-top:5px;padding-top:5px;border-top:1px dashed rgba(255,194,75,.28);font-size:12px;line-height:1.6;color:#e8dfc8}
 .fb-mn-no{margin-top:6px;padding:4px 9px;border-radius:99px;border:1px dashed var(--line2);background:transparent;font-size:12px;font-weight:800;color:var(--ink3)}
@@ -3607,13 +3619,30 @@ mark.kw.kwl.kwj{margin-right:.34em}
 .rvp-why{margin:10px 0 0;padding-top:9px;border-top:1px solid var(--line);
   font-size:12px;line-height:1.55;color:var(--ink3);word-break:keep-all}
 
-/* v7.3.89 🖍 내가 칠하는 표시 — 해설 글자를 고르면 화면 아래 칠하기 막대 */
-.um-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:4px;
+/* v7.3.89 🖍 내가 칠하는 표시 — 해설 글자를 고르면 화면 아래 칠하기 막대
+   12/27 (IMG_6382): 핑크·라임·오렌지·노랑 추가 — 색 버튼은 가로 스크롤(.um-scroll), 지우기·보내기는 오른쪽 고정(.um-fixed) */
+mark.um-pink,mark.um-lime,mark.um-orange,mark.um-yellow{border-radius:4px;padding:0 2px;font-weight:700;border-bottom:1.5px solid transparent;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.um-pink{background:rgba(244,114,182,.24);color:#FBCFE8;border-bottom-color:rgba(244,114,182,.6)}
+mark.um-lime{background:rgba(163,230,53,.20);color:#D9F99D;border-bottom-color:rgba(163,230,53,.55)}
+mark.um-orange{background:rgba(251,146,60,.22);color:#FED7AA;border-bottom-color:rgba(251,146,60,.6)}
+mark.um-yellow{background:rgba(251,191,36,.22);color:#FDE68A;border-bottom-color:rgba(251,191,36,.6)}
+mark.um-pink.hl-u,mark.um-lime.hl-u,mark.um-orange.hl-u,mark.um-yellow.hl-u{background:none;border-bottom:0;border-radius:0;padding:0;
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-skip-ink:none}
+mark.um-pink.hl-u{color:#FBCFE8;text-decoration-color:#f472b6}
+mark.um-lime.hl-u{color:#D9F99D;text-decoration-color:#a3e635}
+mark.um-orange.hl-u{color:#FED7AA;text-decoration-color:#fb923c}
+mark.um-yellow.hl-u{color:#FDE68A;text-decoration-color:#fbbf24}
+.um-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:4px;align-items:stretch;
   padding:6px;border-radius:14px;background:rgba(17,24,39,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.45);
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;max-width:100%}
 .um-bar.hidden{display:none}
-.um-b{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  padding:4px 0;border:0;border-radius:10px;background:rgba(255,255,255,.06);color:#e5e7eb;font:inherit;cursor:pointer}
+.um-scroll{flex:1 1 auto;min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.um-scroll::-webkit-scrollbar{display:none}
+.um-fixed{flex:0 0 auto;display:flex;gap:4px;padding-left:4px;margin-left:2px;border-left:1px solid rgba(255,255,255,.12);background:rgba(17,24,39,.97);border-radius:0 10px 10px 0}
+.um-b{flex:0 0 auto;min-width:54px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:4px 7px;border:0;border-radius:10px;background:rgba(255,255,255,.06);color:#e5e7eb;font:inherit;cursor:pointer;white-space:nowrap}
+.um-fixed .um-b{min-width:50px;padding:4px 8px}
 .um-b:active{background:rgba(255,255,255,.16)}
 .um-b .um-g{font-size:15px;line-height:1.6;font-weight:700}
 .um-b .um-g mark.hl-o,.um-b .um-g mark.hl-t{margin:0 .5em}
