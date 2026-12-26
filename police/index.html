@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612261425';
+  var VER = '202612261510';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612261425">
+<link rel="stylesheet" href="style.css?v=202612261510">
 </head>
 <body>
 
@@ -730,8 +730,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612261425"></script>
-<script src="data.js?v=202612261425"></script>
-<script src="app.js?v=202612261425"></script>
+<script src="lib.js?v=202612261510"></script>
+<script src="data.js?v=202612261510"></script>
+<script src="app.js?v=202612261510"></script>
 </body>
 </html>

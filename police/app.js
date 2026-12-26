@@ -14876,7 +14876,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<span class="lr-pg">p.' + it.p + '</span></div>';
     if (it.h) h += '<div class="lr-stitle">' + esc(it.h) + '</div>';
     /* 보충지문 본문은 읽기 자료라 형광펜 상한을 두지 않는다 (해설만 2개 상한) */
-    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body">' + lrLinesHtml(it.t, true, p.i, false, true) + '</div>' : '';
+    /* 12/26: 보충지문 본문(t)에도 문제은행 범죄학과 같은 판정 규칙(s:'cri' — 파란·빨간 판정 밑줄 없음)과 문항 kw(같은 색 짝 p1u·p1h… 포함)를 적용한다 */
+    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body">' + pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(it.t, true, p.i, false, true); }); }) + '</div>' : '';
     var tblHtml = it.th ? '<div class="lr-tblwrap">' + it.th + '</div>' : '';
     if (it.tb === 'after') { h += bodyHtml + tblHtml; } else { h += tblHtml + bodyHtml; }
     if (it.img) h += '<figure class="lr-fig"><img src="' + esc(it.img) + '" alt="' + esc(it.imc || '원본 PDF 표·도식') + '" loading="lazy" data-limg="1">' +
