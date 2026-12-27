@@ -3817,13 +3817,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       (oxSk ? '<span class="src-cls ' + oxSk.k + ' q-srcmini hidden" id="oxSrcCls">' + oxSk.t + '</span> ' : '') +
       '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
       sureRowHtml('oxSure') + '</div>' +
-      '<div class="ox-stmt">' + oxStmtHtml(it.st) + '</div>' +
+      '<div class="ox-stmt" data-um="' + esc(pnKeyQ(it.q) + ':s') + '">' + oxStmtHtml(it.st) + '</div>' +   /* 12/27: 1줄 OX 문장도 내 표시 구역 */
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
       '<button class="ox-choice x" data-ox="X"><b>X</b><i>틀린 문장</i></button></div>' +
       '<button class="btn ghost ox-idk" id="oxIdk">🤷 잘 모르겠어요</button>' +
       '<div class="ox-fb" id="oxFb"></div>' +
       memoBlock(oxMemoKey(it));
+    umPaintAll($('#oxBody'));   /* 12/27: OX 문장(data-um :s)·피드백 내 표시 복원 */
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.onclick = function () { answerOx(b.getAttribute('data-ox'), b); };
     });
@@ -4053,7 +4054,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          12/27 (1묶음 ③): 빨강(kw 'p'·'pu')도 칠하지 않는다 — 범죄학은 밑줄+형광펜만 */
         kwmS = criNoRedMap(kwm);
       }
-      if (stEl && kwmS) stEl.innerHTML = oxStmtKwHtml(it.st, kwmS);
+      if (stEl && kwmS) { stEl.innerHTML = oxStmtKwHtml(it.st, kwmS); umPaintZone(stEl); }   /* 12/27: 답한 뒤 문장을 다시 그려도 내 표시 유지 */
       var mkBtn = $('#oxMark');
       if (mkBtn) mkBtn.onclick = function () {
         if (S.wrong[q.i]) {
@@ -4929,6 +4930,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<button class="btn ghost q-idk" id="qIdk" type="button">🤷 잘 모르겠어요</button>';
     h += memoBlock(q.i, { closed: true });   /* 12/19 ②: 풀기 전엔 메모 접힘('메모 있음 · 눌러서 보기') — 답하면 펼쳐 볼 수 있다 */
     $('#qBody').innerHTML = h;
+    umPaintAll($('#qBody'));   /* 12/27: 지문(data-um :b)에 칠한 내 표시도 새로고침·재진입 뒤 복원 */
     $('#qBody').scrollTop = 0;
     qStickFit();
     $('#qFb').classList.add('hidden');
@@ -7302,12 +7304,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var o = {};
     return (a || []).filter(function (x) { return x && !o[x] && (o[x] = 1); });
   }
+  /* 12/27 (IMG_6499): '피해자 - 가해자 상호작용이론'처럼 하이픈·가운뎃점 양옆을 띄어 쓰거나 붙여 쓴 표기 차이도 같은 이름으로 본다
+     — 목록의 '-'는 [-‐‑–—] 앞뒤 공백 0~1칸, '·'는 [·ㆍ・•] 앞뒤 공백 0~1칸으로 받는다 (띄어쓰기 때문에 반쪽 이론명이 되던 원인) */
+  function hlSepPat(e) {
+    return String(e).replace(/-+/g, '\\s?[-‐‑–—]\\s?').replace(/[·ㆍ・•]/g, '\\s?[·ㆍ・•]\\s?');
+  }
+  function hlKeyNorm(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, '').replace(/[-‐‑–—]/g, '-').replace(/[ㆍ・•]/g, '·');
+  }
   function hlRe(list, extra) {
     var t = hlUniq(list).slice().sort(function (a, b) { return b.length - a.length; })
       .map(function (x) {
         var e = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s?');
         /* 12/23 (IMG_5822): '아노미 이론'·'하위문화 이론'처럼 이론·학파 앞을 띄어 쓴 형태도 같은 이름으로 잡는다 */
-        return e.replace(/(이론|학파|원인론)$/, '\\s?$1');
+        e = e.replace(/(이론|학파|원인론)$/, '\\s?$1');
+        return hlSepPat(e);
       });
     if (extra) t = t.concat(extra);
     return new RegExp('(?:' + t.join('|') + ')', 'g');
@@ -8213,7 +8224,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (HL_SCHOLAR_NORM) return HL_SCHOLAR_NORM;
     HL_SCHOLAR_NORM = {};
     (HL_SCHOLAR || []).forEach(function (x) {
-      var k = String(x).replace(/\s+/g, '').replace(/\([^)]*\)/g, '');
+      var k = hlKeyNorm(String(x).replace(/\([^)]*\)/g, ''));
       if (k) HL_SCHOLAR_NORM[k] = 1;
     });
     return HL_SCHOLAR_NORM;
@@ -8224,7 +8235,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var set = hlScholarNorm(), re = /<mark class="([^"]*)"([^>]*)>([\s\S]*?)<\/mark>/g, m;
     var PART = /(?:와는|과는|에서는|에는|에도|에게|한테|이랑|랑|으로|은|는|이|가|을|를|의|도|와|과|만|조차|마저|부터|까지|처럼|보다|에|께|이다|이에요|예요)$/;
     function stripT(x) { return String(x || '').replace(/<[^>]*>/g, ''); }
-    function keyOf(t) { return String(t || '').replace(/\s+/g, '').replace(PART, '').replace(PART, ''); }
+    function keyOf(t) { return hlKeyNorm(String(t || '')).replace(PART, '').replace(PART, ''); }
     var marks = [], plain = '', last = 0;
     while ((m = re.exec(s))) {
       plain += stripT(s.slice(last, m.index)).replace(/\s+/g, ' ');   /* 태그는 빈칸 하나로 */
@@ -8236,7 +8247,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!marks.length) return s;
     plain += stripT(s.slice(last)).replace(/\s+/g, ' ');
     function isSch(mk) {
-      var t = mk.txt.replace(/\s+/g, '').trim();
+      var t = hlKeyNorm(mk.txt).trim();
       return !!(t && (set[t] || set[keyOf(mk.txt)]));
     }
     var D_CONTRAST = /^(?:와|과|이랑|랑|의)?\s?(?:는|은)?\s?(?:달리|다르게)(?![가-힣])/;
@@ -8285,7 +8296,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function hlMajorNorm() {
     if (HL_MAJOR_NORM) return HL_MAJOR_NORM;
     HL_MAJOR_NORM = {};
-    (HL_MAJOR || []).forEach(function (x) { var k = String(x).replace(/\s+/g, ''); if (k) HL_MAJOR_NORM[k] = 1; });
+    (HL_MAJOR || []).forEach(function (x) { var k = hlKeyNorm(x); if (k) HL_MAJOR_NORM[k] = 1; });
     return HL_MAJOR_NORM;
   }
   function hlUnifyColors(html) {
@@ -8324,7 +8335,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var mn = hlMajorNorm(), hasPurpleTheory = false, majors = [];
       list.forEach(function (x) {
         var col = change[x.i] || x.col;
-        var tx = String(x.inner).replace(/<[^>]*>/g, '').replace(/\s+/g, '');
+        var tx = hlKeyNorm(String(x.inner).replace(/<[^>]*>/g, ''));
         var isTheory = /title="이론·학파"/.test(x.rest || '') || !!mn[tx] || /(?:이론|학파|범죄학|원인론)$/.test(tx);
         if (col === 'hl-scholar' && isTheory) hasPurpleTheory = true;
         if (col === 'hl-major' && isTheory) majors.push(x);
@@ -15138,7 +15149,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="lr-hh shd"><span class="lr-sbd">📖 보충지문</span><span class="lr-sno">' + esc(it.n) + '</span>' +
       (secName ? '<span class="lr-secname">' + esc(secName) + '</span>' : '') +
       '<span class="lr-pg">p.' + it.p + '</span></div>';
-    if (it.h) h += '<div class="lr-stitle">' + esc(it.h) + '</div>';
+    if (it.h) h += '<div class="lr-stitle" data-um="' + esc(umBodyKey(p, it) + ':h') + '">' + esc(it.h) + '</div>';   /* 12/27 (IMG_6498): 제목도 내 표시 구역 — 드래그하면 #umBar */
     /* 보충지문 본문은 읽기 자료라 형광펜 상한을 두지 않는다 (해설만 2개 상한) */
     /* 12/26: 보충지문 본문(t)에도 문제은행 범죄학과 같은 판정 규칙(s:'cri' — 파란·빨간 판정 밑줄 없음)과 문항 kw(같은 색 짝 p1u·p1h… 포함)를 적용한다 */
     /* 12/27 (IMG_6478): 보충지문 본문(t)·표(th)에도 밑줄/형광펜 툴바가 뜨게 data-um 을 단다 (문제 지문·해설과 같은 키 규칙, 표는 ':t') */
@@ -17879,6 +17890,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<p class="mini-note">정답은 제출할 때 한꺼번에 채점해요. 표시하지 않은 문항은 제출 전에 알려 드려요.</p>' +
       memoBlock(q.i);
     $('#qBody').innerHTML = h;
+    umPaintAll($('#qBody'));   /* 12/27: 미니 모의고사 지문(data-um :b) 내 표시 복원 */
     $('#qBody').scrollTop = 0;
     qStickFit();
     bindMemo($('#qBody'));
