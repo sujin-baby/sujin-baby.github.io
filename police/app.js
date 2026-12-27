@@ -7880,12 +7880,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!plain && HL_PN && HL_PN.s === 'cri') {
       raw = raw.replace(/\[\[([^\[\]\n]{1,40})\]\](\s*(?:이|가|은|는|도)?\s*(?:보다|아니라|아니고|아닌|아니면)\s*)(?=\[\[)/g, function (m0, a, tail) { return a + tail; });
     }
+    /* 12/27 (IMG_6567 · 수진 님): 선지 해설 맨 앞의 괄호 주제 라벨 '(낙인이론)'·'(사회해체이론)'은 자동 강조(노랑 이론명) 대상에서 뺀다 —
+       같은 줄인데 어떤 줄은 노랑이 붙고 어떤 줄은 빠지는 들쭉날쭉은 HL_MAX(2) 자리를 라벨이 줄마다 차지했기 때문.
+       괄호 바로 뒤가 공백일 때만 라벨로 본다 — '(가)를'·'(가)(나)'처럼 보기 기호를 가리키는 괄호는 그대로 강조 판단에 맡긴다.
+       본문 안에서 개념으로 쓰인 '낙인이론'은 이 앞머리 범위 밖이므로 그대로 강조된다 */
+    var HL_LABEL_END = 0;
+    var hlm = /^\s*(?:[①-④㉠-㉥]\s*)?(?:\(\s*(?:O|X|○|×)\s*\)\s*)?\((?!(?:O|X|○|×)\s*\))[^()\n]{1,40}\)(?=\s)/.exec(raw);
+    if (hlm) HL_LABEL_END = hlm[0].length;
     /* [[핵심구문]] → 긍정 빨강(hl-pos) / 부정 파랑(hl-neg) / 그 밖은 핵심 키워드 민트. 대괄호는 화면에 남기지 않는다
        · 문제 지문(plain)은 참·거짓이 색으로 드러나면 안 되므로 늘 민트 */
     var pm = plain ? null : (HL_PNM || pnMap(raw));
     raw = raw.replace(/\[\[([^\[\]\n]{1,70})\]\]/g, function (m0, inner, off) {
       var d = plain ? '' : pnTake(pm, inner), at = off - 4 * nStrip, cls = plain ? 'hl-key' : pnCls(d);
       nStrip++;
+      if (at < HL_LABEL_END) return inner;   /* 맨 앞 괄호 주제 라벨 안의 표시는 자동 강조하지 않는다 (대괄호만 뗀다) */
       /* v7.3.86: 하나하나 대조해서 '표시 안 함'으로 정한 말 — v7.3.90: 자리를 막아 둔다 (전에는 안쪽 '성립하지 않는다'에 함정 규칙이 파랑을 다시 칠했다) */
       if (d && d.v === '-') { cands.push([at, at + inner.length, 'hl-no', 9]); return inner; }
       /* 긍정·부정 핵심구는 학자명·학파 낱말보다 먼저 — 색이 곧 뜻이라 중간이 끊기면 안 된다 */
@@ -7895,12 +7903,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/26 (IMG_6326·6327): 짝(hl-pair) 블록에서는 자동 강조를 하나도 치지 않는다 — 짝 표시만 남긴다 */
     if (!HL_BLK_PAIR) {
     /* 그 문항 PDF에서 굵게 찍힌 말 — 계층 분류에 걸리지 않으면 핵심 키워드로 */
-    if (bid) pdfHlRanges(raw, bid).forEach(function (r) { if (!plain && pnFixed(raw.slice(r[0], r[1])) === '-') return; cands.push([r[0], r[1], 'hl-key', 1]); });
+    if (bid) pdfHlRanges(raw, bid).forEach(function (r) { if (r[0] < HL_LABEL_END) return; if (!plain && pnFixed(raw.slice(r[0], r[1])) === '-') return; cands.push([r[0], r[1], 'hl-key', 1]); });
     /* 낱말 계층 — 우선순위가 높은 층이 낮은 층을 잘라 낸다 */
     function scan(re, cls, pr, ok, wok) {
       re.lastIndex = 0;
       var m;
       while ((m = re.exec(raw))) {
+        if (m.index < HL_LABEL_END) continue;   /* 맨 앞 괄호 주제 라벨 안은 자동 강조하지 않는다 (12/27 IMG_6567) */
         if (ok && !ok(m[0], m.index, m.index + m[0].length)) continue;
         if (!(wok || hlWordOk)(raw, m.index, m[0].length)) continue;   /* 낱말 중간에서 걸리는 표시는 치지 않는다 (12/10) */
         if (!plain && pnFixed(m[0]) === '-') continue;      /* v7.3.86: 문항별로 '표시 안 함'(형사법 '올린' ≠ 학자 올린) */
