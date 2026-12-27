@@ -4625,9 +4625,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return out;
   }
   function umWhere(k) {
-    var body = /:b$/.test(k);
-    if (body) k = k.slice(0, -2);
-    return (/^q:/.test(k) ? '문제 ' + k.slice(2) : '자료실 ' + k) + (body ? ' 지문' : '');
+    var tbl = /:b:t$/.test(k), body = !tbl && /:b$/.test(k);
+    if (tbl) k = k.slice(0, -4);
+    else if (body) k = k.slice(0, -2);
+    return (/^q:/.test(k) ? '문제 ' + k.slice(2) : '자료실 ' + k) + (tbl ? ' 표' : (body ? ' 지문' : ''));
   }
   function umDesc(r) { return r.c === '-' ? '표시 빼기' : (UM_NAME[r.c] || '') + ' ' + (r.c === 'R' || r.c === 'B' ? UM_SHN[r.sh] || '밑줄' : (UM_EXTRA.test(r.c) ? (r.sh === 'u' ? '밑줄' : '형광펜') : '형광')); }
   function umMsg(rows) {
@@ -11064,7 +11065,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         { k: '범죄전이', w: '레페토', c: ['공간', '시간', '전술', '목표물', '기능'], t: '공시전목기' }
       ] },
       { u: '범죄예방과 CPTED', g: 'CPTED·방어공간', rows: [
-        { k: 'CPTED 5원칙', w: '환경설계', c: ['자연적 감시', '영역성 강화', '활동의 활성화', '접근통제', '유지관리'], t: '자·영·활·접·유' },
+        { k: 'CPTED 5원칙', w: '환경설계', c: ['자연감시', '자연적인 접근 통제', '영역성 강화', '보수 관리', '활동 지원'], t: '자자영보활' },
         { k: '방어공간', w: '뉴먼', c: ['영역성', '자연적 감시', '이미지', '환경'], t: '뉴먼 4원칙' },
         { k: '거리의 눈', w: '제이콥스', b: ['자연적 감시 = 사람들의 시선', '도시 설계로 감시를 높임'] }
       ] },
@@ -13429,6 +13430,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mn-cri-157", "s": "cri", "k": "클예기행", "t": "클리나드·예거 — 기업범죄 유형 (행위영역 기준)", "m": "기업범죄 행위영역 기준 분류", "d": "클리나드·예거의 기업범죄 유형 분류는 행위영역 기준. 에델헤르츠(에가)·티오(티피)·무어(무방)의 화이트칼라범죄 분류와 구분.", "hit": ["클리나드·예거","클리나드와 예거","예거","행위영역","기업범죄 유형"], "src": "수진 님 두문자 (26.12.26) · 박상민 범죄학"},
     {"id": "mn-cri-158", "s": "cri", "k": "책가피비고", "t": "사이커스·맛차 — 중화기술 5유형", "m": "책임의 부정 · 가해의 부정 · 피해자의 부정 · 비난자의 비난 · 고등(높은) 충성심에의 호소", "d": "사이커스·맛차의 중화기술이론 5가지예요. 책=책임의 부정, 가=가해의 부정, 피=피해자의 부정, 비=비난자의 비난, 고=고등(높은) 충성심에의 호소. 책임의 부정(내 잘못이 아니다·환경 탓)과 가해의 부정(훔친 게 아니라 빌린 것)을 헷갈리지 않게 구분.", "hit": ["중화기술", "중화이론", "중화의 기술", "중화의 기법", "책임의 부정", "가해의 부정", "피해자의 부정", "비난자의 비난", "비난자에 대한 비난", "충성심에의 호소", "충성심에 호소"], "src": "수진 님 두문자 (26.12.27) · 박상민 범죄학"},
     {"id": "mnadd-cri-205", "s": "cri", "k": "침해 해서 악성 · 그외 나머지 · 불콘 성도명스", "t": "사이버범죄의 유형 (경찰청 분류기준)", "m": "정보통신망 침해 = 해킹 · 서비스 거부공격(DDoS 등) · 악성프로그램 / 정보통신망 이용 = 사이버 사기 · 사이버 금융범죄(피싱·파밍·스미싱·메모리해킹·몸캠피싱 등) · 개인·위치정보 침해 · 사이버 저작권 침해 · 사이버 스팸메일 / 불법콘텐츠 = 사이버 성폭력 · 사이버 도박 · 사이버 명예훼손·모욕 · 사이버 스토킹", "d": "침해 해서 악성 = 정보통신망 침해 범죄(해킹·서비스 거부공격(DDoS 등)·악성프로그램, + 기타). 그외 나머지 = 정보통신망 이용 범죄(사이버 사기, 사이버 금융범죄(피싱·파밍·스미싱·메모리해킹·몸캠피싱 등), 개인·위치정보 침해, 사이버 저작권 침해, 사이버 스팸메일, + 기타). 불콘 성도명스 = 불법콘텐츠 범죄(사이버 성폭력·사이버 도박·사이버 명예훼손·모욕·사이버 스토킹, + 사이버 스팸메일·기타). 참고: 비싱 = 뱅크(Bank)의 B — 금융기관을 가장하는 수법.", "hit": ["정보통신망 침해", "정보통신망 이용", "불법콘텐츠", "불법 콘텐츠"], "src": "박상민 Justice 범죄학 교재 필기 사진 (2026-12-26 수진 님 · IMG_6356)"},
+    {"id": "mn-cri-159", "s": "cri", "k": "자자영보활", "t": "CPTED의 기본 원리 (5가지)", "m": "자 = 자연감시 / 자 = 자연적인 접근 통제 / 영 = 영역성 강화 / 보 = 보수 관리 / 활 = 활동 지원", "d": "CPTED의 기본 원리 다섯 가지예요. 자=자연감시, 자=자연적인 접근 통제, 영=영역성 강화, 보=보수 관리, 활=활동 지원. 예시와 짝지어 나와요 — 가로등·CCTV=자연감시, 출입구 단일화=자연적인 접근 통제, 울타리·표지판=영역성 강화, 낙서 제거·파손 즉시 보수=보수 관리, 놀이터·벤치·체육시설=활동 지원.", "hit": ["자연감시", "자연적인 접근 통제", "자연적 접근통제", "영역성 강화", "영역성의 강화", "보수 관리", "유지관리", "활동 지원", "활동성 지원", "활동의 지원", "활동의 활성화", "활동성의 활성화", "CPTED의 기본원리", "CPTED 기본원리", "기본원리"], "src": "수진 님 두문자 (26.12.27) · 박상민 범죄학"},
   ];
   var MN_SUB = { crim: '형사법 · 신광은', pol: '경찰학 · 장정훈', cri: '범죄학 · 박상민' };
   var MN = { f: 'all', edit: '', form: false, scope: 'progress', hide: false, shown: {} };
@@ -13501,7 +13503,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/27 — park6: 상황적 범죄예방 5기법(노위보자변) 카드가 CPTED·방어공간·깨진 유리창·전이효과 문항(park6#10·5b·10b·18c·20c)에 붙던 것 차단 */
     'mn-cri-126': /CPTED|환경설계|방어\s*공간|깨진\s*유리창|전이\s*효과/,
     /* 12/27 — park6 18b: 실질적 의미의 범죄 6가지 접근 카드가 피해자 최협의·협의·광의 문항에 붙던 것 차단 */
-    'mn-cri-101': /최협의|협의의\s*피해자|광의의\s*피해자/
+    'mn-cri-101': /최협의|협의의\s*피해자|광의의\s*피해자/,
+    /* 12/27 수진 님 — 자자영보활(CPTED 기본 원리 5가지) 카드는 원리 5가지 문항에만.
+       제프리 범죄대책 모델·제프리 CPTED 전략(동기강화)·방어공간(뉴먼)·깨진 유리창·범죄전이·상황적 범죄예방·세대 CPTED 문항 차단 */
+    'mn-cri-159': /범죄억제모델|사회복귀모델|범죄대책\s*모델|범죄대책모델|3대\s*모델|3가지\s*모델|3모델|동기\s*강화|방어\s*공간|뉴먼|뉴만|Newman|깨진\s*유리창|윌슨|켈링|Wilson|Kelling|범죄\s*전이|레페토|Reppetto|상황적\s*범죄\s*예방|클라크|코니쉬|Clarke|Cornish|SARA|2세대|3세대|세대\s*CPTED|시민방범/
   };
   /* 카드별 필요 조건 — 지문이나 정답 선지에 이 주제어가 없으면 그 카드는 붙이지 않는다 (12/13)
      '신고하여야'·'위법성이 조각'·'이의신청'·'인권존중'처럼 여러 법에 두루 나오는 말이나
@@ -13549,7 +13554,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     'mn-cri-136': /연령과\s*범죄율|연령-범죄율|연령과\s*범죄에|그린버그|Greenberg/,   /* 연령-범죄율 연구자 3인 — '연령-범죄곡선'만 스친 문항 차단 */
     'mn-cri-120': /머튼|Merton/   /* 머튼 긴장이론 — 밀러(park4#09) 해설의 '적응방식' 낱말만 보고 붙던 것 차단 */,
     /* 12/27 수진 님 — 책가피비고(사이커스·맛차 중화기술 5유형) 카드는 중화기술·5가지 부정/호소 문항에만 */
-    'mn-cri-158': /중화기술|중화이론|중화의\s*기술|중화의\s*기법|책임의\s*부정|가해의?\s*부정|피해자의\s*부정|비난자|충성심/
+    'mn-cri-158': /중화기술|중화이론|중화의\s*기술|중화의\s*기법|책임의\s*부정|가해의?\s*부정|피해자의\s*부정|비난자|충성심/,
+    /* 12/27 수진 님 — 자자영보활(CPTED 기본 원리 5가지) 카드는 CPTED 기본원리·원리명이 지문이나 정답에 있는 문항에만 */
+    'mn-cri-159': /CPTED|셉테드|자연감시|자연적\s*감시|자연적\s*접근\s*통제|자연적\s*접근통제|영역성\s*강화|영역성의\s*강화|보수\s*관리|유지관리|활동\s*지원|활동성\s*지원|활동의\s*지원|활동성의\s*활성화|활동의\s*활성화/
   };
   /* 카드 종류 — 화면 배지로 구분한다 (초성·약어 / 문장 요약 / 공식·숫자) */
   function mnType(it) {
@@ -14044,10 +14051,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     openLibRead(id);
     var p = PRINT_BY[id];
     if (!p) return;
+    /* 12/27: 문제/보충지문 탭을 나눈 뒤로는 그 항목이 속한 탭 안에서 찾는다 */
+    LR.tab = rec.it.sec ? 's' : 'q';
     var list = lrTabList(lrFlat(p));
     var j = -1;
     for (var i = 0; i < list.length; i++) if (itemKeyFor(p, list[i].it) === key) { j = i; break; }
-    if (j >= 0) { LR.tab = 'all'; LR.view = 'one'; LR.idx = j; lrRender(); }
+    if (j >= 0) { LR.view = 'one'; LR.idx = j; lrRender(); }
   }
   function libTwinMark(it, on) {
     var tq = libTwin(it);
@@ -14430,7 +14439,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return h + '</div>';
     }).join('');
   }
-  var LR = { id: '', sol: false, ans: {}, hist: {}, mode: 'print', back: null, tab: 'all', view: 'one', idx: 0 };
+  var LR = { id: '', sol: false, ans: {}, hist: {}, mode: 'print', back: null, tab: 'q', view: 'one', idx: 0 };
   var CIRC5 = '①②③④⑤⑥⑦⑧⑨⑩';
   /* ---------- 📄 자료실 빈칸(it.f) ----------
      · 자료실 빈칸 지문은 정답이 `it.s`에만 있어서, 전에는 직접 골라 풀 방법이 없고
@@ -15132,8 +15141,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (it.h) h += '<div class="lr-stitle">' + esc(it.h) + '</div>';
     /* 보충지문 본문은 읽기 자료라 형광펜 상한을 두지 않는다 (해설만 2개 상한) */
     /* 12/26: 보충지문 본문(t)에도 문제은행 범죄학과 같은 판정 규칙(s:'cri' — 파란·빨간 판정 밑줄 없음)과 문항 kw(같은 색 짝 p1u·p1h… 포함)를 적용한다 */
-    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body">' + pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(it.t, true, p.i, false, true); }); }) + '</div>' : '';
-    var tblHtml = it.th ? '<div class="lr-tblwrap">' + it.th + '</div>' : '';
+    /* 12/27 (IMG_6478): 보충지문 본문(t)·표(th)에도 밑줄/형광펜 툴바가 뜨게 data-um 을 단다 (문제 지문·해설과 같은 키 규칙, 표는 ':t') */
+    var bodyHtml = (it.t && it.t.length) ? '<div class="lr-body" data-um="' + esc(umBodyKey(p, it)) + '">' + pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(it.t, true, p.i, false, true); }); }) + '</div>' : '';
+    var tblHtml = it.th ? '<div class="lr-tblwrap" data-um="' + esc(umBodyKey(p, it) + ':t') + '">' + it.th + '</div>' : '';
     if (it.tb === 'after') { h += bodyHtml + tblHtml; } else { h += tblHtml + bodyHtml; }
     if (it.img) h += '<figure class="lr-fig"><img src="' + esc(it.img) + '" alt="' + esc(it.imc || '원본 PDF 표·도식') + '" loading="lazy" data-limg="1">' +
       (it.imc ? '<figcaption>' + esc(it.imc) + '</figcaption>' : '') + '</figure>';
@@ -15190,9 +15200,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function lrChipsHtml(p) {
     var c = lrCounts(p);
+    /* 12/27 (IMG_6478): 문제와 보충지문은 절대 섞지 않는다 — '전체' 칩을 빼고 두 탭만 둔다 (한 장씩/전체 보기 전환은 그대로) */
     return '<div class="lr-chiprow">' +
-      '<button class="lr-chip' + (LR.tab === 'all' ? ' on' : '') + '" type="button" data-ltab="all">전체 <b>' + (c.q + c.s) + '</b></button>' +
-      '<button class="lr-chip q' + (LR.tab === 'q' ? ' on' : '') + '" type="button" data-ltab="q">📝 문제 <b>' + c.q + '</b></button>' +
+      (c.q ? '<button class="lr-chip q' + (LR.tab === 'q' ? ' on' : '') + '" type="button" data-ltab="q">📝 문제 <b>' + c.q + '</b></button>' : '') +
       (c.s ? '<button class="lr-chip s' + (LR.tab === 's' ? ' on' : '') + '" type="button" data-ltab="s">📖 보충지문 <b>' + c.s + '</b></button>' : '') +
       '<span class="lr-vseg">' +
         '<button class="' + (LR.view === 'one' ? 'on' : '') + '" type="button" data-lview="one">한 장씩</button>' +
@@ -15264,10 +15274,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       sub.textContent = done + ' / ' + total + ' 확인' + (wr ? ' · 오답 ' + wr : '');
     }
   }
+  function lrDefaultTab(p) { var c = lrCounts(p); return c.q ? 'q' : (c.s ? 's' : 'q'); }
   function renderLibRead() {
     var p = PRINT_BY[LR.id], lib = PRINT_LIB[LR.id];
     if (!p) return;
     var c = lrCounts(p), ncard = printMemoCount(p.i), nw = printWrongCount(p.i);
+    /* 12/27: 이 프린트에 없는 탭이면 있는 탭으로 (문제 없이 보충지문만 있는 프린트는 's') */
+    if (LR.tab !== 'q' && LR.tab !== 's') LR.tab = c.q ? 'q' : 's';
+    if (LR.tab === 'q' && !c.q) LR.tab = c.s ? 's' : 'q';
+    if (LR.tab === 's' && !c.s) LR.tab = c.q ? 'q' : 's';
     $('#lrTitle').textContent = p.t;
     $('#lrSub').textContent = (p.dl ? p.dl.replace(/-/g, '.') + (p.w ? '(' + p.w + ')' : '') + ' · ' : '') +
       p.pg + '쪽' + (c.q ? ' · 문제 ' + c.q : '') + (c.s ? ' · 보충 ' + c.s : '') +
@@ -15300,8 +15315,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         cls: ' lr-memo'
       });
       h += '<p class="lr-tip">보기를 누르면 <b>그 자리에서 채점</b>되고, 틀리면 오답노트에 담겨요. 위 <b>한 장씩</b>을 누르면 카드 하나씩 넘겨 볼 수 있어요.</p>';
-      (p.x || []).forEach(function (it) {
-        if (it.k === 'h') { h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>'; return; }
+      var px = p.x || [];
+      px.forEach(function (it, ii) {
+        if (it.k === 'h') {
+          /* 12/27: 지금 탭에 이어지는 카드가 있을 때만 구역 제목을 보여 준다 (문제 탭 끝에 '보충지문' 제목만 남지 않게) */
+          var vis = false;
+          for (var jj = ii + 1; jj < px.length; jj++) {
+            var nx = px[jj];
+            if (nx.k === 'h') break;
+            if (nx.k !== 'q' && nx.k !== 's') continue;
+            if (LR.tab === 'q' && !lrIsProb(nx)) continue;
+            if (LR.tab === 's' && !nx.sec) continue;
+            vis = true; break;
+          }
+          if (!vis) return;
+          h += '<div class="lr-sec">' + esc(it.t) + '<i>p.' + it.p + '</i></div>'; return;
+        }
         if (LR.tab === 'q' && !lrIsProb(it)) return;
         if (LR.tab === 's' && !it.sec) return;
         h += lrCardHtml(p, it);
@@ -15442,7 +15471,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function openLibRead(id) {
     if (!PRINT_BY[id]) return;
     closeAiSheet();   /* 12/19: 다른 프린트가 열리면 AI 질문 시트 닫기 */
-    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.hist = {}; LR.tab = 'all'; LR.idx = 0; LR.view = 'one'; LR.sol = false; LROPEN = {};
+    LR.id = id; LR.mode = 'print'; LR.ans = {}; LR.hist = {}; LR.tab = lrDefaultTab(PRINT_BY[id]); LR.idx = 0; LR.view = 'one'; LR.sol = false; LROPEN = {};
     /* 들어갈 때마다 문제는 백지로 다시 풀 수 있게 두고, 아래 번호표(초록·오답 점)에만 지난 기록을 불러온다 */
     Object.keys(S.lans || {}).forEach(function (k) { if (k.indexOf('lib:' + id + ':') === 0) LR.hist[k] = S.lans[k]; });
     /* v7.3.99: S.lans 생기기 전(12/15 이전)에 푼 칸은 쌍둥이 기록에서 되살린다 */
