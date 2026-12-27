@@ -2490,20 +2490,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-etblwrap{margin:10px 0 4px;overflow-x:auto}
 .lr-abcd{flex:0 0 auto;margin:0 0 2px;font-size:12px;font-weight:800;color:var(--ink3);letter-spacing:-.2px}
 .lr-abcd b{color:var(--gold);font-weight:900;letter-spacing:.5px}
-.lr-etbl{caption-side:top;font-size:12px;line-height:1.5}
-.lr-etbl caption{text-align:center;font-size:12px;font-weight:900;color:#cfd6e2;letter-spacing:-.25px;padding:0 0 5px}
-.lr-etbl td{text-align:left;word-break:keep-all;overflow-wrap:anywhere;padding:5px 6px}
-.lr-etbl th{padding:5px 4px;background:rgba(110,139,255,.16);font-size:12px;font-weight:900;color:#dbe4ff;text-align:center;border:1px solid rgba(255,255,255,.14)}
-.lr-etbl td.k{width:30%;text-align:center;font-weight:900;color:var(--ink2);background:rgba(255,255,255,.05);font-size:12px;line-height:1.42}
-.lr-etbl td.k2{text-align:center;font-weight:800;color:var(--ink);background:rgba(255,255,255,.02);font-size:12px;line-height:1.42}
-.lr-etbl td.c{text-align:center;font-weight:900}
-.lr-etbl td.bul{font-size:12px;line-height:1.5;color:var(--ink2)}
-.lr-etbl td.bul b{display:block;color:#cfd6e2;font-weight:900;margin-bottom:2px;font-size:12px}
-.lr-etbl .sub{display:block;font-size:12px;font-weight:700;color:var(--ink3);margin-top:1px}
-.lr-etbl.c5{font-size:12px}
-.lr-etbl.c5 td,.lr-etbl.c5 th{padding:5px 3px}
-/* 12/27 park6 7 상황적 범죄예방의 전략 흐름 도식 — 화살표 줄은 높이만 작게 */
-.lr-etbl td.ar{padding:1px 4px;font-size:12px;line-height:1.2;font-weight:900;color:var(--ink3);background:none}
+/* .lr-etbl 표 규칙은 style.css 맨 아래 12/27 블록으로 옮겼다 — .lrt td{text-align:center} 보다 뒤에 와야 이긴다 */
 .lr-tblwrap table.lrt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.5;letter-spacing:-.3px}
 .lrt th,.lrt td{border:1px solid rgba(255,255,255,.14);padding:6px 6px;vertical-align:middle;text-align:center;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
 .lrt thead th{background:rgba(110,139,255,.16);font-size:12px;font-weight:900;color:#dbe4ff}
@@ -4318,3 +4305,62 @@ body.kbmemo .q-foot,body.kbmemo .ox-foot,body.kbmemo .lr-foot{display:none !impo
 .fb-memo-b{padding:0 9px 8px;font-size:12.5px;line-height:1.55;color:var(--ink);
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .fb-memo-b.hidden{display:none}
+
+/* ============================================================
+   12/27 (IMG_6519 · park7 Q23) — .lr-etbl 정리표 가독성 전역 개선
+   · 원인: 이 파일 아래쪽 `.lrt th,.lrt td{...text-align:center}` 가 같은 우선순위로 뒤에 있어
+     `.lr-etbl td{text-align:left}` 를 덮어썼다 → 긴 본문·불릿 칸까지 전부 가운데 정렬.
+   · 규칙: 긴 본문·불릿 칸(td, td.bul)은 왼쪽 / 라벨·기호·화살표·짧은 칸(th, td.k, td.k2, td.c, td.ar, .lr-ctr)만 가운데.
+   · `.lrt` 만 쓰는 표(park4 cols2·cols3·cols5 등)는 건드리지 않도록 `table.lrt.lr-etbl` 로만 좁혀 쓴다.
+   ============================================================ */
+table.lrt.lr-etbl{caption-side:top;font-size:13px;line-height:1.55;letter-spacing:-.015em}
+table.lrt.lr-etbl caption{text-align:center;font-size:12.5px;font-weight:900;color:#cfd6e2;letter-spacing:-.25px;padding:0 0 6px;line-height:1.4}
+table.lrt.lr-etbl th{padding:5px 5px;background:rgba(110,139,255,.16);font-size:12.5px;font-weight:900;color:#dbe4ff;text-align:center;border:1px solid rgba(255,255,255,.14)}
+table.lrt.lr-etbl td{padding:6px 8px;text-align:left;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+table.lrt.lr-etbl td.k{width:30%;text-align:center;font-weight:900;color:var(--ink2);background:rgba(255,255,255,.05);font-size:12.5px;line-height:1.45}
+table.lrt.lr-etbl td.k2{text-align:center;font-weight:800;color:var(--ink);background:rgba(255,255,255,.02);font-size:12.5px;line-height:1.45}
+table.lrt.lr-etbl td.c{text-align:center;font-weight:900}
+/* 짧은 칸 표(도식·O/X·라벨 비교)는 표 전체를 가운데로 — 글씨 굵기는 그대로 */
+table.lrt.lr-etbl.lr-ctr td{text-align:center}
+table.lrt.lr-etbl td.lr-ct{text-align:center}
+/* colgroup 으로 칸 너비를 정한 표(12/27) — td.k 의 30% 고정폭을 풀어 <col> 이 먹게 */
+table.lrt.lr-etbl.lr-cg td.k{width:auto}
+table.lrt.lr-etbl td.bul{font-size:13px;line-height:1.6;color:var(--ink2);padding:7px 9px}
+table.lrt.lr-etbl td.bul b{display:block;color:#cfd6e2;font-weight:900;margin-bottom:2px;font-size:12.5px}
+table.lrt.lr-etbl .sub{display:block;font-size:12px;font-weight:700;color:var(--ink3);margin-top:1px}
+table.lrt.lr-etbl.c5{font-size:12px}
+table.lrt.lr-etbl.c5 td,table.lrt.lr-etbl.c5 th{padding:5px 3px}
+/* 12/27 park6 7 상황적 범죄예방의 전략 흐름 도식 — 화살표 줄은 높이만 작게, 가운데 */
+table.lrt.lr-etbl td.ar{text-align:center;padding:1px 4px;font-size:12px;line-height:1.2;font-weight:900;color:var(--ink3);background:none}
+/* 불릿·번호 목록 칸(td 안 <ul><li>) — 둘째 줄이 첫째 줄 글자 시작선에 맞는다 */
+table.lrt.lr-etbl ul.lr-ebul,table.lrt.lr-etbl ol.lr-enum{margin:0;padding:0;list-style:none}
+table.lrt.lr-etbl ul.lr-ebul li{position:relative;margin:0 0 5px;padding-left:12px;font-size:inherit;line-height:1.58;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+table.lrt.lr-etbl ul.lr-ebul li:last-child{margin-bottom:0}
+table.lrt.lr-etbl ul.lr-ebul li::before{content:'';position:absolute;left:1px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+table.lrt.lr-etbl ol.lr-enum li{position:relative;margin:0 0 5px;padding-left:20px;font-size:inherit;line-height:1.58;word-break:keep-all;overflow-wrap:anywhere}
+table.lrt.lr-etbl ol.lr-enum li:last-child{margin-bottom:0}
+table.lrt.lr-etbl ol.lr-enum li::before{content:attr(value) '.';position:absolute;left:0;top:0;width:16px;text-align:right;color:var(--ink3);font-weight:800;font-variant-numeric:tabular-nums}
+table.lrt.lr-etbl .lr-ebul-h{display:block;font-size:12.5px;font-weight:900;color:#dbe4ff;line-height:1.45;margin:7px 0 4px}
+table.lrt.lr-etbl .lr-ebul-h:first-child{margin-top:0}
+table.lrt.lr-etbl .lr-etxt{font-size:13px;line-height:1.58;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+table.lrt.lr-etbl .lr-eoth{margin-top:5px;font-size:12px;font-weight:700;line-height:1.5;color:var(--ink3)}
+
+/* ============================================================
+   12/27 park7 Q16·Q23 — 찬반·장단점 2구획 카드 (390px 가로 100%)
+   · 예전: 왼쪽 30% 라벨 칸 + 오른쪽 불릿 칸 2열 표 → 라벨 칸이 비어 보이고 글줄이 좁았다
+   · 지금: 헤더 줄 + 불릿 목록 두 구획을 위아래로 쌓는다. 찬성·장점 = 초록 틴트 / 반대·단점 = 앰버 틴트
+     (형광펜 색 사전의 hl-pos 빨강·hl-neg 파랑과 섞이지 않는 칸 배경색)
+   ============================================================ */
+.lr-ethc{margin:2px 0 4px;font-size:13.5px;line-height:1.6;letter-spacing:-.015em;color:var(--ink)}
+.lr-ethc-cap{text-align:center;font-size:12.5px;font-weight:900;color:#cfd6e2;letter-spacing:-.25px;line-height:1.4;padding:0 0 7px}
+.lr-ecs{margin:0 0 8px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.022);overflow:hidden}
+.lr-ecs:last-child{margin-bottom:0}
+.lr-ech{position:relative;padding:9px 12px 9px 22px;font-size:13.5px;font-weight:900;letter-spacing:-.2px;line-height:1.35;border-bottom:1px solid rgba(255,255,255,.07)}
+.lr-ech::before{content:'';position:absolute;left:11px;top:50%;width:3px;height:13px;margin-top:-6.5px;border-radius:2px;background:currentColor;opacity:.9}
+.lr-ecs.pro .lr-ech{background:rgba(52,211,153,.13);color:#A7F3D0}
+.lr-ecs.con .lr-ech{background:rgba(251,191,36,.12);color:#FDE68A}
+.lr-ethc ul.lr-ecb{display:flex;flex-direction:column;gap:6px;margin:0;padding:10px 12px 11px;list-style:none}
+.lr-ethc .lr-ecb li{position:relative;margin:0;padding-left:12px;font-size:13.5px;line-height:1.6;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+.lr-ethc .lr-ecb li::before{content:'';position:absolute;left:1px;top:.7em;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+.lr-ecs.pro .lr-ecb li::before{background:#34D399;opacity:.9}
+.lr-ecs.con .lr-ecb li::before{background:#FBBF24;opacity:.9}
