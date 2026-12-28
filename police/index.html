@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612281640">
+<link rel="stylesheet" href="style.css?v=202612282255">
 </head>
 <body>
 
@@ -124,17 +124,33 @@
   </section>
 
   <section class="st-master" id="stageMasterCard">
-    <div class="stm-k">지금 익히는 중</div>
-    <div class="stm-num-row"><b id="stageMasterNum">0</b><span>문항 · 숙달까지 가는 중</span></div>
-    <div class="stm-bar"><i id="stmBar"></i></div>
+    <div class="stm-k" id="stageMasterScope">범죄학 · 체크한 강의 범위 (총 0문항)</div>
+    <div class="stm-num-row">
+      <b id="stageMasterNum">0</b><span id="stageMasterTot">/ 0문항</span>
+      <i class="stm-num-lbl">지금 익히는 중 · 손댄 문제</i>
+    </div>
+    <div class="stm-stack" id="stmStack" aria-hidden="true">
+      <i class="seg-master" id="stmSegMaster"></i>
+      <i class="seg-learn" id="stmSegLearn"></i>
+      <i class="seg-wrong" id="stmSegWrong"></i>
+      <i class="seg-unseen" id="stmSegUnseen"></i>
+    </div>
+    <div class="stm-legend" id="stmLegend">
+      <span class="stm-lg lg-master"><i></i>숙달 <b id="stmNMaster">0</b></span>
+      <span class="stm-lg lg-learn"><i></i>익히는 중 <b id="stmNLearn">0</b></span>
+      <button class="stm-lg lg-wrong stm-wrong-go zero" id="stageMasterWrongGo" type="button"><i></i>다시 볼 것 <b id="stmNWrong">0</b> ›</button>
+      <span class="stm-lg lg-unseen"><i></i>안 푼 문제 <b id="stmNUnseen">0</b></span>
+    </div>
+    <div class="stm-sep" role="separator"></div>
     <div class="stm-course-info">
       <div class="stm-cname" id="stageMasterSub">강좌 정보</div>
       <div class="stm-cmeta" id="stageMasterMeta"></div>
     </div>
     <div class="stm-foot">
-      <span id="stageMasterLec">0 / 0강 진행 중</span>
+      <span id="stageMasterLec">0 / 0강 (0%)</span>
       <button class="stm-course" id="courseBtn" type="button">강좌 변경 ▾</button>
     </div>
+    <div class="stm-bar stm-lecbar"><i id="stmBar"></i></div>
   </section>
 
   <section class="st-quick" id="stageQuickRow">
@@ -730,8 +746,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612281640"></script>
-<script src="data.js?v=202612281640"></script>
-<script src="app.js?v=202612281640"></script>
+<script src="lib.js?v=202612282255"></script>
+<script src="data.js?v=202612282255"></script>
+<script src="app.js?v=202612282255"></script>
 </body>
 </html>

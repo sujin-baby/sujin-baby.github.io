@@ -2341,7 +2341,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!r) return;
       seen++;
       var st = Number(r[4]) || 0;
-      if (st >= MEM_ST) mem++;
+      var w = S.wrong && S.wrong[q.i];
+      if (st >= MEM_ST && !(w && w.c > 0)) mem++;
       else if (st >= 1) learn++;
     });
     /* v7.3.99: 분모 분리 — 전체 대비 %(pct)와 함께 '지금까지 푼 문항 중 숙달 %'(pctSeen)를 따로 보여 준다 */
@@ -16372,14 +16373,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var ic = $('#insightCard'), sqw = $('#sqWeak');
     if (ic && !(sqw && sqw.classList.contains('on'))) ic.classList.add('hidden');
+    /* 윗층(문항 단위): 체크한 강의 범위 문항을 memTier 0·1·2·3으로 4분류 — X(숙달)+Y(익히는 중)+Z(다시 볼 것)+unseen(안 푼 문제) === tot */
     var pool = scopeQPool(S.subj);
-    var learning = 0;
-    pool.forEach(function (q) {
-      var lv = (S.qd && S.qd[q.i]) ? (S.qd[q.i].lv || 0) : 0;
-      if ((S.qok && S.qok[q.i]) || (S.wrong && S.wrong[q.i]) || lv > 0) learning++;
-    });
+    var cnt = [0, 0, 0, 0];
+    pool.forEach(function (q) { var t = memTier(q); cnt[(t >= 0 && t <= 3) ? t : 0]++; });
+    var tot = pool.length, mastered = cnt[3], learning = cnt[2], wrongDueN = cnt[1], unseen = cnt[0];
+    var touched = mastered + learning + wrongDueN;
+    var subjN = (SUBJ[S.subj] && SUBJ[S.subj].name) || '';
+    var sc = $('#stageMasterScope');
+    if (sc) sc.textContent = subjN + ' · 체크한 강의 범위 (총 ' + tot + '문항)';
     var mn = $('#stageMasterNum');
-    if (mn) mn.textContent = String(learning);
+    if (mn) mn.textContent = String(touched);
+    var mt = $('#stageMasterTot');
+    if (mt) mt.textContent = '/ ' + tot + '문항';
+    function segPct(n) { return (tot ? (n / tot * 100) : 0) + '%'; }
+    var sm = $('#stmSegMaster'); if (sm) sm.style.width = segPct(mastered);
+    var sl = $('#stmSegLearn'); if (sl) sl.style.width = segPct(learning);
+    var sw = $('#stmSegWrong'); if (sw) sw.style.width = segPct(wrongDueN);
+    var su = $('#stmSegUnseen'); if (su) su.style.width = segPct(unseen);
+    var nMaster = $('#stmNMaster'); if (nMaster) nMaster.textContent = String(mastered);
+    var nLearn = $('#stmNLearn'); if (nLearn) nLearn.textContent = String(learning);
+    var nWrong = $('#stmNWrong'); if (nWrong) nWrong.textContent = String(wrongDueN);
+    var nUnseen = $('#stmNUnseen'); if (nUnseen) nUnseen.textContent = String(unseen);
+    var wgo = $('#stageMasterWrongGo');
+    if (wgo) {
+      wgo.classList.toggle('zero', !wrongDueN);
+      wgo.setAttribute('aria-label', '다시 볼 것 ' + wrongDueN + '문항 · 오답 복습 시작');
+      wgo.title = '체크한 강의 범위에서 틀렸거나 흔들리는 문항 ' + wrongDueN + '개예요 · 누르면 오답 복습을 시작해요(하루 복습 묶음 ' + RV_CAP + '개·한 세션 최대 ' + Math.min(S.qlen || 10, WRONG_CAP) + '문항 기준이라 오답노트 일부만 나올 수 있어요)';
+    }
+    /* 아랫층(강의 진도 전용): 강좌명 전체 · 업로드 메타 · 체크 강의 수(비율) · 강좌 진도 막대만 */
     var mb = $('#stmBar');
     if (mb && c) {
       var dc = checkedNums(c.id).length;
@@ -16388,7 +16410,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var ms = $('#stageMasterSub'), mm = $('#stageMasterMeta'), ml = $('#stageMasterLec');
       if (ms) ms.textContent = c.name;
       if (mm) mm.textContent = ($('#heroMeta') && $('#heroMeta').textContent) ? $('#heroMeta').textContent : '';
-      if (ml) ml.textContent = dc + ' / ' + c.total + (isGP(c) ? ' 포인트' : '강') + ' 진행 중';
+      if (ml) ml.textContent = dc + ' / ' + c.total + (isGP(c) ? ' 포인트' : '강') + ' (' + pct + '%)';
     }
   }
   (function bindStageV2() {
@@ -16406,6 +16428,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (sqM) sqM.onclick = function () { sfx('tap'); openMemo('mn'); };
     var sqP = $('#sqPlan');
     if (sqP) sqP.onclick = function () { if ($('#planChip')) $('#planChip').click(); };
+    var wgo = $('#stageMasterWrongGo');
+    if (wgo) wgo.onclick = function (e) { if (e) e.stopPropagation(); sfx('tap'); startSession('wrong'); };
   })();
 
   /* ---------- 🤖 문제별 AI 질문 (Gemini 무료 API 키 폰 저장 + 이어서 대화 + 복사 지원) ---------- */
@@ -17236,7 +17260,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var q = blankQ(it);
     if (!q) return;
     if (S.wrong[it.id]) { delete S.wrong[it.id]; toast('오답노트에서 뺐어요'); }
-    else { addWrong(q); toast('오답노트에 담았어요'); }
+    else { S.wrong[it.id] = { c: 0, d: todayStr(), mark: true }; toast('오답노트에 담았어요 · 헷갈린 문제는 맞혀도 다시 볼 수 있어요'); }
     save();
     paintBlankWrong(btn, it);
     renderAll();
