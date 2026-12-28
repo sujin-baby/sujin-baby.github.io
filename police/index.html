@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612290105';
+  var VER = '202612290830';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612290105">
+<link rel="stylesheet" href="style.css?v=202612290830">
 </head>
 <body>
 
@@ -388,6 +388,11 @@
       <span class="mode-body"><b>어제 OX 연동</b><i id="mOxLinkTxt">어제 틀린·헷갈린 1줄 OX의 원래 4지선다</i></span>
       <span class="mode-go">›</span>
     </button>
+    <button class="mode-card cf-mini" id="mCf">
+      <span class="mode-ico">🔁</span>
+      <span class="mode-body"><b>바꿔 내는 짝</b><i id="mCfTxt">기출 혼동 25쌍 · 단서 → 어느 쪽?</i></span>
+      <span class="mode-go">›</span>
+    </button>
     <div id="oxScopeRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px">
       <button id="oxScopeRecent" style="flex:1 1 150px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">최근 체크한 강의부터</button>
       <button id="oxScopeMix" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">체크 진도 섞어서</button>
@@ -416,6 +421,7 @@
     <input type="checkbox" id="mixAll">
     <i class="switch"></i>
   </label>
+  <p class="freq-note" id="freqNote">🎯 <b>기출·★ 우선</b> — 누적 복습·오늘 들은 강의에서 실제 기출(2024~2026년 순경·경행경채)과 ★ 무조건 암기 문항을 먼저 섞어요. 비기출 몫은 10문항 3자리·20문항 6자리·5문항 1자리로 남기고, 복습일·신규 50% 규칙은 그대로예요.</p>
 </main>
 
 <main id="view-memo" class="view hidden">
@@ -752,8 +758,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612290105"></script>
-<script src="data.js?v=202612290105"></script>
-<script src="app.js?v=202612290105"></script>
+<script src="lib.js?v=202612290830"></script>
+<script src="data.js?v=202612290830"></script>
+<script src="app.js?v=202612290830"></script>
 </body>
 </html>

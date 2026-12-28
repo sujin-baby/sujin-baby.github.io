@@ -497,6 +497,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 최소 재출제 쿨다운: 같은 날 직전 4지선다 세션에 낸 문항은(복습일이 도래하지 않은 한) 이번 세션에서 뒤로 미룬다
      · ⑦ 같은 단원·같은 강의가 연속으로 몰리지 않게 교차 배치(interleaveWrong 재사용) */
   var QD_FRESH_MIN = 0.5;
+  /* ② 빈출 가중 (2026-12-29) — data.js에 실제로 있는 ‘기출·최우선’ 신호만 쓴다. 새 필드·가짜 빈출 태그 없음
+     · 실제 기출: q.src가 실제 시험지(예 ‘2026년 2차 순경 공채 형사법 21번’, ‘2024년 2차 경행경채 범죄학 1번’)로 시작 — 300문항
+     · 최우선 암기: q.st (★ 무조건 암기 1 · ★★ 최우선 암기 2 — Lee가 책 별표로 정한 문항) — 190문항
+     · 누적 복습(all)·오늘 들은 강의(today)에서 이 문항(hi)을 먼저 섞되,
+       비기출·비최우선(lo) 몫은 세션의 max(1, floor(n×0.3))자리(5문항 1 · 10문항 3 · 20문항 6)를 지킨다
+     · 간격 반복 복습일(due)·신규 최소 비율(QD_FRESH_MIN)·직전 세션 쿨다운은 건드리지 않는다 */
+  var FREQ_EXAM_RE = /^20\d\d년\s*\d차\s*(?:순경\s*공채|경행경채)/;
+  var FREQ_LO_FLOOR = 0.3;
+  function qFreqHi(q) { return !!(q && (q.st || FREQ_EXAM_RE.test(String(q.src || '')))); }
+  function freqCapInfo(n) {
+    var loFloor = n >= 3 ? Math.max(1, Math.floor(n * FREQ_LO_FLOOR)) : 0;
+    return { loFloor: loFloor, hiCap: n - loFloor };
+  }
   function spacedPick(pool, n) {
     var t = todayStr(), lim = addDays(t, -3), qd = S.qd || {};
     var lastSet = {};
@@ -543,6 +556,52 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (idx < 0) break;
         out[idx] = extra[e]; used[extra[e].i] = 1; freshN++;
       }
+    }
+    /* ② 빈출 가중 — 기존 선택을 크게 흔들지 않고 ‘기출·최우선(hi)’ 몫만 hiCap까지 채운다.
+       비기출(lo)은 loFloor 자리 이상 남기고, 복습일(due)·신규 최소(freshMin)는 그대로 지킨다.
+       너무 많으면 덜어내고(상한) 모자라면 채운다(우선) — 후보 순서는 기존 순서(old→fresh→recent→dueW→later) 그대로 */
+    var fci = freqCapInfo(n);
+    if (fci.hiCap > 0 && fci.hiCap < n) {
+      var fmeta = out.map(function (q) {
+        var rr = qd[q.i], ww = S.wrong[q.i];
+        return { hi: qFreqHi(q), fresh: !isSeen(q), due: !!(rr && rr[3] && dueClamped(rr[3]) <= t && !(ww && ww.c)) };
+      });
+      var hiN = 0, frN = 0;
+      fmeta.forEach(function (m) { if (m.hi) hiN++; if (m.fresh) frN++; });
+      var inPick = {}; out.forEach(function (q) { inPick[q.i] = 1; });
+      var fill = [];
+      var pushFill = function (q) { if (q && !inPick[q.i]) fill.push({ q: q, hi: qFreqHi(q), fresh: !isSeen(q) }); };
+      old.forEach(function (o) { pushFill(o.q); });
+      fresh.forEach(function (q) { pushFill(q); });
+      recent.forEach(function (o) { pushFill(o.q); });
+      dueW.forEach(function (q) { pushFill(q); });
+      later.forEach(function (q) { pushFill(q); });
+      /* 한 자리를 바꿨다: wantHi = true면 lo 자리를 hi로, false면 hi 자리를 lo로.
+         후보(fill)를 먼저 돌고 그 후보로 바꿀 수 있는 자리를 뒤에서부터 찾는다(신규 자리 보호 확인 포함) */
+      var swapIn = function (wantHi) {
+        for (var fi = 0; fi < fill.length; fi++) {
+          var c = fill[fi];
+          if (c.hi !== wantHi) continue;
+          var vi = -1;
+          for (var z = out.length - 1; z >= 0; z--) {
+            if (fmeta[z].hi === wantHi || fmeta[z].due) continue;    /* 반대 종류(hi↔lo)만, 복습일(due)은 안 건드림 */
+            if (fmeta[z].fresh && !c.fresh && frN - 1 < freshMin) continue;   /* 신규 최소 보장은 깨지 않는다 */
+            vi = z; break;
+          }
+          if (vi < 0) continue;
+          fill.splice(fi, 1);
+          if (fmeta[vi].hi) hiN--; if (fmeta[vi].fresh) frN--;
+          out[vi] = c.q;
+          fmeta[vi] = { hi: c.hi, fresh: c.fresh, due: false };
+          if (c.hi) hiN++; if (c.fresh) frN++;
+          return true;
+        }
+        return false;
+      };
+      var guard = 0;
+      while (hiN > fci.hiCap && guard++ < n && swapIn(false)) {}
+      guard = 0;
+      while (hiN < fci.hiCap && guard++ < n && swapIn(true)) {}
     }
     for (k = 0; k < out.length; k += 10) {
       var blk = shuffle(out.slice(k, k + 10));
@@ -2947,6 +3006,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var isGp = S.subj === 'gtelp';
     var oxBtn = $('#mOx'); if (oxBtn) oxBtn.classList.toggle('hidden', isGp);
     renderOxLink();
+    renderCfCard();
+    var fnote = $('#freqNote'); if (fnote) fnote.classList.toggle('hidden', isGp);
     var wHead = $('#weakTop') && $('#weakTop').previousElementSibling;
     if (wHead && wHead.classList && wHead.classList.contains('sec-title')) wHead.classList.toggle('hidden', isGp);
     if ($('#weakTop')) $('#weakTop').classList.toggle('hidden', isGp);
@@ -3236,8 +3297,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (cfHit.length) {
       var cfb = document.createElement('div');
       cfb.className = 'cf-wronglink';
+      /* 한 판은 CFQ_N쌍까지 — 강제 목록도 CFQ_N쌍에서 잘리므로, 넘칠 때는 버튼 문구에 (최대 N쌍)을 밝혀 표시와 동작을 맞춘다 (2026-12-29 334eb91 대조 ①) */
       cfb.innerHTML = '<button type="button" class="cf-wl-btn" data-cf-open="all" aria-label="틀린 문항의 바꿔 내는 짝으로 대조 인출">' +
-        '<b>🔁 틀린 문항의 ‘바꿔 내는 짝’ ' + cfHit.length + '쌍</b>' +
+        '<b>🔁 틀린 문항의 ‘바꿔 내는 짝’ ' + cfHit.length + '쌍' + (cfHit.length > CFQ_N ? ' (최대 ' + CFQ_N + '쌍)' : '') + '</b>' +
         '<span>단서 → 어느 쪽? 대조 인출로 헷갈린 개념을 가릅니다 · 문항 step·오늘 목표 제외</span></button>';
       wl.appendChild(cfb);
     }
@@ -3280,9 +3342,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.conf ? ' · 😮 확신 오답' : '') + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + (w.why ? ' · 🏷 ' + whyLabel(w.why) : '') + '</span>';
       var d = document.createElement('div');
       d.className = 'wrong-item';
-      var cfp = cfqPairOfQ(q.i);
+      var cfps = cfqPairsOfQ(q.i);
       d.innerHTML = '<div class="wi-head">' + tag +
-        '<span class="wi-btns">' + (cfp ? '<button type="button" class="wi-cf" data-cf-open="' + cfp.id + '" aria-label="이 문항이 속한 바꿔 내는 짝으로 대조 인출">🔁 바꿔 내는 짝</button>' : '') +
+        '<span class="wi-btns">' + (cfps.length ? '<button type="button" class="wi-cf" data-cf-open="' + cfps.map(function (p) { return p.id; }).join(' ') + '" aria-label="이 문항이 속한 바꿔 내는 짝 ' + cfps.length + '쌍으로 대조 인출">🔁 바꿔 내는 짝' + (cfps.length > 1 ? ' ' + cfps.length + '쌍' : '') + '</button>' : '') +
         '<button class="wi-del" data-i="' + esc(String(q.i)) + '" aria-label="오답노트에서 빼기">✕ 빼기</button></span></div>' +
         '<div class="wi-q">' + stemFlat(q.q) + '</div>' +
         '<details class="wi-e"><summary>먼저 떠올려 보고 → 정답 보기</summary>정답: ' + esc(q.o[q.a]) + '<br>' + esc(expShort(q)) + '</details>';
@@ -3302,7 +3364,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       b.onclick = function (ev) {
         if (ev) { ev.preventDefault(); ev.stopPropagation(); }
         var v = b.getAttribute('data-cf-open');
-        var ids = v === 'all' ? cfHit.map(function (p) { return p.id; }) : [v];
+        var ids = v === 'all' ? cfHit.map(function (p) { return p.id; }) : String(v).split(' ').filter(Boolean);
         sfx('tap');
         mmOpen(null, { track: 'cf', ids: ids });
       };
@@ -3855,6 +3917,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (b1) { b1.classList.toggle('hidden', !n); if (t1) t1.textContent = '어제 OX 연동 ' + n + '개'; }
     var b2 = $('#mOxLink'), t2 = $('#mOxLinkTxt');
     if (b2) { b2.classList.toggle('hidden', !n); if (t2) t2.textContent = '어제(1~2일 전) 틀린·헷갈린 1줄 OX의 원래 4지선다 ' + n + '문제 · 오늘 목표 제외'; }
+  }
+  /* 🔁 바꿔 내는 짝 — 복습 탭 한 줄 카드(2026-12-29). 자료실 #match 안 모드 탭은 그대로 둔다(이중 진입).
+     카드 상태는 S.cf 기록만 읽는다: 본 짝 X/25 · 틀린 짝 N개. 0쌍이면 안내 문구 */
+  function cfqReviewSummary() {
+    var seen = 0, wrong = 0;
+    CONFUSE_PAIRS.forEach(function (p) {
+      var s = cfqStat(p.id);
+      if (s && ((s.k || 0) + (s.w || 0)) > 0) seen++;
+      if (s && (s.w || 0) > 0) wrong++;
+    });
+    return { total: CONFUSE_PAIRS.length, seen: seen, wrong: wrong };
+  }
+  function renderCfCard() {
+    var b = $('#mCf'); if (!b) return;
+    b.classList.toggle('hidden', S.subj === 'gtelp');
+    var t = $('#mCfTxt'); if (!t) return;
+    var s = cfqReviewSummary();
+    t.textContent = s.seen
+      ? ('본 짝 ' + s.seen + '/' + s.total + (s.wrong ? ' · 틀린 짝 ' + s.wrong + '개' : ''))
+      : ('기출 혼동 ' + s.total + '쌍 · 단서 → 어느 쪽?');
   }
   function startOxLink() {
     var ids = oxLinkPool();
@@ -9463,6 +9545,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   if (_oxLinkBtn) _oxLinkBtn.onclick = function () { startOxLink(); };
   var _mOxLink = $('#mOxLink');
   if (_mOxLink) _mOxLink.onclick = function () { startOxLink(); };
+  var _mCf = $('#mCf');
+  if (_mCf) _mCf.onclick = function () { sfx('tap'); mmOpen(null, { track: 'cf' }); };
   /* 📝 오답 공식 암기장 · 📊 내 약점 한눈에 */
   /* 🎯 지텔프 D-3 안전빵 대시보드 */
   var _gtdWeak = $('#gtdWeak15');
@@ -12515,7 +12599,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: 'cf03', s: 'cri', g: '사회구조·긴장', a: '머튼', b: '애그뉴',
       clue: [
         { ans: 'a', t: '문화적 목표와 제도화된 수단의 불일치 — 하류계층의 범죄를 주로 설명' },
-        { ans: 'b', t: '긍정적 목표의 성취 실패·긍정적 자극의 소멸·부정적 자극의 발생 — 모든 계층에 적용' },
+        { ans: 'b', t: '목표달성의 실패·긍정적 자극의 소멸·부정적 자극의 발생 — 모든 계층에 적용' },
         { ans: 'b', t: '개인의 긴장과 부정적 감정에 초점을 둔 미시적 이론' }
       ],
       diff: '머튼 = 목표-수단 불일치·하류계층 · 애그뉴 = 긴장 3원인·모든 계층·미시적',
@@ -13675,9 +13759,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var CFQ_SUBNAME = { cri: '범죄학', crim: '형사법', pol: '경찰학' };
   var CFQ = { phase: 'home', sub: '', queue: [], i: 0, cur: null, sel: null, graded: false, ok: 0, total: 0, wrong: [] };
   function cfqById(id) { for (var i = 0; i < CONFUSE_PAIRS.length; i++) if (CONFUSE_PAIRS[i].id === id) return CONFUSE_PAIRS[i]; return null; }
-  function cfqPairOfQ(qid) {
-    for (var i = 0; i < CONFUSE_PAIRS.length; i++) if (CONFUSE_PAIRS[i].ids.indexOf(qid) >= 0) return CONFUSE_PAIRS[i];
-    return null;
+  /* 2026-12-29 (334eb91 대조 ②): 한 문항이 두 짝의 근거로 겹칠 수 있어(예: cri-park-029·047·563 → cf03·cf07,
+     ex26b-pol-01 → cf18·cf19, ex25b-pol-01·c4218-27-001 → cf19·cf25) 첫 짝만 돌려주던 것을 전부 돌려주게 바꿨다 */
+  function cfqPairsOfQ(qid) {
+    var out = [];
+    for (var i = 0; i < CONFUSE_PAIRS.length; i++) if (CONFUSE_PAIRS[i].ids.indexOf(qid) >= 0) out.push(CONFUSE_PAIRS[i]);
+    return out;
   }
   function cfqStat(id) { var p = (S.cf && S.cf.p) || {}; return p[id] || null; }
   function cfqRec(id, ok) {
@@ -13685,11 +13772,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!S.cf.p || typeof S.cf.p !== 'object') S.cf.p = {};
     var s = S.cf.p[id] || (S.cf.p[id] = { k: 0, w: 0, d: '' });
     if (ok) s.k = (s.k || 0) + 1; else s.w = (s.w || 0) + 1;
+    s.l = ok ? 1 : 0;   /* 직전 결과 — 아래 cfqWeakPair의 ‘최근 오답’ 기준 */
     s.d = todayStr();
     save();
   }
   function cfqScope(sub) { return CONFUSE_PAIRS.filter(function (p) { return !sub || p.s === sub; }); }
-  /* 틀린 짝(w>0·아직 안정 k<2)을 먼저 섞고 나머지를 섞어 한 판 CFQ_N쌍을 고른다 */
+  /* ‘틀린 짝 먼저’ 기준 (2026-12-29 · 334eb91 대조 ③): 틀린 적(w>0)이 있고
+     ① 아직 안정되지 않았거나(k<2) ② 맞힘률이 절반 이하(k<=w)이거나 ③ 직전 답이 오답(l===0)이면 weak.
+     맞힘 2회 이상이어도 오답이 더 많거나 방금 틀린 짝은 다음 판에서 먼저 나온다. */
+  function cfqWeakPair(s) {
+    if (!s || !((s.w || 0) > 0)) return false;
+    var k = s.k || 0, w = s.w || 0;
+    return k < 2 || k <= w || s.l === 0;
+  }
+  /* weak를 먼저 섞고 나머지를 섞어 한 판 CFQ_N쌍을 고른다. 넘겨받은 목록(ids)은 그 목록 순서대로 최대 CFQ_N쌍 */
   function cfqPickQueue(sub, forceIds) {
     if (forceIds && forceIds.length) {
       var forced = [];
@@ -13698,8 +13794,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var pool = cfqScope(sub), weak = [], rest = [];
     pool.forEach(function (p) {
-      var s = cfqStat(p.id);
-      if (s && (s.w || 0) > 0 && (s.k || 0) < 2) weak.push(p); else rest.push(p);
+      if (cfqWeakPair(cfqStat(p.id))) weak.push(p); else rest.push(p);
     });
     mmShuffle(weak); mmShuffle(rest);
     return weak.concat(rest).slice(0, Math.min(CFQ_N, pool.length));
@@ -13785,13 +13880,20 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     return s.length > 40 ? s.slice(0, 39) + '…' : s;
   }
+  /* 출처 기출 태그 — 같은 문항집(정제 후 문자열)이 두 번 나오지 않게 중복을 먼저 걷어낸다
+     (예: cf13은 위클리 테스트 2문항이 같은 출처, cf14도 위클리 테스트 2문항이 같은 출처 — 2026-12-29 334eb91 대조 ⑥) */
   function cfqSrcHtml(p) {
-    var h = '';
-    p.ids.slice(0, 2).forEach(function (id) {
+    var seen = {}, list = [];
+    p.ids.forEach(function (id) {
       var q = qById(id);
-      if (q && q.src) h += '<span class="cf-src">' + esc(cfqSrcShort(q.src)) + '</span>';
+      if (!q || !q.src) return;
+      var t = cfqSrcShort(q.src);
+      if (!t || seen[t]) return;
+      seen[t] = 1; list.push(t);
     });
-    if (p.ids.length > 2) h += '<span class="cf-src more">외 ' + (p.ids.length - 2) + '개</span>';
+    var h = '';
+    list.slice(0, 2).forEach(function (t) { h += '<span class="cf-src">' + esc(t) + '</span>'; });
+    if (list.length > 2) h += '<span class="cf-src more">외 ' + (list.length - 2) + '개</span>';
     return h;
   }
   function cfqHomeHtml() {
@@ -13817,7 +13919,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<div class="mm-acts">';
     h += '<button type="button" class="btn primary cf-start" data-cf-act="start">▶ 바꿔 내는 짝 시작 · ' + esc(sub ? CFQ_SUBNAME[sub] : '전체') + '</button>';
     h += '</div>';
-    h += '<div class="mm-sec">들어 있는 짝 <em>틀린 짝은 다음 판에서 먼저</em></div>';
+    h += '<div class="mm-sec">들어 있는 짝 <em>틀린 짝 먼저 · 2번+ 맞히고 과반 맞힌 짝만 뒤로</em></div>';
     h += '<div class="cf-list">';
     pool.forEach(function (p) {
       var s = cfqStat(p.id) || {};
@@ -13876,7 +13978,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<p class="mm-done-sub">맞힘 <b>' + CFQ.ok + ' / ' + CFQ.total + '</b> · 정답률 <b>' + pct + '%</b></p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
     if (CFQ.wrong.length) {
-      h += '<div class="mm-sec">이번에 틀린 짝 <em>다음 판에서 먼저 나와요</em></div>';
+      h += '<div class="mm-sec">이번에 틀린 짝 <em>다음 판에서 먼저 나와요 (안정된 짝은 뒤로)</em></div>';
       CFQ.wrong.forEach(function (id) {
         var p = cfqById(id); if (!p) return;
         h += '<div class="cf-sumcard">' +
@@ -13898,9 +14000,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function cfqWrongPairs() {
     var cnt = {}, out = [];
     Object.keys(S.wrong || {}).forEach(function (k) {
-      var p = cfqPairOfQ(k);
-      if (!p) return;
-      cnt[p.id] = (cnt[p.id] || 0) + ((S.wrong[k] && S.wrong[k].c) || 1);
+      /* 겹친 근거 ID는 속한 짝 전부에 센다 — 두 번째 짝(cf07 등)도 오답노트에 뜬다 */
+      cfqPairsOfQ(k).forEach(function (p) {
+        cnt[p.id] = (cnt[p.id] || 0) + ((S.wrong[k] && S.wrong[k].c) || 1);
+      });
     });
     CONFUSE_PAIRS.forEach(function (p) { if (cnt[p.id]) out.push({ p: p, n: cnt[p.id] }); });
     out.sort(function (x, y) { return y.n - x.n; });

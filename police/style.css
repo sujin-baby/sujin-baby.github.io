@@ -4457,3 +4457,13 @@ table.lrt.lr-etbl .lr-eoth{margin-top:5px;font-size:12px;font-weight:700;line-he
 .wi-cf{flex:0 0 auto;font-size:12px;font-weight:800;color:#cfd9ff;background:rgba(110,139,255,.16);border:1px solid rgba(110,139,255,.5);border-radius:99px;padding:3px 9px;line-height:1.35;white-space:nowrap;letter-spacing:-.2px}
 .wi-cf:active{background:rgba(110,139,255,.3)}
 .cf-subs{flex:0 0 auto}
+
+/* 🔁 바꿔 내는 짝 — 복습 탭 한 줄 카드 + ② 빈출 가중 안내 (2026-12-29) */
+.mode-card.cf-mini{padding:9px 12px;gap:10px;border-radius:14px;border-color:rgba(110,139,255,.42);background:rgba(110,139,255,.09)}
+.mode-card.cf-mini .mode-ico{width:30px;height:30px;border-radius:10px;font-size:15px;background:rgba(110,139,255,.18)}
+.mode-card.cf-mini .mode-body{flex-direction:row;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.mode-card.cf-mini .mode-body b{font-size:14.5px;letter-spacing:-.2px;flex:0 0 auto}
+.mode-card.cf-mini .mode-body i{font-size:12px;font-weight:700;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mode-card.cf-mini .mode-go{font-size:19px}
+.freq-note{margin:10px 2px 0;font-size:11.5px;line-height:1.55;color:var(--ink3);word-break:keep-all}
+.freq-note b{color:var(--ink2);font-weight:800}
