@@ -6739,8 +6739,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<em class="fb-neg-badge">❌ 틀린 지문</em></div>';
       /* 2026-12-25 Phase 3: 부정문의 '바르게 고친 문장'을 fb-key(한 줄 핵심)로 통일 —
          다른 문항의 '한 줄 핵심'과 같은 자리·같은 클래스라 오답 첫 화면의 결론 블록이 하나가 된다 */
-      h += '<p class="fb-key"><span class="fb-fix-k">✅ 바르게 고친 문장 — 이걸 외워요</span>' + T(fixTxt) + '</p>' +
-        '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
+      h += '<p class="fb-key"><span class="fb-fix-k">✅ 바르게 고친 문장 — 이걸 외워요</span>' + T(fixTxt) + '</p>';
+      /* 12/28 (IMG_6570 cri-park01-08): 아래 판정표(jh)가 이미 'X A 정답 + 지문' 줄로 틀린 지문을 보여 준다
+         → 판정표가 있으면 같은 문장을 두 번 그리는 '시험지의 틀린 지문' 박스를 뺀다 (수진 님 승인) */
+      if (!jh) h += '<div class="fb-answrong sm"><span class="fb-answrong-k">시험지의 틀린 지문 · 그대로 외우지 마세요</span>' +
         '<div class="fb-answrong-t">' + esc(wrongStmtTxt) + '</div></div>';
     } else if (hasAns && neg && q.fx === '-') {
       /* 12/13 v7.3.26: 출제 오류로 정답이 없는 문항(fx '-') — 보기에 취소선을 긋거나 '외우지 마세요'라고 하지 않는다.
@@ -6751,7 +6753,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 부정문: 정답 = 틀린 지문 → 노란 큰 글씨 대신 '틀린 문장' 표시 + 취소선 */
       if (!noAnsLine) h += '<div class="fb-ansline neg"><span>정답 ' + letter + '</span>' +
         '<em class="fb-neg-badge">❌ 틀린 지문</em></div>';
-      h += '<div class="fb-answrong"><span class="fb-answrong-k">이 선지는 틀린 문장이에요 — 그대로 외우면 안 돼요</span>' +
+      /* 12/28: 판정표(jh)가 있으면 같은 틀린 지문을 두 번 그리지 않는다 — 판정표의 'X … 정답' 줄이 대신 보여 준다 */
+      if (!jh) h += '<div class="fb-answrong"><span class="fb-answrong-k">이 선지는 틀린 문장이에요 — 그대로 외우면 안 돼요</span>' +
         '<div class="fb-answrong-t">' + esc(wrongStmtTxt) + '</div></div>';
     } else if (hasAns && !jh && !noAnsLine) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span><b>' + esc(ansTxt) + '</b></div>';
     else if (hasAns && !noAnsLine) h += '<div class="fb-ansline"><span>정답 ' + letter + '</span></div>';
