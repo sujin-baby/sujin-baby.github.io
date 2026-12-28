@@ -5838,12 +5838,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     bar.addEventListener('mousedown', function (e) { e.preventDefault(); start(e.clientY); });
     window.addEventListener('mousemove', function (e) { if (active) move(e.clientY); });
     window.addEventListener('mouseup', end);
-    /* 키보드가 올라와 화면이 줄면 끌어 둔 px 높이가 메모칸을 덮는다 — 그때는 자동 크기로 돌린다 (12/10) */
+    /* 키보드가 올라와 화면이 줄면 끌어 둔 px 높이가 메모칸을 덮는다 — 그때는 자동 크기로 돌린다 (12/10)
+       · 12/28 (수진 님 화면 녹화 16:05 ‘스크롤이 잘 안 돼’): iOS 사파리는 스크롤로 주소창·하단 툴바가
+         살짝(약 40px) 움직일 때도 visualViewport.resize가 터진다 — 조건 없이 초기화하던 탓에
+         끌어올려 둔 시트가 제자리로 돌아갔다. → 기준 높이에서 150px 넘게 줄었거나(키보드)
+         메모 입력 중(body.kbmemo)일 때만 초기화하고, 주소창 높이 변동은 그대로 둔다 */
     if (window.visualViewport) {
+      var vvBase = window.visualViewport.height;
       window.visualViewport.addEventListener('resize', function () {
         if (!el || el.classList.contains('hidden') || active) return;
+        var vh = window.visualViewport.height;
+        if (vh >= vvBase) { vvBase = vh; return; }
+        if (!document.body.classList.contains('kbmemo') && vvBase - vh < 150) return;
         el.style.height = '';
         el.style.maxHeight = '';
+        vvBase = vh;
+        if (_fbUpd) requestAnimationFrame(function () { try { _fbUpd(); } catch (e) {} });
       });
     }
   }
@@ -6837,8 +6847,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 12/27 (1묶음 ①): 사람이 직접 쓴 '한 줄 핵심'(q.fbk)이 있으면 자동 추출보다 먼저 쓴다 —
          표 머리말·제목만 한 줄 핵심으로 나오던 문항(cri-57-016·cri-park-073)을 실제 결론 문장으로 교정 */
       autoKeyTxt = q.fbk ? String(q.fbk) : keyFromE(q, sents);
-      /* 정답 선지를 그대로 복붙한 꼴이면 버린다 */
+      /* 정답 선지를 그대로 복붙한 꼴이면 버린다
+         · 12/28 (수진 님 화면 녹화 16:05 cri-park-637): '정답: ㉠ 허쉬(Hirschi) ㉡ 서덜랜드(Sutherland)예요.'처럼
+           앞에 '정답:'을 달고 뒤에 '예요.'만 붙인 꼴도 바로 위 '정답 C <보기>' 줄과 같은 말이다 —
+           '정답' 머리와 서술어 꼬리를 떼고 견줘서, 정답 선지 반복이면 한 줄 핵심을 숨긴다 */
       if (autoKeyTxt && norm(keyPlain(autoKeyTxt)).replace(/…$/, '') === norm(ansTxt)) autoKeyTxt = '';
+      if (autoKeyTxt) {
+        var akBase = keyNorm(keyPlain(autoKeyTxt).replace(/^\s*정답\s*[:：]?\s*/, ''));
+        var akAnsN = keyNorm(ansTxt);
+        if (akBase === akAnsN || akBase.replace(/(?:이에요|예요|입니다|이다|다)$/, '') === akAnsN) autoKeyTxt = '';
+      }
       if (autoKeyTxt) {
         var akHtml = '<p class="fb-key"><span class="fb-tag">한 줄 핵심</span>' + T(autoKeyTxt) + '</p>';
         /* 정답 선지 전체 문장(b)이 길면 핵심 박스가 첫 화면 밖으로 밀린다 — 위 '정답 C' 카드에 전체 문장이 이미 보이므로
@@ -8123,7 +8141,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         anchor = [smUnits[ai]];
         anchorUnits = 1;
         var nxt = smUnits[ai + 1];
-        if (nxt && nxt.items.some(function (x) { return /hl-major/.test(x.full); })) {
+        /* 12/28 (수진 님 화면 녹화 16:05 cri-park-637): 선지 카드 2차 상한(noPair=true)은 1차가
+           '학자↔이론 1짝 = 한 덩어리(보라)'로 묶어 둔 이론(title="이론·학파")을 hl-major로 보지 못해
+           짝에서 떼어 버렸다 → 이론이 빠지고 같은 학자명만 두 번 남았다. 2차에서도 짝을 한 덩어리로 지킨다 */
+        if (nxt && nxt.items.some(function (x) { return /hl-major/.test(x.full) || (noPair && /title="이론·학파"/.test(x.full)); })) {
           var lx = smUnits[ai].items[smUnits[ai].items.length - 1], nx0 = nxt.items[0];
           var gg = s.slice(lx.i + lx.len, nx0.i).replace(/<[^>]*>/g, '');
           /* 12/25 (재검토 1/2 §3-C): 학자↔이론 1쌍은 한 덩어리로 센다 — 전에는 학자·이론을 각각 한 덩어리로
