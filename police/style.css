@@ -3521,10 +3521,12 @@ mark.kw.kwl.kwj{margin-right:.34em}
 #quiz .q-tag,#oxq .ox-tag,#quiz .fb-judge,#oxq .fb-judge{
   background:rgba(255,255,255,.05);color:var(--ink2);border:1px solid var(--line2)}
 #quiz .q-star,#oxq .q-star{background:rgba(255,255,255,.045);border:1px solid var(--line2);color:var(--ink2)}
+/* 12/28 (수진 님 IMG_6590): ★ 암기 배지는 회색 '범죄학' 태그와 구분되게 금색/앰버 — ★★ 최우선(st2)이 ★ 무조건(st1)보다 한 단계 더 강하게 */
+#quiz .q-star.st1,#oxq .q-star.st1{background:rgba(245,158,11,.08);border:1px solid rgba(251,191,36,.36);color:#F3CE7E;font-weight:700}
+#quiz .q-star.st2,#oxq .q-star.st2{background:rgba(245,158,11,.16);border:1px solid rgba(251,191,36,.6);color:#FCD34D;font-weight:900;box-shadow:0 0 0 1px rgba(251,191,36,.1),0 0 10px -2px rgba(245,158,11,.5)}
 #quiz .src-cls,#oxq .src-cls,#quiz .src-cls.imp,#oxq .src-cls.imp,
 #quiz .src-cls.adv,#oxq .src-cls.adv,#quiz .src-cls.mock,#oxq .src-cls.mock{
   background:rgba(255,255,255,.05);color:var(--ink2);border:1px solid var(--line2)}
-#quiz .q-star{background:rgba(255,255,255,.045);border:1px solid var(--line2);color:var(--ink2)}
 #quiz .hint-btn{background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--ink2)}
 #quiz .hint-btn:disabled{background:transparent;color:var(--ink3)}
 #quiz .fb-gp{background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--ink2)}
