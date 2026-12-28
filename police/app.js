@@ -245,6 +245,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/28: 반복 완화 — 직전 4지선다·1줄 OX 세션에 낸 문항(연속 세션 중복 방지) */
     if (!S.lastSess || typeof S.lastSess !== 'object') S.lastSess = {};
     if (!S.lastOx || typeof S.lastOx !== 'object') S.lastOx = {};
+    /* 🔁 바꿔 내는 짝 대조 인출 기록 — { p: { cf01: { k: 맞힘, w: 틀림, d: 마지막 날짜 } } } (2026-12-29)
+       문항 step(S.qd)·S.ans·day.ans와 분리된 가벼운 자체 기록 */
+    if (!S.cf || typeof S.cf !== 'object') S.cf = { p: {} };
+    if (!S.cf.p || typeof S.cf.p !== 'object' || Array.isArray(S.cf.p)) S.cf.p = {};
     /* 오늘 목표는 한 곳에서만 정한다 — 목표막대·오리 대사·오늘의 목표·결과창이 모두 같은 30문제를 본다 */
     if (!S.goal) S.goal = { xp: 50, q: 10 };
     S.goal.q = S.dayGoal;
@@ -462,7 +466,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 🎯 2026-12-28 P0 ①: r[7] = 실제로 21일 이상 간격을 두고 다시 맞힌 최장 일수(경과 증거).
        확신 +2단계 점프로 8일 만에 step 4가 돼도 21일을 버틴 적이 없으면 여기 0 → 숙달로 세지 않는다 */
     var gapD = (r && r[0]) ? dayGap(r[0], t) : -1;
-    var matured = Number(r && r[7]) || 0;
+    /* 🩹 2026-12-29 (뮤즈 대조 의심 1(c)): 오답(lapse)이면 경과 증거 r[7]도 초기화한다 —
+       step 0에서 다시 21일 이상 간격을 버텨야 숙달. 안 지우면 확신 +2점프로 step 4에 다시 오를 때
+       새 21일 경과 없이 곧바로 숙달(memTier 3)이 돼 버린다 */
+    var matured = right ? (Number(r && r[7]) || 0) : 0;
     if (right && !hold && !hint && gapD >= 21) matured = Math.max(matured, gapD);
     S.qd[qkey] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0), matured];
   }
@@ -3224,6 +3231,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     // 오답노트
     var wl = $('#stWrong'); wl.innerHTML = '';
+    /* 🔁 바꿔 내는 짝 — 오답노트 문항이 큐레이션 짝에 속하면 작은 링크로 바로 대조 인출 (0개면 숨김 · 2026-12-29) */
+    var cfHit = cfqWrongPairs();
+    if (cfHit.length) {
+      var cfb = document.createElement('div');
+      cfb.className = 'cf-wronglink';
+      cfb.innerHTML = '<button type="button" class="cf-wl-btn" data-cf-open="all" aria-label="틀린 문항의 바꿔 내는 짝으로 대조 인출">' +
+        '<b>🔁 틀린 문항의 ‘바꿔 내는 짝’ ' + cfHit.length + '쌍</b>' +
+        '<span>단서 → 어느 쪽? 대조 인출로 헷갈린 개념을 가릅니다 · 문항 step·오늘 목표 제외</span></button>';
+      wl.appendChild(cfb);
+    }
     /* 프린트(자료실)에서 틀린 문제는 문항 은행 밖에 있어 따로 모아 보여 준다 */
     var libW = Object.keys(S.wrong || {}).filter(function (k) { return k.indexOf('lib:') === 0 && LIBITEM[k]; });
     if (libW.length) {
@@ -3263,8 +3280,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         : '<span class="wi-tag">' + esc(qLabel(q)) + ' · ' + (cN || 1) + '번 틀림' + (w.conf ? ' · 😮 확신 오답' : '') + (w.mark ? ' · 🤔 헷갈림' : '') + srsTag(w) + (w.why ? ' · 🏷 ' + whyLabel(w.why) : '') + '</span>';
       var d = document.createElement('div');
       d.className = 'wrong-item';
+      var cfp = cfqPairOfQ(q.i);
       d.innerHTML = '<div class="wi-head">' + tag +
-        '<button class="wi-del" data-i="' + esc(String(q.i)) + '" aria-label="오답노트에서 빼기">✕ 빼기</button></div>' +
+        '<span class="wi-btns">' + (cfp ? '<button type="button" class="wi-cf" data-cf-open="' + cfp.id + '" aria-label="이 문항이 속한 바꿔 내는 짝으로 대조 인출">🔁 바꿔 내는 짝</button>' : '') +
+        '<button class="wi-del" data-i="' + esc(String(q.i)) + '" aria-label="오답노트에서 빼기">✕ 빼기</button></span></div>' +
         '<div class="wi-q">' + stemFlat(q.q) + '</div>' +
         '<details class="wi-e"><summary>먼저 떠올려 보고 → 정답 보기</summary>정답: ' + esc(q.o[q.a]) + '<br>' + esc(expShort(q)) + '</details>';
       wl.appendChild(d);
@@ -3277,6 +3296,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         delete S.wrong[id];
         save(); renderStats(); renderReview(); renderDash();
         sfx('tap'); toast('오답노트에서 뺐어요');
+      };
+    });
+    $$('#stWrong [data-cf-open]').forEach(function (b) {
+      b.onclick = function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        var v = b.getAttribute('data-cf-open');
+        var ids = v === 'all' ? cfHit.map(function (p) { return p.id; }) : [v];
+        sfx('tap');
+        mmOpen(null, { track: 'cf', ids: ids });
       };
     });
     var nW = D.questions.filter(function (q) { return S.wrong[q.i]; }).length;
@@ -12463,6 +12491,200 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     { id: "m098", n: "미쓰·메이어", g: "피해", t: "구조적-선택이론", f: "거시 구조 → 생활양식 선택 제한", u: 9, l: 44, alt: "" },
   ];
 
+  /* 🔁 바꿔 내는 짝 (2026-12-29) — 대조 인출 모드 (기존 짝맞추기 98쌍 위에 얹는 모드)
+     · data.js 실제 문항(ids)에서 교체·혼동 출제 근거를 직접 확인한 짝만 담았다.
+     · a·b = 맞대는 두 개념 · clue = 단서/조건 한 줄 (ans = 그 단서가 가리키는 쪽 'a'|'b')
+     · diff = 핵심 차이 한 줄 (A vs B) · ids = 출처 문항 ID (data.js 실존·원문 대조) */
+  var CONFUSE_PAIRS = [
+    /* ── 범죄학 (9쌍) ── */
+    { id: 'cf01', s: 'cri', g: '고전·억제', a: '일반적 억제', b: '특별(수적) 억제',
+      clue: [
+        { ans: 'a', t: '처벌을 본 일반 시민이 두려움을 느껴 범죄를 참게 되는 효과' },
+        { ans: 'a', t: '일탈은 결국 무거운 벌을 받는다는 믿음이 범죄 선택을 막는다' },
+        { ans: 'b', t: '이미 처벌받은 본인이 다시 범죄를 저지르지 않게 막는 효과' }
+      ],
+      diff: '일반적 억제 = 아직 처벌받지 않은 일반인 · 특별(수적) 억제 = 처벌 경험자 본인의 재범 방지',
+      ids: ['cri-park-306', 'cri-park-343', 'cri-park-482', 'cri-park-496', 'cri-p5ox-062', 'cri-pbox-027', 'cri-p8ox-176'] },
+    { id: 'cf02', s: 'cri', g: '범죄예방·환경', a: 'VIVA', b: 'CRAVED',
+      clue: [
+        { ans: 'a', t: '가치·관성(이동용이성)·가시성·접근성 — 일상활동이론의 ‘적절한 대상’ 4요소' },
+        { ans: 'b', t: '은폐 가능·이동 가능·이용 가능·가치 있음·즐길 수 있음·처분 가능 — 클라크가 확장한 절도 취약 물품 6요소' }
+      ],
+      diff: 'VIVA = 코헨·펠슨의 적절한 대상(4요소) · CRAVED = 클라크가 확장한 훔치기 쉬운 물건(6요소)',
+      ids: ['cri-25ag-19', 'cri-park-080', 'cri-park-598', 'cri-park-695', 'cri-park-498', 'cri-park-019'] },
+    { id: 'cf03', s: 'cri', g: '사회구조·긴장', a: '머튼', b: '애그뉴',
+      clue: [
+        { ans: 'a', t: '문화적 목표와 제도화된 수단의 불일치 — 하류계층의 범죄를 주로 설명' },
+        { ans: 'b', t: '긍정적 목표의 성취 실패·긍정적 자극의 소멸·부정적 자극의 발생 — 모든 계층에 적용' },
+        { ans: 'b', t: '개인의 긴장과 부정적 감정에 초점을 둔 미시적 이론' }
+      ],
+      diff: '머튼 = 목표-수단 불일치·하류계층 · 애그뉴 = 긴장 3원인·모든 계층·미시적',
+      ids: ['cri-pbox-069', 'cri-park-052', 'cri-park-029', 'cri-park-014', 'cri-park-047', 'cri-park-563'] },
+    { id: 'cf04', s: 'cri', g: '갈등이론', a: '터크', b: '볼드',
+      clue: [
+        { ans: 'a', t: '조직화되어 있으면서 교활(세련)하지 않은 경우에 갈등 확률이 가장 높다 — 범죄화 과정을 중시' },
+        { ans: 'a', t: '집단 간 갈등의 원인은 사회를 통제할 수 있는 권위를 추구하는 데 있다' },
+        { ans: 'b', t: '『이론범죄학』(1958) — 법의 제정·위반·집행 전 과정을 집단 이익의 갈등·투쟁 결과로 봄, 입법정책이 가장 첨예' }
+      ],
+      diff: '터크 = 권력갈등·범죄화 과정(법집행) · 볼드 = 집단갈등·법 제정(입법정책)',
+      ids: ['cri-park-132', 'cri-park-193', 'cri-park-631', 'cri-park-673', 'cri-park-004', 'cri-park-009', 'cri-park-654'] },
+    { id: 'cf05', s: 'cri', g: '사회구조·아노미', a: '뒤르켐', b: '머튼',
+      clue: [
+        { ans: 'a', t: '무한한 욕망을 인간 본성으로 보고, 사회 급변기에 일시적으로 나타나는 아노미를 말함' },
+        { ans: 'b', t: '안정된 사회에서도 문화적 목표와 제도화된 수단의 구조적 괴리 때문에 생기는 아노미' }
+      ],
+      diff: '뒤르켐 = 욕망은 본성·급변기의 무규범 상태 · 머튼 = 목표-수단의 구조적 괴리(안정된 사회에서도)',
+      ids: ['cri-park-228', 'cri-pbox-110', 'cri-pbox-066'] },
+    { id: 'cf06', s: 'cri', g: '생물학적 원인론', a: '크레취머', b: '셀던',
+      clue: [
+        { ans: 'a', t: '독일 — 세장형·투사형(운동형)·비만형으로 분류, 『신체구조와 성격』(1921)' },
+        { ans: 'b', t: '미국 — 내배엽·중배엽·외배엽, 비행소년에 중배엽 우월형이 압도적으로 많음' }
+      ],
+      diff: '크레취머 = 독일·세장형·투사형·비만형 · 셀던 = 미국·내배엽·중배엽·외배엽(중배엽 다발)',
+      ids: ['cri-park-223', 'cri-park-138', 'cri-park-089', 'cri-56-029', 'cri-park-657'] },
+    { id: 'cf07', s: 'cri', g: '일반긴장이론', a: '긍정적 자극의 소멸', b: '부정적 자극의 발생',
+      clue: [
+        { ans: 'a', t: '친구·가족의 사망, 연인과의 이별' },
+        { ans: 'b', t: '수년간의 부모 학대·방임' }
+      ],
+      diff: '소멸 = 좋았던 자극이 없어짐(사망·이별) · 발생 = 나쁜 자극이 새로 생김(학대·방임)',
+      ids: ['cri-park-563', 'cri-park-047', 'cri-park-029'] },
+    { id: 'cf08', s: 'cri', g: '사회과정·학습', a: '서덜랜드 · 차별적 접촉', b: '글레이저 · 차별적 동일시',
+      clue: [
+        { ans: 'a', t: '친밀한 사적 집단에서의 학습이 미디어보다 훨씬 크다 — 빈도·기간·우선성·강도' },
+        { ans: 'b', t: '범죄영화 주인공 같은 ‘역할모델’과 자신을 동일시하여 그 행동을 모방한다' }
+      ],
+      diff: '차별적 접촉 = 서덜랜드·친밀한 집단에서의 직접 학습 · 차별적 동일시 = 글레이저·역할모델과의 동일시',
+      ids: ['cri-park-322', 'cri-park-584', 'cri-park-564', 'cri-25ag-6'] },
+    { id: 'cf09', s: 'cri', g: '사회과정·통제', a: '사회유대이론', b: '자기통제이론',
+      clue: [
+        { ans: 'a', t: '애착·전념·참여·신념 4요소 — 애착을 가장 중요한 요소로 봄' },
+        { ans: 'b', t: '낮은 자기통제력 — 아동기 부모의 양육 실패가 원인, 생애 동안 안정적으로 유지' },
+        { ans: 'b', t: '비행친구와의 접촉은 비행의 원인이 될 수 없다고 봄' }
+      ],
+      diff: '사회유대이론 = 허쉬·애착·전념·참여·신념 · 자기통제이론 = 갓프레드슨·허쉬·낮은 자기통제력(부모 양육)',
+      ids: ['cri-25ag-10', 'cri-park-053', 'cri-park-063', 'cri-park-570', 'cri-park-239'] },
+
+    /* ── 형사법 (8쌍) ── */
+    { id: 'cf10', s: 'crim', g: '미수', a: '중지미수', b: '불능미수',
+      clue: [
+        { ans: 'a', t: '스스로 범행을 그만둔 것 — 다만 발각될 것이 두려워 포기한 경우 자의성이 인정되지 않는다' },
+        { ans: 'b', t: '실행 착수 당시부터 기수 가능성이 객관적으로 배제된 미수 — 위험성이 있으면 처벌' }
+      ],
+      diff: '중지미수 = 자의로 중단(자의성) · 불능미수 = 처음부터 결과 발생 불가능(위험성 있으면 처벌)',
+      ids: ['c4566-24-017', 'crim_g-73-008'] },
+    { id: 'cf11', s: 'crim', g: '공범', a: '교사범', b: '방조범',
+      clue: [
+        { ans: 'a', t: '교사행위와 정범의 실행행위가 있어야 하고, 정범의 범죄행위가 인정되는 것이 전제요건' },
+        { ans: 'b', t: '방조의 고의뿐 아니라 정범의 고의까지 있어야 한다(이중의 고의)' }
+      ],
+      diff: '교사범 = 범의를 일으키게 함(정범의 실행 필요) · 방조범 = 이미 일으킨 실행을 도움(이중의 고의)',
+      ids: ['ex26b-crim-11', 'crim_g-73-016', 'crim_g-65-017'] },
+    { id: 'cf12', s: 'crim', g: '형벌론', a: '선고유예', b: '집행유예',
+      clue: [
+        { ans: 'a', t: '형의 선고를 미뤄 둠 — 유예기간 중 자격정지 이상의 형의 확정·전과 발견 시 유예한 형을 선고' },
+        { ans: 'b', t: '형의 선고는 하되 집행을 미룸 — 유예기간 중 고의로 금고 이상의 실형이 확정되면 효력 상실' }
+      ],
+      diff: '선고유예 = 형의 선고 자체를 미룸 · 집행유예 = 선고는 하고 집행만 미룸',
+      ids: ['crim-25a2-13', 'ex25b-crim-13'] },
+    { id: 'cf13', s: 'crim', g: '위법성 조각', a: '정당방위', b: '긴급피난',
+      clue: [
+        { ans: 'a', t: '부당한 침해에 대한 방어행위 — 정당한 침해에 대한 방어는 인정되지 않는다' },
+        { ans: 'b', t: '부당한 침해가 아닌 위난에 대해서도 가능 — 제3자의 법익을 위한 것도 허용' },
+        { ans: 'b', t: '자신을 공격하는 甲을 피하려 제3자(丙)의 대문을 부순 행위' }
+      ],
+      diff: '정당방위 = 부당한 침해의 방어 · 긴급피난 = 부당하지 않은 위난도 가능(제3자 법익 포함)',
+      ids: ['crim_g-72-008', 'crim_g-72-009', 'ex25b-crim-06', 'ex26b-crim-07'] },
+    { id: 'cf14', s: 'crim', g: '재산범죄', a: '횡령죄', b: '배임죄',
+      clue: [
+        { ans: 'a', t: '남의 물건을 맡아 보는 위탁관계에서 불법영득의 의사로 처분 — 불법원인급여로 맡은 금전은 위탁관계가 인정되지 않는다' },
+        { ans: 'b', t: '타인의 사무를 처리하는 자가 그 임무에 위배하여 이익을 취하고 손해를 가함 — 대외적인 처분 대리권이 없어도 성립' }
+      ],
+      diff: '횡령죄 = 맡아 보는 남의 ‘재물’의 불법 영득 · 배임죄 = 타인의 ‘사무’를 처리하며 임무 위배',
+      ids: ['ex26b-crim-22', 'crim-24ag-20', 'c4634-11-010', 'c4634-11-007', 'c4634-09-b08'] },
+    { id: 'cf15', s: 'crim', g: '죄수', a: '상상적 경합', b: '실체적 경합',
+      clue: [
+        { ans: 'a', t: '1개의 행위가 실질적으로 수개의 구성요건을 충족 — 강도의 수단으로 쓴 감금도 별도 감금죄가 성립하되 강도죄와 상상적 경합' },
+        { ans: 'b', t: '위험운전치사상죄가 성립해도 음주운전죄와는 실체적 경합' },
+        { ans: 'b', t: '강도범이 체포를 면탈할 목적으로 경찰관에게 폭행한 경우 강도죄와 공무집행방해죄' }
+      ],
+      diff: '상상적 경합 = 1개의 행위·수개의 죄 · 실체적 경합 = 수개의 행위·수개의 죄',
+      ids: ['c4215-33-011', 'c4634-04-022', 'ex26b-crim-19'] },
+    { id: 'cf16', s: 'crim', g: '정범·공범', a: '공동정범', b: '간접정범',
+      clue: [
+        { ans: 'a', t: '2인 이상이 공동의 범의로 범죄를 실행 — 범죄공동설에 따르면 고의범과 과실범 사이에는 인정되지 않는다' },
+        { ans: 'b', t: '처벌되지 않는 타인을 이용해 범죄를 실현 — 타인의 의사를 부당하게 억압하지 않았어도 성립' }
+      ],
+      diff: '공동정범 = 2인 이상 공동 실행 · 간접정범 = 처벌되지 않는 타인을 도구로 이용',
+      ids: ['crim-24ag-9', 'crim_g-73-010'] },
+    { id: 'cf17', s: 'crim', g: '미수·예비', a: '예비', b: '음모',
+      clue: [
+        { ans: 'a', t: '범죄의 실행을 위한 준비 — 살해하려 사람을 고용하고 대가 지급을 약속하면 살인예비죄' },
+        { ans: 'b', t: '2인 이상의 범죄 실행의 합의 — 범죄결심 표시만으로 부족, 객관적 준비행위 + 실질적 위험성 필요' }
+      ],
+      diff: '예비 = 실행 전 준비(목적범) · 음모 = 2인 이상의 실행 합의(준비행위 명백·위험성)',
+      ids: ['crim_g-73-006', 'crim_g-65-014'] },
+
+    /* ── 경찰학 (8쌍) ── */
+    { id: 'cf18', s: 'pol', g: '경찰의 개념·분류', a: '형식적 의미의 경찰', b: '실질적 의미의 경찰',
+      clue: [
+        { ans: 'a', t: '조직법상 경찰사무 — 자치경찰의 교통법규 위반 지도·단속, 사법경찰(범죄수사)' },
+        { ans: 'b', t: '사회공공의 안녕·질서유지라는 소극적 목적 — 사법경찰은 들어가지 않는다' },
+        { ans: 'b', t: '일반행정기관이 공공의 안녕과 질서유지를 위해 일반통치권에 근거하여 명령·강제하는 권력적 작용' }
+      ],
+      diff: '형식적 경찰 = 조직법상 경찰(사법경찰 포함) · 실질적 경찰 = 안녕·질서유지 목적의 경찰활동',
+      ids: ['ex26b-pol-01', 'pol-24b2-2', 'c4579-39-001'] },
+    { id: 'cf19', s: 'pol', g: '경찰의 분류', a: '행정경찰', b: '사법경찰',
+      clue: [
+        { ans: 'a', t: '공공질서 유지와 범죄예방을 목적으로 함 — 프랑스 죄와 형벌법전(1795) 제18조' },
+        { ans: 'b', t: '범죄수사와 범인체포를 목적으로 함 — 형식적 의미의 경찰에는 들어가지만 실질적 의미의 경찰에는 들어가지 않는다' }
+      ],
+      diff: '행정경찰 = 공공질서 유지·범죄예방 · 사법경찰 = 범죄수사·범인체포',
+      ids: ['ex25b-pol-01', 'c4218-27-001', 'pol-mock22-3', 'ex26b-pol-01'] },
+    { id: 'cf20', s: 'pol', g: '경찰개념의 변천', a: '대륙법계', b: '영·미법계',
+      clue: [
+        { ans: 'a', t: '‘경찰권의 성질·발동범위’ 중심 — 행정경찰과 사법경찰을 구별, 행정소송·국가배상 같은 사법적 통제 발달' },
+        { ans: 'b', t: '‘경찰은 무엇을 하는가’ 기능 중심 — 행정경찰·사법경찰 구별 없이 사법경찰사무를 일반경찰기관의 기본 업무로 봄' }
+      ],
+      diff: '대륙법계 = 경찰권의 성질·발동범위(행정·사법경찰 구별) · 영·미법계 = 기능·역할 중심(구별 없음)',
+      ids: ['c4218-47-001', 'pol-mock22-2'] },
+    { id: 'cf21', s: 'pol', g: '경찰 인권보호 규칙', a: '인권영향평가', b: '인권진단',
+      clue: [
+        { ans: 'a', t: '집회 및 시위에 대한 인권침해 가능성 등 — 집회시위 현장 점검단은 설치·운영할 수 있다, 인권위원회 간사가 반기 1회 이상 이행 점검' },
+        { ans: 'b', t: '인권보호담당관이 연 1회 이상 경찰청과 소속기관의 청사 및 부속 시설 전반의 인권침해적 요소를 진단' }
+      ],
+      diff: '인권영향평가 = 정책·집회시위(현장 점검단) · 인권진단 = 청사·부속 시설 전반(연 1회 이상)',
+      ids: ['ex26b-pol-06', 'c4579-38-005'] },
+    { id: 'cf22', s: 'pol', g: '경찰 조직', a: '국가경찰위원회', b: '시·도자치경찰위원회',
+      clue: [
+        { ans: 'a', t: '위원은 행정안전부장관의 제청으로 국무총리를 거쳐 대통령이 임명 — 자치경찰사무에 대한 주요 법령·정책에 관한 사항 심의·의결' },
+        { ans: 'b', t: '자치경찰사무 담당 공무원의 임용·평가, 인사위원회 운영, 자치경찰사무에 관한 규칙의 제정·개정·폐지 — 합의제 행정기관으로 독립 수행' }
+      ],
+      diff: '국가경찰위원회 = 국가경찰(행안부장관 제청·대통령 임명) · 시·도자치경찰위원회 = 자치경찰사무(임용·평가·규칙)',
+      ids: ['ex26b-pol-17', 'ex26b-pol-18', 'ex26b-pol-03'] },
+    { id: 'cf23', s: 'pol', g: '경찰행정법', a: '훈령', b: '직무명령',
+      clue: [
+        { ans: 'a', t: '원칙적으로 일반적·추상적 사항이지만 개별적·구체적 사항에도 가능 — 기관 구성원이 바뀌어도 효력 유지' },
+        { ans: 'b', t: '상관이 부하공무원에게 발하는 명령 — 직무와 무관한 사생활에는 효력이 미치지 않고, 수명 공무원이 바뀌면 효력 상실' }
+      ],
+      diff: '훈령 = 기관 대상·구성원 교체에도 효력 유지 · 직무명령 = 부하 개인 대상·수명자 교체 시 효력 상실',
+      ids: ['c4218-50-012'] },
+    { id: 'cf24', s: 'pol', g: '경찰 사법절차', a: '통고처분', b: '즉결심판',
+      clue: [
+        { ans: 'a', t: '경찰서장이 범칙금 납부를 통고 — 형식적 의미 행정·실질적 의미 사법, 도로교통법상 통고처분은 행정소송 대상 행정처분이 아니다' },
+        { ans: 'b', t: '경찰서장이 관할법원에 청구 — 판사는 적당하지 않으면 결정으로 기각하고, 기각 후 경찰서장은 지체없이 관할 검찰청에 송치' }
+      ],
+      diff: '통고처분 = 경찰서장의 범칙금 통고(이행 시 과벌절차 종료) · 즉결심판 = 경찰서장의 법원 청구(판사가 재판)',
+      ids: ['c4218-43-013', 'c4218-49-010', 'pol-33-005'] },
+    { id: 'cf25', s: 'pol', g: '경찰활동의 분류', a: '질서경찰', b: '봉사경찰',
+      clue: [
+        { ans: 'a', t: '범죄수사·다중범죄진압·즉시강제·통고처분' },
+        { ans: 'b', t: '방범지도·청소년 선도·교통정보의 제공 — 비권력적 활동' }
+      ],
+      diff: '질서경찰 = 권력적 단속·진압 · 봉사경찰 = 계몽·지도·서비스(비권력적)',
+      ids: ['c4218-27-001', 'ex25b-pol-01'] }
+  ];
+
   /* ── MM_PAIRS ↔ SCHOLARS 1:1 매칭 (2026-12-23)
      · SCHOLARS(학자별 총정리 98장)의 k(핵심 설명)·x(시험 함정)·t(두문자)를 짝맞추기 피드백과 완료 정리에 그대로 쓴다.
      · pair.n으로 찾고, 동명이인 '제이콥스'(m019 XYY ↔ m077 거리의 눈)는 카드 이름의 괄호 힌트와
@@ -12576,7 +12798,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 같은 판 동시 출제 금지 — 동명이인 '제이콥스'(XYY 연구 / 거리의 눈) */
   var MM_NO_PAIR = [['m019', 'm077']];
   var MM = {
-    open: false, phase: 'home', mode: 'A', fam: '', onlyChecked: false,
+    open: false, phase: 'home', mode: 'A', fam: '', onlyChecked: false, track: 'sch',
     round: [], prevIds: [], left: [], right: [], sel: null, matched: {}, missed: {}, missRec: {},
     pass: 1, total: 0, firstTry: 0, elim: 0, wrongTaps: 0, fill: null,
     strip: null, shake: null, _shTok: 0, _stTok: 0, _t0: 0, _saveWarned: false
@@ -12943,7 +13165,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '<button class="mm-cta" id="mmOpen" type="button">' +
       '<span class="mm-cta-ico" aria-hidden="true">🧩</span>' +
       '<span class="mm-cta-t"><b>학자 짝맞추기 · 한 판 5짝</b>' +
-      '<i>학자 ↔ 이론·특징, 30초 · 약한 짝 <em id="mmCtaWeak">' + weak + '</em>개</i></span>' +
+      '<i>학자 ↔ 이론·특징, 30초 · 약한 짝 <em id="mmCtaWeak">' + weak + '</em>개 · 🔁 바꿔 내는 짝 ' + CONFUSE_PAIRS.length + '쌍</i></span>' +
       '<span class="mm-cta-go" aria-hidden="true">›</span></button>';
   }
   function mmSyncCta() {
@@ -13222,6 +13444,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (el.hasAttribute('data-mm-mode')) return 'mode:' + el.getAttribute('data-mm-mode');
     if (el.hasAttribute('data-mm-fam')) return 'fam:' + el.getAttribute('data-mm-fam');
     if (el.hasAttribute('data-mm-chk')) return 'chk';
+    if (el.hasAttribute('data-mm-track')) return 'track:' + el.getAttribute('data-mm-track');
+    if (el.hasAttribute('data-cf-act')) return 'cfact:' + el.getAttribute('data-cf-act');
+    if (el.hasAttribute('data-cf-opt')) return 'cfopt:' + el.getAttribute('data-cf-opt');
+    if (el.hasAttribute('data-cf-sub')) return 'cfsub:' + el.getAttribute('data-cf-sub');
     return null;
   }
   function mmFocusTo(t) {
@@ -13282,6 +13508,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       target = el.querySelector('[data-mm-fam="' + parts[1] + '"]');
     } else if (parts[0] === 'chk') {
       target = el.querySelector('[data-mm-chk]');
+    } else if (parts[0] === 'track') {
+      target = el.querySelector('[data-mm-track="' + parts[1] + '"]');
+    } else if (parts[0] === 'cfact') {
+      target = el.querySelector('[data-cf-act="' + parts[1] + '"]');
+      if (!target && parts[1] === 'next' && CFQ.phase === 'quiz') target = el.querySelector('.cf-opt:not([disabled])');
+    } else if (parts[0] === 'cfopt') {
+      target = el.querySelector('[data-cf-opt="' + parts[1] + '"]');
+      if (target && target.disabled) target = el.querySelector('[data-cf-act="next"]') || el.querySelector('[data-cf-act]');
+    } else if (parts[0] === 'cfsub') {
+      target = el.querySelector('[data-cf-sub="' + parts[1] + '"]');
     }
     if (target) { mmFocusTo(target); return; }
     if (parts[0] === 'card') { try { el.focus({ preventScroll: true }); } catch (e) {} }
@@ -13290,20 +13526,35 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var el = document.getElementById('match');
     if (!el) return;
     var prevFocus = (document.activeElement && el.contains(document.activeElement)) ? mmFocusKey(document.activeElement) : null;
-    var body, cnt;
-    if (MM.phase === 'home') { body = mmHomeHtml(); cnt = '5짝'; }
-    else if (MM.phase === 'play') {
-      body = mmBoardHtml();
-      var d = 0; MM.left.forEach(function (c) { if (MM.matched[c.pid]) d++; });
-      cnt = (MM.pass === 2 ? '재도전 ' : '') + d + ' / ' + MM.left.length;
-    } else { body = mmDoneHtml(); cnt = '완료'; }
+    var body, cnt, title, meta;
+    if (MM.track === 'cf') {
+      title = '🔁 바꿔 내는 짝';
+      meta = cfqMetaLine();
+      if (CFQ.phase === 'home') { body = cfqHomeHtml(); cnt = '대조 인출'; }
+      else if (CFQ.phase === 'quiz') { body = cfqQuizHtml(); cnt = (CFQ.i + 1) + ' / ' + CFQ.total; }
+      else { body = cfqDoneHtml(); cnt = '완료'; }
+    } else {
+      title = '🧩 범죄학 학자 짝맞추기';
+      meta = mmMetaLine();
+      if (MM.phase === 'home') { body = mmHomeHtml(); cnt = '5짝'; }
+      else if (MM.phase === 'play') {
+        body = mmBoardHtml();
+        var d = 0; MM.left.forEach(function (c) { if (MM.matched[c.pid]) d++; });
+        cnt = (MM.pass === 2 ? '재도전 ' : '') + d + ' / ' + MM.left.length;
+      } else { body = mmDoneHtml(); cnt = '완료'; }
+    }
+    /* 모드 탭 (2026-12-29) — 기존 98쌍 위에 얹는 ‘바꿔 내는 짝’ 필터. 학자 짝맞추기 화면·동작은 그대로 */
+    var tabs = '<div class="mm-tabs" role="tablist" aria-label="짝맞추기 모드">' +
+      '<button type="button" role="tab" class="mm-tab' + (MM.track === 'sch' ? ' on' : '') + '" data-mm-track="sch" aria-selected="' + (MM.track === 'sch') + '">🧩 학자 짝맞추기<b>' + MM_PAIRS.length + '쌍</b></button>' +
+      '<button type="button" role="tab" class="mm-tab' + (MM.track === 'cf' ? ' on' : '') + '" data-mm-track="cf" aria-selected="' + (MM.track === 'cf') + '">🔁 바꿔 내는 짝<b>' + CONFUSE_PAIRS.length + '쌍</b></button>' +
+      '</div>';
     el.innerHTML =
       '<div class="mm-in">' +
       '<div class="mm-top">' +
       '<button type="button" class="mm-x" data-mm-act="close" aria-label="짝맞추기 닫기">✕</button>' +
-      '<div class="mm-head"><b id="mmTitle">🧩 범죄학 학자 짝맞추기</b><i>' + esc(mmMetaLine()) + '</i></div>' +
+      '<div class="mm-head"><b id="mmTitle">' + title + '</b><i>' + esc(meta) + '</i></div>' +
       '<span class="mm-cnt">' + cnt + '</span>' +
-      '</div>' +
+      '</div>' + tabs +
       '<div class="mm-body">' + body + '</div>' +
       '</div>';
     el.classList.toggle('hidden', !MM.open);
@@ -13313,22 +13564,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   /* 닫을 때 포커스를 돌려놓을 버튼 — mmOpen()을 실제로 호출한 opener (#mmOpen 등) */
   var mmOpenerEl = null;
-  function mmOpen(opener) {
+  /* opts: { track: 'cf', ids: [짝 id…], sub: 'cri'|'crim'|'pol'|'' } — 없으면 기존 학자 짝맞추기(98쌍) */
+  function mmOpen(opener, opts) {
+    opts = opts || {};
     var matchEl = document.getElementById('match');
     var active = document.activeElement;
     if (opener && opener.focus) mmOpenerEl = opener;
     else if (active && active !== document.body && active !== document.documentElement && !(matchEl && matchEl.contains(active))) mmOpenerEl = active;
     else mmOpenerEl = null;
-    MM.open = true; MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null;
+    MM.open = true; MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null;
+    MM.track = opts.track === 'cf' ? 'cf' : 'sch';
+    CFQ.phase = 'home'; CFQ.sel = null; CFQ.graded = false; CFQ.cur = null;
+    if (opts.sub != null) CFQ.sub = opts.sub;
     document.removeEventListener('keydown', mmTrapKey, true);
     document.addEventListener('keydown', mmTrapKey, true);
-    mmRender();
+    if (MM.track === 'cf' && opts.ids && opts.ids.length) cfqStart(opts.ids);
+    else mmRender();
     var el = document.getElementById('match');
     if (el) { try { el.focus(); } catch (e) {} }
     var b = $('#match .mm-body'); if (b) b.scrollTop = 0;
   }
   function mmClose() {
-    MM.open = false; MM.phase = 'home'; MM.strip = null; MM.shake = null; MM.sel = null; MM.fill = null;
+    MM.open = false; MM.phase = 'home'; MM.strip = null; MM.shake = null; MM.sel = null; MM.fill = null; MM.track = 'sch';
+    CFQ.phase = 'home'; CFQ.sel = null; CFQ.graded = false; CFQ.cur = null;
     document.removeEventListener('keydown', mmTrapKey, true);
     var el = document.getElementById('match');
     if (el) el.classList.add('hidden');
@@ -13342,8 +13600,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function mmHome() { MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null; mmRender(); }
   function mmClick(e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-mm-strip-close],[data-mm-card],[data-mm-act],[data-mm-mode],[data-mm-fam],[data-mm-chk]') : null;
+    var t = e.target && e.target.closest ? e.target.closest('[data-mm-strip-close],[data-mm-card],[data-mm-act],[data-mm-mode],[data-mm-fam],[data-mm-chk],[data-mm-track],[data-cf-act],[data-cf-opt],[data-cf-sub]') : null;
     if (!t) return;
+    if (t.hasAttribute('data-mm-track')) {
+      var tr = t.getAttribute('data-mm-track') === 'cf' ? 'cf' : 'sch';
+      if (tr !== MM.track) {
+        MM.track = tr; sfx('tap');
+        if (tr === 'cf') { CFQ.phase = 'home'; CFQ.sel = null; CFQ.graded = false; }
+        else { MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null; }
+        mmRender();
+        var trb = $('#match .mm-body'); if (trb) trb.scrollTop = 0;
+      }
+      return;
+    }
+    if (t.hasAttribute('data-cf-act')) { cfqAct(t.getAttribute('data-cf-act')); return; }
+    if (t.hasAttribute('data-cf-opt')) { cfqPick(Number(t.getAttribute('data-cf-opt'))); return; }
+    if (t.hasAttribute('data-cf-sub')) { CFQ.sub = t.getAttribute('data-cf-sub') || ''; sfx('tap'); mmRender(); return; }
     if (t.hasAttribute('data-mm-strip-close')) {
       /* 정답 짝 띠의 × 버튼 — 설명만 닫고 보드는 그대로 */
       MM._stTok++; MM.strip = null;
@@ -13388,6 +13660,252 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       mmSyncCta();
     });
   })();
+
+
+  /* ============================================================
+     🔁 바꿔 내는 짝 — 대조 인출 모드 (2026-12-29)
+     · 기존 짝맞추기(#match) 화면 위의 모드 탭. 기존 MM_PAIRS 98쌍·mm* 코드는 그대로 둔다.
+     · 단서/조건 1개를 띄우고 두 개념 중 ‘어느 쪽?’을 고르게 한다.
+       방향은 매번 무작위 — 단서→개념(c2n) / 개념→단서(n2c)를 섞고, 보기 순서도 섞는다.
+     · 채점은 이 모드 자체 기록(S.cf.p[id] = {k,w,d})에만 남긴다.
+       qdMark() 미호출 · S.ans / day.ans / S.qd / S.wrong / 정답률 불변.
+     · 틀린 짝(w>0)은 다음 판에서 먼저 섞어 보여 준다. */
+  var CFQ_N = 8;
+  var CFQ_SUBS = [{ k: '', t: '전체' }, { k: 'cri', t: '범죄학' }, { k: 'crim', t: '형사법' }, { k: 'pol', t: '경찰학' }];
+  var CFQ_SUBNAME = { cri: '범죄학', crim: '형사법', pol: '경찰학' };
+  var CFQ = { phase: 'home', sub: '', queue: [], i: 0, cur: null, sel: null, graded: false, ok: 0, total: 0, wrong: [] };
+  function cfqById(id) { for (var i = 0; i < CONFUSE_PAIRS.length; i++) if (CONFUSE_PAIRS[i].id === id) return CONFUSE_PAIRS[i]; return null; }
+  function cfqPairOfQ(qid) {
+    for (var i = 0; i < CONFUSE_PAIRS.length; i++) if (CONFUSE_PAIRS[i].ids.indexOf(qid) >= 0) return CONFUSE_PAIRS[i];
+    return null;
+  }
+  function cfqStat(id) { var p = (S.cf && S.cf.p) || {}; return p[id] || null; }
+  function cfqRec(id, ok) {
+    if (!S.cf || typeof S.cf !== 'object') S.cf = { p: {} };
+    if (!S.cf.p || typeof S.cf.p !== 'object') S.cf.p = {};
+    var s = S.cf.p[id] || (S.cf.p[id] = { k: 0, w: 0, d: '' });
+    if (ok) s.k = (s.k || 0) + 1; else s.w = (s.w || 0) + 1;
+    s.d = todayStr();
+    save();
+  }
+  function cfqScope(sub) { return CONFUSE_PAIRS.filter(function (p) { return !sub || p.s === sub; }); }
+  /* 틀린 짝(w>0·아직 안정 k<2)을 먼저 섞고 나머지를 섞어 한 판 CFQ_N쌍을 고른다 */
+  function cfqPickQueue(sub, forceIds) {
+    if (forceIds && forceIds.length) {
+      var forced = [];
+      forceIds.forEach(function (id) { var p = cfqById(id); if (p && forced.indexOf(p) < 0) forced.push(p); });
+      if (forced.length) return forced.slice(0, CFQ_N);
+    }
+    var pool = cfqScope(sub), weak = [], rest = [];
+    pool.forEach(function (p) {
+      var s = cfqStat(p.id);
+      if (s && (s.w || 0) > 0 && (s.k || 0) < 2) weak.push(p); else rest.push(p);
+    });
+    mmShuffle(weak); mmShuffle(rest);
+    return weak.concat(rest).slice(0, Math.min(CFQ_N, pool.length));
+  }
+  function cfqStart(ids) {
+    var q = cfqPickQueue(CFQ.sub, ids);
+    if (!q.length) { toast('고를 짝이 없어요'); return; }
+    CFQ.queue = q.map(function (p) { return p.id; });
+    CFQ.i = 0; CFQ.ok = 0; CFQ.total = CFQ.queue.length; CFQ.wrong = []; CFQ.sel = null; CFQ.graded = false;
+    CFQ.phase = 'quiz';
+    cfqMakeQ();
+    mmRender();
+    var b = document.querySelector('#match .mm-body'); if (b) b.scrollTop = 0;
+  }
+  /* 한 문제 만들기 — 방향(c2n·n2c)과 보기 순서를 매번 무작위로 섞는다 */
+  function cfqMakeQ() {
+    var p = cfqById(CFQ.queue[CFQ.i]);
+    if (!p) { CFQ.cur = null; return; }
+    var clues = p.clue || [];
+    var ca = clues.filter(function (c) { return c.ans === 'a'; });
+    var cb = clues.filter(function (c) { return c.ans === 'b'; });
+    var dir = (ca.length && cb.length && Math.random() < 0.5) ? 'n2c' : 'c2n';
+    var q = { pid: p.id, dir: dir };
+    if (dir === 'c2n') {
+      /* 단서 → 어느 개념인가 */
+      var c = clues[Math.floor(Math.random() * clues.length)];
+      var opts = [{ text: p.a, ok: c.ans === 'a' }, { text: p.b, ok: c.ans === 'b' }];
+      if (Math.random() < 0.5) opts.reverse();
+      q.promptKind = '단서'; q.prompt = c.t; q.opts = opts;
+      q.answerText = c.ans === 'a' ? p.a : p.b;
+    } else {
+      /* 개념 → 어느 단서인가 (A/B 어느 쪽 개념이 나올지도 무작위) */
+      var side = Math.random() < 0.5 ? 'a' : 'b';
+      var xs = side === 'a' ? ca : cb, ys = side === 'a' ? cb : ca;
+      var x = xs[Math.floor(Math.random() * xs.length)];
+      var y = ys[Math.floor(Math.random() * ys.length)];
+      var opts2 = [{ text: x.t, ok: x.ans === side }, { text: y.t, ok: y.ans === side }];
+      if (Math.random() < 0.5) opts2.reverse();
+      q.promptKind = '개념'; q.prompt = side === 'a' ? p.a : p.b; q.opts = opts2;
+      q.answerText = side === 'a' ? p.a : p.b;
+    }
+    CFQ.cur = q; CFQ.sel = null; CFQ.graded = false;
+  }
+  function cfqPick(idx) {
+    if (CFQ.phase !== 'quiz' || !CFQ.cur || CFQ.graded) return;
+    var o = CFQ.cur.opts[idx];
+    if (!o) return;
+    CFQ.sel = idx; CFQ.graded = true;
+    var ok = !!o.ok;
+    if (ok) { CFQ.ok++; sfx('ok'); } else { CFQ.wrong.push(CFQ.cur.pid); sfx('no'); }
+    cfqRec(CFQ.cur.pid, ok);
+    mmRender();
+  }
+  function cfqAct(a) {
+    if (a === 'close') { mmClose(); return; }
+    if (a === 'home') { sfx('tap'); CFQ.phase = 'home'; CFQ.sel = null; CFQ.graded = false; mmRender(); return; }
+    if (a === 'start') { sfx('tap'); cfqStart(); return; }
+    if (a === 'next') {
+      sfx('tap');
+      if (CFQ.phase === 'quiz') {
+        if (!CFQ.graded) return;
+        CFQ.i++;
+        if (CFQ.i >= CFQ.queue.length) { CFQ.phase = 'done'; sfx('done'); mmRender(); }
+        else { cfqMakeQ(); mmRender(); var b = document.querySelector('#match .mm-body'); if (b) b.scrollTop = 0; }
+      } else cfqStart();
+      return;
+    }
+    if (a === 'retry') { var w = CFQ.wrong.slice(); sfx('tap'); if (w.length) cfqStart(w); return; }
+    if (a === 'cfreset') {
+      if (!confirm('바꿔 내는 짝 기록(맞힘·틀림)을 지울까요?')) return;
+      S.cf = { p: {} }; save(); toast('바꿔 내는 짝 기록을 지웠어요'); mmRender();
+    }
+  }
+  function cfqMetaLine() {
+    var name = CFQ_SUBNAME[CFQ.sub] || '전체';
+    if (CFQ.phase === 'home') return '기출 혼동 짝 ' + CONFUSE_PAIRS.length + '쌍 · 단서 → 어느 쪽? 양방향 대조 인출';
+    return name + ' · 한 판 ' + CFQ.total + '짝 · 단서↔개념 양방향';
+  }
+  function cfqSrcShort(s) {
+    s = String(s || '');
+    ['미래인재경찰 박상민 범죄학 · ', '미래인재경찰 장정훈 경찰학 ', '미래인재경찰 ', '박상민 Justice 범죄학 ', '박상민 범죄학 '].forEach(function (c) {
+      if (s.indexOf(c) === 0) s = s.slice(c.length);
+    });
+    return s.length > 40 ? s.slice(0, 39) + '…' : s;
+  }
+  function cfqSrcHtml(p) {
+    var h = '';
+    p.ids.slice(0, 2).forEach(function (id) {
+      var q = qById(id);
+      if (q && q.src) h += '<span class="cf-src">' + esc(cfqSrcShort(q.src)) + '</span>';
+    });
+    if (p.ids.length > 2) h += '<span class="cf-src more">외 ' + (p.ids.length - 2) + '개</span>';
+    return h;
+  }
+  function cfqHomeHtml() {
+    var sub = CFQ.sub, pool = cfqScope(sub);
+    var seen = 0, okc = 0, wc = 0;
+    pool.forEach(function (p) {
+      var s = cfqStat(p.id);
+      if (s && ((s.k || 0) + (s.w || 0)) > 0) { seen++; okc += (s.k || 0); wc += (s.w || 0); }
+    });
+    var h = '';
+    h += '<div class="cf-lead">단서·조건 <b>1개</b>를 보고 두 개념 중 <b>어느 쪽인지</b> 고르는 대조 인출이에요. 한 판 <b>' + Math.min(CFQ_N, pool.length) + '쌍</b> · 기출 혼동 근거 <b>' + pool.length + '쌍</b>.</div>';
+    h += '<div class="mm-statrow">' +
+      '<span>본 짝<b>' + seen + '/' + pool.length + '</b></span>' +
+      '<span>맞힘 / 틀림<b>' + okc + ' / ' + wc + '</b></span></div>';
+    h += '<div class="mm-sec">과목 <em>data.js 기출 문항으로 혼동 근거를 확인한 짝만</em></div>';
+    h += '<div class="mm-fams cf-subs" role="group" aria-label="과목 고르기">';
+    CFQ_SUBS.forEach(function (c) {
+      var n = cfqScope(c.k).length;
+      h += '<button type="button" class="mm-fam' + (sub === c.k ? ' on' : '') + '" data-cf-sub="' + c.k + '" aria-pressed="' + (sub === c.k) + '">' +
+        esc(c.t) + '<b>' + n + '</b></button>';
+    });
+    h += '</div>';
+    h += '<div class="mm-acts">';
+    h += '<button type="button" class="btn primary cf-start" data-cf-act="start">▶ 바꿔 내는 짝 시작 · ' + esc(sub ? CFQ_SUBNAME[sub] : '전체') + '</button>';
+    h += '</div>';
+    h += '<div class="mm-sec">들어 있는 짝 <em>틀린 짝은 다음 판에서 먼저</em></div>';
+    h += '<div class="cf-list">';
+    pool.forEach(function (p) {
+      var s = cfqStat(p.id) || {};
+      h += '<div class="cf-row"><span class="cf-row-s">' + esc(CFQ_SUBNAME[p.s] || '') + '</span>' +
+        '<b>' + esc(p.a) + '</b><i aria-hidden="true">↔</i><b>' + esc(p.b) + '</b>' +
+        ((s.w || 0) > 0 ? '<em class="cf-row-w">틀림 ' + s.w + '</em>' : (s.k ? '<em class="cf-row-k">맞힘 ' + s.k + '</em>' : '')) + '</div>';
+    });
+    h += '</div>';
+    h += '<p class="mm-note">맞힘·틀림은 <b>바꿔 내는 짝</b> 자체 기록(S.cf)에만 남아요. 문항 <b>step</b>·<b>오늘 목표</b>·정답률은 올리지 않습니다.</p>';
+    h += '<button type="button" class="mm-reset" data-cf-act="cfreset">바꿔 내는 짝 기록 지우기</button>';
+    return h;
+  }
+  function cfqQuizHtml() {
+    var q = CFQ.cur;
+    if (!q) return '';
+    var p = cfqById(q.pid);
+    if (!p) return '';
+    var done = CFQ.i + (CFQ.graded ? 1 : 0);
+    var pct = CFQ.total ? Math.round(done / CFQ.total * 100) : 0;
+    var h = '';
+    h += '<div class="mm-btop">' +
+      '<button type="button" class="mm-home" data-cf-act="home">← 설정</button>' +
+      '<span class="mm-progress-txt"><b>' + (CFQ.i + 1) + '</b> / ' + CFQ.total + '</span></div>';
+    h += '<div class="mm-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + CFQ.total + '" aria-valuenow="' + done + '" aria-label="바꿔 내는 짝 진행"><i style="width:' + pct + '%"></i></div>';
+    h += '<div class="cf-card">';
+    h += '<div class="cf-pk">' + (q.promptKind === '단서' ? '단서 → 어느 쪽?' : '개념 → 어느 단서?') +
+      '<em>' + esc(CFQ_SUBNAME[p.s] || '') + ' · ' + esc(p.g) + '</em></div>';
+    h += '<div class="cf-prompt">' + esc(q.prompt) + '</div>';
+    h += '<div class="cf-opts" role="group" aria-label="보기">';
+    q.opts.forEach(function (o, i) {
+      var cls = 'cf-opt';
+      if (CFQ.graded) { if (o.ok) cls += ' ok'; else if (CFQ.sel === i) cls += ' bad'; }
+      var bd = '';
+      if (CFQ.graded && o.ok) bd = '<i class="cf-bd ok">정답 ✓</i>';
+      else if (CFQ.graded && CFQ.sel === i) bd = '<i class="cf-bd bad">내 선택</i>';
+      h += '<button type="button" class="' + cls + '" data-cf-opt="' + i + '"' + (CFQ.graded ? ' disabled' : '') + '>' +
+        '<b>' + esc(o.text) + '</b>' + bd + '</button>';
+    });
+    h += '</div></div>';
+    if (CFQ.graded) {
+      var good = CFQ.sel != null && q.opts[CFQ.sel] && q.opts[CFQ.sel].ok;
+      h += '<div class="cf-fb' + (good ? ' ok' : ' bad') + '" role="status" aria-live="polite">';
+      h += '<div class="cf-res">' + (good ? '⭕ 정답!' : '❌ 오답 — 정답은 <b>' + esc(q.answerText) + '</b>') + '</div>';
+      h += '<div class="cf-diff"><b>핵심 차이 한 줄</b><span>' + esc(p.diff) + '</span></div>';
+      h += '<div class="cf-srcs"><b>출처 기출</b>' + cfqSrcHtml(p) + '</div>';
+      h += '</div>';
+      h += '<button type="button" class="btn primary cf-next" data-cf-act="next">' + (CFQ.i + 1 >= CFQ.total ? '결과 보기 →' : '다음 짝 →') + '</button>';
+    }
+    return h;
+  }
+  function cfqDoneHtml() {
+    var pct = CFQ.total ? Math.round(CFQ.ok / CFQ.total * 100) : 0;
+    var h = '';
+    h += '<div class="mm-done-ico" aria-hidden="true">🔁</div>';
+    h += '<h2 class="mm-done-t">' + CFQ.total + '짝 완료!</h2>';
+    h += '<p class="mm-done-sub">맞힘 <b>' + CFQ.ok + ' / ' + CFQ.total + '</b> · 정답률 <b>' + pct + '%</b></p>';
+    h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
+    if (CFQ.wrong.length) {
+      h += '<div class="mm-sec">이번에 틀린 짝 <em>다음 판에서 먼저 나와요</em></div>';
+      CFQ.wrong.forEach(function (id) {
+        var p = cfqById(id); if (!p) return;
+        h += '<div class="cf-sumcard">' +
+          '<div class="mm-sum-h"><b>' + esc(p.a) + '</b><span class="mm-sum-ar" aria-hidden="true">↔</span><em class="mm-sum-t">' + esc(p.b) + '</em></div>' +
+          '<div class="cf-diff"><b>핵심 차이 한 줄</b><span>' + esc(p.diff) + '</span></div>' +
+          '<div class="cf-srcs"><b>출처 기출</b>' + cfqSrcHtml(p) + '</div>' +
+          '</div>';
+      });
+    }
+    h += '<div class="mm-acts">';
+    if (CFQ.wrong.length) h += '<button type="button" class="btn primary" data-cf-act="retry">🩹 틀린 짝 다시</button>';
+    h += '<button type="button" class="btn ' + (CFQ.wrong.length ? 'ghost' : 'primary') + '" data-cf-act="next">다음 ' + Math.min(CFQ_N, cfqScope(CFQ.sub).length) + '짝 →</button>';
+    h += '<button type="button" class="btn ghost" data-cf-act="home">과목 바꾸기</button>';
+    h += '<button type="button" class="mm-reset" data-cf-act="close">닫기</button>';
+    h += '</div>';
+    return h;
+  }
+  /* 오답노트 문항 S.wrong 중 큐레이션 짝에 속한 짝 — 많이 틀린 문항의 짝부터. 0개면 빈 배열 */
+  function cfqWrongPairs() {
+    var cnt = {}, out = [];
+    Object.keys(S.wrong || {}).forEach(function (k) {
+      var p = cfqPairOfQ(k);
+      if (!p) return;
+      cnt[p.id] = (cnt[p.id] || 0) + ((S.wrong[k] && S.wrong[k].c) || 1);
+    });
+    CONFUSE_PAIRS.forEach(function (p) { if (cnt[p.id]) out.push({ p: p, n: cnt[p.id] }); });
+    out.sort(function (x, y) { return y.n - x.n; });
+    return out.map(function (x) { return x.p; });
+  }
 
   /* 표에서 G-POINT를 누르면 그 포인트 켈리 기출을 한 문제씩(직전 문제와 안 겹치게) */
   function startGp(n) {
