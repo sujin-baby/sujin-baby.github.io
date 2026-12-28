@@ -434,12 +434,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 12/19: OX 1회차 정답(oxStreak === 1, 단계 미상승)은 다음 날 바로 2회차를 본다 */
       due = srsDay(oxStreak === 1 ? 1 : gox);
     } else {
+      /* 🎯 2026-12-28 수진 님 승인: 확신 정답은 초기·미숙달 구간에서 2단계 점프(MEM_ST 상한),
+         이미 숙달(4~6단계)했으면 1단계만 올려 뒤로 밀리지 않게 한다. 간격은 ×1.2 (OX는 기존 2연속 · ×1.5 그대로) */
       oxStreak = 0;
-      step = Math.min(QD_GAP.length, prevStep + 1);
+      if (opt && opt.sure) step = prevStep >= MEM_ST ? Math.min(QD_GAP.length, prevStep + 1) : Math.min(MEM_ST, prevStep + 2);
+      else step = Math.min(QD_GAP.length, prevStep + 1);
       var w0 = S.wrong && S.wrong[q.i];
       var g = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
       if (w0 && (w0.c || 0) >= 3) g = Math.max(1, Math.round(g / 2));
-      if (opt && opt.sure) g = Math.round(g * 1.5);
+      if (opt && opt.sure) g = Math.round(g * 1.2);
       due = srsDay(g);
     }
     S.qd[qkey] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0)];
@@ -4970,11 +4973,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 지나간 문제를 다시 열어 내가 고른 보기·정답·해설을 그대로 본다
      · 되살리기만 하고 answer()를 다시 부르지 않으므로 P·통계가 두 번 쌓이지 않는다
      ============================================================ */
-  /* v7.3.99: 🎯 확신해요 토글 — 답하기 전에 켜 두면 맞혔을 때 다음 간격 ×1.5, 틀리면 자동으로 😮 확신 오답(w.conf=1)
+  /* v7.3.99: 🎯 확신해요 토글 — 답하기 전에 켜 두면 맞혔을 때 다음 간격이 길어진다(4지선다 2단계 점프 · ×1.2 / OX 2연속 · ×1.5), 틀리면 자동으로 😮 확신 오답(w.conf=1)
      · 매번 누를 필요 없이 기본은 꺼짐 — 선택형 토글이라 부담 없이 쓸 수 있다 */
   function sureRowHtml(id) {
     /* 12/21 수진 님: 매 문항 큰 줄로 뜨는 게 부담 → 태그 줄 오른쪽 작은 칩 하나로 (안내는 title) */
-    return '<button class="sure-toggle sure-mini" id="' + id + '" type="button" aria-pressed="false" title="켜고 맞히면 다음 간격 ×1.5 · 틀리면 😮 확신 오답으로 저장">🎯 확신</button>';
+    return '<button class="sure-toggle sure-mini" id="' + id + '" type="button" aria-pressed="false" title="켜고 맞히면 간격이 길어져요 — 4지선다 2단계 점프(4단계 이상은 1단계) · 간격 1.2배, OX 2연속 · 간격 1.5배 · 틀리면 😮 확신 오답으로 저장">🎯 확신</button>';
   }
   function paintSure(b, on) {
     if (!b) return;
