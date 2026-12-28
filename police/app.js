@@ -113,6 +113,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
   });
   function lmQs(cid, n) { return LMQ[cid + ':' + Number(n)] || []; }
+  /* 12/28 (P0 ⑧): 경찰학처럼 LM_COURSE가 아닌 과목도 'lm 강의 매핑이 있는 문항'이 생기면 강의 단위로 좁힌다.
+     · lm 매핑이 있는 문항은 그 매핑 강의를 체크해야 열림(단원 전체 개방으로 열리지 않음)
+     · 매핑이 하나도 없는 강의는 예전처럼 단원(q.u) fallback — 범위가 갑자기 0이 되는 회귀 방지
+     (현재 data.js 경찰학 문항 lm 0건 → 동작 변화 0, 매핑이 붙는 날부터 좁혀짐) */
+  var LM_ANY = {};
+  D.questions.forEach(function (q) {
+    if (q.lm && q.lm.c != null && q.lm.l != null) LM_ANY[q.lm.c] = (LM_ANY[q.lm.c] || 0) + 1;
+  });
+  function lmHybrid(cid) { return !LM_COURSE[cid] && (LM_ANY[cid] || 0) > 0; }
 
   /* ---------- 시험 일정 ---------- */
   var DTARGET = '2027-08-21';            // 2027년 2차 경행경채 필기 (예상일)
@@ -231,6 +240,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 🎯 7일 지연 재시험 기록 { 'YYYY-MM-DD': [본 수, 맞힌 수] } */
     if (!S.ret7 || typeof S.ret7 !== 'object') S.ret7 = {};
     if (!S.memLog || typeof S.memLog !== 'object') S.memLog = {};
+    /* 12/28: 어제 OX 연동 — 어제(1~2일 전) 틀리거나 🤷 잘 모르겠어요로 답한 1줄 OX 키(oxMemoKey) → 그 날짜 */
+    if (!S.oxMiss || typeof S.oxMiss !== 'object') S.oxMiss = {};
+    /* 12/28: 반복 완화 — 직전 4지선다·1줄 OX 세션에 낸 문항(연속 세션 중복 방지) */
+    if (!S.lastSess || typeof S.lastSess !== 'object') S.lastSess = {};
+    if (!S.lastOx || typeof S.lastOx !== 'object') S.lastOx = {};
     /* 오늘 목표는 한 곳에서만 정한다 — 목표막대·오리 대사·오늘의 목표·결과창이 모두 같은 30문제를 본다 */
     if (!S.goal) S.goal = { xp: 50, q: 10 };
     S.goal.q = S.dayGoal;
@@ -445,7 +459,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (opt && opt.sure) g = Math.round(g * 1.2);
       due = srsDay(g);
     }
-    S.qd[qkey] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0)];
+    /* 🎯 2026-12-28 P0 ①: r[7] = 실제로 21일 이상 간격을 두고 다시 맞힌 최장 일수(경과 증거).
+       확신 +2단계 점프로 8일 만에 step 4가 돼도 21일을 버틴 적이 없으면 여기 0 → 숙달로 세지 않는다 */
+    var gapD = (r && r[0]) ? dayGap(r[0], t) : -1;
+    var matured = Number(r && r[7]) || 0;
+    if (right && !hold && !hint && gapD >= 21) matured = Math.max(matured, gapD);
+    S.qd[qkey] = [t, ((r && r[1]) || 0) + 1, right ? 1 : 0, due, step, oxStreak, hint ? 1 : (Number(r[6]) || 0), matured];
   }
   /* 자가 채점 인출(오늘의 암기·1분 되짚기·키워드 가리기·자료실 빈칸)을 간격 반복에 연결한다 (2026-12-10)
      · 맞힘: S.qd 다음 복습일을 늘리고, 오답노트에 있으면 한 단계 올린다(복습일이 된 경우)
@@ -466,8 +485,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     try { renderStats(); renderReview(); renderDash(); } catch (e) {}
     return note;
   }
+  /* 12/28 (3. 같은 지문 반복 체감 완화):
+     · 최소 신규 비율(QD_FRESH_MIN): 신규가 남아 있는데 복습일·익히는 중 문항이 자리를 다 채우면 뒤쪽을 신규로 바꾼다
+     · 최소 재출제 쿨다운: 같은 날 직전 4지선다 세션에 낸 문항은(복습일이 도래하지 않은 한) 이번 세션에서 뒤로 미룬다
+     · ⑦ 같은 단원·같은 강의가 연속으로 몰리지 않게 교차 배치(interleaveWrong 재사용) */
+  var QD_FRESH_MIN = 0.5;
   function spacedPick(pool, n) {
     var t = todayStr(), lim = addDays(t, -3), qd = S.qd || {};
+    var lastSet = {};
+    if (S.lastSess && S.lastSess.d === t && S.lastSess.ids) S.lastSess.ids.forEach(function (id) { lastSet[id] = 1; });
     var old = [], fresh = [], recent = [], dueW = [], later = [];
     pool.forEach(function (q) {
       var w = S.wrong[q.i], r = qd[q.i];
@@ -480,6 +506,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 12/27 (1묶음 ②): due가 시험일을 넘겼으면 시험 전날로 clamp해 시험 전에 반드시 한 번은 다시 나오게 한다 (dueClamped) */
       var due = !!(r && r[3] && dueClamped(r[3]) <= t);   /* 간격 반복 복습일이 된 문제 먼저 (12/10) */
       var o = { q: q, d: d, k: slip, z: Math.random(), due: due };
+      if (lastSet[q.i] && !due) { recent.push(o); return; }   /* 직전 세션 문항은 쿨다운(복습일 도래 제외) → 뒤로 */
       if (d && d > lim && !due) recent.push(o); else old.push(o);
     });
     var byAge = function (a, b) {
@@ -496,11 +523,26 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var k = 0; out.length < n && k < recent.length; k++) out.push(recent[k].q);
     for (k = 0; out.length < n && k < dueW.length; k++) out.push(dueW[k]);
     for (k = 0; out.length < n && k < later.length; k++) out.push(later[k]);
+    /* 최소 신규 비율 보장 — 신규가 남아 있으면 세션의 QD_FRESH_MIN(절반) 이상은 처음 보는 문항으로 */
+    var isSeen = function (q) { return !!(qd[q.i] || S.qok[q.i] || S.wrong[q.i]); };
+    var freshMin = n >= 2 ? Math.min(fresh.length, Math.max(1, Math.ceil(n * QD_FRESH_MIN))) : 0;
+    var used = {}, freshN = 0;
+    out.forEach(function (q) { if (!isSeen(q)) { used[q.i] = 1; freshN++; } });
+    if (freshN < freshMin) {
+      var extra = fresh.filter(function (q) { return !used[q.i]; });
+      for (var e = 0; e < extra.length && freshN < freshMin; e++) {
+        var idx = -1;
+        for (var z = out.length - 1; z >= 0; z--) { if (isSeen(out[z])) { idx = z; break; } }
+        if (idx < 0) break;
+        out[idx] = extra[e]; used[extra[e].i] = 1; freshN++;
+      }
+    }
     for (k = 0; k < out.length; k += 10) {
       var blk = shuffle(out.slice(k, k + 10));
       for (var m = 0; m < blk.length; m++) out[k + m] = blk[m];
     }
-    return out;
+    /* ⑦ 같은 단원·같은 강의가 연속으로 몰리지 않게 교차 배치 — 우선순위를 대체로 지키면서 같은 단원 연속만 피한다 */
+    return interleaveWrong(out);
   }
   /* ---------- 보기 순서: 개수형·조합형은 섞지 않는다 ----------
      수진 님 12/03: "1개·2개·3개"처럼 개수로만 된 보기, "㉠㉡ / ㄱ, ㄴ"처럼 기호 조합으로 된 보기는
@@ -1616,22 +1658,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- 📊 내 약점 한눈에 ---------- */
   function subOfCourse(c) { return (c && c.subj && c.subj.id) || (c && c.sub) || ''; }
+  /* 12/28 (P0 ⑥): 약점 지표 3종(첫 화면 '내 약점 한눈에' · 복습 탭 '약점 단원 TOP 3' · 기록 탭 '약점 단원')이 모두
+     아래 weakAggAll/weakUnitList 한 계산을 쓴다 — 최근 가중 정답률(최근 3일 ×3 · 14일 ×2 · 그 밖 ×1) + 오답노트 반영 */
   function weakRows() {
-    var rows = [], k, p, j, q, cc, a, ok, w;
+    var agg = weakAggAll(), rows = [];
     ['crim', 'pol', 'cri'].forEach(function (sid) {
       var sj = SUBJ[sid];
       if (!sj) return;
-      var aa = 0, oo = 0, ww = 0;
-      for (var kk in S.unit) {
-        cc = COURSE[String(kk).split(':')[0]];
-        if (!cc || subOfCourse(cc) !== sid) continue;
-        aa += S.unit[kk].a || 0; oo += S.unit[kk].ok || 0;
-      }
-      for (var jj = 0; jj < D.questions.length; jj++) {
-        q = D.questions[jj];
-        if (q.s === sid && S.wrong[q.i]) ww++;
-      }
-      rows.push({ k: sid, cid: null, u: null, s: sid, name: sj.name, cap: '형사법·경찰학·범죄학', a: aa, ok: oo, w: ww });
+      var b = agg.subj[sid] || { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 };
+      rows.push({ k: sid, cid: null, u: null, s: sid, name: sj.name, cap: '형사법·경찰학·범죄학',
+        a: (b.a || 0) || b.n, ok: b.ok || 0, w: b.wrong || 0, n: b.n || 0, pct: weakPctOf(b) });
     });
     return rows;
   }
@@ -1640,42 +1676,38 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!box) return;
     var rows = weakRows();
     var cap = '형사법·경찰학·범죄학';
-    var ranked = rows.filter(function (r) { return r.a >= WEAK_MIN_N; })
-      .sort(function (x, y) { return (x.ok / x.a) - (y.ok / y.a); });
-    var top = {};
-    ranked.slice(0, 2).forEach(function (r) { top[r.k] = 1; });
     var h = '<div class="ic-cap">' + esc(cap) + '</div>', any = false;
     rows.forEach(function (r) {
       if (r.a) any = true;
-      var pct = r.a ? Math.round(r.ok / r.a * 100) : 0;
+      var pct = r.pct == null ? 0 : r.pct;
       var lv = pct < 70 ? 'red' : pct < 85 ? 'yel' : 'grn';
       var low = r.a > 0 && r.a < WEAK_MIN_N;
-      var hot = !!top[r.k];
+      /* 12/28: '집중'은 순위(하위 2개)가 아니라 절대 기준 — 표본이 충분한데 최근 가중 정답률이 70% 미만일 때만 */
+      var hot = !low && r.a >= WEAK_MIN_N && r.pct != null && r.pct < WEAK_HOT_PCT;
       h += '<button class="ic-row' + (hot ? ' hot' : '') + (r.a ? '' : ' na') + (low ? ' low' : '') + '" data-k="' + esc(r.k) + '">' +
         '<span class="ic-n">' + esc(r.name) + '</span>' +
         '<span class="ic-track"><i class="' + (r.a && !low ? lv : '') + '" style="width:' + (r.a && !low ? Math.max(4, pct) : 0) + '%"></i></span>' +
-        (r.a ? (low ? '<b class="ic-p na">표본 부족</b><span class="ic-fr">(' + r.a + '문항)</span>' : '<b class="ic-p ' + lv + '">' + pct + '%</b><span class="ic-fr">(' + r.ok + '/' + r.a + ')</span>') + '<em class="ic-w">오답 ' + r.w + '</em>'
+        (r.a ? (low ? '<b class="ic-p na">표본 부족</b><span class="ic-fr">(' + r.a + '문항)</span>' : '<b class="ic-p ' + lv + '">' + pct + '%</b><span class="ic-fr">(푼 ' + r.n + '문항)</span>') + '<em class="ic-w">오답 ' + r.w + '</em>'
              : '<b class="ic-p na">미풀이</b>') +
         (hot ? '<span class="ic-fire">집중</span>' : '') +
         '</button>';
     });
     var wUnits = (typeof weakTopList === 'function') ? weakTopList(5) : [];
     if (wUnits.length) {
-      h += '<div class="ic-wu-cap">많이 틀린 단원 TOP ' + wUnits.length + ' · 누르면 바로 풀기</div>';
+      h += '<div class="ic-wu-cap">최근 가중 정답률 낮은 단원 TOP ' + wUnits.length + ' · 누르면 바로 풀기</div>';
       wUnits.forEach(function (w, idx) {
         var c = COURSE[w.cid];
         var sNm = c && SUBJ[c.sub] ? SUBJ[c.sub].name : '';
         var uNm = (c && c.units[w.ui]) ? c.units[w.ui].n : '';
-        var uStat = S.unit && S.unit[w.cid + ':' + w.ui];
-        var uN = (uStat && uStat.a) || 0;
-        var uLow = uN > 0 && uN < WEAK_MIN_N;   /* 12/19: 약점 단원 화면과 같은 기준 — 10문항 미만은 % 대신 '표본 부족 (N문항)' */
-        var uPct = uN ? Math.round(uStat.ok * 100 / uN) : null;
-        h += '<button class="ic-row hot wu' + (uLow ? ' low' : '') + '" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
+        var uN = w.a;
+        var uLow = w.low;   /* 12/19: 약점 단원 화면과 같은 기준 — 10문항 미만은 % 대신 '표본 부족 (N문항)' */
+        var uPct = w.pct;
+        h += '<button class="ic-row' + (w.hot ? ' hot' : '') + ' wu' + (uLow ? ' low' : '') + '" data-wcid="' + esc(w.cid) + '" data-wu="' + w.ui + '">' +
           '<span class="ic-n">' + (idx + 1) + '. ' + esc(sNm + ' · ' + uNm) + '</span>' +
           (uLow ? '<b class="ic-p na">표본 부족</b><span class="ic-fr">(' + uN + '문항)</span>'
-                : (uPct !== null ? '<b class="ic-p ' + (uPct < 70 ? 'red' : 'yel') + '">' + uPct + '%</b>' : '')) +
+                : (uPct !== null ? '<b class="ic-p ' + (uPct < 70 ? 'red' : uPct < 85 ? 'yel' : 'grn') + '">' + uPct + '%</b>' : '')) +
           '<em class="ic-w">오답 ' + w.wrong + '</em>' +
-          '<span class="ic-fire">풀기 ›</span>' +
+          '<span class="ic-fire">' + (w.hot ? '집중 ›' : '풀기 ›') + '</span>' +
           '</button>';
       });
     }
@@ -1698,7 +1730,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var card = $('#insightCard');
     if (card) card.classList.toggle('hidden', !any);
     var note = $('#icNote');
-    if (note) note.textContent = any ? '정답률 낮은 순 · (맞힌/푼)' : '문제를 풀면 단원별 정답률이 쌓여요';
+    if (note) note.textContent = any ? '최근 가중 정답률 · 70% 미만 집중' : '문제를 풀면 단원별 정답률이 쌓여요';
     $$('#icRows [data-k]').forEach(function (b) {
       b.onclick = function () { icTap(b.getAttribute('data-k')); };
     });
@@ -2345,7 +2377,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       seen++;
       var st = Number(r[4]) || 0;
       var w = S.wrong && S.wrong[q.i];
-      if (st >= MEM_ST && !(w && w.c > 0)) mem++;
+      if (st >= MEM_ST && memProof(r) && !(w && w.c > 0)) mem++;
       else if (st >= 1) learn++;
     });
     /* v7.3.99: 분모 분리 — 전체 대비 %(pct)와 함께 '지금까지 푼 문항 중 숙달 %'(pctSeen)를 따로 보여 준다 */
@@ -2618,10 +2650,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (doneSet[L.n] === today) cls += ' today';
       b.className = cls;
       b.innerHTML = '<span class="num">' + L.n + '</span>' +
-        (mast ? '<span class="nbadge star" aria-hidden="true">★</span>'
-              : done ? '<span class="nbadge" aria-hidden="true">✓</span>' : '');
+        (done ? '<span class="nbadge' + (mast ? ' star' : '') + '" aria-hidden="true">✓</span>' : '');
       b.setAttribute('aria-label', (gp ? 'G-POINT ' + L.n : L.n + '강') + (L.d ? ' · ' + L.d + ' 업로드' : '') +
-        (mast ? ' · 마스터' : done ? ' · 완료' : ''));
+        (mast ? ' · 숙달' : done ? ' · 완료' : ''));
       b.onclick = function () { sfx('tap'); openSheet(c.id, L.n); };
       w.appendChild(b);
       var lab = shortLabel(L.t);
@@ -2788,6 +2819,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 2026-12-22: 범죄학·형사법은 이 강의에 정확히 매핑된 문항(q.lm) + 그 강의 해설 문항(q.l)만 낸다.
        매핑이 0개인 강의는 단원 전체로 채우지 않고 빈 목록(준비 중)으로 둔다. */
     if (LM_COURSE[cid]) return addUniq(lmQs(cid, n).slice(), lecQs(cid, n));
+    if (lmHybrid(cid)) {
+      var hy = addUniq(lmQs(cid, n).slice(), lecQs(cid, n));
+      if (hy.length) return hy;                     /* lm 매핑이 있는 강의 → 매핑 문항만 */
+      return ui < 0 ? [] : poolForUnit(cid, ui);   /* 매핑 없는 강의 → 안전하게 단원 fallback */
+    }
     if (ui < 0) return lecQs(cid, n).slice();
     // 그 강의가 속한 단원의 문제 (강좌별 단원 구간이 회차 기준으로 나뉘어 있어도 문제은행은 기준 강좌에서 가져온다)
     // + 그 강의에서 해설하는 모의고사 문항(q.l)
@@ -2800,6 +2836,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       Object.keys(QBY[cid] || {}).forEach(function (u) {
         QBY[cid][u].forEach(function (q) { if (q.gp && nums.indexOf(q.gp) >= 0) out.push(q); });
       });
+      return out;
+    }
+    if (lmHybrid(cid)) {
+      /* 하이브리드 과목: 체크한 강의마다 — lm 매핑이 있는 강의는 매핑 문항만, 없는 강의는 단원 fallback */
+      nums.forEach(function (n) { addUniq(out, poolForLecture(cid, n)); });
       return out;
     }
     c.units.forEach(function (u, i) {
@@ -2846,7 +2887,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
   }
   function wrongInScope(q) {
-    if (q && q.lm && LM_COURSE[q.lm.c]) return !!scopeKeys()['l:' + q.lm.c + ':' + Number(q.lm.l)];
+    if (q && q.lm && (LM_COURSE[q.lm.c] || lmHybrid(q.lm.c))) return !!scopeKeys()['l:' + q.lm.c + ':' + Number(q.lm.l)];
     return inScope(q);
   }
   function poolWrong() {
@@ -2898,6 +2939,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') : '기출 데이터 확인 중'; }
     var isGp = S.subj === 'gtelp';
     var oxBtn = $('#mOx'); if (oxBtn) oxBtn.classList.toggle('hidden', isGp);
+    renderOxLink();
     var wHead = $('#weakTop') && $('#weakTop').previousElementSibling;
     if (wHead && wHead.classList && wHead.classList.contains('sec-title')) wHead.classList.toggle('hidden', isGp);
     if ($('#weakTop')) $('#weakTop').classList.toggle('hidden', isGp);
@@ -2913,48 +2955,83 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ---------- stats ---------- */
   /* v7.3.99: 푼 문항이 적은 단원은 0%·100%로 단정하지 않고 ‘표본 부족 (N문항)’으로 표시한다 */
   var WEAK_MIN_N = 10;
-  function weakUnits() {
-    var arr = [];
-    Object.keys(S.unit).forEach(function (k) {
-      var v = S.unit[k];
-      if (!v || v.a < 1) return;
-      var parts = k.split(':'), cid = parts[0], ui = Number(parts[1]);
-      var c = COURSE[cid];
-      if (!c || !c.units[ui]) return;
-      arr.push({ k: k, cid: cid, ui: ui, acc: v.ok / v.a, a: v.a, low: v.a < WEAK_MIN_N, name: SUBJ[c.sub].name + ' · ' + c.units[ui].n });
-    });
-    /* 모수가 충분한 단원을 먼저(오답률 높은 순), 표본 부족 단원은 뒤에 */
-    arr.sort(function (x, y) { return (x.low ? 1 : 0) - (y.low ? 1 : 0) || x.acc - y.acc; });
-    return arr.slice(0, 3);
+  /* 12/28 (P0 ⑥): 약점 지표 통일 — 첫 화면·복습 탭·기록 탭이 모두 이 정의를 쓴다
+     · 문항별 '마지막 상태'를 최근 가중으로 합산: 오답노트에 있거나 마지막 답이 오답이면 0, 맞혔으면 1
+     · 가중치 = 마지막으로 본 날이 3일 이내 ×3 · 14일 이내 ×2 · 그 밖 ×1 (초반 실력이 현재를 끌어내리지 않게)
+     · 표본 a = 답한 횟수(S.unit 누적), 최근 기록이 없으면 누적 ok/a로 대신한다
+     · '집중' 표시는 순위와 무관하게, 표본이 충분하고 최근 가중 정답률이 70% 미만일 때만 붙인다 */
+  var WEAK_HOT_PCT = 70;
+  function weakRecencyW(d) {
+    var g = d ? dayGap(d, todayStr()) : -1;
+    if (g < 0) return 1;
+    if (g <= 3) return 3;
+    if (g <= 14) return 2;
+    return 1;
   }
-
-  /* ============================================================
-     🎯 약점 단원 집중 공략 — 오답 이력으로 TOP 3를 자동 집계
-     · 오답이 없으면 지금 과목에서 기출이 많은 단원을 골라 바로 시작할 수 있게
-     ============================================================ */
-  function weakTopList(limit) {
-    var by = {};
+  function weakAggAll() {
+    var units = {}, subj = {};
     D.questions.forEach(function (q) {
-      var w = S.wrong[q.i];
-      if (!w || q.gp) return;
-      var tk = qTopic(q), k = tk.cid + ':' + tk.ui;
-      var e = by[k] || (by[k] = { cid: tk.cid, ui: tk.ui, wrong: 0, cnt: 0 });
-      e.wrong += (w.c || 1);
+      if (q.gp || String(q.s) === 'gtelp') return;
+      var w = S.wrong && S.wrong[q.i], r = S.qd && S.qd[q.i], okc = (S.qok && S.qok[q.i]) || 0;
+      if (!w && !r && !okc) return;
+      var right = w ? 0 : (r ? (r[2] === 1 ? 1 : 0) : (okc > 0 ? 1 : 0));
+      var d = (r && r[0]) || (w && w.d) || '';
+      if (w && w.d && d && w.d > d) d = w.d;
+      var wt = weakRecencyW(d);
+      var tk = qTopic(q), uk = tk.cid + ':' + tk.ui;
+      var bu = units[uk] || (units[uk] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 });
+      bu.wt += wt; bu.wok += wt * right; bu.n++; if (w) bu.wrong += (w.c || 1);
+      var bs = subj[q.s] || (subj[q.s] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 });
+      bs.wt += wt; bs.wok += wt * right; bs.n++; if (w) bs.wrong += (w.c || 1);
     });
-    var out = [];
-    Object.keys(by).forEach(function (k) {
-      var e = by[k], c = COURSE[e.cid];
-      if (!c || !c.units[e.ui]) return;
-      var pool = poolForUnit(e.cid, e.ui);
-      if (!pool.length) return;
-      var fresh = pool.filter(function (q) { return !S.qok[q.i] && !S.wrong[q.i]; }).length;
-      out.push({
-        cid: e.cid, ui: e.ui, wrong: e.wrong, total: pool.length, fresh: fresh,
-        name: (SUBJ[c.sub] ? SUBJ[c.sub].name + ' · ' : '') + c.units[e.ui].n
+    Object.keys(S.unit || {}).forEach(function (k) {
+      var v = S.unit[k]; if (!v) return;
+      var p = k.split(':'), cid = p[0], ui = Number(p[1]), c = COURSE[cid];
+      if (!c || !c.units || !c.units[ui]) return;
+      var uk = cid + ':' + ui;
+      var bu = units[uk] || (units[uk] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 });
+      bu.a += v.a || 0; bu.ok += v.ok || 0;
+      var sid = subOfCourse(c);
+      var bs = subj[sid] || (subj[sid] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 });
+      bs.a += v.a || 0; bs.ok += v.ok || 0;
+    });
+    return { units: units, subj: subj };
+  }
+  function weakPctOf(b) {
+    if (!b) return null;
+    if (b.wt) return Math.round(b.wok / b.wt * 100);
+    if (b.a) return Math.round(b.ok / b.a * 100);
+    return null;
+  }
+  function weakUnitList(limit) {
+    var agg = weakAggAll(), arr = [];
+    Object.keys(agg.units).forEach(function (k) {
+      var b = agg.units[k], p = k.split(':'), cid = p[0], ui = Number(p[1]), c = COURSE[cid];
+      if (!c || !c.units || !c.units[ui]) return;
+      var a = (b.a || 0) || b.n;
+      if (!a) return;
+      var pct = weakPctOf(b);
+      if (pct == null) return;
+      var low = a < WEAK_MIN_N;
+      arr.push({
+        k: k, cid: cid, ui: ui, a: a, n: b.n, wrong: b.wrong, pct: pct, acc: pct / 100,
+        low: low, hot: !low && pct < WEAK_HOT_PCT,
+        name: (SUBJ[c.sub] ? SUBJ[c.sub].name + ' · ' : '') + c.units[ui].n
       });
     });
-    out.sort(function (a, b) { return b.wrong - a.wrong || b.fresh - a.fresh; });
-    return out.slice(0, limit || 3);
+    /* 표본이 충분한 단원을 먼저(최근 가중 정답률 낮은 순), 표본 부족 단원은 뒤에 */
+    arr.sort(function (x, y) { return (x.low ? 1 : 0) - (y.low ? 1 : 0) || x.pct - y.pct || y.wrong - x.wrong; });
+    return arr.slice(0, limit || 3);
+  }
+  function weakUnits() { return weakUnitList(3); }
+  function weakTopList(limit) {
+    return weakUnitList(limit || 3).map(function (w) {
+      var pool = poolForUnit(w.cid, w.ui) || [];
+      var fresh = 0;
+      pool.forEach(function (q) { if (!S.qok[q.i] && !S.wrong[q.i]) fresh++; });
+      w.total = pool.length; w.fresh = fresh;
+      return w;
+    });
   }
   function unitSuggest(limit) {
     var c = curCourse(), s = SUBJ[S.subj];
@@ -2974,7 +3051,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var list = weakTopList(3), suggest = false;
     if (!list.length) { list = unitSuggest(3); suggest = true; }
     var hint = $('#weakHint');
-    if (hint) hint.textContent = suggest ? '오답이 쌓이면 그 단원이 1순위로 올라와요' : '틀린 문제가 많은 단원부터';
+    if (hint) hint.textContent = suggest ? '오답이 쌓이면 그 단원이 1순위로 올라와요' : '최근 가중 정답률 낮은 단원부터 · 70% 미만 집중';
     if (!list.length) {
       el.innerHTML = '<div class="empty">문제를 몇 개 풀면 약한 단원이 여기 자동으로 올라와요.</div>';
       return;
@@ -2982,11 +3059,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var h = '';
     list.forEach(function (w, i) {
       h += '<button class="weak-card" data-cid="' + w.cid + '" data-u="' + w.ui + '">' +
-        '<span class="wc-rank' + (i === 0 ? ' hot' : '') + '">' + (i + 1) + '</span>' +
+        '<span class="wc-rank' + (w.hot ? ' hot' : '') + '">' + (i + 1) + '</span>' +
         '<span class="wc-body"><b>' + esc(w.name) + '</b>' +
-        '<i>' + (w.wrong ? '틀린 ' + w.wrong + '문제 · ' : '') + '기출 ' + w.total + '문제' +
+        '<i>' + (w.low ? '표본 부족 (' + w.a + '문항)' : (w.pct != null ? w.pct + '% · ' : '')) + (w.wrong ? '틀린 ' + w.wrong + '문제 · ' : '') + '기출 ' + w.total + '문제' +
         (w.fresh ? ' · 안 푼 ' + w.fresh : '') + '</i></span>' +
-        '<span class="wc-go">집중 풀이 ›</span></button>';
+        '<span class="wc-go">' + (w.hot ? '집중 풀이 ›' : '풀기 ›') + '</span></button>';
     });
     if (suggest) h += '<p class="lib-sub" style="margin:8px 0 0">아직 오답 기록이 없어서 ' + esc(SUBJ[S.subj].name) + ' 기출이 많은 단원을 골랐어요. 한 단원만 풀어도 기록이 쌓여요.</p>';
     el.innerHTML = h;
@@ -3009,7 +3086,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function memTier(q) {
     var w = S.wrong[q.i], ok = S.qok[q.i] || 0, r = S.qd && S.qd[q.i], st = r ? (Number(r[4]) || 0) : 0;
     if (w) return 1;
-    if (st >= MEM_ST) return 3;   /* v7.3.97: 21일 이상 간격을 두고 맞힘 */
+    if (st >= MEM_ST && memProof(r)) return 3;   /* v7.3.97 + 12/28: 21일 이상 간격을 실제로 버티고 맞힘(경과 증거 r[7] ≥ 21) */
     if (ok >= 1 || st >= 1 || (r && r[2])) return 2;
     return r ? 1 : 0;
   }
@@ -3225,6 +3302,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         pool.sort(function (a, b) { return (ord[a.i] == null ? 9e9 : ord[a.i]) - (ord[b.i] == null ? 9e9 : ord[b.i]); });
       }
       title = opt.title || '틀린 문제 다시 풀기';
+    } else if (mode === 'oxlink') {
+      /* 🔗 어제 OX 연동 — 어제(1~2일 전) 틀린·헷갈린 1줄 OX의 부모 4지선다만 (step 상승·오늘 목표 카운트 제외) */
+      pool = D.questions.filter(function (q) { return opt.ids.indexOf(q.i) >= 0; });
+      title = opt.title || '🔗 어제 OX 연동';
     } else if (mode === 'gp') {
       pool = opt.ids && opt.ids.length
         ? D.questions.filter(function (q) { return opt.ids.indexOf(q.i) >= 0; })
@@ -3278,6 +3359,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* G-POINT를 누르면 그 포인트 기출을 한 문제씩이 아니라 전부 이어서 푼다 */
     var n = mode === 'lecture' ? Math.min(pool.length, 6) : mode === 'gp' ? pool.length : Math.min(pool.length, S.qlen);
     if (mode === 'ids') n = Math.min(pool.length, opt.n || 20);
+    if (mode === 'oxlink') n = Math.min(pool.length, opt.n || 20);
     if (mode === 'speed') n = Math.min(pool.length, 60);
     if (mode === 'weakUnit') n = Math.min(pool.length, 20);
     if (mode === 'pre') n = Math.min(pool.length, 3);
@@ -3309,8 +3391,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var order = opt.keepOrder ? q.o.map(function (_, i) { return i; }) : optOrder(q);
       return { q: q, order: order };
     });
+    /* 12/28: 연속 세션에 같은 문항이 몰리지 않게 이번 세션에 낸 문항을 기억해 둔다 (spacedPick 쿨다운) */
+    if ((mode === 'all' || mode === 'today') && pick.length) S.lastSess = { d: todayStr(), ids: pick.map(function (q) { return q.i; }) };
     QS = { items: items, i: 0, ok: 0, combo: 0, maxCombo: 0, xp: 0, mode: mode, title: title, locked: false, sel: -1, opt: opt, wrongIds: [] };
-    QS.pre = mode === 'pre'; QS.rOk = 0; QS.rTot = 0; QS.grew = 0;
+    QS.pre = mode === 'pre'; QS.oxlink = mode === 'oxlink'; QS.rOk = 0; QS.rTot = 0; QS.grew = 0;
     // 👾 보스 문제: 이번 세션에 없는, 배운 범위의 어려운 문항
     QS.bossPool = [];   /* 🎮 12/07 보스 문제 끔 — 고른 순서(오래된 것부터·복습일 순)를 흐트러뜨리지 않게 */
     QS.bossDone = false;
@@ -3712,6 +3796,44 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/21 1순위: 부모가 모자랄 때 같은 부모 문장을 다시 채우지 않는다 — 회차 문장 수는 실제 뽑힌 만큼 */
     return out;
   }
+  /* ============================================================
+     🔗 어제 OX 연동 (2026-12-28 · 수진 님 제안 → 뮤즈 4대 기준 검토 확정)
+     · 다음 날(1~2일 지연): 어제(또는 1~2일 전, 오늘 이전) 틀리거나 🤷 잘 모르겠어요로 답한 1줄 OX의 부모 4지선다만 모은다
+       — 같은 날 바로 연결하면 단기 기억 잔상으로 맞히는 유창성 착각이 생겨 하루 띄운다
+       — 맞힌 OX까지 연결하면 물량이 불어나 '같은 지문 반복' 체감이 심해져 틀린·헷갈린 것만 연결한다
+     · 별도 버튼('어제 OX 연동 N개', 0개면 숨김)으로만 시작 — 기본 4지선다에 자동으로 섞지 않는다
+     · 연동 세션으로 푼 4지선다는 step 상승 없음 · 오늘 목표(ans) 카운트 제외 · 틀렸을 때만 오답노트(S.wrong) 1회 반영
+     ============================================================ */
+  function oxLinkPool() {
+    var t = todayStr(), miss = (S.oxMiss && typeof S.oxMiss === 'object') ? S.oxMiss : {}, ids = [], seen = {};
+    Object.keys(miss).forEach(function (k) {
+      var d = miss[k]; if (!d) return;
+      var g = dayGap(d, t);
+      if (g < 1 || g > 2) return;                            /* 오늘 이전 1~2일 전만 (다음 날 지연) */
+      var m = /^(.*)#o(\d+)$/.exec(k); if (!m) return;
+      var q = qById(m[1]);
+      if (!q || (q.o || []).length !== 4 || q.oxs) return;   /* 부모가 4지선다인 1줄 OX만 */
+      if (seen[q.i]) return; seen[q.i] = 1; ids.push(q.i);
+    });
+    return ids;
+  }
+  function oxLinkClear(qid) {
+    if (!S.oxMiss || !qid) return;
+    Object.keys(S.oxMiss).forEach(function (k) { if (k.indexOf(qid + '#o') === 0) delete S.oxMiss[k]; });
+  }
+  function renderOxLink() {
+    var n = oxLinkPool().length;
+    var b1 = $('#oxLinkBtn'), t1 = $('#oxLinkBtnT');
+    if (b1) { b1.classList.toggle('hidden', !n); if (t1) t1.textContent = '어제 OX 연동 ' + n + '개'; }
+    var b2 = $('#mOxLink'), t2 = $('#mOxLinkTxt');
+    if (b2) { b2.classList.toggle('hidden', !n); if (t2) t2.textContent = '어제(1~2일 전) 틀린·헷갈린 1줄 OX의 원래 4지선다 ' + n + '문제 · 오늘 목표 제외'; }
+  }
+  function startOxLink() {
+    var ids = oxLinkPool();
+    if (!ids.length) { toast('어제 틀린·헷갈린 1줄 OX가 없어요'); return; }
+    sfx('tap');
+    startSession('oxlink', { ids: ids, n: ids.length, noScope: true, title: '🔗 어제 OX 연동 ' + ids.length + '개' });
+  }
   function startOx(wake, scope) {
     wake = wake === true;
     var sid = wake ? null : (S.mix ? null : (S.subj === 'gtelp' ? null : S.subj));
@@ -3740,7 +3862,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     else {
       /* 12/19 ⑤: 무작위 전체 대신 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순으로 20문장(RV_CAP)씩 회차 */
       var ranked = shuffle(all.slice()).sort(oxQOrder);
+      /* 12/28 (반복 완화): 같은 날 직전 OX 세션에 낸 문장은(복습일 도래 제외) 뒤로 미루고,
+         같은 단원·강의 문장이 연달아 몰리지 않게 교차 배치(interleaveByUnit) — 같은 지문 반복 체감 완화 */
+      var prevOx = {};
+      if (S.lastOx && S.lastOx.d === todayStr() && S.lastOx.keys) S.lastOx.keys.forEach(function (k) { prevOx[k] = 1; });
+      if (Object.keys(prevOx).length) {
+        var oxFront = [], oxBack = [];
+        ranked.forEach(function (it) {
+          var k = oxMemoKey(it), rr = S.qd && S.qd[k];
+          var isDue = !!(rr && rr[3] && dueClamped(rr[3]) <= todayStr());
+          if (prevOx[k] && !isDue) oxBack.push(it); else oxFront.push(it);
+        });
+        ranked = oxFront.concat(oxBack);
+      }
       pick = pickOnePerParent(ranked, Math.min(RV_CAP, ranked.length));
+      pick = interleaveByUnit(pick, function (it) { return wrongUnitKey(it.q) || it.st; });
+      S.lastOx = { d: todayStr(), keys: pick.map(function (it) { return oxMemoKey(it); }) };
     }
     OX = { items: pick, i: 0, ok: 0, done: 0, xp: 0, locked: false, timer: null, wake: wake, scope: scope };
     var oxT = $('#oxTitle');
@@ -3935,6 +4072,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (q.s) S.lastSubj[q.s] = todayStr();
     /* 12/19 ①: 파생 1줄 OX는 ox:true로 OX 2연속 규칙을 적용하고, S.qd는 문장 단위 키(oxMemoKey)로 기록 */
     qdMark(q, right, { sure: sureNow, ox: true, key: oxMemoKey(it) });
+    /* 12/28: 어제 OX 연동 — 4지선다에서 파생한 1줄 OX를 틀리거나 🤷 잘 모르겠어요면 그 날짜를 남긴다(맞히면 지운다).
+       다음 날(1~2일 지연)에 부모 4지선다만 모아 '어제 OX 연동' 버튼으로 낸다 */
+    if (it.idx != null && (q.o || []).length === 4 && !q.oxs) {
+      if (!S.oxMiss || typeof S.oxMiss !== 'object') S.oxMiss = {};
+      var oak = oxMemoKey(it), okt = todayStr();
+      if (!right) S.oxMiss[oak] = okt;
+      else delete S.oxMiss[oak];
+      Object.keys(S.oxMiss).forEach(function (kk) { var dd = S.oxMiss[kk]; if (dd && dayGap(dd, okt) > 6) delete S.oxMiss[kk]; });
+    }
     /* 12/19 ②: 답한 뒤에 단원명·분류 배지 공개 */
     var oxt = $('#oxTagTxt'); if (oxt) oxt.textContent = oxt.getAttribute('data-full') || oxt.textContent;
     var oxsc = $('#oxSrcCls'); if (oxsc) oxsc.classList.remove('hidden');
@@ -4077,7 +4223,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var oxNextB = $('#oxNext2');
     if (oxNextB) { oxNextB.classList.remove('skip'); oxNextB.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →'; }
     touchStreak(); save();
-    renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass();
+    renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass(); renderOxLink();
   }
   /* v7.3.1 틀린 문장의 핵심 단어 → 해설 아래 '핵심 단어 ⭕흡수 · △계획만' (문장 속에 있고, 해설에 아직 안 칠해진 단어만) */
   function oxKwFixHtml(st, map, fbEl) {
@@ -5050,6 +5196,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var QD_GAP = [1, 3, 7, 21, 45, 90];
   /* 🌳·합격 준비도 기준: '간격 두고 2번'(st>=2) → '21일 이상 간격을 두고 맞힘'(st>=4) */
   var MEM_ST = 4;
+  /* 2026-12-28 P0 ①: 숙달은 '단계'만으로 세지 않는다 — 실제로 21일 이상 간격을 버티고 맞힌 적(r[7] ≥ 21)이 있어야 한다 (거짓 숙달 방지) */
+  var MEM_PROOF_DAYS = 21;
+  function memProof(r) { return !!(r && (Number(r[7]) || 0) >= MEM_PROOF_DAYS); }
   function dayGap(a, b) {
     var A = Date.parse(String(a) + 'T00:00:00'), B = Date.parse(String(b) + 'T00:00:00');
     if (isNaN(A) || isNaN(B)) return -1;
@@ -5141,18 +5290,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var lm = (q.lm && q.lm.l != null) ? q.lm.l : '';
     return String(q.s || '') + '|' + String(q.c || '') + '|' + String(q.u != null ? q.u : '') + '|' + lm;
   }
-  function interleaveWrong(list) {
+  function interleaveByUnit(list, keyFn) {
     var rest = (list || []).slice(), out = [], prev = '';
     while (rest.length) {
       var pick = 0;
       for (var i = 0; i < rest.length; i++) {
-        if (wrongUnitKey(rest[i]) !== prev) { pick = i; break; }
+        if (keyFn(rest[i]) !== prev) { pick = i; break; }
       }
       var q = rest.splice(pick, 1)[0];
-      out.push(q); prev = wrongUnitKey(q);
+      out.push(q); prev = keyFn(q);
     }
     return out;
   }
+  function interleaveWrong(list) { return interleaveByUnit(list, wrongUnitKey); }
   function wrongOrder(a, b) {
     var wa = S.wrong[a.i] || {}, wb = S.wrong[b.i] || {};
     if (!!wb.conf !== !!wa.conf) return wb.conf ? 1 : -1;
@@ -5226,7 +5376,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function flowSteps() {
     var f = flowRec(), rs = rvStatus();
-    /* ① 오답 복습 10문제(wrong 세션 1회)를 끝까지 풀면 ✓ — 남은 묶음은 복습 탭·오답 집중에서 이어 푼다 */
+    /* ① 오답 복습(wrong 세션 1회)을 끝까지 풀면 ✓ — 남은 묶음은 복습 탭·오답 집중에서 이어 푼다 (12/28: 코드도 세션 1회 기준으로 일치) */
     var s1Done = !rs.left.length || !!f.s1;
     return [
       { k: 'rv', n: '오답 복습' + (!s1Done && rs.left.length ? ' ' + rs.left.length : ''), done: s1Done },
@@ -5665,16 +5815,55 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (idkBtn) idkBtn.disabled = true;
     if (!right && btn && q.fx !== '-') btn.classList.add('no');
     if (it.retry) { QS.rTot++; if (right) QS.rOk++; }
-    if (right) { sfx('ok'); if (it.retry) confetti(18); }
+    if (right) sfx('ok');
     else { sfx('no'); if (!QS.pre) markStemClue(q); }
     stemKwPaint(q);
     it.resp = { oi: idk ? -1 : oi, right: right, gain: 0, bonus: 0, idk: !!idk };
     fb(right, q, 0, 0, !!idk, oi);
     syncQNav();
   }
+  /* 🔗 어제 OX 연동 세션 채점 (2026-12-28) — 뮤즈 검토 확정 규칙
+     · step 상승 없음(S.qd 건드리지 않음) · 오늘 목표 ans 카운트 제외 · 틀렸을 때만 오답노트(S.wrong) 1회 반영
+     · 맞힘/틀림은 연동 세션 결과(QS.ok)와 해설 표시에만 남긴다 */
+  function answerOxLink(oi, btn, idk) {
+    var it = QS.items[QS.i], q = it.q;
+    if (it.resp) return;
+    QS.locked = true;
+    revealQTag(q);
+    var neg = negStmt(q);
+    var right = !idk && oi === q.a;
+    $$('#qBody .opt').forEach(function (b) {
+      var i = Number(b.getAttribute('data-i'));
+      b.disabled = true;
+      if (i === q.a) { b.classList.add('ok'); if (neg) b.classList.add('neg'); }
+    });
+    var idkBtn = $('#qIdk');
+    if (idkBtn) idkBtn.disabled = true;
+    if (!right && btn) btn.classList.add('no');
+    stemKwPaint(q);
+    if (right) {
+      QS.ok++; sfx('ok');
+    } else {
+      QS.combo = 0;
+      var wq = S.wrong[q.i];
+      var owNew = (!wq || wq.d !== todayStr()) ? addWrong(q) : wq;   /* 틀렸을 때만 오답노트 1회 반영 */
+      if (idk && owNew && !owNew.why) owNew.why = 'unknown';
+      if (QS.wrongIds.indexOf(q.i) < 0) QS.wrongIds.push(q.i);
+      setCombo(0, 0);
+      markStemClue(q);
+      sfx('no');
+    }
+    /* 연동이 끝난 부모 문항의 '어제 OX' 기록은 지운다 — 다음 날 버튼에 다시 뜨지 않게 */
+    oxLinkClear(q.i);
+    it.resp = { oi: idk ? -1 : oi, right: right, gain: 0, bonus: 0, idk: !!idk };
+    fb(right, q, 0, 0, !!idk, oi);
+    syncQNav();
+    renderOxLink();
+    save();
+  }
   /* 🔁 세션 끝 '틀린 문제 다시 한 번' (v5 · 연속 재학습) — 끝내기 전에 이번에 틀린 문제를 보기 순서를 바꿔 한 번 더.
      · 스피드·G-POINT 묶음·시험지 순서 고정(회차 기출)·예습은 제외, 한 세션에 한 바퀴, 최대 10문제 */
-  function retryOn() { return !!QS && !QS.retried && !QS.pre && !QS.speed && QS.mode !== 'gp' && !(QS.opt && QS.opt.keepOrder); }
+  function retryOn() { return !!QS && !QS.retried && !QS.pre && !QS.speed && QS.mode !== 'gp' && QS.mode !== 'oxlink' && !(QS.opt && QS.opt.keepOrder); }   /* 12/28: 어제 OX 연동 세션은 한 바퀴만 */
   function retryCands() {
     if (!retryOn()) return [];
     var seen = {}, out = [];
@@ -5712,6 +5901,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return answerFree(oi, btn, idk);
     }
     if (it.retry || QS.pre) return answerFree(oi, btn, idk);
+    if (QS.oxlink) return answerOxLink(oi, btn, idk);
     QS.locked = true;
     revealQTag(q);
     var neg = negStmt(q);
@@ -5762,7 +5952,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var total = (gain + bonus) * (QS.xpMult || 1);
       QS.xp += total; S.xp += total; day.xp = (day.xp || 0) + total;
       var srsRes = clearWrongOnRight(q, hintNow);
-      if (!wasTree && memTier(q) === 3) QS.grew = (QS.grew || 0) + 1;   /* 🌳 이번에 뿌리내린 기억 */
+      if (!wasTree && memTier(q) === 3) { QS.grew = (QS.grew || 0) + 1; if (!QS.speed) confetti(36); }   /* 🌳 이번에 뿌리내린 기억 — 숙달 증가 때만 색종이 */
       /* 오답노트 문항이면 '졸업까지 몇 번 더 · 다음 복습 N일 뒤'를 피드백에 그대로 보여 준다 */
       if (srsRes) {
         it.wrongMsg = srsNote(q, srsRes);
@@ -5770,7 +5960,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
       /* 🎮 12/07 콤보·FEVER·보스 연출은 끈다 (포인트는 안에서만 쌓이고 화면엔 안 보인다) */
       sfx('ok');
-      if (!QS.speed) confetti(22);
+      /* 12/28 (P0 ④): 정답마다 색종이는 끈다 — 세션 완료(finish)와 숙달 증가 때만 */
       if (!QS.speed) fb(true, q, total, 0, false, oi);
     } else {
       QS.combo = 0;
@@ -8821,9 +9011,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var bonus = acc === 100 ? 20 : 10;
     S.xp += bonus;
     if (S.days[todayStr()]) S.days[todayStr()].xp = (S.days[todayStr()].xp || 0) + bonus;
-    /* ▶ 오늘 공부 ①: 오답 복습(wrong 세션)을 끝까지 풀었다 — 오늘 묶음이 아직 남았으면 ①은 끝나지 않은 것 */
+    /* ▶ 오늘 공부 ①: 오답 복습(wrong 세션)을 한 세션 끝까지 풀면 ✓ — 12/28(P0 ②): 주석대로 '세션 1회' 기준으로 통일.
+       남은 묶음은 복습 탭·오답 집중에서 이어 푼다 (예전에는 묶음 20개를 다 비워야 ②로 넘어갔다) */
     var rvLeftN = 0;
-    if (QS.mode === 'wrong') { rvLeftN = rvStatus().left.length; if (!rvLeftN) flowRec().s1 = 1; }
+    if (QS.mode === 'wrong') { flowRec().s1 = 1; rvLeftN = rvStatus().left.length; }
     /* ▶ 오늘 공부 ②: 오늘 강의 문제를 끝까지 풀었다 */
     if (QS.mode === 'today' || QS.mode === 'lecture') flowRec().s2 = 1;
     /* ▶ 오늘 공부 ③: 누적 복습을 끝까지 풀었다 (흐름 밖에서 풀어도 인정) */
@@ -9142,6 +9333,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ---------- render all ---------- */
   function renderAll() {
     applyTheme(); renderHud(); renderSubtabs(); renderCurriTabs(); renderDday(); renderQuest(); renderMascot();
+    renderOxLink();
     renderChallenges(); renderPass(); renderDash(); renderWeek(); renderStage(); renderReview(); renderStats();
     renderTodayPlan(); renderShield(); rebuildMemo(); renderRoutine(); focusDraw(); renderPassRoutine();
     renderInsight(); syncBookBadges();
@@ -9239,6 +9431,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   if (_oxMust) _oxMust.onclick = function () { sfx('tap'); startOx(false, 'must'); };
   var _wake = $('#wakeBtn');
   if (_wake) _wake.onclick = function () { sfx('tap'); startOx(true); };
+  var _oxLinkBtn = $('#oxLinkBtn');
+  if (_oxLinkBtn) _oxLinkBtn.onclick = function () { startOxLink(); };
+  var _mOxLink = $('#mOxLink');
+  if (_mOxLink) _mOxLink.onclick = function () { startOxLink(); };
   /* 📝 오답 공식 암기장 · 📊 내 약점 한눈에 */
   /* 🎯 지텔프 D-3 안전빵 대시보드 */
   var _gtdWeak = $('#gtdWeak15');
@@ -9751,6 +9947,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!q) return false;
     var set = scopeKeys();
     if (q.gp) return !!set['g:' + q.c + ':' + q.gp];
+    if (q.lm && lmHybrid(q.lm.c)) return !!set['l:' + q.lm.c + ':' + Number(q.lm.l)];   /* 12/28 ⑧: 매핑 강의가 열려야만 */
     if (q.l != null && set['l:' + q.c + ':' + q.l]) return true;
     if (q.tp) return !!set['b:' + q.tp];
     if (q.l != null) return false;
@@ -13312,7 +13509,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mn-cri-127", "s": "cri", "k": "피무사", "t": "범죄두려움 설명 3모형", "m": "피해모형 · 무질서모형(깨진유리창) · 사회통제모형", "d": "피해=직·간접 피해 경험, 무질서=무질서한 환경·행위, 사회통제=주민 간 신뢰·유대 약화. 무질서와 사회통제를 바꿔 놓는 게 함정.", "hit": ["범죄두려움"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-128", "s": "cri", "k": "발사상법", "t": "톤리·파링턴의 범죄예방 4모형", "m": "발달적 · 사회적(지역사회) · 상황적 · 법집행", "d": "발달적=조기개입(위험·보호요인), 사회적=지역사회 조건 개선, 상황적=기회 차단, 법집행=형사사법기관의 억제. '아동기·청소년기 개입'이 나오면 발달적.", "hit": ["톤리", "발달적 예방"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-129", "s": "cri", "k": "사라(SARA)야, 조탐하고 분대평해!", "t": "SARA 모델 4단계", "m": "조사·탐색(Scanning) · 분석(Analysis) · 대응(Response) · 평가(Assessment)", "d": "문제를 찾고(조사·탐색) → 원인·범위·효과를 따지고(분석) → 해결하고(대응) → 효과를 본다(평가). 원인·범위 파악을 '조사·탐색'이라고 하면 오답.", "hit": ["SARA", "문제지향"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
-    {"id": "mn-cri-130", "s": "cri", "k": "비바(VIVA) · 크레이브드(CRAVED)", "t": "적절한 대상 모델 — 학자 구별", "m": "VIVA(가치·이동성·가시성·접근성)=코헨·펠슨 일상활동 / CRAVED=클락의 훔치기 쉬운 물건", "d": "둘 다 '범행 대상의 특징'이라 섞기 쉽다. CRAVED가 일상활동이론이라고 하면 오답. 에크는 여기에 통제인(handler)을 더해 범죄 삼각형을 만들었다.", "hit": ["VIVA", "CRAVED"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
+    {"id": "mn-cri-130", "s": "cri", "k": "비바(VIVA) · 크레이브드(CRAVED)", "t": "적절한 대상 모델 — 학자 구별", "m": "VIVA(가치·이동성·가시성·접근성)=코헨·펠슨 일상활동 / CRAVED=클라크의 훔치기 쉬운 물건 / C(숨기기 쉬움 · Concealable) · R(옮기기 쉬움 · Removable) · A(구하기 쉬움 · Available) · V(값나감 · Valuable) · E(즐길 만함 · Enjoyable) · D(처분 쉬움 · Disposable)", "d": "둘 다 '범행 대상의 특징'이라 섞기 쉽다. CRAVED가 일상활동이론이라고 하면 오답. 에크는 여기에 통제인(handler)을 더해 범죄 삼각형을 만들었다.", "hit": ["VIVA", "CRAVED"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-131", "s": "cri", "k": "공시전목기", "t": "레페토의 범죄전이 5유형", "m": "공간 · 시간 · 전술 · 목표물 · 기능", "d": "장소를 옮기면 공간, 시간대를 바꾸면 시간, 수법을 바꾸면 전술, 대상을 바꾸면 목표물, 범죄 종류 자체를 바꾸면 기능.", "hit": ["레페토", "범죄전이"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-132", "s": "cri", "k": "합갈상", "t": "범죄를 보는 세 관점", "m": "합의론 · 갈등론 · 상호작용론", "d": "합의=법은 사회적 동의의 산물, 갈등=법은 지배집단의 이익 보호 도구, 상호작용=낙인으로 범죄가 만들어진다. 비판론(급진적 갈등론)은 자본주의 계급 모순을 본다.", "hit": ["합의론", "갈등론적 관점"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
     {"id": "mn-cri-133", "s": "cri", "k": "입 · 위 · 반", "t": "서덜랜드의 범죄학 연구범주", "m": "입법과정 · 법의 위반과정 · 법 위반에 대한 반응(대응)과정", "d": "'범죄학은 사회현상으로서의 범죄에 대한 지식체계'라고 정의한 사람이 서덜랜드. 이 세 과정이 연구범주라는 문장이 나오면 서덜랜드로 찍는다.", "hit": ["범죄학이란 범죄를 사회적인 현상", "입법과정"], "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리"},
@@ -13481,6 +13678,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mn-cri-159", "s": "cri", "k": "자자영보활", "t": "CPTED의 기본 원리 (5가지)", "m": "자 = 자연감시 / 자 = 자연적인 접근 통제 / 영 = 영역성 강화 / 보 = 보수 관리 / 활 = 활동 지원", "d": "CPTED의 기본 원리 다섯 가지예요. 자=자연감시, 자=자연적인 접근 통제, 영=영역성 강화, 보=보수 관리, 활=활동 지원. 예시와 짝지어 나와요 — 가로등·CCTV=자연감시, 출입구 단일화=자연적인 접근 통제, 울타리·표지판=영역성 강화, 낙서 제거·파손 즉시 보수=보수 관리, 놀이터·벤치·체육시설=활동 지원.", "hit": ["자연감시", "자연적인 접근 통제", "자연적 접근통제", "영역성 강화", "영역성의 강화", "보수 관리", "유지관리", "활동 지원", "활동성 지원", "활동의 지원", "활동의 활성화", "활동성의 활성화", "CPTED의 기본원리", "CPTED 기본원리", "기본원리"], "src": "수진 님 두문자 (26.12.27) · 박상민 범죄학"},
 
     {"id": "mn-cri-160", "s": "cri", "k": "대비변", "t": "UN 회복적 사법 3개념 — 대면·변환·회복(배상)", "m": "대면(encounter) · 변환(transformative) · 회복(배상, reparative)", "d": "국제연합(UN)이 정리한 회복적 사법의 세 개념이에요. 대=대면, 비=변환, 변=회복(배상). 수진 님 필기 [대비변].", "hit": ["대면", "변환", "회복(배상)", "대면개념", "변환개념", "회복개념"], "src": "수진 님 두문자 (26.12.27) · 박상민 범죄학"},
+    {"id": "mn-cri-161", "s": "cri", "k": "영자이환", "t": "뉴먼(Newman) 방어공간 4요소 — CPTED의 바탕", "m": "영역성 · 자연적 감시 · 이미지 · 환경", "d": "뉴먼의 방어공간 4요소예요. 영역성(우리 마당이라 표시하기)·자연적 감시(창문이 길을 비춰 지켜보기)·이미지(깨끗한 인상)·환경(입지조건·안전한 설계). 4요소 중 영역성을 가장 강조했고 공적 영역이 범죄 위험이 가장 높다고 봤어요.", "hit": ["방어공간", "뉴먼", "뉴만", "Newman"], "src": "수진 님 두문자 (26.12.28) · 박상민 범죄학"},
   ];
   var MN_SUB = { crim: '형사법 · 신광은', pol: '경찰학 · 장정훈', cri: '범죄학 · 박상민' };
   var MN = { f: 'all', edit: '', form: false, scope: 'progress', hide: false, shown: {} };

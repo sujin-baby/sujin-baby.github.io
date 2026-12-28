@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612282336';
+  var VER = '202612290015';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612282350">
+<link rel="stylesheet" href="style.css?v=202612290015">
 </head>
 <body>
 
@@ -121,13 +121,14 @@
     <button class="btn primary st-main-cta" id="ctaToday">▶ 오늘 공부 이어서</button>
     <button class="cta-lec hidden" id="ctaLecOnlyOld">오늘 강의 문제만 바로 풀기 ›</button>
     <button class="wake-btn st-wake" id="wakeBtn" type="button"><span class="wk-t"><b>1분 깨우기 · OX 5문장</b><i>세 과목 섞어서 가볍게</i></span><span class="wk-go">›</span></button>
+    <button class="wake-btn st-oxlink hidden" id="oxLinkBtn" type="button"><span class="wk-t"><b id="oxLinkBtnT">어제 OX 연동 0개</b><i>어제 틀린·헷갈린 1줄 OX의 원래 4지선다 · 오늘 목표 제외</i></span><span class="wk-go">›</span></button>
   </section>
 
   <section class="st-master" id="stageMasterCard">
     <div class="stm-k" id="stageMasterScope">범죄학 · 체크한 강의 범위 (총 0문항)</div>
     <div class="stm-num-row">
       <b id="stageMasterNum">0</b><span id="stageMasterTot">/ 0문항</span>
-      <i class="stm-num-lbl">지금 익히는 중 · 손댄 문제</i>
+      <i class="stm-num-lbl">푼 문제</i>
     </div>
     <div class="stm-stack" id="stmStack" aria-hidden="true">
       <i class="seg-master" id="stmSegMaster"></i>
@@ -197,7 +198,7 @@
   <section class="insight hidden" id="insightCard" aria-label="내 약점 한눈에 보기">
     <div class="ic-head">
       <b>내 약점 한눈에</b>
-      <span id="icNote">정답률 낮은 순 · (맞힌/푼)</span>
+      <span id="icNote">최근 가중 정답률 낮은 순 · 70% 미만 집중</span>
     </div>
     <div class="ic-rows" id="icRows"></div>
     <div class="ic-data" id="icData"></div>
@@ -382,6 +383,11 @@
       <span class="mode-body"><b>1줄 OX 회독</b><i id="mOxTxt">시간 제한 없이 한 문장씩 O/X</i></span>
       <span class="mode-go">›</span>
     </button>
+    <button class="mode-card hidden" id="mOxLink">
+      <span class="mode-ico">🔗</span>
+      <span class="mode-body"><b>어제 OX 연동</b><i id="mOxLinkTxt">어제 틀린·헷갈린 1줄 OX의 원래 4지선다</i></span>
+      <span class="mode-go">›</span>
+    </button>
     <div id="oxScopeRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px">
       <button id="oxScopeRecent" style="flex:1 1 150px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">최근 체크한 강의부터</button>
       <button id="oxScopeMix" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">체크 진도 섞어서</button>
@@ -395,7 +401,7 @@
   </div>
   <div id="rvPrints"></div>
 
-  <h2 class="sec-title">약점 단원 TOP 3 <span class="sec-note" id="weakHint">오답이 많은 단원부터</span></h2>
+  <h2 class="sec-title">약점 단원 TOP 3 <span class="sec-note" id="weakHint">최근 가중 정답률 낮은 단원부터 · 70% 미만 집중</span></h2>
   <div id="weakTop" class="weak-top"></div>
 
   <h2 class="sec-title">문제 수</h2>
@@ -746,8 +752,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612282350"></script>
-<script src="data.js?v=202612282350"></script>
-<script src="app.js?v=202612282350"></script>
+<script src="lib.js?v=202612290015"></script>
+<script src="data.js?v=202612290015"></script>
+<script src="app.js?v=202612290015"></script>
 </body>
 </html>
