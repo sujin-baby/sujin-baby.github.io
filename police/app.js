@@ -3952,14 +3952,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* ============================================================
      🌙 자기 전 3문항 — 오늘 틀린 활성 문항 최대 3개 가벼운 회상 (2026-12-29)
      · 복습 탭 한 줄 카드(#mNight)로만 들어간다 — 시간대 자동 노출·알림·배너 강조 없음. 오늘 틀린 문항이 0개면 hidden
+     · 지텔프 탭(S.subj === 'gtelp')에서는 #mCf·#mOx처럼 카드를 숨긴다 (12/29 보정)
      · 오늘 오답 추출(읽기만): S.wrong[q.i].d === todayStr() && c > 0 (수동 담기 c0·찍어서 맞힘 제외)
        또는 S.qd[q.i] = [오늘, …, 0] (오늘 마지막 답이 오답) — 활성 문항(qById = hide·gtelp 제외) 중복 없이 최대 3개
+     · 오늘 다시 맞힌 문항 제외(12/29 보정): S.qd[id] = [오늘, …, 1]이면 S.wrong[id].d가 오늘이어도 뺀다
+     · 최신 오답 우선(12/29 보정): S.wrong·S.qd에는 시각 필드가 없다 — addWrong() = {c,d,st,due,…}·qdMark() = [날짜, 횟수, 정답, …] 모두
+       날짜 단위이고, 두 함수 모두 기존 키를 덮어쓰기만 해 Object.keys 순서가 갱신 때 바뀌지 않는다.
+       오늘 안의 유일한 순서 근거는 S.rvDay.done — addWrong·clearWrongOnRight 첫 줄 rvTouch()가 오늘 처음 답한 순서로 키를 넣는다.
+       → S.rvDay.done 역순(최근 먼저) → S.wrong 키 역순 → S.qd 키 역순으로 정렬
+     · 총 개수가 3개를 넘으면 카드·헤더에 “총 N건 중 3문항” 표기 (12/29 보정)
      · 이 모드에서 문제를 보거나 답·핵심 확인 / 다음 문항 / 끝을 눌러도 S.qd·S.ans·day.ans·S.wrong·S.oxMiss·S.cf·XP·
        오늘 목표 카운트 등 어떤 학습 기록도 바꾸지 않는다 (save() 호출 없음 · N3 상태는 메모리 지역 변수만)
      ============================================================ */
   var NIGHT_MAX = 3;
-  var N3 = { open: false, items: [], i: 0, shown: false, opener: null };
-  function nightWrongPool() {
+  var N3 = { open: false, items: [], i: 0, shown: false, opener: null, total: 0 };
+  function nightWrongStats() {
     var t = todayStr(), seen = {}, ids = [], W = (S && S.wrong) || {}, QD = (S && S.qd) || {};
     function add(id) {
       if (!id || seen[id]) return;
@@ -3969,9 +3976,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       seen[id] = 1; ids.push(q.i);
     }
     Object.keys(W).forEach(function (id) {
-      var w = W[id];
+      var w = W[id], r = QD[id];
       if (!w || w.d !== t || !(Number(w.c) > 0)) return;             /* 오늘 실제로 틀린 기록만 (수동 담기 c0 제외) */
-      if (w.guess && !(QD[id] && QD[id][0] === t && Number(QD[id][2]) === 0)) return;   /* 찍어서 맞힌 건 제외 */
+      if (r && r[0] === t && Number(r[2]) === 1) return;             /* 오늘 다시 맞힌 문항은 제외 (12/29 보정) */
+      if (w.guess && !(r && r[0] === t && Number(r[2]) === 0)) return;   /* 찍어서 맞힌 건 제외 */
       add(id);
     });
     Object.keys(QD).forEach(function (id) {
@@ -3980,12 +3988,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!r || r[0] !== t || Number(r[2]) !== 0) return;            /* 오늘 마지막 답이 오답 */
       add(id);
     });
-    return ids.slice(0, NIGHT_MAX).map(function (id) { return qById(id); });
+    /* 최신 오답 우선 정렬 (12/29 보정) — S.rvDay.done 역순(오늘 처음 답한 순서) → S.wrong 키 역순 → S.qd 키 역순 */
+    var RD = (S && S.rvDay && S.rvDay.d === t && S.rvDay.done) ? S.rvDay.done : null;
+    var inPool = {}, out = [], put = {};
+    ids.forEach(function (id) { inPool[id] = 1; });
+    function take(list) {
+      for (var i = list.length - 1; i >= 0; i--) {
+        var id = list[i];
+        if (inPool[id] && !put[id]) { put[id] = 1; out.push(id); }
+      }
+    }
+    if (RD) take(Object.keys(RD));
+    take(Object.keys(W));
+    take(Object.keys(QD));
+    ids.forEach(function (id) { if (!put[id]) { put[id] = 1; out.push(id); } });
+    return { items: out.slice(0, NIGHT_MAX).map(function (id) { return qById(id); }), total: out.length };
   }
-  function nightCardText(n) { return '오늘 틀린 ' + n + '문항 가볍게 회상'; }
+  function nightWrongPool() { return nightWrongStats().items; }
+  function nightCardText(total) {
+    if (total > NIGHT_MAX) return '오늘 틀린 ' + total + '건 중 ' + NIGHT_MAX + '문항 가볍게 회상';
+    return '오늘 틀린 ' + total + '문항 가볍게 회상';
+  }
   function renderNightCard() {
     var b = $('#mNight'); if (!b) return;
-    var n = nightWrongPool().length;
+    if (S && S.subj === 'gtelp') { b.classList.add('hidden'); return; }   /* 지텔프 탭에서는 #mCf·#mOx처럼 숨김 (12/29 보정) */
+    var n = nightWrongStats().total;
     b.classList.toggle('hidden', !n);
     if (!n) return;
     var t = $('#mNightTxt'); if (t) t.textContent = nightCardText(n);
@@ -4027,7 +4054,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (line.length > 140) {
       var cut = line.slice(0, 140), m2 = cut.match(/^[\s\S]*[.!?。]/);
       if (m2 && m2[0].length >= 20) line = m2[0].trim();
-      else line = cut.replace(/[\s,·;:]+$/, '') + '…';
+      else line = line.slice(0, 139).replace(/[\s,·;:]+$/, '') + '…';   /* 12/29 보정: ‘…’ 포함 최종 길이 <= 140 */
     }
     return line;
   }
@@ -4066,7 +4093,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="n3-in">' +
       '<div class="n3-top">' +
       '<button type="button" class="n3-x" id="n3Close" aria-label="자기 전 3문항 닫기">✕</button>' +
-      '<div class="n3-head"><b id="nightTitle">🌙 자기 전 3문항</b><i>오늘 틀린 문항 가볍게 회상 · 기록은 남기지 않아요</i></div>' +
+      '<div class="n3-head"><b id="nightTitle">🌙 자기 전 3문항</b><i>' + ((N3.total > n) ? ('오늘 틀린 ' + N3.total + '건 중 ' + n + '문항 · 기록은 남기지 않아요') : '오늘 틀린 문항 가볍게 회상 · 기록은 남기지 않아요') + '</i></div>' +
       '<span class="n3-cnt">' + (N3.i + 1) + ' / ' + n + '</span>' +
       '</div>' +
       '<div class="n3-body">' +
@@ -4093,9 +4120,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     };
   }
   function nightOpen() {
-    var items = nightWrongPool();
+    var st = nightWrongStats(), items = st.items;
     if (!items.length) { toast('오늘 틀린 문항이 없어요'); renderNightCard(); return; }
-    N3.items = items; N3.i = 0; N3.shown = false; N3.open = true;
+    N3.items = items; N3.total = st.total; N3.i = 0; N3.shown = false; N3.open = true;
     var a = document.activeElement;
     N3.opener = (a && a !== document.body && a.focus) ? a : document.getElementById('mNight');
     nightRender();
@@ -4104,7 +4131,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b = el && el.querySelector('.n3-body'); if (b) b.scrollTop = 0;
   }
   function nightClose() {
-    N3.open = false; N3.items = []; N3.i = 0; N3.shown = false;
+    N3.open = false; N3.items = []; N3.i = 0; N3.shown = false; N3.total = 0;
     var el = document.getElementById('night3');
     if (el) { el.classList.add('hidden'); el.innerHTML = ''; }
     document.body.classList.remove('n3-on');
