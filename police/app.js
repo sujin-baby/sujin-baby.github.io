@@ -3017,6 +3017,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var oxBtn = $('#mOx'); if (oxBtn) oxBtn.classList.toggle('hidden', isGp);
     renderOxLink();
     renderCfCard();
+    renderNightCard();
     var fnote = $('#freqNote'); if (fnote) fnote.classList.toggle('hidden', isGp);
     var wHead = $('#weakTop') && $('#weakTop').previousElementSibling;
     if (wHead && wHead.classList && wHead.classList.contains('sec-title')) wHead.classList.toggle('hidden', isGp);
@@ -3948,6 +3949,175 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       ? ('본 짝 ' + s.seen + '/' + s.total + (s.wrong ? ' · 틀린 짝 ' + s.wrong + '개' : ''))
       : ('기출 혼동 ' + s.total + '쌍 · 단서 → 어느 쪽?');
   }
+  /* ============================================================
+     🌙 자기 전 3문항 — 오늘 틀린 활성 문항 최대 3개 가벼운 회상 (2026-12-29)
+     · 복습 탭 한 줄 카드(#mNight)로만 들어간다 — 시간대 자동 노출·알림·배너 강조 없음. 오늘 틀린 문항이 0개면 hidden
+     · 오늘 오답 추출(읽기만): S.wrong[q.i].d === todayStr() && c > 0 (수동 담기 c0·찍어서 맞힘 제외)
+       또는 S.qd[q.i] = [오늘, …, 0] (오늘 마지막 답이 오답) — 활성 문항(qById = hide·gtelp 제외) 중복 없이 최대 3개
+     · 이 모드에서 문제를 보거나 답·핵심 확인 / 다음 문항 / 끝을 눌러도 S.qd·S.ans·day.ans·S.wrong·S.oxMiss·S.cf·XP·
+       오늘 목표 카운트 등 어떤 학습 기록도 바꾸지 않는다 (save() 호출 없음 · N3 상태는 메모리 지역 변수만)
+     ============================================================ */
+  var NIGHT_MAX = 3;
+  var N3 = { open: false, items: [], i: 0, shown: false, opener: null };
+  function nightWrongPool() {
+    var t = todayStr(), seen = {}, ids = [], W = (S && S.wrong) || {}, QD = (S && S.qd) || {};
+    function add(id) {
+      if (!id || seen[id]) return;
+      var q = qById(id);
+      if (!q || q.hide || String(q.s) === 'gtelp') return;
+      if (!q.o || q.o.length < 2) return;
+      seen[id] = 1; ids.push(q.i);
+    }
+    Object.keys(W).forEach(function (id) {
+      var w = W[id];
+      if (!w || w.d !== t || !(Number(w.c) > 0)) return;             /* 오늘 실제로 틀린 기록만 (수동 담기 c0 제외) */
+      if (w.guess && !(QD[id] && QD[id][0] === t && Number(QD[id][2]) === 0)) return;   /* 찍어서 맞힌 건 제외 */
+      add(id);
+    });
+    Object.keys(QD).forEach(function (id) {
+      if (id.indexOf('#o') >= 0) return;                             /* 파생 1줄 OX 문장 키는 부모 문항 쪽으로 */
+      var r = QD[id];
+      if (!r || r[0] !== t || Number(r[2]) !== 0) return;            /* 오늘 마지막 답이 오답 */
+      add(id);
+    });
+    return ids.slice(0, NIGHT_MAX).map(function (id) { return qById(id); });
+  }
+  function nightCardText(n) { return '오늘 틀린 ' + n + '문항 가볍게 회상'; }
+  function renderNightCard() {
+    var b = $('#mNight'); if (!b) return;
+    var n = nightWrongPool().length;
+    b.classList.toggle('hidden', !n);
+    if (!n) return;
+    var t = $('#mNightTxt'); if (t) t.textContent = nightCardText(n);
+  }
+  function nightSents(q) {
+    var raw = String((q && (q.eh || q.e)) || '').replace(/\r/g, '').replace(/\[\[|\]\]/g, '');
+    var out = [];
+    raw.split(/\n+/).forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var parts = line.match(/[^.!?。]+(?:[.!?。]+|$)/g) || [line];
+      parts.forEach(function (p) { p = p.trim(); if (p) out.push(p); });
+    });
+    return out;
+  }
+  /* 한 줄 핵심 — 앱 오답 화면의 fb-key와 같은 규칙: 사람이 쓴 q.fbk → 4지선다 keyFromE 자동 추출 → 없으면 빈 값 */
+  function nightKeyOf(q) {
+    if (!q) return '';
+    if (q.fbk) return keyPlain(q.fbk);
+    if ((q.o || []).length === 4 && q.e) {
+      try { return keyPlain(keyFromE(q, nightSents(q)) || ''); } catch (e) { return ''; }
+    }
+    return '';
+  }
+  /* 해설 핵심 — 해설에서 첫 의미 있는 한 줄(firstMeaningfulLine) → 없으면 '정답 O.' 같은 답 줄만 뺀 첫 줄 */
+  function nightCoreText(q) {
+    if (!q) return '';
+    var e = String(q.eh || q.e || '').replace(/\[\[|\]\]/g, '').replace(/\r/g, '');
+    var line = '';
+    try { line = firstMeaningfulLine(e) || ''; } catch (err) { line = ''; }
+    if (!line) {
+      var ls = e.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      for (var i = 0; i < ls.length; i++) {
+        var x = ls[i].replace(/^(?:💡\s*)?정답\s*[OX0-9①-④]+[.)]?\s*/, '').trim();
+        if (!x) continue;
+        line = x; break;
+      }
+    }
+    line = line.replace(/^(?:💡\s*)?정답\s*[OX0-9①-④]+[.)]\s*/, '').replace(/\s+/g, ' ').trim();
+    if (line.length > 140) {
+      var cut = line.slice(0, 140), m2 = cut.match(/^[\s\S]*[.!?。]/);
+      if (m2 && m2[0].length >= 20) line = m2[0].trim();
+      else line = cut.replace(/[\s,·;:]+$/, '') + '…';
+    }
+    return line;
+  }
+  function nightAnswer(q) {
+    var opts = (q && q.o) || [], ai = Number(q && q.a) || 0, isOx = opts.length === 2 || !!(q && q.oxs);
+    var text = opts[ai] != null ? String(opts[ai]) : '';
+    var lab = isOx ? ((q && q.oxs) ? String(q.oxs) : (String(text).trim().charAt(0) === 'X' ? 'X' : 'O'))
+      : (['A', 'B', 'C', 'D'][ai] || '');
+    return { lab: lab, text: text, isOx: isOx };
+  }
+  function nightRender() {
+    var el = document.getElementById('night3');
+    if (!el) return;
+    var n = N3.items.length, q = N3.items[N3.i];
+    if (!N3.open || !q) { el.classList.add('hidden'); document.body.classList.remove('n3-on'); return; }
+    var opts = q.o || [], isOx = opts.length === 2 || !!q.oxs;
+    var letters = isOx ? ['O', 'X'] : ['A', 'B', 'C', 'D'];
+    var optsHtml = opts.length ? ('<div class="n3-opts">' + opts.map(function (o, k) {
+      var lab = isOx ? (String(o).trim().charAt(0) === 'X' ? 'X' : 'O') : (letters[k] || '');
+      return '<div class="n3-opt"><span class="n3-ol">' + esc(lab) + '</span><span class="n3-ot">' + esc(String(o)) + '</span></div>';
+    }).join('') + '</div>') : '';
+    var nAns = nightAnswer(q);
+    var keyTxt = nightKeyOf(q), coreTxt = nightCoreText(q);
+    var reveal = '';
+    if (N3.shown) {
+      reveal = '<div class="n3-reveal" id="n3Reveal">' +
+        '<div class="n3-ans"><span class="n3-alab">정답 ' + esc(nAns.lab) + '</span>' + (nAns.text ? '<b>' + esc(nAns.text) + '</b>' : '') + '</div>' +
+        (keyTxt ? '<div class="n3-key"><span class="n3-tag">한 줄 핵심</span><p>' + esc(keyTxt) + '</p></div>' : '') +
+        (coreTxt ? '<div class="n3-core"><span class="n3-tag">해설 핵심</span><p>' + esc(coreTxt) + '</p></div>' : '') +
+        '</div>';
+    }
+    var last = N3.i >= n - 1;
+    var dots = '';
+    for (var d = 0; d < n; d++) dots += '<i' + (d <= N3.i ? ' class="on"' : '') + '></i>';
+    el.innerHTML =
+      '<div class="n3-in">' +
+      '<div class="n3-top">' +
+      '<button type="button" class="n3-x" id="n3Close" aria-label="자기 전 3문항 닫기">✕</button>' +
+      '<div class="n3-head"><b id="nightTitle">🌙 자기 전 3문항</b><i>오늘 틀린 문항 가볍게 회상 · 기록은 남기지 않아요</i></div>' +
+      '<span class="n3-cnt">' + (N3.i + 1) + ' / ' + n + '</span>' +
+      '</div>' +
+      '<div class="n3-body">' +
+      '<div class="n3-prog" aria-hidden="true">' + dots + '</div>' +
+      '<div class="n3-q">' + esc(String(q.q || '')) + '</div>' + optsHtml + reveal +
+      '</div>' +
+      '<div class="n3-foot">' + (N3.shown
+        ? '<button type="button" class="n3-btn primary" id="n3Next">' + (last ? '끝' : '다음 문항') + '</button>'
+        : '<button type="button" class="n3-btn primary" id="n3Show">답·핵심 확인</button>') +
+      '</div>' +
+      '</div>';
+    el.classList.remove('hidden');
+    document.body.classList.add('n3-on');
+    var x = document.getElementById('n3Close'); if (x) x.onclick = function () { sfx('tap'); nightClose(); };
+    var sh = document.getElementById('n3Show'); if (sh) sh.onclick = function () {
+      sfx('tap'); N3.shown = true; nightRender();
+      var rb = document.querySelector('#night3 .n3-body'); if (rb) rb.scrollTop = rb.scrollHeight;   /* 공개한 정답·핵심이 바로 보이게 아래로 */
+    };
+    var nx = document.getElementById('n3Next'); if (nx) nx.onclick = function () {
+      sfx('tap');
+      if (last) { nightClose(); return; }
+      N3.i++; N3.shown = false; nightRender();
+      var b = document.querySelector('#night3 .n3-body'); if (b) b.scrollTop = 0;
+    };
+  }
+  function nightOpen() {
+    var items = nightWrongPool();
+    if (!items.length) { toast('오늘 틀린 문항이 없어요'); renderNightCard(); return; }
+    N3.items = items; N3.i = 0; N3.shown = false; N3.open = true;
+    var a = document.activeElement;
+    N3.opener = (a && a !== document.body && a.focus) ? a : document.getElementById('mNight');
+    nightRender();
+    var el = document.getElementById('night3');
+    if (el) { try { el.focus(); } catch (e) {} }
+    var b = el && el.querySelector('.n3-body'); if (b) b.scrollTop = 0;
+  }
+  function nightClose() {
+    N3.open = false; N3.items = []; N3.i = 0; N3.shown = false;
+    var el = document.getElementById('night3');
+    if (el) { el.classList.add('hidden'); el.innerHTML = ''; }
+    document.body.classList.remove('n3-on');
+    var op = N3.opener; N3.opener = null;
+    if (op && document.contains(op) && op.getClientRects && op.getClientRects().length && getComputedStyle(op).visibility !== 'hidden') { try { op.focus(); } catch (e) {} }
+  }
+  (function nightInit() {
+    document.addEventListener('keydown', function (e) {
+      if (!N3.open || e.key !== 'Escape') return;
+      e.preventDefault(); nightClose();
+    });
+  })();
+
   function startOxLink() {
     var ids = oxLinkPool();
     if (!ids.length) { toast('어제 틀린·헷갈린 1줄 OX가 없어요'); return; }
@@ -5547,6 +5717,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (w.conf) o.conf = 1;   /* 😮 확신 오답 표시는 졸업할 때까지 남긴다 */
     if (w.why) o.why = w.why;   /* 🏷 오답 원인 태그(몰라서·헷갈려서·실수)는 또 틀려도 남긴다 */
     S.wrong[q.i] = o;
+    try { renderNightCard(); } catch (e) {}   /* 🌙 자기 전 3문항 카드 — 오늘 오답이 생기면 바로 보이게 (2026-12-29) */
     /* 🩹 지텔프 문항을 틀리면 그 문항의 💡 3초 컷 공식이 암기장 맨 위에 쌓인다 (미니 모의고사도 같은 길) */
     if (q.s === 'gtelp' && gbookAdd(q)) gbNotify();
     return o;
@@ -9557,6 +9728,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   if (_mOxLink) _mOxLink.onclick = function () { startOxLink(); };
   var _mCf = $('#mCf');
   if (_mCf) _mCf.onclick = function () { sfx('tap'); mmOpen(null, { track: 'cf' }); };
+  var _mNight = $('#mNight');
+  if (_mNight) _mNight.onclick = function () { sfx('tap'); nightOpen(); };
   /* 📝 오답 공식 암기장 · 📊 내 약점 한눈에 */
   /* 🎯 지텔프 D-3 안전빵 대시보드 */
   var _gtdWeak = $('#gtdWeak15');
