@@ -499,11 +499,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var QD_FRESH_MIN = 0.5;
   /* ② 빈출 가중 (2026-12-29) — data.js에 실제로 있는 ‘기출·최우선’ 신호만 쓴다. 새 필드·가짜 빈출 태그 없음
      · 실제 기출: q.src가 실제 시험지(예 ‘2026년 2차 순경 공채 형사법 21번’, ‘2024년 2차 경행경채 범죄학 1번’)로 시작 — 300문항
+       + 강의 표기 ‘미래인재경찰 박상민 범죄학 · 2025 경행경채 범죄학 기출 20번’(cri-park-040) 1문항 = 301문항 (2026-12-29 대조 의심 반영)
      · 최우선 암기: q.st (★ 무조건 암기 1 · ★★ 최우선 암기 2 — Lee가 책 별표로 정한 문항) — 190문항
-     · 누적 복습(all)·오늘 들은 강의(today)에서 이 문항(hi)을 먼저 섞되,
+     · 누적 복습(all)·오늘 들은 강의(today)·다른 과목 섞어 5문제(mixOtherSubject)에서 이 문항(hi)을 먼저 섞되,
        비기출·비최우선(lo) 몫은 세션의 max(1, floor(n×0.3))자리(5문항 1 · 10문항 3 · 20문항 6)를 지킨다
-     · 간격 반복 복습일(due)·신규 최소 비율(QD_FRESH_MIN)·직전 세션 쿨다운은 건드리지 않는다 */
-  var FREQ_EXAM_RE = /^20\d\d년\s*\d차\s*(?:순경\s*공채|경행경채)/;
+     · 간격 반복 복습일(due)·오답 복습일(dueW)·최근 본 문항·직전 세션 쿨다운(recent)·오답노트(later)·신규 최소 비율(QD_FRESH_MIN)은 건드리지 않는다 */
+  /* 실제 시험지로 시작하거나, 박상민 강의 표기처럼 ‘· 2025 경행경채 범죄학 기출 N번’이 붙은 경우만 — ‘기출 모의고사/기출강의’는 제외 */
+  var FREQ_EXAM_RE = /^(?:20\d\d년\s*\d차\s*(?:순경\s*공채|경행경채)|미래인재경찰\s*박상민\s*범죄학\s*·\s*20\d\d\s*(?:년\s*)?(?:\d차\s*)?경행경채\s*범죄학\s*기출\s*\d+번)/;
   var FREQ_LO_FLOOR = 0.3;
   function qFreqHi(q) { return !!(q && (q.st || FREQ_EXAM_RE.test(String(q.src || '')))); }
   function freqCapInfo(n) {
@@ -559,32 +561,40 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* ② 빈출 가중 — 기존 선택을 크게 흔들지 않고 ‘기출·최우선(hi)’ 몫만 hiCap까지 채운다.
        비기출(lo)은 loFloor 자리 이상 남기고, 복습일(due)·신규 최소(freshMin)는 그대로 지킨다.
-       너무 많으면 덜어내고(상한) 모자라면 채운다(우선) — 후보 순서는 기존 순서(old→fresh→recent→dueW→later) 그대로 */
+       너무 많으면 덜어내고(상한) 모자라면 채운다(우선) — 그리고 교환 후보(fill)는 old·fresh만 쓴다.
+       recent(최근 본 문항·직전 세션 쿨다운)·dueW(오답 복습일)·later(오답노트)는 후보로 끌어오지 않고,
+       그 버킷에서 이미 선택된 자리(prot)도 교환으로 빼지 않는다 (2026-12-29 c4d4115 대조 확정 ①) */
     var fci = freqCapInfo(n);
     if (fci.hiCap > 0 && fci.hiCap < n) {
+      var protIds = {};
+      recent.forEach(function (o) { protIds[o.q.i] = 1; });
+      dueW.forEach(function (q) { protIds[q.i] = 1; });
+      later.forEach(function (q) { protIds[q.i] = 1; });
       var fmeta = out.map(function (q) {
         var rr = qd[q.i], ww = S.wrong[q.i];
-        return { hi: qFreqHi(q), fresh: !isSeen(q), due: !!(rr && rr[3] && dueClamped(rr[3]) <= t && !(ww && ww.c)) };
+        return { hi: qFreqHi(q), fresh: !isSeen(q), prot: !!protIds[q.i], due: !!(rr && rr[3] && dueClamped(rr[3]) <= t && !(ww && ww.c)) };
       });
       var hiN = 0, frN = 0;
       fmeta.forEach(function (m) { if (m.hi) hiN++; if (m.fresh) frN++; });
       var inPick = {}; out.forEach(function (q) { inPick[q.i] = 1; });
       var fill = [];
-      var pushFill = function (q) { if (q && !inPick[q.i]) fill.push({ q: q, hi: qFreqHi(q), fresh: !isSeen(q) }); };
+      var pushFill = function (q) {
+        if (!q || inPick[q.i]) return;
+        var rr = qd[q.i], ww = S.wrong[q.i];
+        fill.push({ q: q, hi: qFreqHi(q), fresh: !isSeen(q), due: !!(rr && rr[3] && dueClamped(rr[3]) <= t && !(ww && ww.c)) });
+      };
       old.forEach(function (o) { pushFill(o.q); });
       fresh.forEach(function (q) { pushFill(q); });
-      recent.forEach(function (o) { pushFill(o.q); });
-      dueW.forEach(function (q) { pushFill(q); });
-      later.forEach(function (q) { pushFill(q); });
       /* 한 자리를 바꿨다: wantHi = true면 lo 자리를 hi로, false면 hi 자리를 lo로.
-         후보(fill)를 먼저 돌고 그 후보로 바꿀 수 있는 자리를 뒤에서부터 찾는다(신규 자리 보호 확인 포함) */
+         후보(fill)를 먼저 돌고 그 후보로 바꿀 수 있는 자리를 뒤에서부터 찾는다(신규 자리 보호 확인 포함).
+         recent·dueW·later에서 온 자리(prot)와 복습일(due) 자리는 바꾸지 않는다 */
       var swapIn = function (wantHi) {
         for (var fi = 0; fi < fill.length; fi++) {
           var c = fill[fi];
           if (c.hi !== wantHi) continue;
           var vi = -1;
           for (var z = out.length - 1; z >= 0; z--) {
-            if (fmeta[z].hi === wantHi || fmeta[z].due) continue;    /* 반대 종류(hi↔lo)만, 복습일(due)은 안 건드림 */
+            if (fmeta[z].hi === wantHi || fmeta[z].due || fmeta[z].prot) continue;    /* 반대 종류(hi↔lo)만, 복습일(due)·보호 버킷 자리는 안 건드림 */
             if (fmeta[z].fresh && !c.fresh && frN - 1 < freshMin) continue;   /* 신규 최소 보장은 깨지 않는다 */
             vi = z; break;
           }
@@ -592,7 +602,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           fill.splice(fi, 1);
           if (fmeta[vi].hi) hiN--; if (fmeta[vi].fresh) frN--;
           out[vi] = c.q;
-          fmeta[vi] = { hi: c.hi, fresh: c.fresh, due: false };
+          fmeta[vi] = { hi: c.hi, fresh: c.fresh, prot: false, due: c.due };
           if (c.hi) hiN++; if (c.fresh) frN++;
           return true;
         }
@@ -13659,7 +13669,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     MM.open = true; MM.phase = 'home'; MM.sel = null; MM.strip = null; MM.shake = null; MM.fill = null;
     MM.track = opts.track === 'cf' ? 'cf' : 'sch';
     CFQ.phase = 'home'; CFQ.sel = null; CFQ.graded = false; CFQ.cur = null;
+    /* 복습 탭 #mCf·오답노트 직접 진입(track 'cf')은 CFQ.sub를 전체('')로 초기화한다 —
+       자료실 #match에서 골라 둔 과목 필터가 남으면 다른 과목 짝만 보이거나 제목의 과목명이 어긋난다.
+       자료실 입구(track 'sch')는 opts.sub가 없으면 기존 필터를 그대로 둔다 (2026-12-29 c4d4115 대조 의심) */
     if (opts.sub != null) CFQ.sub = opts.sub;
+    else if (MM.track === 'cf') CFQ.sub = '';
     document.removeEventListener('keydown', mmTrapKey, true);
     document.addEventListener('keydown', mmTrapKey, true);
     if (MM.track === 'cf' && opts.ids && opts.ids.length) cfqStart(opts.ids);
@@ -13919,7 +13933,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<div class="mm-acts">';
     h += '<button type="button" class="btn primary cf-start" data-cf-act="start">▶ 바꿔 내는 짝 시작 · ' + esc(sub ? CFQ_SUBNAME[sub] : '전체') + '</button>';
     h += '</div>';
-    h += '<div class="mm-sec">들어 있는 짝 <em>틀린 짝 먼저 · 2번+ 맞히고 과반 맞힌 짝만 뒤로</em></div>';
+    h += '<div class="mm-sec">들어 있는 짝 <em>틀린 짝 먼저 · 맞힘 2번+ · 과반 맞힘 · 직전 정답일 때만 뒤로</em></div>';
     h += '<div class="cf-list">';
     pool.forEach(function (p) {
       var s = cfqStat(p.id) || {};
@@ -13978,7 +13992,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     h += '<p class="mm-done-sub">맞힘 <b>' + CFQ.ok + ' / ' + CFQ.total + '</b> · 정답률 <b>' + pct + '%</b></p>';
     h += '<div class="mm-done-bar" role="img" aria-label="정답률 ' + pct + '%"><i style="width:' + pct + '%"></i></div>';
     if (CFQ.wrong.length) {
-      h += '<div class="mm-sec">이번에 틀린 짝 <em>다음 판에서 먼저 나와요 (안정된 짝은 뒤로)</em></div>';
+      h += '<div class="mm-sec">이번에 틀린 짝 <em>다음 판에서 먼저 나와요 (맞힘 2번+ · 과반 맞힘 · 직전 정답인 짝만 뒤로)</em></div>';
       CFQ.wrong.forEach(function (id) {
         var p = cfqById(id); if (!p) return;
         h += '<div class="cf-sumcard">' +

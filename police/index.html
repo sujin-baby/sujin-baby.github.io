@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612290830';
+  var VER = '202612290925';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612290830">
+<link rel="stylesheet" href="style.css?v=202612290925">
 </head>
 <body>
 
@@ -421,7 +421,7 @@
     <input type="checkbox" id="mixAll">
     <i class="switch"></i>
   </label>
-  <p class="freq-note" id="freqNote">🎯 <b>기출·★ 우선</b> — 누적 복습·오늘 들은 강의에서 실제 기출(2024~2026년 순경·경행경채)과 ★ 무조건 암기 문항을 먼저 섞어요. 비기출 몫은 10문항 3자리·20문항 6자리·5문항 1자리로 남기고, 복습일·신규 50% 규칙은 그대로예요.</p>
+  <p class="freq-note" id="freqNote">🎯 <b>기출·★ 우선</b> — 누적 복습·오늘 들은 강의·다른 과목 섞어 5문제에서 실제 기출(2024~2026년 순경·경행경채)과 ★ 무조건 암기 문항을 먼저 섞어요. 비기출 몫은 10문항 3자리·20문항 6자리·5문항 1자리로 남기고, 복습일·신규 50% 규칙은 그대로예요.</p>
 </main>
 
 <main id="view-memo" class="view hidden">
@@ -758,8 +758,8 @@
 
 <div id="match" class="match hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mmTitle"></div>
 
-<script src="lib.js?v=202612290830"></script>
-<script src="data.js?v=202612290830"></script>
-<script src="app.js?v=202612290830"></script>
+<script src="lib.js?v=202612290925"></script>
+<script src="data.js?v=202612290925"></script>
+<script src="app.js?v=202612290925"></script>
 </body>
 </html>
