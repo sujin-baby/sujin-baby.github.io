@@ -3942,24 +3942,31 @@ mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
 /* 12/19 학습과학 개선 ②③④: 오답 대조 박스 · 미니모의 결과 한 줄 · 빈칸 해설 발췌 · 확신 오답 버튼 */
 /* 12/25 (재검토 2/2 TOP 1): 대조 박스 슬림화 — '내가 고른 선지' 1행만, 선지 글은 2줄 말줄임(탭하면 펼침).
    12/29 (B안): '내 선택 B' 1줄 칩 — 한 줄에 다 들어가면(짧은 선지·OX) 펼침 없이 전문 그대로, 실제로 잘릴 때만 '펼침 ▾'.
-   · 펼침 칩 안에서만 줄바꿈으로 늘어나고 '접기 ▴'로 다시 닫힌다 (JS: fbCmpChipSetup 실측 scrollWidth > clientWidth) */
+   · 12/29 (R3 후속): 배경은 문장 정오(빨강/파랑 형광펜)와 섞이지 않는 중립 톤(슬레이트 회색) — 칩은 '내 선택' 표시일 뿐 틀린 지문 색이 아니다
+   · 확실한 판단형 문항은 첫 줄에 '· 옳은 지문 O' / '· 틀린 지문 X'를 붙인다 (O 초록 · X 하늘 — 지문 판정 fb-jmark와 같은 글자 색)
+   · 펼침(open): 첫 줄(내 선택 · O/X · 접기 ▴)은 그대로 남고, 선지 전문이 아래 줄에 줄바꿈으로 깔린다 (JS: fbCmpChipSetup 실측 scrollWidth > clientWidth) */
 .fb-cmp{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
 .fb-cmp.hidden{display:none}
 .fb-cmp .fachip{display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;padding:4px 9px;border-radius:9px;
   font-size:12.5px;font-weight:800;line-height:1.35;letter-spacing:-.2px}
-.fb-cmp .fachip.no{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.45);color:#ffd6d6}
+.fb-cmp .fachip.no{background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.42);color:#e2e8f0}
 .fb-cmp .fachip.trunc{cursor:pointer;-webkit-user-select:none;user-select:none}
-.fb-cmp .fachip.trunc:active{background:rgba(248,113,113,.2)}
-.fb-cmp .fachip:focus-visible{outline:2px solid rgba(248,113,113,.85);outline-offset:2px}
-.fb-cmp .fa-k{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:900;opacity:.92;white-space:nowrap}
+.fb-cmp .fachip.trunc:active{background:rgba(148,163,184,.24)}
+.fb-cmp .fachip:focus-visible{outline:2px solid rgba(148,163,184,.85);outline-offset:2px}
+.fb-cmp .fa-k{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:900;color:#cbd5e1;white-space:nowrap}
 .fb-cmp .fa-l{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
   border-radius:5px;font-style:normal;font-size:11.5px;font-weight:900;line-height:1}
-.fb-cmp .fachip.no .fa-l{background:#b91c1c;color:#fff}
-.fb-cmp .fachip.ok .fa-l{background:#15803d;color:#fff}
+.fb-cmp .fachip.no .fa-l{background:#475569;color:#fff}
+.fb-cmp .fachip.ok .fa-l{background:#475569;color:#fff}
+.fb-cmp .fa-ox{font-size:11.5px;font-weight:900;white-space:nowrap}
+.fb-cmp .fa-ox.o{color:#8ee8c4}
+.fb-cmp .fa-ox.x{color:#cdefff}
+.fb-cmp .fa-ox b{font-weight:900}
 .fb-cmp .fa-v{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
-.fb-cmp .fachip.open{align-items:flex-start}
-.fb-cmp .fachip.open .fa-k{margin-top:1px}
-.fb-cmp .fachip.open .fa-v{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
+.fb-cmp .fachip.open{flex-wrap:wrap;align-items:center;row-gap:5px}
+.fb-cmp .fachip.open .fa-k{order:1;margin-top:0}
+.fb-cmp .fachip.open .fa-tap{order:2;margin-left:auto}
+.fb-cmp .fachip.open .fa-v{order:3;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
 .fb-cmp .fa-tap{flex:0 0 auto;font-size:11px;font-weight:800;opacity:.72;white-space:nowrap}
 .fb-cmp .fa-tap.hidden{display:none}
 .mini-msg{font-size:13.5px!important;font-weight:800!important;color:var(--ink)!important;margin:-12px 0 14px!important;
