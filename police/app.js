@@ -16172,7 +16172,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       wrap.appendChild(span);
       if (i === correct) {
         var em = document.createElement('em');
-        em.className = 'lr-vans';
+        em.className = 'lr-vans ' + (isRight ? 'lr-vans-o' : 'lr-vans-x');   /* 12/30: O·정답 둥근 알약 / X·정답 각진 배지 */
         em.textContent = '정답';
         wrap.appendChild(em);
       }
@@ -16344,7 +16344,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           var isRight = (i === correct) ? !vNeg : vNeg;   /* 부정형 문제면 정답 보기가 '틀린 문장' (12/15 고침: 12/07부터 거꾸로였음) */
           /* 12/15: '정답' 배지는 칩 안이 아니라 칩 옆에 (다른 그리기 경로 lrPaintVerdicts 와 같게) */
           vh = '<span class="lr-vw"><span class="lr-vv ' + (isRight ? 'o' : 'x') + '">' + (isRight ? 'O' : 'X') + '</span>' +
-            (i === correct ? '<em class="lr-vans">정답</em>' : '') + '</span>';
+            (i === correct ? '<em class="lr-vans ' + (isRight ? 'lr-vans-o' : 'lr-vans-x') + '">정답</em>' : '') + '</span>';
         }
         h += '<button class="' + cls + '" type="button" data-lopt="' + esc(st.k) + '" data-oi="' + i + '">' +
           '<b>' + esc(mark) + '</b><span>' + esc(body) + '</span>' + vh + '</button>';
