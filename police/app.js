@@ -2977,6 +2977,74 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
 
   /* ---------- review view ---------- */
+  /* 2026-12-29: 복습 탭 위계 분리 — ① 오늘(항상 펼침 · 큰 카드 4개 고정) ② 시험 연습(슬림 행 · 접힘 기본)
+     ③ 보조 인출·도구(슬림 행 · 펼침 기본) ④ 프린트(접힘 기본). 접기 상태는 localStorage(police-rv-fold-v1)에 기억한다.
+     접혀 있어도 버튼과 클릭 이벤트는 그대로 살아 있다. */
+  var RV_FOLD_KEY = 'police-rv-fold-v1';
+  var RV_FOLD = (function () {
+    var d = { exam: false, tool: true, prints: false };
+    try {
+      var o = JSON.parse(localStorage.getItem(RV_FOLD_KEY) || 'null');
+      if (o && typeof o === 'object') {
+        if (typeof o.exam === 'boolean') d.exam = o.exam;
+        if (typeof o.tool === 'boolean') d.tool = o.tool;
+        if (typeof o.prints === 'boolean') d.prints = o.prints;
+      }
+    } catch (e) {}
+    return d;
+  })();
+  var RV_FOLD_IDS = { exam: ['rvExamToggle', 'rvExamBody'], tool: ['rvToolToggle', 'rvToolBody'], prints: ['rvPrintsToggle', 'rvPrintsBody'] };
+  function rvFoldSave() { try { localStorage.setItem(RV_FOLD_KEY, JSON.stringify(RV_FOLD)); } catch (e) {} }
+  function rvFoldApply(k) {
+    var m = RV_FOLD_IDS[k]; if (!m) return;
+    var tg = document.getElementById(m[0]), body = document.getElementById(m[1]);
+    if (!tg || !body) return;
+    var open = !!RV_FOLD[k];
+    body.classList.toggle('hidden', !open);
+    tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (tg.parentNode && tg.parentNode.classList) tg.parentNode.classList.toggle('open', open);
+  }
+  function rvFoldToggle(k) {
+    RV_FOLD[k] = !RV_FOLD[k];
+    rvFoldSave();
+    rvFoldApply(k);
+    try { sfx('tap'); } catch (e) {}
+  }
+  /* ④ 프린트 — 별도 섹션 헤더(권수 배지) + 접기 토글. 내부 프린트 카드 동작은 printRowsHtml/bindParkRows 그대로 */
+  function rvPrintLib() {
+    var nm = SUBJ[S.subj] ? SUBJ[S.subj].name : '';
+    for (var i = 0; i < PLIBS.length; i++) if (PLIBS[i].subj === nm && PLIBS[i].data.length) return PLIBS[i];
+    return null;
+  }
+  function rvPrintsBodyHtml() { return printRowsHtml('crim') + printRowsHtml('park'); }
+  function renderRvPrints() {
+    var rvp = $('#rvPrints'); if (!rvp) return;
+    var lib = rvPrintLib();
+    if (!lib) { rvp.innerHTML = ''; return; }
+    var open = !!RV_FOLD.prints;
+    rvp.innerHTML = '<section class="rv-group rv-fold rv-prints' + (open ? ' open' : '') + '" id="rvPrintsSec">' +
+      '<button class="rv-gh rv-fold-h" type="button" id="rvPrintsToggle" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="rvPrintsBody">' +
+        '<span class="rv-gh-t">📄 프린트 다시 풀기</span>' +
+        '<span class="rv-gh-b" id="rvPrintsBadge">' + lib.data.length + '권</span>' +
+        '<i class="rv-chev" aria-hidden="true">▾</i>' +
+      '</button>' +
+      '<div class="rv-rows rv-prints-body' + (open ? '' : ' hidden') + '" id="rvPrintsBody">' + rvPrintsBodyHtml() + '</div>' +
+    '</section>';
+    bindParkRows(rvp);
+    var tg = $('#rvPrintsToggle', rvp);
+    if (tg) tg.onclick = function () { rvFoldToggle('prints'); };
+  }
+  /* '오답 집중 복습' 1줄 부제 — 긴 간격 원리 설명(3·7·21·45·90일…)은 카드에서 뺀다 */
+  function rvWrongCardText() {
+    var r = rvStatus(), outN = poolWrongOutN();
+    if (!r.total) return outN ? ('진도 밖 오답 ' + outN + '건') : '오답 없음';
+    var t;
+    if (r.left.length) t = '오늘 복습할 오답 ' + r.left.length + '개' + (r.total > r.left.length ? ' · 전체 ' + r.total : '');
+    else if (r.setN) t = '오늘 복습 끝 ✓' + (r.total > r.setN ? ' · 전체 ' + r.total : '');
+    else t = '오답 ' + r.total + '개';
+    if (outN) t += ' · 진도 밖 ' + outN + '건';
+    return t;
+  }
   function renderReview() {
     var c = curCourse(), s = SUBJ[S.subj];
     var tN = todayLectures(c.id).length;
@@ -2984,16 +3052,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var wrongN = D.questions.filter(function (q) { return S.wrong[q.i] && (S.mix || q.s === S.subj); }).length;
     $('#reviewSub').textContent = (S.mix ? '전체 과목' : s.name) + ' · ' + (isGP(c) ? '체크한 G-POINT에서만' : '들은 강의에서만') + ' 문제가 나옵니다.';
     var mt = $('#mToday b'); if (mt) mt.textContent = isGP(c) ? '오늘 체크한 G-POINT' : '오늘 들은 강의';
-    $('#mTodayTxt').textContent = tN ? (isGP(c) ? tN + uw(c) : '오늘 체크한 ' + tN + uw(c)) : (isGP(c) ? 'G-POINT 없음 (최근 것으로)' : '오늘 체크한 강의 없음 (최근 것으로)');
-    $('#mAllTxt').textContent = '지금까지 체크한 ' + allN + uw(c) + ' 누적';
-    var dueN = D.questions.filter(function (q) { return S.wrong[q.i] && (S.mix || q.s === S.subj) && wrongDue(S.wrong[q.i]); }).length;
-    $('#mWrongTxt').textContent = wrongN ? rvText(true) : '오답 없음';
+    $('#mTodayTxt').textContent = tN ? (isGP(c) ? tN + uw(c) : '오늘 체크한 ' + tN + uw(c)) : (isGP(c) ? 'G-POINT 없음 · 최근 것으로' : '오늘 체크한 강의 없음 · 최근 것으로');
+    $('#mAllTxt').textContent = '체크한 ' + allN + uw(c) + ' 누적';
+    var wrLeft = 0;
+    if (wrongN) { var wrs = rvStatus(); wrLeft = wrs.left.length; }
+    $('#mWrongTxt').textContent = wrongN ? rvWrongCardText() : '오답 없음';
+    var mwEl = $('#mWrong'); if (mwEl) mwEl.classList.toggle('rv-dim', !wrongN || !wrLeft);
     /* 📄 v7.3: 자료실(프린트)에서 틀리거나 🔖 담은 문제 — 쌍둥이가 있는 건 위 🩹에도 들어가고, 여기서는 프린트 모양 그대로 다시 푼다 */
     var lw = $('#mLibWrong'), lwN = libWrongTotal();
     if (lw) {
       lw.classList.toggle('hidden', !lwN);
       var lwt = $('#mLibWrongTxt');
-      if (lwt) lwt.textContent = lwN + '문제 · 자료실에서 틀리거나 🔖 담은 것 · 프린트 그대로';
+      if (lwt) lwt.textContent = lwN + '문제 · 프린트 그대로 다시 풀기';
     }
     $$('#lenChips .chip').forEach(function (b) {
       b.classList.toggle('on', Number(b.getAttribute('data-len')) === S.qlen);
@@ -3002,14 +3072,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var ox = $('#mOxTxt');
     if (ox) {
       var oxCnt = oxItems(S.subj === 'gtelp' ? null : S.subj, true).length;
-      ox.textContent = oxCnt ? ('체크한 진도 내 ' + oxCnt + '문장 · 제한 없음') : '기출 선지 한 문장씩 O/X';
+      ox.textContent = oxCnt ? (oxCnt + '문장 · 제한 없음') : '기출 선지 한 문장씩 O/X';
     }
     var mb = $('#mMiniTxt');
-    if (mb) mb.textContent = S.miniRuns ? '지금까지 ' + S.miniRuns + '회 · 타이머 · OMR' : '타이머 · OMR · 제출 후 일괄 채점';
+    if (mb) mb.textContent = S.miniRuns ? ('지금까지 ' + S.miniRuns + '회 · 타이머 · OMR') : '타이머 · OMR · 일괄 채점';
     var rgT = $('#mRangeTxt');
     if (rgT) {
       var rgN = rangePool(null).length;
-      rgT.textContent = rgN ? ('단원 범위 ' + rgN + '문항 중 · 40문항 40분 · 미풀이 50% + 오래된 50%') : '진도 체크한 강의의 단원에서만 · 40문항 40분';
+      rgT.textContent = rgN ? ('단원 범위 ' + rgN + '문항 · 40문항 40분') : '체크한 강의 범위 · 40문항 40분';
     }
     var eb = $('#mExamTxt');
     if (eb) { var exs = examSets(); eb.textContent = exs.length ? exs.map(exLabel).join(' · ') : '기출 데이터 확인 중'; }
@@ -3018,17 +3088,23 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     renderOxLink();
     renderCfCard();
     renderNightCard();
+    /* 그룹 헤더 개수 배지 — 지금 보이는 카드 수 */
+    function rvVisN(ids) {
+      var n = 0;
+      ids.forEach(function (id) { var e = document.getElementById(id); if (e && !e.classList.contains('hidden')) n++; });
+      return n;
+    }
+    var dbg = $('#rvTodayBadge'); if (dbg) dbg.textContent = rvVisN(['mToday', 'mAll', 'mWrong', 'mNight']) + '개';
+    var ebg = $('#rvExamBadge'); if (ebg) ebg.textContent = rvVisN(['mMini', 'mRange', 'mExamBank']) + '개';
+    var tbg = $('#rvToolBadge'); if (tbg) tbg.textContent = rvVisN(['mLibWrong', 'mOx', 'mOxLink', 'mCf', 'mAudio']) + '개';
+    rvFoldApply('exam');
+    rvFoldApply('tool');
     var fnote = $('#freqNote'); if (fnote) fnote.classList.toggle('hidden', isGp);
     var wHead = $('#weakTop') && $('#weakTop').previousElementSibling;
     if (wHead && wHead.classList && wHead.classList.contains('sec-title')) wHead.classList.toggle('hidden', isGp);
     if ($('#weakTop')) $('#weakTop').classList.toggle('hidden', isGp);
     renderWeakTop();
-    var rvp = $('#rvPrints');
-    if (rvp) {
-      var ph = printRowsHtml('crim') + printRowsHtml('park');
-      rvp.innerHTML = ph;
-      bindParkRows(rvp);
-    }
+    renderRvPrints();
   }
 
   /* ---------- stats ---------- */
@@ -3927,7 +4003,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var b1 = $('#oxLinkBtn'), t1 = $('#oxLinkBtnT');
     if (b1) { b1.classList.toggle('hidden', !n); if (t1) t1.textContent = '어제 OX 연동 ' + n + '개'; }
     var b2 = $('#mOxLink'), t2 = $('#mOxLinkTxt');
-    if (b2) { b2.classList.toggle('hidden', !n); if (t2) t2.textContent = '어제(1~2일 전) 틀린·헷갈린 1줄 OX의 원래 4지선다 ' + n + '문제 · 오늘 목표 제외'; }
+    if (b2) { b2.classList.toggle('hidden', !n); if (t2) t2.textContent = '어제 틀린 OX → 4지선다 ' + n + '문제'; }
   }
   /* 🔁 바꿔 내는 짝 — 복습 탭 한 줄 카드(2026-12-29). 자료실 #match 안 모드 탭은 그대로 둔다(이중 진입).
      카드 상태는 S.cf 기록만 읽는다: 본 짝 X/25 · 틀린 짝 N개. 0쌍이면 안내 문구 */
@@ -3946,8 +4022,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var t = $('#mCfTxt'); if (!t) return;
     var s = cfqReviewSummary();
     t.textContent = s.seen
-      ? ('본 짝 ' + s.seen + '/' + s.total + (s.wrong ? ' · 틀린 짝 ' + s.wrong + '개' : ''))
-      : ('기출 혼동 ' + s.total + '쌍 · 단서 → 어느 쪽?');
+      ? ('본 짝 ' + s.seen + '/' + s.total + (s.wrong ? ' · 틀린 ' + s.wrong + '개' : ''))
+      : ('혼동 ' + s.total + '쌍 · 단서 → 어느 쪽?');
   }
   /* ============================================================
      🌙 자기 전 3문항 — 오늘 틀린 활성 문항 최대 3개 가벼운 회상 (2026-12-29)
@@ -6495,6 +6571,48 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (_fbUpd) requestAnimationFrame(function () { try { _fbUpd(); } catch (e) {} });
     };
   }
+  /* 12/29 #fbCmp (B안): '내 선택 B' 슬림 1줄 칩 — 선지 전문이 칩 한 줄에 다 들어가면(짧은 선지·OX) 펼침 없이 전문 그대로,
+     실제로 말줄임이 생긴 경우에만(렌더 후 scrollWidth > clientWidth 실측) '펼침 ▾'을 붙이고 칩 자체를 탭 영역으로 만든다.
+     펼치면 칩 안에서 줄바꿈으로만 늘어나고 '접기 ▴'로 다시 닫힌다. */
+  function fbCmpChipHtml(pDisp, txt) {
+    return '<div class="fachip no" aria-expanded="false">' +
+      '<span class="fa-k">내 선택 <i class="fa-l">' + ('ABCD'.charAt(pDisp) || '?') + '</i></span>' +
+      '<span class="fa-v">' + esc(txt) + '</span>' +
+      '<span class="fa-tap hidden">펼침 ▾</span></div>';
+  }
+  function fbCmpChipSetup(chip) {
+    if (!chip) return;
+    var faV = chip.querySelector('.fa-v'), faTap = chip.querySelector('.fa-tap');
+    if (!faV || !faTap) return;
+    var trunc = false;
+    function measure() {
+      if (chip.classList.contains('open')) return;   /* 펼친 상태(줄바꿈)에서는 잘림 없음 — 접었을 때 판정을 유지 */
+      trunc = faV.scrollWidth > faV.clientWidth + 1;
+      chip.classList.toggle('trunc', trunc);
+      faTap.classList.toggle('hidden', !trunc);
+      if (trunc) {
+        chip.setAttribute('role', 'button'); chip.setAttribute('tabindex', '0');
+        chip.setAttribute('title', '탭하면 전체를 보여줘요');
+      } else {
+        chip.removeAttribute('role'); chip.removeAttribute('tabindex'); chip.removeAttribute('title');
+      }
+    }
+    function toggle() {
+      if (!trunc) return;
+      var on = chip.classList.toggle('open');
+      chip.setAttribute('aria-expanded', on ? 'true' : 'false');
+      faTap.textContent = on ? '접기 ▴' : '펼침 ▾';
+      faTap.classList.remove('hidden');
+      if (_fbUpd) requestAnimationFrame(function () { try { _fbUpd(); } catch (e) {} });
+    }
+    chip.onclick = toggle;
+    chip.onkeydown = function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); toggle(); }
+    };
+    measure();
+    requestAnimationFrame(function () { measure(); requestAnimationFrame(measure); });
+    setTimeout(measure, 220);
+  }
   function fb(ok, q, gain, bonus, idk, oi) {
     initFbDrag();
     var el = $('#qFb');
@@ -6523,17 +6641,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (showCmp) {
         var pDisp = (fbIt && fbIt.order && fbIt.order.indexOf) ? fbIt.order.indexOf(pOi) : pOi;
         if (pDisp < 0) pDisp = pOi;
-        /* 12/25 (재검토 2/2 TOP 1): 대조 박스를 슬림하게 — 긴 선지(형사법 41%)가 363px로 부풀어 해설 첫 줄을 가리던 문제.
-           · '정답' 행은 뺀다(위 보기 카드의 초록 강조 + 아래 해설 첫 줄 '정답 B …'와 겹침) → '내가 고른 선지'만 남긴다
-           · 선지 글은 CSS로 2줄 말줄임, 탭하면 펼침  → 오답 직후에도 해설 첫 줄이 스크롤 없이 보인다 */
-        cmpEl.innerHTML = '<div class="farow no" role="button" tabindex="0" aria-expanded="false" title="탭하면 전체를 보여줘요"><span class="fa-k">내가 고른 선지</span><span class="fa-v"><i class="fa-l">' + ('ABCD'.charAt(pDisp) || '?') + '</i>' + esc(q.o[pOi]) + '</span><span class="fa-tap">펼침 ▾</span></div>';
+        /* 12/29 (B안): '내 선택 B' 1줄 칩 — 짧은 선지·OX는 펼침 없이 전문 그대로, 실제로 잘릴 때만 '펼침 ▾' (fbCmpChipSetup 참고)
+           · 펼친 상태에서도 칩 안에서만 늘어나고 다시 탭하면 접힌다 */
+        cmpEl.innerHTML = fbCmpChipHtml(pDisp, q.o[pOi]);
         cmpEl.classList.remove('hidden');
-        cmpEl.onclick = function () {
-          var r = cmpEl.querySelector('.farow.no');
-          if (!r) return;
-          var on = r.classList.toggle('open');
-          r.setAttribute('aria-expanded', on ? 'true' : 'false');
-        };
+        var fchip = cmpEl.querySelector('.fachip');
+        if (fchip) fbCmpChipSetup(fchip);
       } else {
         cmpEl.classList.add('hidden');
         cmpEl.innerHTML = '';
@@ -9730,6 +9843,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   $('#mToday').onclick = function () { startSession('today'); };
   $('#mAll').onclick = function () { startSession('all'); };
   $('#mWrong').onclick = function () { startSession('wrong'); };
+  /* 2026-12-29: 복습 탭 그룹 접기/펼치기 (시험 연습·보조 인출·도구) — 상태는 localStorage에 기억 */
+  var _rvExamTg = $('#rvExamToggle');
+  if (_rvExamTg) _rvExamTg.onclick = function () { rvFoldToggle('exam'); };
+  var _rvToolTg = $('#rvToolToggle');
+  if (_rvToolTg) _rvToolTg.onclick = function () { rvFoldToggle('tool'); };
   var _mLibWrong = $('#mLibWrong');
   if (_mLibWrong) _mLibWrong.onclick = function () { openLibWrong(); };
   $$('#lenChips .chip').forEach(function (b) {
@@ -16831,8 +16949,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       b._pkf = true;
       b.onclick = function () {
         PR_KIND = b.getAttribute('data-pkf') || 'all';
-        var rvp = $('#rvPrints');
-        if (rvp) { rvp.innerHTML = printRowsHtml('crim') + printRowsHtml('park'); bindParkRows(rvp); }
+        /* 2026-12-29: #rvPrints는 섹션 헤더·접기 토글을 유지하고 안쪽 목록(#rvPrintsBody)만 다시 그린다 */
+        var rvpB = $('#rvPrintsBody') || $('#rvPrints');
+        if (rvpB) { rvpB.innerHTML = printRowsHtml('crim') + printRowsHtml('park'); bindParkRows(rvpB); }
         sfx('tap');
       };
     });
@@ -17088,8 +17207,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (g) openLibWrong();
       var rv = e.target.closest ? e.target.closest('#libGoReview') : null;
       if (rv) {
+        /* 2026-12-29: 프린트 섹션이 접힘 기본이라, '복습 탭 가기'로 왔을 때는 펼쳐서 보여 준다 */
+        RV_FOLD.prints = true; rvFoldSave();
         var rtab = $('.tab[data-view="review"]');
         if (rtab) rtab.click();
+        rvFoldApply('prints');
         var rvp = $('#rvPrints');
         if (rvp) setTimeout(function () { try { rvp.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }, 80);
       }

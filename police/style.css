@@ -3941,22 +3941,27 @@ mark.dw.neg{color:#ffa28c;text-decoration-color:rgba(251,113,133,.88)}
 
 /* 12/19 학습과학 개선 ②③④: 오답 대조 박스 · 미니모의 결과 한 줄 · 빈칸 해설 발췌 · 확신 오답 버튼 */
 /* 12/25 (재검토 2/2 TOP 1): 대조 박스 슬림화 — '내가 고른 선지' 1행만, 선지 글은 2줄 말줄임(탭하면 펼침).
-   긴 선지가 363px로 부풀어 해설 첫 줄을 가리던 문제 해소 */
+   12/29 (B안): '내 선택 B' 1줄 칩 — 한 줄에 다 들어가면(짧은 선지·OX) 펼침 없이 전문 그대로, 실제로 잘릴 때만 '펼침 ▾'.
+   · 펼침 칩 안에서만 줄바꿈으로 늘어나고 '접기 ▴'로 다시 닫힌다 (JS: fbCmpChipSetup 실측 scrollWidth > clientWidth) */
 .fb-cmp{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
 .fb-cmp.hidden{display:none}
-.fb-cmp .farow{display:flex;align-items:flex-start;gap:6px;padding:6px 9px;border-radius:10px;
-  font-size:12.5px;font-weight:800;line-height:1.4;word-break:keep-all;letter-spacing:-.2px}
-.fb-cmp .farow.no{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.45);color:#ffd6d6;cursor:pointer}
-.fb-cmp .farow.ok{background:rgba(52,211,153,.13);border:1px solid rgba(52,211,153,.48);color:#c9f5e0}
-.fb-cmp .fa-k{flex:0 0 auto;padding-top:1px;font-size:11.5px;font-weight:900;opacity:.9;white-space:nowrap}
-.fb-cmp .fa-v{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fb-cmp .farow.open .fa-v{display:block;-webkit-line-clamp:unset;overflow:visible}
-.fb-cmp .fa-l{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;
-  border-radius:6px;font-style:normal;font-size:12px;font-weight:900;margin-right:5px;vertical-align:1px}
-.fb-cmp .farow.no .fa-l{background:#b91c1c;color:#fff}
-.fb-cmp .farow.ok .fa-l{background:#15803d;color:#fff}
-.fb-cmp .fa-tap{flex:0 0 auto;align-self:center;font-size:11px;font-weight:800;opacity:.72;white-space:nowrap}
-.fb-cmp .farow.open .fa-tap{display:none}
+.fb-cmp .fachip{display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;padding:4px 9px;border-radius:9px;
+  font-size:12.5px;font-weight:800;line-height:1.35;letter-spacing:-.2px}
+.fb-cmp .fachip.no{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.45);color:#ffd6d6}
+.fb-cmp .fachip.trunc{cursor:pointer;-webkit-user-select:none;user-select:none}
+.fb-cmp .fachip.trunc:active{background:rgba(248,113,113,.2)}
+.fb-cmp .fachip:focus-visible{outline:2px solid rgba(248,113,113,.85);outline-offset:2px}
+.fb-cmp .fa-k{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:900;opacity:.92;white-space:nowrap}
+.fb-cmp .fa-l{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+  border-radius:5px;font-style:normal;font-size:11.5px;font-weight:900;line-height:1}
+.fb-cmp .fachip.no .fa-l{background:#b91c1c;color:#fff}
+.fb-cmp .fachip.ok .fa-l{background:#15803d;color:#fff}
+.fb-cmp .fa-v{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
+.fb-cmp .fachip.open{align-items:flex-start}
+.fb-cmp .fachip.open .fa-k{margin-top:1px}
+.fb-cmp .fachip.open .fa-v{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
+.fb-cmp .fa-tap{flex:0 0 auto;font-size:11px;font-weight:800;opacity:.72;white-space:nowrap}
+.fb-cmp .fa-tap.hidden{display:none}
 .mini-msg{font-size:13.5px!important;font-weight:800!important;color:var(--ink)!important;margin:-12px 0 14px!important;
   letter-spacing:-.2px;word-break:keep-all}
 .blank-fb .blank-note{font-size:12.5px;color:var(--ink2);line-height:1.55;margin:0 0 12px;word-break:keep-all}
@@ -4508,3 +4513,43 @@ body.n3-on{overflow:hidden}
 .n3-btn.primary{background:linear-gradient(120deg,#7a6ff0,#5b7cfa);border-color:transparent;color:#fff}
 .n3-btn:active{transform:scale(.99)}
 .n3-btn:focus-visible,.n3-x:focus-visible{outline:2px solid #a79cff;outline-offset:2px}
+
+/* ============================================================
+   2026-12-29 복습 탭 위계 분리 — ① 오늘(큰 카드 4개 고정) ② 시험 연습(접힘 기본) ③ 보조 인출·도구(펼침 기본) ④ 프린트(접힘 기본)
+   · 그룹 헤더 .rv-gh: 제목 + 개수 배지(.rv-gh-b) + 접기 화살표(.rv-chev)
+   · 작은 행 .mode-card.rv-row: 약 50px 한 줄 — 아이콘 30px · 제목 14px · 1줄 부제(말줄임) · ›
+   ============================================================ */
+.rv-group{margin:0 0 12px}
+.rv-group:last-child{margin-bottom:0}
+.rv-gh{display:flex;align-items:center;gap:7px;width:100%;min-height:32px;padding:2px 3px 5px;margin:0;text-align:left;color:var(--ink)}
+.rv-gh-t{flex:0 0 auto;font-size:14px;font-weight:900;letter-spacing:-.3px;color:var(--ink);white-space:nowrap}
+.rv-gh-b{flex:0 0 auto;padding:2px 7px;border-radius:99px;background:var(--card3);border:1px solid var(--line);
+  font-size:11.5px;font-weight:900;line-height:1.25;color:var(--ink2);letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rv-fold-h{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.rv-fold-h:active{background:rgba(255,255,255,.04)}
+.rv-fold-h:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.rv-chev{flex:0 0 auto;margin-left:auto;font-style:normal;font-size:12px;line-height:1;color:var(--ink3);transition:transform .15s}
+.rv-fold.open .rv-chev{transform:rotate(180deg)}
+.rv-today .rv-gh{padding-top:0}
+.rv-today .cards{gap:8px}
+.rv-today .mode-body{min-width:0}
+.rv-today .mode-body b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-today .mode-body i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.rv-today #mNight{border-color:rgba(150,140,255,.45);background:rgba(150,140,255,.07)}
+.rv-today #mNight .mode-ico{background:rgba(150,140,255,.18)}
+.rv-today .mode-card.rv-dim{opacity:.6}
+.rv-rows{display:flex;flex-direction:column;gap:6px;padding:2px 0}
+.rv-rows.hidden{display:none}
+.mode-card.rv-row{min-height:50px;padding:8px 12px;gap:9px;border-radius:13px;box-shadow:none}
+.mode-card.rv-row .mode-ico{width:30px;height:30px;border-radius:9px;font-size:15px}
+.mode-card.rv-row .mode-body{flex-direction:row;align-items:baseline;gap:7px;min-width:0;white-space:nowrap;overflow:hidden}
+.mode-card.rv-row .mode-body b{flex:0 0 auto;font-size:14px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.mode-card.rv-row .mode-body i{flex:1 1 auto;min-width:0;font-size:12px;font-weight:700;font-style:normal;color:var(--ink2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mode-card.rv-row .mode-go{flex:0 0 auto;font-size:18px;line-height:1}
+/* ④ 프린트 — 바깥 섹션 헤더가 제목·권수 배지를 맡으므로 안쪽 .lib-gh(중복 머리말)는 숨긴다 */
+#rvPrints{margin:2px 0 4px}
+#rvPrints .lib-group > .lib-gh{display:none}
+#rvPrints .rv-prints-body{padding-top:4px}
+#rvPrints .rv-prints-body > .lib-group{margin:0}
+#rvPrints .lib-sub{margin:0 2px 8px}

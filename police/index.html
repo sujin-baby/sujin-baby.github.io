@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612291350';
+  var VER = '202612291420';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612291350">
+<link rel="stylesheet" href="style.css?v=202612291420">
 </head>
 <body>
 
@@ -342,73 +342,104 @@
   </details>
 
   <button class="search-trigger" data-search="1"><span>🔍</span><b>키워드 검색</b><i>불심검문 · 공소시효 · 두문자 · 장정훈</i></button>
-  <div class="cards">
-    <button class="mode-card mini-btn" id="mMini">
-      <span class="mode-ico">🎯</span>
-      <span class="mode-body"><b>미니 모의고사</b><i id="mMiniTxt">타이머 · OMR · 제출 후 일괄 채점</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card range-btn" id="mRange">
-      <span class="mode-ico">🧭</span>
-      <span class="mode-body"><b>범위 모의</b><i id="mRangeTxt">진도 체크한 강의에서만 · 40문항 40분</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card exam-btn" id="mExamBank">
-      <span class="mode-ico">📝</span>
-      <span class="mode-body"><b>회차별 기출 (경행경채)</b><i id="mExamTxt">2026년 2차 · 2025년 2차</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card" id="mToday">
-      <span class="mode-ico">📅</span>
-      <span class="mode-body"><b>오늘 들은 강의</b><i id="mTodayTxt">-</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card" id="mAll">
-      <span class="mode-ico">🌀</span>
-      <span class="mode-body"><b>누적 복습 · 오래된 것부터</b><i id="mAllTxt">-</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card" id="mWrong">
-      <span class="mode-ico">🩹</span>
-      <span class="mode-body"><b>오답 집중 복습</b><i id="mWrongTxt">-</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card hidden" id="mLibWrong">
-      <span class="mode-ico">📄</span>
-      <span class="mode-body"><b>프린트 오답 다시 풀기</b><i id="mLibWrongTxt">-</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card ox-btn" id="mOx">
-      <span class="mode-ico">⭕</span>
-      <span class="mode-body"><b>1줄 OX 회독</b><i id="mOxTxt">시간 제한 없이 한 문장씩 O/X</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card hidden" id="mOxLink">
-      <span class="mode-ico">🔗</span>
-      <span class="mode-body"><b>어제 OX 연동</b><i id="mOxLinkTxt">어제 틀린·헷갈린 1줄 OX의 원래 4지선다</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card cf-mini" id="mCf">
-      <span class="mode-ico">🔁</span>
-      <span class="mode-body"><b>바꿔 내는 짝</b><i id="mCfTxt">기출 혼동 25쌍 · 단서 → 어느 쪽?</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <button class="mode-card night-mini hidden" id="mNight">
-      <span class="mode-ico">🌙</span>
-      <span class="mode-body"><b>자기 전 3문항</b><i id="mNightTxt">오늘 틀린 문항 가볍게 회상</i></span>
-      <span class="mode-go">›</span>
-    </button>
-    <div id="oxScopeRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px">
-      <button id="oxScopeRecent" style="flex:1 1 150px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">최근 체크한 강의부터</button>
-      <button id="oxScopeMix" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">체크 진도 섞어서</button>
-      <button id="oxScopeMust" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">★ 무조건 암기만</button>
+  <!-- ① 오늘 — 항상 펼침 · 큰 카드 4개 고정 (오늘 들은 강의 → 누적 복습 → 오답 집중 → 자기 전 3문항) -->
+  <section class="rv-group rv-today" id="rvTodayGrp" aria-label="오늘">
+    <div class="rv-gh">
+      <span class="rv-gh-t">오늘</span>
+      <span class="rv-gh-b" id="rvTodayBadge">4개</span>
     </div>
-    <button class="mode-card audio-btn" id="mAudio">
-      <span class="mode-ico">🎧</span>
-      <span class="mode-body"><b>귀로 듣기 · 인출 라디오</b><i id="mAudioTxt">운전·육아 중 이어폰으로 오답·판례·두문자 듣기</i></span>
-      <span class="mode-go">›</span>
+    <div class="cards">
+      <button class="mode-card" id="mToday">
+        <span class="mode-ico">📅</span>
+        <span class="mode-body"><b>오늘 들은 강의</b><i id="mTodayTxt">-</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card" id="mAll">
+        <span class="mode-ico">🌀</span>
+        <span class="mode-body"><b>누적 복습 · 오래된 것부터</b><i id="mAllTxt">-</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card" id="mWrong">
+        <span class="mode-ico">🩹</span>
+        <span class="mode-body"><b>오답 집중 복습</b><i id="mWrongTxt">-</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card hidden" id="mNight">
+        <span class="mode-ico">🌙</span>
+        <span class="mode-body"><b>자기 전 3문항</b><i id="mNightTxt">오늘 틀린 문항 가볍게 회상</i></span>
+        <span class="mode-go">›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ② 시험 연습 — 슬림 1줄 행 · 기본 접힘 · 헤더 개수 배지 -->
+  <section class="rv-group rv-fold" id="rvExamGrp">
+    <button class="rv-gh rv-fold-h" type="button" id="rvExamToggle" aria-expanded="false" aria-controls="rvExamBody">
+      <span class="rv-gh-t">시험 연습</span>
+      <span class="rv-gh-b" id="rvExamBadge">3개</span>
+      <i class="rv-chev" aria-hidden="true">▾</i>
     </button>
-  </div>
+    <div class="rv-rows hidden" id="rvExamBody">
+      <button class="mode-card rv-row mini-btn" id="mMini">
+        <span class="mode-ico">🎯</span>
+        <span class="mode-body"><b>미니 모의고사</b><i id="mMiniTxt">타이머 · OMR · 일괄 채점</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card rv-row range-btn" id="mRange">
+        <span class="mode-ico">🧭</span>
+        <span class="mode-body"><b>범위 모의</b><i id="mRangeTxt">체크한 강의 범위 · 40문항 40분</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card rv-row exam-btn" id="mExamBank">
+        <span class="mode-ico">📝</span>
+        <span class="mode-body"><b>회차별 기출 (경행경채)</b><i id="mExamTxt">2026년 2차 · 2025년 2차</i></span>
+        <span class="mode-go">›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ③ 보조 인출·도구 — 슬림 1줄 행 · 기본 펼침 (1줄 OX 회독·바꿔 내는 짝이 묻히지 않게 항상 보이게) -->
+  <section class="rv-group rv-fold open" id="rvToolGrp">
+    <button class="rv-gh rv-fold-h" type="button" id="rvToolToggle" aria-expanded="true" aria-controls="rvToolBody">
+      <span class="rv-gh-t">보조 인출 · 도구</span>
+      <span class="rv-gh-b" id="rvToolBadge">5개</span>
+      <i class="rv-chev" aria-hidden="true">▾</i>
+    </button>
+    <div class="rv-rows" id="rvToolBody">
+      <button class="mode-card rv-row hidden" id="mLibWrong">
+        <span class="mode-ico">📄</span>
+        <span class="mode-body"><b>프린트 오답 다시 풀기</b><i id="mLibWrongTxt">-</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card rv-row ox-btn" id="mOx">
+        <span class="mode-ico">⭕</span>
+        <span class="mode-body"><b>1줄 OX 회독</b><i id="mOxTxt">기출 선지 한 문장씩 O/X</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <div id="oxScopeRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px">
+        <button id="oxScopeRecent" style="flex:1 1 150px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">최근 체크한 강의부터</button>
+        <button id="oxScopeMix" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">체크 진도 섞어서</button>
+        <button id="oxScopeMust" style="flex:1 1 120px;padding:12px;border-radius:14px;border:1px solid var(--line,#334);background:var(--card,#1c2433);color:inherit;font:inherit">★ 무조건 암기만</button>
+      </div>
+      <button class="mode-card rv-row hidden" id="mOxLink">
+        <span class="mode-ico">🔗</span>
+        <span class="mode-body"><b>어제 OX 연동</b><i id="mOxLinkTxt">어제 틀린 OX → 4지선다</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card rv-row cf-mini" id="mCf">
+        <span class="mode-ico">🔁</span>
+        <span class="mode-body"><b>바꿔 내는 짝</b><i id="mCfTxt">기출 혼동 25쌍 · 단서 → 어느 쪽?</i></span>
+        <span class="mode-go">›</span>
+      </button>
+      <button class="mode-card rv-row audio-btn" id="mAudio">
+        <span class="mode-ico">🎧</span>
+        <span class="mode-body"><b>귀로 듣기 · 인출 라디오</b><i id="mAudioTxt">운전·육아 중 틈날 때</i></span>
+        <span class="mode-go">›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ④ 프린트 — renderRvPrints()가 섹션 헤더(권수 배지)·접기 토글과 함께 그린다 (기본 접힘) -->
   <div id="rvPrints"></div>
 
   <h2 class="sec-title">약점 단원 TOP 3 <span class="sec-note" id="weakHint">최근 가중 정답률 낮은 단원부터 · 70% 미만 집중</span></h2>
@@ -765,8 +796,8 @@
 
 <div id="night3" class="night hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="nightTitle"></div>
 
-<script src="lib.js?v=202612291350"></script>
-<script src="data.js?v=202612291350"></script>
-<script src="app.js?v=202612291350"></script>
+<script src="lib.js?v=202612291420"></script>
+<script src="data.js?v=202612291420"></script>
+<script src="app.js?v=202612291420"></script>
 </body>
 </html>
