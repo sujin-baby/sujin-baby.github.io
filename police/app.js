@@ -4861,9 +4861,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      연.월.일 3마디 날짜만 잠시 다른 글자(\u0001)로 바꿔 두고 문장을 나눈 뒤 공백으로 되돌린다.
      '1. … 2. …' 같은 번호 목록은 3마디가 아니라서 지금처럼 줄이 나뉜다 (cri-56-030 등 5문항 유지) */
   var DATE_CITE = /(\d{2,4})\.\s+(\d{1,2})\.\s+(\d{1,2})\.([ \t]?)/g;
+  /* 영문 이름 이니셜 보호 — '막스 베버(M. Weber)'의 마침표를 문장 끝으로 보아 핵심 줄이 '막스 베버(M.'에서 끊기던 문제 (B9) */
+  var NAME_INIT = /(^|[^A-Za-z])([A-Z][a-z]?)\.\s+(?=[A-Z][a-z]|[A-Z]\.)/g;
   function splitSentDateSafe(line) {
     return String(line)
       .replace(DATE_CITE, function (m) { return m.replace(/\s+/g, '\u0001'); })
+      .replace(NAME_INIT, '$1$2.\u0001').replace(NAME_INIT, '$1$2.\u0001')   /* 'J. F. Sheley'처럼 이어지는 이니셜 때문에 두 번 */
       .replace(/([.!?])\s+(?=[^\s])/g, '$1\n')
       .replace(/\u0001/g, ' ')
       .split(/\n+/);
@@ -4883,12 +4886,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      고르는 것이 '옳은 것'인지 '옳지 않은 것'인지 한눈에 들어오게 한다
      · 긍정(적절한 것·옳은 것·해당하는 것…) = 초록 계열, 부정(적절하지 않은 것·옳지 않은 것·틀린 것·해당하지 않는 것…) = 빨강·주황 계열
      · 바로 뒤에 '것·설명·지문·문장…'이 오는 방향어만 칠한다 (지문 속 "부적절한 청탁" 같은 말은 칠하지 않는다) */
-  var DIR_NEG_SRC = '(?:적절\\s*하지\\s*않은|적절\\s*하지\\s*못한|적절치\\s*않은|부적절한|옳지\\s*않은|옳지\\s*못한|옳바르지\\s*않은|옮지\\s*않은|틀린|틀렸|바르지\\s*않은|바르지\\s*못한|해당\\s*하지\\s*않는|해당되지\\s*않는|잘못된|맞지\\s*않는|거리가\\s*먼|관련(?:이)?\\s*없는|관계\\s*없는|타당하지\\s*않은|적당하지\\s*않은|아닌|바르게\\s*연결되지\\s*않은|바르게\\s*짝지어지지\\s*않은|잘못\\s*(?:연결|짝지|설명|기술)(?:된|한|지은|어진|하여|해)|잘못\\s*연결되지\\s*않은)';
+  var DIR_NEG_SRC = '(?:부적당한|적절\\s*하지\\s*않[은는]|해당\\s*하지\\s*않은|잘못\\s*짝지은|적절\\s*하지\\s*못한|적절치\\s*않은|부적절한|옳지\\s*않은|옳지\\s*못한|옳바르지\\s*않은|옮지\\s*않은|틀린|틀렸|바르지\\s*않은|바르지\\s*못한|해당\\s*하지\\s*않는|해당되지\\s*않는|잘못된|맞지\\s*않는|거리가\\s*먼|관련(?:이)?\\s*없는|관계\\s*없는|타당하지\\s*않은|적당하지\\s*않은|아닌|바르게\\s*연결되지\\s*않은|바르게\\s*짝지어지지\\s*않은|잘못\\s*(?:연결|짝지|설명|기술)(?:된|한|지은|어진|하여|해)|잘못\\s*연결되지\\s*않은)';
   var DIR_POS_SRC = '(?:적절한|옳은|옳바른|바른|해당하는|해당되는|맞는|타당한|적당한|(?:적절하게|옳게|올바르게|바르게|타당하게)\\s*(?:된|연결(?:된|한|하여|해|되었|되어)|짝지(?:어진|어|은|어지)|설명(?:한|하여|된)|기술(?:한|하고)|나열(?:한|된)|배열(?:한|된)|표시(?:한|된)|구분(?:한|된)|분류(?:한|된)))';
   var DIR_NEG_ADV_SRC = '(?:옳지|적절\\s*하지|타당하지)\\s*않게\\s*(?:연결|짝지|설명|기술|나열|배열|표시|구분|분류)[가-힣]*';
   var DIR_POST_SRC = '\\s*(?:은|는|을|를|이|가|에|으로|과|와)?\\s*(?:것|설명|지문|문장|경우|보기|내용|진술|서술|사례|답|선지|조합|모두|부분)';
-  var DIR_RE = new RegExp('(?:' + DIR_NEG_SRC + '|' + DIR_POS_SRC + ')(?=' + DIR_POST_SRC + ')|' + DIR_NEG_ADV_SRC, 'g');
-  var DIR_NEG_TEST = new RegExp('^(?:' + DIR_NEG_SRC + '|' + DIR_NEG_ADV_SRC + ')$');
+  /* 지문 속에도 흔한 말('…할 수 없는 경우')은 발문 끝('…것은?') 바로 앞에 올 때만 칠한다 (A2) */
+  var DIR_NEG_END_SRC = '(?:(?:볼|할)\\s*수\\s*없는|보기\\s*(?:가장\\s*)?(?:어려운|힘든)|(?:속하지|부합하지|포함되지|규정되지)\\s*않[은는]|타당성이\\s*가장\\s*낮은)';
+  var DIR_RE = new RegExp(DIR_NEG_END_SRC + '(?=\\s*(?:것|경우)(?:은|는)?\\s*(?:모두\\s*)?(?:몇\\s*개인가)?\\s*\\?)|' + '(?:' + DIR_NEG_SRC + '|' + DIR_POS_SRC + ')(?=' + DIR_POST_SRC + ')|' + DIR_NEG_ADV_SRC, 'g');
+  var DIR_NEG_TEST = new RegExp('^(?:' + DIR_NEG_END_SRC + '|' + DIR_NEG_SRC + '|' + DIR_NEG_ADV_SRC + ')$');
   function dirWordHtml(escaped) {
     return String(escaped == null ? '' : escaped).replace(DIR_RE, function (m) {
       return '<mark class="dw ' + (DIR_NEG_TEST.test(m) ? 'neg' : 'pos') + '">' + m + '</mark>';
@@ -6100,6 +6105,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return { k: kicker, t: main, s: '' };
   }
 
+  /* 힌트 둘째 줄 — 발문이 '무엇을 고르라'고 하는지에 맞춘다 (A3).
+     전에는 '옳은 것'·개수형·조합형에도 '어긋나는 진술 하나가 정답'이 나와 반대로 안내했다 */
+  var HINT_POS = /(?:적절한|옳은|옳바른|올바른|바른|맞는|타당한|적당한|옳게|바르게|올바르게|적절하게)[^?]{0,24}\?/;
+  function hintAsk(q) {
+    var o = (q.o || []).map(function (x) { return String(x).trim(); });
+    var abc = 'A~' + ('ABCDEFGH'.charAt(o.length - 1) || 'D');
+    var every = function (re) { return o.length > 0 && o.every(function (x) { return re.test(x); }); };
+    if (every(/^(?:\d+\s*개|없음|없다|모두)$/)) return '첫 항목부터 하나씩 O·X를 정한 다음, 발문이 묻는 쪽만 세어 보세요.';
+    if (every(/^[\s,·.()\-–→:/㉠-㉯ⓐ-ⓩ①-⑳ㄱ-ㅎ가나다라마바사아OXox○×]+$/)) return '확실히 아는 것부터 정하고, 그것과 어긋나는 조합을 지워 나가세요.';
+    var stmt = o.filter(function (x) { return OX_SENT.test(x); }).length >= 3;
+    if (isNegQ(q)) return stmt
+      ? abc + ' 중 틀린 문장 하나가 정답이에요. 숫자·주체·결론이 바뀐 곳부터 찾으세요.'
+      : abc + ' 중 발문에 맞지 않는 것 하나가 정답이에요. 확실히 맞는 것부터 지우세요.';
+    var t = String(q.q || '').replace(/\s+/g, ' '), j = t.lastIndexOf('?');
+    if (stmt && j >= 0 && HINT_POS.test(t.slice(Math.max(0, j - 40), j + 1)))
+      return abc + ' 중 옳은 문장 하나가 정답이에요. 숫자·주체·결론이 바뀐 것부터 지우세요.';
+    return '보기를 가리고 답을 먼저 떠올린 다음, ' + abc + '에서 찾아 보세요.';
+  }
+
   /* 힌트 필드가 없는 문항용 생성기: 단원 + 법조문·조문번호만 뽑아 쟁점을 짚는다 */
   function autoHint(q) {
     var text = String(q.q || '') + ' ' + (q.o || []).join(' ');
@@ -6120,7 +6144,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (bits.length) main = bits.join(' ') + ' 조문의 요건·주체·숫자를 먼저 대조하세요.';
     var sub;
     if ((q.o || []).length === 2) sub = '문장에서 주체·수치·결론이 바뀐 부분을 찾아보세요.';
-    else sub = '①~④ 중 법조문·판례의 결론과 어긋나는 진술 하나가 정답이에요. 숫자와 주체부터 확인하세요.';
+    else sub = hintAsk(q);
     return { k: (HINT_SUBJ_ICO[q.s] || '🎯') + ' 쟁점 힌트' + (unit ? ' · ' + unit : ''), t: main, s: sub };
   }
 
@@ -6899,7 +6923,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · ox 가 없으면 발문 끝("?" 앞)의 "옳지 않은·틀린·아닌·거리가 먼" 같은 말로 판별
        (4지선다 기출은 모두 "?"로 끝나고, 그 앞 80자 안에 지시어가 온다 — 3,127문항 대조)
      ============================================================ */
-  var NEG_STEM = /(옳지\s*않은|옳바르지\s*않은|적절하지\s*않은|부적절한|틀린|거리가\s*먼|거리가먼|아닌|잘못된|관련이\s*없는|관계없는|타당하지\s*않은|적당하지\s*않은|틀렸|해당하지\s*않는|해당되지\s*않는|바르지\s*(?:않은|못한)|옳지\s*못한|맞지\s*않는|적절치\s*않은)/;  /* 12/13: '바르지 못한'·'적절치 않은' 3문항 (cri-56-003 등) */
+  var NEG_STEM = /(옳지\s*않은|옳바르지\s*않은|적절하지\s*않은|부적절한|틀린|거리가\s*먼|거리가먼|아닌|잘못된|관련이\s*없는|관계없는|타당하지\s*않은|적당하지\s*않은|틀렸|해당하지\s*않는|해당되지\s*않는|바르지\s*(?:않은|못한)|옳지\s*못한|맞지\s*않는|적절치\s*않은|적절하지\s*못한|적절하지\s*않는|부적당한|옳지\s*않게|잘못\s*(?:짝지|연결|설명|기술)[가-힣]*|보기\s*(?:가장\s*)?(?:어려운|힘든)|(?:포함|연결|규정)되지\s*않[은는]|(?:이?라고|으?로)\s*(?:볼|할)\s*수\s*없는|속하지\s*않[은는]|부합하지\s*않는|해당하지\s*않은|타당성이\s*가장\s*낮은)/;  /* 12/13: '바르지 못한'·'적절치 않은' 3문항 (cri-56-003 등) */
   function isNegQ(q) {
     if (!q || q.s === 'gtelp') return false;
     if (q.ox && q.ox.length >= 4 && q.o && q.o.length >= 4) {
