@@ -1499,6 +1499,18 @@ mark.stem-hl.sg-m{background:linear-gradient(180deg,rgba(251,113,133,.12) 6%,rgb
 .node .crown{display:none}                /* 기존 왕관 제거 — 배지는 우하단 한 개 */
 .node.master::before{content:none}
 
+/* 🏷️ 스테이지 동그라미 색 범례 (2026-12-30) — 노드 색(.node.master/.done/.current)과 같은 값.
+   배경 박스 없이 12px 한 줄 고정 — 390px에서 줄바꿈·넘침 없음 */
+.st-legend{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 2px 2px;
+  font-size:12px;font-weight:700;line-height:1.2;letter-spacing:-.2px;color:#8b95a5;
+  white-space:nowrap;overflow:hidden}
+.stl-item{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
+.stl-dot{width:11px;height:11px;border-radius:50%;border:2px solid #2b3547;background:#1a2130;flex:0 0 auto}
+.stl-dot.stl-master{background:#241d09;border-color:#eab308}
+.stl-dot.stl-done{background:#16202c;border-color:#34d399}
+.stl-dot.stl-current{background:#1b2540;border-color:#6b86f5}
+.stl-tail{flex:0 0 auto;color:#6f7b8d;font-weight:600}
+
 /* 배지 — 완료 ✓ / 마스터 ★ 한 개만, 우하단 */
 .nbadge{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;z-index:3;
   background:#10b981;color:#052b1f;font-size:12px;font-weight:900;line-height:1;
