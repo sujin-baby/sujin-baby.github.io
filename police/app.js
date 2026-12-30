@@ -4414,7 +4414,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return score >= 0.5;
   }
   /* v7.2 (수진 님 12/08 "두 개 말 중복되는 것도 너무 많아") — 해설 첫머리 'X예요.'·'정답 O'·'(×)'는 머리글(정답은 X)과 같은 말이라 떼고,
-     🔎 쉬운 예는 해설과 같은 말 문장을 빼고 새 내용만 남긴다(겹침 = 글자 2개 묶음 포함률. 전체 60%↑ 겹치면 상자째 숨김, 문장별 50%↑ 겹치면 그 문장만 뺌) */
+     🔎 쉬운 예는 해설과 통째로 같은 말일 때만 상자를 숨긴다.
+     12/30 (수진 님 IMG_6989 주권/주식 · IMG_6991 제3취득자): v7.2는 문장마다 2글자 묶음 포함률 50%↑면 그 문장만 뺐는데,
+     쉬운 예의 앞문장(상황)이나 뒷문장(핵심 대조)이 빠지니 맥락이 끊긴 껍데기 문장만 남았다 → 문장 단위 삭제 로직을 없앤다.
+     숨김 기준 = [[ ]]·띄어쓰기·문장부호를 뺀 글자가 같거나, oxContain(ex, why) 85%↑로 사실상 통째 복붙 중복일 때만. 그 밖에는 ex 전체를 그대로 보여 준다. */
   var OX_LEAD = /^\s*(?:\(\s*[×xX○oO]\s*\)\s*|(?:💡\s*)?정답(?:은)?\s*[OX](?:예요|입니다)?\s*[.)]?\s*(?:\/\s*)?|[OX]예요[.!]?\s*)/;
   function oxBigr(s) {
     s = String(s || '').replace(/\[\[|\]\]/g, '').replace(/[^가-힣A-Za-z0-9]/g, '');
@@ -4429,16 +4432,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var k in A.set) if (B.set[k]) c++;
     return c / A.n;
   }
+  function oxExFlat(s) { return String(s || '').replace(/\[\[|\]\]/g, '').replace(/[\s.,!?。·"'‘’“”()]+/g, ''); }
   function oxExNovel(ex, why) {
+    ex = String(ex || '').trim();
     if (!ex) return '';
-    if (oxContain(ex, why) >= 0.6) return '';
-    var ss = String(ex).match(/[^.!?。]+(?:[.!?。]+|$)\)?/g) || [];
-    var kept = [];
-    ss.forEach(function (x) { x = x.trim(); if (!x) return; if (oxContain(x, why) >= 0.5) return; kept.push(x); });
-    if (!kept.length) return '';
-    if (kept.length < ss.length && /^(?:그래서|그건|그게|이건|즉|따라서|그러니|그러므로)/.test(kept[0])) kept.shift();
-    var out = kept.join(' ').trim();
-    return out.length < 12 ? '' : out;
+    var w = String(why || '');
+    if (oxExFlat(ex) === oxExFlat(w)) return '';
+    if (oxContain(ex, w) >= 0.85) return '';
+    return ex;
   }
   function answerOx(val, btn) {
     if (!OX || OX.locked) return;
