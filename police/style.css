@@ -4724,3 +4724,35 @@ mark.kw.hl-u,mark.kw.kwl.kwj.hl-u{margin-left:0;margin-right:0}   /* 도형이 �
 .q-stick .q-stem-tg::after{content:"";position:absolute;top:-6px;bottom:-9px;left:-10px;right:-3px}
 #quiz #qSure{position:relative}
 #quiz #qSure::after{content:"";position:absolute;left:-6px;right:-6px;top:-5px;bottom:-5px}
+
+/* ============================================================
+   2027-01-01 전체 재검토 (학습과학·인지·심리·UX) — 클로드 코드
+   ============================================================ */
+/* ① 1줄 OX도 답하기 전 '건너뛰기 →'는 흐린 보조 버튼 — 4지선다(.q-foot, 12/25)와 같은 자리·같은 모양·같은 뜻.
+   app.js는 OX에도 skip 클래스를 붙이는데 CSS가 .q-foot에만 있어 OX에서는 파란 주 버튼으로 보였다(건너뛰기 유도) */
+.ox-foot .btn.primary.skip{background:var(--card2)!important;color:var(--ink2)!important;border:1.5px solid var(--line2)!important;border-bottom-width:4px!important;box-shadow:none!important}
+/* ② 학습 기록 초기화: 어두운 화면에서 가장 밝은 흰 버튼이라 눈길이 가장 먼저 갔다 → 낮은 강조의 위험 버튼 (실수 예방) */
+.btn.danger{background:transparent;border:1px solid rgba(248,113,113,.4);border-bottom-width:1px;color:#fca5a5;font-size:14px;font-weight:800;padding:12px;box-shadow:none}
+.btn.danger:active{background:rgba(248,113,113,.12)}
+#resetUndo{color:#fde68a;border-color:rgba(253,230,138,.4)}
+/* ③ 12px 미만 글자(11.5px) 5곳 → 12px (피클 1차 4) */
+.stm-num-lbl,.stm-legend{font-size:12px}
+.sure-toggle.sure-mini{font-size:12px}
+.q-stick-btns .hint-btn,.q-stick .q-stem-tg{font-size:12px}
+.fb-cmp .fa-l{font-size:12px}
+/* ④ 누르는 판 44px — 주변 글·보기와 겹치지 않는 것만 (12/31 힌트·지문 펼치기·확신 판 크기 결정은 그대로 둔다) */
+.q-close{min-width:44px;min-height:44px}
+.top-dday{position:relative}
+.top-dday::after{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:max(100%,44px)}
+@media(pointer:fine){.top-dday::after{display:none}}
+.rv-gh.rv-fold-h{min-height:44px}
+.seg-b{min-height:44px}
+#oxSure{position:relative}
+#oxSure::after{content:"";position:absolute;left:-6px;right:-6px;top:-5px;bottom:-5px}
+/* ⑤ 숙달 = 노랑 — 같은 스테이지 화면의 동그라미·범례(노랑 숙달·초록 체크 완료·파랑 지금 차례)와 같은 색 (피클 1차 3)
+   예전에는 막대만 초록이라 같은 화면에서 초록이 '숙달'과 '체크 완료' 두 뜻이었다 */
+.stm-stack .seg-master{background:#eab308}
+.stm-lg.lg-master i{background:#eab308}.stm-lg.lg-master b{color:#e9c53f}
+/* ⑥ 목표 창의 완주 페이스 줄 */
+.goal-pace{margin-top:-2px;padding:9px 11px;border-radius:12px;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25);line-height:1.5}
+.goal-pace b{color:#93c5fd}

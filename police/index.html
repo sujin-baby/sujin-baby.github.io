@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202701010140">
+<link rel="stylesheet" href="style.css?v=202701010250">
 </head>
 <body>
 
@@ -449,7 +449,7 @@
   <!-- ④ 프린트 — renderRvPrints()가 섹션 헤더(권수 배지)·접기 토글과 함께 그린다 (기본 접힘) -->
   <div id="rvPrints"></div>
 
-  <h2 class="sec-title">약점 단원 TOP 3 <span class="sec-note" id="weakHint">최근 가중 정답률 낮은 단원부터 · 70% 미만 집중</span></h2>
+  <h2 class="sec-title"><span id="weakTitle">약점 단원 TOP 3</span> <span class="sec-note" id="weakHint">최근 가중 정답률 낮은 단원부터 · 70% 미만 집중</span></h2>
   <div id="weakTop" class="weak-top"></div>
 
   <h2 class="sec-title">문제 수</h2>
@@ -543,6 +543,7 @@
   <button class="btn ghost wide" id="legendBtn">🎨 형광펜 색 뜻</button>
   <button class="btn ghost wide" id="installTip">📲 홈화면에 추가하는 방법</button>
   <button class="btn danger wide" id="reset">학습 기록 초기화</button>
+  <button class="btn ghost wide hidden" id="resetUndo" type="button">↩ 방금 한 초기화 되돌리기</button>
   <p class="tiny">기록은 이 기기 브라우저(localStorage)에만 저장됩니다. 아이폰은 홈 화면에 추가해서 쓰고, 일주일에 한 번은 맨 위 백업 버튼으로 저장해 두세요.</p>
   <p class="tiny" id="credit">문제 원문: 경찰청 공개 기출(2024~2026년 순경·경행경채, 2025·2026년 2차는 헌법 제외 형사법·경찰학·범죄학 회차별 100문항 — 2025년 2차 형사법·경찰학 해설은 자체 작성)·합격의법학원 서진호 경찰학 적중모의고사(2022.3.20.) · 해설: 공시모아 CBT·합격의법학원</p>
 </main>
@@ -620,7 +621,7 @@
     <button id="sClose" class="q-close" aria-label="닫기">✕</button>
     <div class="s-input-wrap">
       <span class="s-ico">🔍</span>
-      <input id="sInput" class="s-input" type="search" inputmode="search" placeholder="불심검문, 공소시효, 두문자, 장정훈" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sInput" class="s-input" type="search" inputmode="search" aria-label="키워드 검색어" placeholder="불심검문, 공소시효, 두문자, 장정훈" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
   </div>
   <div class="s-tabs" id="sTabs">
@@ -803,8 +804,8 @@
 
 <div id="night3" class="night hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="nightTitle"></div>
 
-<script src="lib.js?v=202701010140"></script>
-<script src="data.js?v=202701010140"></script>
-<script src="app.js?v=202701010140"></script>
+<script src="lib.js?v=202701010250"></script>
+<script src="data.js?v=202701010250"></script>
+<script src="app.js?v=202701010250"></script>
 </body>
 </html>

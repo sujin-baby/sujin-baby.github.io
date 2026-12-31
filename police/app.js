@@ -720,6 +720,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var add = Math.floor(n / 10);
     if (add > 0) {
       var risk = sids.filter(function (s) { return ra[s].n >= RISK_MIN && ra[s].acc < RISK_ACC; });
+      /* 1/1 (피클 1차 7): 세 과목이 모두 50% 미만이면 내줄 과목이 없어 과락 보정이 아예 안 걸렸다.
+         그때는 가장 약한 과목 하나만, 가장 나은 과목(10%p 이상 나을 때만 — 비슷하게 약하면 위험을 옮기기만 한다)에서 최대 +1/10을 받는다.
+         내주는 과목도 과락 위험이라 기본 몫의 1/3 넘게는 내주지 않는다(범죄학 6 → 4까지). 4:4:2 기본 비율·일반 보정 규칙은 그대로 */
+      if (risk.length > 1 && risk.length === sids.length) {
+        var byAcc = risk.slice().sort(function (a, b) { return ra[a].acc - ra[b].acc; });
+        var worst = byAcc[0], best = byAcc[byAcc.length - 1];
+        var keepMin = Math.max(Math.max(1, add), Math.ceil(q[best] * 2 / 3));
+        if (ra[best].acc - ra[worst].acc >= 0.1)
+          for (var k2 = 0; k2 < add && q[best] > keepMin; k2++) { q[best]--; q[worst]++; }
+        risk = [];
+      }
+      /* 1/1: 내줄 몫이 모자랄 때 가장 약한 과목부터 받게 (예전엔 과목 순서대로라 형사법이 늘 먼저였다) */
+      risk.sort(function (a, b) { return ra[a].acc - ra[b].acc; });
       if (risk.length && risk.length < sids.length) risk.forEach(function (s) {
         for (var k = 0; k < add; k++) {
           var from = sids.filter(function (x) { return risk.indexOf(x) < 0 && q[x] > Math.max(1, add); })
@@ -2506,12 +2519,39 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var st = $('#gbSet'); if (st) st.textContent = goal + '문제 ▾';
     var sg = $('#stGoalBtn'); if (sg) sg.textContent = '🎯 오늘 목표 문제 수 바꾸기 (' + goal + '문제)';
   }
+  /* 1/1 (피클 1차 7): 하루 30문제 기본이면 시험 전까지 전체의 73%만 한 번이라도 보고 끝난다(피클 시뮬레이션).
+     기본값·간격 규칙은 그대로 두고, 목표를 고르는 자리에 '마지막 회독 기간 전까지 안 푼 문제를 한 번씩 보려면 하루 새 문제 몇 개'를
+     실제 기록으로 계산해 보여 준다 — 구체적이고 실행 가능한 목표가 막연한 목표보다 낫다(Locke & Latham 2002).
+     마지막 회독 기간 = 최대 60일, 남은 날의 1/4까지(시험이 가까우면 짧아진다). 하루 100개가 넘으면 숫자 대신 우선순위를 안내 */
+  function pacePlan() {
+    var left = daysTo(S.dday || DTARGET);
+    if (!(left > 0)) return null;
+    var by = {}, unseen = 0;
+    D.questions.forEach(function (q) {
+      if (!MIX_W[q.s]) return;
+      var r = S.qd && S.qd[q.i];
+      if (r && r[0]) return;
+      unseen++; by[q.s] = (by[q.s] || 0) + 1;
+    });
+    var keep = Math.min(60, Math.floor(left / 4)), days = Math.max(1, left - keep);
+    return { left: left, unseen: unseen, by: by, keep: keep, days: days, perDay: Math.ceil(unseen / days) };
+  }
   function openGoalSheet() {
     var opts = [10, 20, 30, 50], cur = S.dayGoal || 30;
+    var pp = pacePlan(), ppH = '';
+    if (pp && pp.unseen) {
+      var ppBy = ['crim', 'pol', 'cri'].filter(function (s) { return pp.by[s]; })
+        .map(function (s) { return (SUBJ[s] ? SUBJ[s].name : s) + ' ' + pp.by[s].toLocaleString(); }).join(' · ');
+      ppH = '<div class="sheet-meta goal-pace">📐 시험까지 ' + pp.left + '일 · 아직 한 번도 안 푼 문제 ' + pp.unseen.toLocaleString() + '개(' + esc(ppBy) + ')<br>' +
+        (pp.perDay <= 100
+          ? (pp.keep ? '시험 ' + pp.keep + '일 전까지' : '시험 전까지') + ' 한 번씩 보려면 <b>하루 새 문제 약 ' + pp.perDay + '개</b>에 그날 복습이 더해져요.'
+          : '남은 기간에 전부 한 번씩 보기는 어려워요(하루 새 문제 약 ' + pp.perDay + '개). <b>기출 많은 단원과 오답부터</b> 보는 게 나아요.') +
+        '</div>';
+    }
     var h = '<button class="sheet-close" data-close="1">✕</button>' +
       '<div class="sheet-num">오늘 목표</div>' +
       '<div class="sheet-title">하루에 몇 문제 풀까요?</div>' +
-      '<div class="sheet-meta">문항 풀이·OX 회독·빈칸 채우기가 모두 오늘 푼 문제로 집계돼요.</div><div class="goal-opts">';
+      '<div class="sheet-meta">문항 풀이·OX 회독·빈칸 채우기가 모두 오늘 푼 문제로 집계돼요.</div>' + ppH + '<div class="goal-opts">';
     opts.forEach(function (n) {
       h += '<button class="goal-opt' + (n === cur ? ' on' : '') + '" data-n="' + n + '">' + n + '문제</button>';
     });
@@ -3009,10 +3049,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var HC_RX_PART = new RegExp('(' + HC_CITE + ')(\\s?)(는|은|이|가|의|에도|에서|에게|부터|까지)', 'g');
   var HC_RX_CITE = new RegExp(HC_CITE, 'g');
   var HC_RX_LEFTOVER = /^[ \t]*(?:[①-⑩㉠-㉯][ \t]*){1,4}$/;
+  /* 1/1 (피클 1차 2-2 · c4215-34-001·032): 원문에 번호 없이 법원 이름만 적힌 '(헌재)'는 위 규칙에 안 걸려 그대로 남았다.
+     다른 해설은 사건 인용이 통째로 사라지니 이것만 남으면 들쭉날쭉 — 법원 이름만 든 괄호도 같이 걷는다 */
+  var HC_RX_BARE = /\(\s*(?:헌\s*재|헌\s*법\s*재\s*판\s*소|대\s*법\s*원|대\s*법|대\s*판)\s*(?:결정|판결)?\s*\)/g;
   function hideCaseNo(s) {
     if (!s) return s;
     var t = String(s);
-    if (!/\d/.test(t)) return s;
+    if (/\(\s*[헌대]/.test(t)) t = t.replace(HC_RX_BARE, '');
+    if (!/\d/.test(t)) return t;
     t = t.replace(HC_RX_NEST, '');
     t = t.replace(HC_RX_PAREN, '');
     t = t.replace(HC_RX_DASH, '.');
@@ -3456,6 +3500,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!list.length) { list = unitSuggest(3); suggest = true; }
     var hint = $('#weakHint');
     if (hint) hint.textContent = suggest ? '오답이 쌓이면 그 단원이 1순위로 올라와요' : '최근 가중 정답률 낮은 단원부터 · 70% 미만 집중';
+    /* 1/1: 오답 기록이 없을 때 고른 '기출 많은 단원'을 '약점 단원'이라고 부르지 않는다 (제목과 내용 일치) */
+    var wTitle = $('#weakTitle');
+    if (wTitle) wTitle.textContent = suggest ? '기출 많은 단원 TOP 3' : '약점 단원 TOP 3';
     if (!list.length) {
       el.innerHTML = '<div class="empty">문제를 몇 개 풀면 약한 단원이 여기 자동으로 올라와요.</div>';
       return;
@@ -6933,7 +6980,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var seen = {}, W = words.filter(function (w) { if (w.length < 2 || seen[w]) return false; seen[w] = 1; return true; })
       .sort(function (a, b) { return b.length - a.length; });
     if (!W.length) return;
-    $$('#qFb .fb-scroll, #qBody .opt').forEach(function (zone) {
+    /* 1/1 (피클 1차 7 · 1,557문항): 문제 지문(#qStickIn)에 같은 낱말이 있으면 그 자리로 답이 보였다 — 지문도 같이 가린다 */
+    $$('#qStickIn, #qFb .fb-scroll, #qBody .opt').forEach(function (zone) {
       var tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT, null, false), L = [], n;
       while ((n = tw.nextNode())) {
         var pe = n.parentElement;
@@ -7180,7 +7228,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       ? '⚠️ 출제 오류 · 정답 없음 — 네 보기가 모두 옳아요'
       : (ok
         ? ('정답이에요!' + (negStmt(q) ? ' (틀린 지문 고르기)' : '') + ' 🎉')
-        : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi)) : '아쉬워요 😢'));
+        /* 1/1: 오답 머리말을 감정('아쉬워요 😢')에서 과제 정보(정답 번호·발문 방향)로 — 1줄 OX의 '❌ 틀렸어요 · 정답은 X'와 같은 꼴.
+           자기·감정 수준 피드백보다 과제 수준 피드백이 학습에 낫다(Kluger & DeNisi 1996, Hattie & Timperley 2007).
+           '틀린 지문 고르기' 문항은 발문 방향을 놓친 오답이 많아 그 표시도 함께 */
+        : (idk ? ('🤷 잘 모르겠어요 · 정답은 ' + 'ABCD'.charAt(fbAi))
+          : ('❌ 틀렸어요 · 정답은 ' + 'ABCD'.charAt(fbAi) + (negStmt(q) ? ' (틀린 지문 고르기)' : ''))));
     el.querySelector('.fb-head').innerHTML = '<span>' + headTxt + '</span>';
     /* 12/19 ③: 오답이면 시트 맨 위(fbHead 바로 아래)에 '내가 고른 선지 ↔ 정답' 대조 — 스크롤 없이 바로 비교 */
     var cmpEl = el.querySelector('#fbCmp');
@@ -9240,15 +9292,19 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (p[1] === 'num' && HL_IN_EX && HL_PN && HL_PN.s === 'cri') return;   /* 12/26: 범죄학 쉬운 예의 '3년' 같은 숫자에 주황 점선을 긋지 않는다 */
       out = out.split(/(<mark\b[^>]*>[\s\S]*?<\/mark>|<span class="hl-no">[\s\S]*?<\/span>)/g).map(function (seg, idx) {
         if (idx % 2 === 1) return seg;
-        var re = new RegExp('(^|[^가-힣])(' + p[0].source + ')', 'g');
-        return seg.replace(re, function (m0, pre, m2) {
+        /* 1/1 (피클 1차 2-1 · lib-cr52-17): 'guilt'는 뒤에 붙은 한글(어미)까지 따로 잡아 둔다 — 아래에서 어절 끝까지 칠한다 */
+        var re = new RegExp('(^|[^가-힣])(' + p[0].source + ')' + (p[1] === 'guilt' ? '([가-힣]*)' : '()'), 'g');
+        return seg.replace(re, function (m0, pre, m2, tail) {
           /* 12/31: '처벌되지 않아도 처벌돼요'·'처벌되지 않으면'은 결론이 아니라 조건 — '안 된다' 파랑을 칠하지 않는다 */
           if (p[1] === 'guilt') {
-            var at = arguments[arguments.length - 2] + m0.length;
+            var at = arguments[arguments.length - 2] + pre.length + m2.length;   /* 꼬리(어미) 바로 앞 */
             if (/(?:아도|어도|으면)$/.test(m2) || /^(?:면|더라도|다면|다고 해도|다고 하더라도)/.test(seg.slice(at, at + 8))) return m0;
+            /* 1/1: 어미 목록에 없는 꼬리('않|으며')에서 표시가 끊기면 결론 낱말이 반만 칠해진다 → 어절 끝까지 칠한다.
+               무죄·불가벌·불성립 같은 명사는 뒤 조사(무죄를·불성립이에요)를 붙이지 않는다 */
+            if (tail && !/(?:무죄|불가벌적?(?:\s*사후행위)?|불성립)$/.test(m2)) { m2 += tail; tail = ''; }
           }
           /* 12/27 (1묶음 ④): q.kw 값 '-'는 어느 과목이든 '표시 안 함' — 범죄학·경찰학에서도 숫자·조문·죄 안 됨 자동 강조를 끈다 */
-          return (hlSeen(m2) || pnFixed(m2) === '-') ? m0 : pre + '<mark class="hl-' + p[1] + '">' + m2 + '</mark>';
+          return (hlSeen(m2) || pnFixed(m2) === '-') ? m0 : pre + '<mark class="hl-' + p[1] + '">' + m2 + '</mark>' + (tail || '');
         });
       }).join('');
     });
@@ -10091,13 +10147,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var fromFlow = !!(QS.opt && QS.opt.flow), fnx = fromFlow ? flowNext() : null;
     save();
     sfx('done'); confetti(70);
-    var msg = acc === 100 ? '완벽해요! 오늘 몫 끝!' : acc >= 80 ? '아주 좋아요!' : acc >= 50 ? '조금만 더!' : '틀린 문제는 오답노트에 담아뒀어요';
+    /* 1/1: 끝 화면 한 줄을 칭찬·감정('완벽해요!'·'조금만 더!')에서 '다음에 할 일'로 — 과제·과정 수준 피드백(Hattie & Timperley 2007).
+       틀린 문제는 실패가 아니라 오늘 공부할 목록이라는 틀(오류 관리 훈련, Keith & Frese 2008) */
+    /* 개수는 '바로 복습' 버튼과 같은 QS.wrongIds(건너뛴 문제는 빼고 틀린·모른 문제만) */
+    var nWrongEnd = (QS.wrongIds || []).length;
+    var msg = acc === 100 ? '전부 맞혔어요 · 맞힌 문제도 복습일에 다시 나와요'
+      : !nWrongEnd ? '틀린 문제는 없어요 · 건너뛴 문제만 남았어요'
+      : acc >= 80 ? '틀린 ' + nWrongEnd + '문제만 아래에서 다시 확인하면 돼요'
+      : acc >= 50 ? '틀린 ' + nWrongEnd + '문제가 오늘 공부할 목록이에요 · 아래에서 하나씩'
+      : '틀린 ' + nWrongEnd + '문제는 오답노트에 담겼어요 · 아래에서 하나씩 다시 봐요';
     $('#qBar').style.width = '100%';
     $('#qCount').textContent = tot + '/' + tot;
+    /* 1/1: 끝 화면의 🔥 연속일 알약을 뺐다 — 수진 님이 12/12에 상단 연속일 배지를 "봐도 더 열심히 해야지 같은 생각 안 든다"며 뺀 것과
+       같은 정보라 여기만 남아 있던 것(기록 S.streak는 그대로 둔다) */
     $('#qBody').innerHTML =
       '<div class="summary">' +
       '<h2>' + ok + ' / ' + tot + ' 정답</h2><p>' + msg + '</p>' +
-      '<div class="streak-pop"><span>🔥</span><b>' + (S.streak.n || 0) + '일 연속</b><i>최고 ' + (S.streak.best || 0) + '일</i></div>' +
       '<div class="rows"><div class="row"><span>정답률</span><i>' + acc + '%</i></div>' +
       '<div class="row"><span>오늘 목표</span><i>' + (dayRec().ans || 0) + '/' + qGoal() + '문제</i></div>' +
       (QS.mode === 'wrong' ? '<div class="row"><span>오늘 남은 오답</span><i>' + rvLeftN + '개</i></div>' : '') +
@@ -10640,23 +10705,66 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var _qNext = $('#qNext'); if (_qNext) _qNext.onclick = goNext;
   $('#stWrongGo').onclick = function () { startSession('wrong'); };
   $('#sheet').addEventListener('click', closeSheetIfBg);
-  if ($('#reset')) $('#reset').onclick = function () {
-    if (!confirm('학습 기록(진도·P·스트릭·오답)을 모두 지울까요?')) return;
-    S = {
-      xp: 0, streak: { n: 0, last: '', best: 0 }, checked: {}, wrong: {}, ans: 0, ok: 0,
-      muted: S.muted, subj: S.subj, course: {}, qlen: 10, mix: false, days: {},
-      dday: DTARGET, ddayNote: '예상일', unit: {}, node: {}, qok: {}, gpSeeded: true, goal: { xp: 50, q: 10 },
-      planLog: {}, planSubj: 'done', xpSpent: 0, shields: {}, cards: {}, gpLast: {}, bossWins: 0,
-      dayGoal: S.dayGoal || 30, oxBest: 0, oxRuns: 0, gbook: S.gbook,
-      routine: { d: todayStr(), w: 0, p: 0, o: 0 }, focus: { d: todayStr(), s: 0, len: 25 }
-    };
+  /* 1/1: 학습 기록 초기화 — 한 번 잘못 눌러 몇 달 치 기록이 사라지지 않게 (오류 예방·되돌리기, Nielsen 휴리스틱 3·5)
+     · 확인 문구를 실제로 지우는 것/남기는 것으로 고쳤다 (예전 문구의 'P'는 이미 없앤 포인트)
+     · 수진 님이 직접 만든 메모·내 표시(형광펜·⭕/△)·D-day는 '학습 기록'이 아니라 내 자료라 지우지 않는다
+       (예전에는 메모·내 표시까지 함께 사라졌다)
+     · 지우기 직전 상태를 통째로 따로 저장해, 24시간 안에는 초기화 버튼 바로 아래 '↩ 초기화 되돌리기'로 되살린다 */
+  var UNDO_KEY = SKEY + '-undo', UNDO_MS = 24 * 3600 * 1000;
+  function undoSnap() {
+    try {
+      var u = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null');
+      return (u && u.t && u.s && Date.now() - u.t < UNDO_MS) ? u : null;
+    } catch (e) { return null; }
+  }
+  function paintUndoBtn() {
+    var b = $('#resetUndo');
+    if (!b) return;
+    var u = undoSnap();
+    b.classList.toggle('hidden', !u);
+    if (u) b.textContent = '↩ 방금 한 초기화 되돌리기 (' + Math.max(1, Math.ceil((UNDO_MS - (Date.now() - u.t)) / 3600000)) + '시간 남음)';
+  }
+  function afterStateSwap() {
+    normalizeState();
+    LROPEN = S.lopen;
     FOCUS.left = 25 * 60; FOCUS.running = false;
     clearInterval(FOCUS.timer); FOCUS.timer = null;
     scopeCache = null;
     CF.deck = []; BQ = null;
+    save(); $('#path')._scrolled = false; renderAll(); paintUndoBtn();
+  }
+  if ($('#reset')) $('#reset').onclick = function () {
+    if (!confirm('진도 체크·문제 기록·오답노트·복습 일정·통계를 모두 지울까요?\n\n' +
+      '메모·내 표시(형광펜·⭕/△)·D-day·하루 목표는 남겨요.\n' +
+      '지운 뒤 24시간 안에는 이 버튼 바로 아래 ‘초기화 되돌리기’로 되살릴 수 있어요.')) return;
+    try { localStorage.setItem(UNDO_KEY, JSON.stringify({ t: Date.now(), s: S })); }
+    catch (e) {
+      if (!confirm('되돌리기용 사본을 저장하지 못했어요(저장 공간 부족).\n먼저 맨 위 백업 버튼으로 파일을 저장해 두는 것을 권해요.\n\n그래도 지울까요?')) return;
+    }
+    var old = S;
+    S = {
+      xp: 0, streak: { n: 0, last: '', best: 0 }, checked: {}, wrong: {}, ans: 0, ok: 0,
+      muted: old.muted, subj: old.subj, course: {}, qlen: 10, mix: false, days: {},
+      dday: old.dday || DTARGET, ddayNote: old.ddayNote || '예상일', unit: {}, node: {}, qok: {}, gpSeeded: true, goal: { xp: 50, q: 10 },
+      planLog: {}, planSubj: 'done', xpSpent: 0, shields: {}, cards: {}, gpLast: {}, bossWins: 0,
+      dayGoal: old.dayGoal || 30, oxBest: 0, oxRuns: 0, gbook: old.gbook,
+      memos: old.memos || {}, um: old.um || {}, lastBackup: old.lastBackup,
+      routine: { d: todayStr(), w: 0, p: 0, o: 0 }, focus: { d: todayStr(), s: 0, len: 25 }
+    };
     D.subjects.forEach(function (s) { S.course[s.id] = s.defaultCourse || s.courses[0].id; });
-    save(); $('#path')._scrolled = false; renderAll(); toast('초기화했어요');
+    afterStateSwap();
+    toast('초기화했어요 · 24시간 안에는 바로 아래 버튼으로 되돌릴 수 있어요');
   };
+  if ($('#resetUndo')) $('#resetUndo').onclick = function () {
+    var u = undoSnap();
+    if (!u) { paintUndoBtn(); return; }
+    if (!confirm('초기화하기 전 기록으로 되돌릴까요?\n초기화한 뒤에 새로 푼 기록은 사라져요.')) return;
+    S = u.s;
+    try { localStorage.removeItem(UNDO_KEY); } catch (e) {}
+    afterStateSwap();
+    toast('초기화하기 전 기록으로 되돌렸어요');
+  };
+  paintUndoBtn();
   var _legendBtn = $('#legendBtn');
   if (_legendBtn) _legendBtn.onclick = function () { sfx('tap'); openLegendSheet(); };
   var _stGoal = $('#stGoalBtn');
@@ -15218,7 +15326,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     {"id": "mnpr-cri-001", "s": "cri", "k": "자합 / 실결", "t": "고전주의 vs 실증주의", "m": "고전=자유의지·합리적 존재·응보·억제 / 실증=결정론·범죄자 특성·개별 처우", "d": "고전은 '형법·형사사법 운영'에, 실증은 '개별 범죄인'에 초점. 둘을 바꿔 놓는 게 단골.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["고전주의학파"]},
     {"id": "mnpr-cri-002", "s": "cri", "k": "롬 · 페 · 가", "t": "이탈리아 실증학파 3인", "m": "롬브로조(생래적 범죄인) · 페리(범죄포화) · 가로팔로(자연범)", "d": "이탈리아 학파는 범죄인 인류학에서 출발. 페리는 사회적 요소를 가장 중시했고 교화 가능성을 인정했다.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["이탈리아학파"]},
     {"id": "mnpr-cri-003", "s": "cri", "k": "리스트 = 목적형", "t": "리스트의 목적형 사상", "m": "형벌은 범죄인의 위험성에 맞춘 목적적·교육적 처분", "d": "'응보'가 아니라 '목적'이 핵심. 범죄인을 개선가능·불가능으로 나눠 처우를 달리한다.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["리스트"]},
-    {"id": "mnpr-cri-004", "s": "cri", "k": "뒤르 = 아노미·통합", "t": "뒤르켐의 아노미 이론", "m": "사회적 통합력 저하 → 아노미 → 자살·일탈", "d": "범죄를 사회의 정상적 현상으로 봄. 형벌은 사회 발전에 따라 응보적→복원적으로 간다는 주장은 틀린 것.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["뒤르켐", "뒤르껭"]},
+    {"id": "mnpr-cri-004", "s": "cri", "k": "뒤르 = 아노미·통합", "t": "뒤르켐의 아노미 이론", "m": "사회적 통합력 저하 → 아노미 → 자살·일탈", "d": "범죄를 사회의 정상적 현상으로 봄. 형벌은 사회가 발전할수록 억압적(응보적)→보상적(복원적)으로 변한다고 봄 — 방향을 거꾸로(보상적→억압적) 쓰면 틀린 것.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["뒤르켐", "뒤르껭"]},
     {"id": "mnpr-cri-005", "s": "cri", "k": "타르 = 모방 3법칙", "t": "타르드의 모방의 법칙", "m": "접촉·모방 → 사회학습. 모방은 내적→외적, 열등→우월, 이전→신규 순", "d": "범죄는 사회적 학습의 산물. '생래적 소질 때문'이라고 하면 타르드가 아니다.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["타르드", "따르드"]},
     {"id": "mnpr-cri-006", "s": "cri", "k": "아샤 = 4유형", "t": "아샤펜부르크의 범죄인 분류", "m": "우발적 · 정서적 · 이기적 · 습벽적(상습)", "d": "'직업적'·'생래적'은 롬브로조·페리 쪽 분류라 아샤펜부르크에 넣으면 오답.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["아샤펜부르크"]},
     {"id": "mnpr-cri-007", "s": "cri", "k": "크레취=독일 / 셀던=미국", "t": "체형이론 두 사람", "m": "크레취머(독일)=세장형·투사형·비만형 / 셀던(미국)=내배엽·중배엽·외배엽", "d": "이름·나라·체형 명칭을 서로 바꿔 낸다. 크레취머의 투사형(근육질)은 셀던의 중배엽과 같은 자리에 놓여 함정이 된다. 범죄 다발은 셀던 중배엽.", "src": "직접 만든 두문자 · 박상민 범죄학 내용 정리", "hit": ["크레취머"]},
@@ -19176,7 +19284,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     fb.className = 'blank-fb ' + (ok ? 'ok' : 'no');
     $('#bTitle').textContent = '🧩 빈칸 채우기 · ' + it.tag;   /* 12/19 ②: 답한 뒤 단원명 공개 */
     var noteK = q0 ? noteForKey(q0, it.key) : '';
-    fb.innerHTML = '<b>' + (ok ? '정답이에요!' : '아쉬워요 · 정답: ' + esc(it.key)) + '</b>' +
+    fb.innerHTML = '<b>' + (ok ? '정답이에요!' : '❌ 틀렸어요 · 정답: ' + esc(it.key)) + '</b>' +
       '<i>원문 · ' + esc(it.full) + '</i>' +
       (noteK ? '<p class="blank-note"><span>💡 해설 발췌</span>' + esc(noteK) + '</p>' : (it.note ? '<em>' + esc(it.note) + '</em>' : '')) +
       (q0 ? '<button class="btn ghost wide" id="bOpenQ">원 문제/해설 보기</button>' : '') +
@@ -19970,8 +20078,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#qCount').textContent = '채점 완료';
     $('#qBar').style.width = '100%';
     var msg = isRange
-      ? (r.acc === 100 ? '단원 범위를 전부 맞혔어요!' : r.acc >= 80 ? '단원 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 틀린 것부터 다시' : '괜찮아요 — 틀린 문항 해설부터 차근차근 봐요')
-      : (r.acc === 100 ? '전부 맞혔어요! 실전 감각 최고예요' : r.acc >= 80 ? '이 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '조금만 더. 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요');
+      /* 1/1: '조금만 더'·'실전 감각 최고예요'(사람 평가) → 다음 행동 안내로 통일 (끝 화면 finish()와 같은 기준) */
+      ? (r.acc === 100 ? '단원 범위를 전부 맞혔어요 · 복습일에 다시 확인해요' : r.acc >= 80 ? '단원 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '틀린 문항이 오늘 공부할 목록이에요 · 해설부터 다시' : '틀린 문항 해설부터 차근차근 봐요')
+      : (r.acc === 100 ? '전부 맞혔어요 · 맞힌 문제도 복습일에 다시 나와요' : r.acc >= 80 ? '이 범위는 잘 잡혔어요. 틀린 것만 확인해요' : r.acc >= 50 ? '틀린 문제가 오늘 공부할 목록이에요 · 오답부터 다시' : '틀린 문제는 오답노트에 담아뒀어요');
     var avg = tot ? Math.round(r.elapsed / tot) : 0;
     var list = '';
     MINI.items.forEach(function (x, idx) {
