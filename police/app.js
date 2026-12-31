@@ -2886,7 +2886,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!s) return s;
     if (!/(?:대\s*법|대\s*판|헌\s*재|헌\s*법\s*재\s*판\s*소|\d{2,4}\s?(?:도|모|두|다|누|헌바|헌가|헌마|형상|전도|감도|초기)\s?\d)/.test(s)) return s;
     var parts = s.split(/(<[^>]+>)/);
-    for (var i = 0; i < parts.length; i++) { if (i % 2 === 0) parts[i] = hideCaseNo(parts[i]); }
+    for (var i = 0; i < parts.length; i += 2) {
+      /* 글자 조각의 앞뒤 띄어쓰기는 떼어 두었다가 그대로 붙인다 — 번호를 지우며 끝 공백까지 없애 '가능성이<mark>없으면'으로 붙던 것 (12/31) */
+      var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(parts[i]);
+      parts[i] = m[1] + hideCaseNo(m[2]) + m[3];
+    }
     return parts.join('').replace(/<p([^>]*)>\s*<\/p>/g, '');
   }
   function unitOf(cid, n) {
@@ -7875,7 +7879,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
     /* 2. 주황 점선 (숫자·조문·기간) */
     [/제\s?\d+조(?:의\s?\d+)?/g, 'num'],
-    [/\d+(?:\.\d+)?(?:년|개월|일|시간|분|초|%|퍼센트|회|명|개|cm|kg)/g, 'num']   /* v7.3.94: '0.4cm'가 '0.' 뒤 '4cm'만 칠해지던 것 — 소수점까지 한 덩어리로 */
+    [/(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:년|개월|일|시간|분|초|%|퍼센트|회|명|개|cm|kg)/g, 'num']   /* v7.3.94: '0.4cm'가 '0.' 뒤 '4cm'만 칠해지던 것 — 소수점까지 한 덩어리로 */
   ];
   /* ---------- 판례 결론 색 (수진 님 12/06 IMG_4150) ----------
      "판례 부정은 파란색 세모, 긍정은 빨간색 동그라미, 그 외 중요한 건 노란색 형광펜"
@@ -8700,7 +8704,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!/[가-힣]/.test(raw.charAt(b))) return true;
       return /^(?:하|해|했|상태)/.test(raw.slice(b, b + 2));
     });
-    scan(HL_SCHOLAR_RE, 'hl-scholar', 5);
+    scan(HL_SCHOLAR_RE, 'hl-scholar', 5, function (s, a, b) {
+      /* 12/31: '글을 올린 사건'의 동사 '올린'은 학자(Ohlin)가 아니다 — '클로워드와 올린'·'올린(Ohlin)' 꼴만 칠한다 */
+      if (s === '올린') return /(?:와|과|·|ㆍ|･|,|&)\s*$/.test(raw.slice(Math.max(0, a - 3), a)) || /^\s*\(/.test(raw.slice(b, b + 2));
+      /* 크로이츠베르크·블랑코는 판결 이름이라 학자 색을 쓰지 않는다 */
+      return !/^(?:크로이[츠쯔]베르크|블랑코)$/.test(s);
+    });
     /* 학자 '나이(Nye)' — '나이'는 연령 뜻으로도 쓰여 단독으로는 목록에 넣지 않는다 (뮤즈·수진 님 12/22).
        '나이(Nye)' 꼬리표는 HL_SCHOLAR 목록이 칠하고, 맨 '나이'는 한 문장 안에 '통제'가 있을 때만 학자명으로 친다 */
     scan(/나이/g, 'hl-scholar', 5, function (s, a, b) {
@@ -8775,6 +8784,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (idx % 2 === 1) return seg;
         var re = new RegExp('(^|[^가-힣])(' + p[0].source + ')', 'g');
         return seg.replace(re, function (m0, pre, m2) {
+          /* 12/31: '처벌되지 않아도 처벌돼요'·'처벌되지 않으면'은 결론이 아니라 조건 — '안 된다' 파랑을 칠하지 않는다 */
+          if (p[1] === 'guilt') {
+            var at = arguments[arguments.length - 2] + m0.length;
+            if (/(?:아도|어도|으면)$/.test(m2) || /^(?:면|더라도|다면|다고 해도|다고 하더라도)/.test(seg.slice(at, at + 8))) return m0;
+          }
           /* 12/27 (1묶음 ④): q.kw 값 '-'는 어느 과목이든 '표시 안 함' — 범죄학·경찰학에서도 숫자·조문·죄 안 됨 자동 강조를 끈다 */
           return (hlSeen(m2) || pnFixed(m2) === '-') ? m0 : pre + '<mark class="hl-' + p[1] + '">' + m2 + '</mark>';
         });
