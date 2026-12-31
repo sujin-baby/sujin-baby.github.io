@@ -375,7 +375,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var last = S.lastBackup ? new Date(S.lastBackup + 'T00:00:00') : null;
     if (last && (Date.now() - last.getTime()) < 7 * 864e5) return;
     S.backupNag = todayStr(); save();
-    setTimeout(function () { toast('💾 기록 백업한 지 일주일이 넘었어요 · 기록 탭 맨 위에서 백업해 두세요'); }, 2500);
+    /* 12/31 (C7): 문제를 풀거나 자료를 읽는 동안에는 띄우지 않고, 화면을 닫은 뒤에 알린다 */
+    var n = 0, tick = function () {
+      if (document.body.style.overflow === 'hidden') { if (++n < 720) setTimeout(tick, 5000); return; }
+      toast('💾 기록 백업한 지 일주일이 넘었어요 · 기록 탭 맨 위에서 백업해 두세요');
+    };
+    setTimeout(tick, 2500);
   }
   function importState(file) {
     var r = new FileReader();
@@ -3280,6 +3285,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var mt = $('#mToday b'); if (mt) mt.textContent = isGP(c) ? '오늘 체크한 G-POINT' : '오늘 들은 강의';
     $('#mTodayTxt').textContent = tN ? (isGP(c) ? tN + uw(c) : '오늘 체크한 ' + tN + uw(c)) : (isGP(c) ? 'G-POINT 없음 · 최근 것으로' : '오늘 체크한 강의 없음 · 최근 것으로');
     $('#mAllTxt').textContent = '체크한 ' + allN + uw(c) + ' 누적';
+    /* 12/31 (B8): 배지는 실제 설정을 보여 준다 — 예전엔 섞기를 꺼도 늘 '섞기 ON'이라고 나왔다 */
+    var rvS = $('#rvPlan .rvp-s');
+    if (rvS) rvS.textContent = (S.qlen >= 999 ? '끝까지' : S.qlen + '문제씩') + ' · 과목 섞기 ' + (S.mix ? '켜짐' : '꺼짐');
     var wrLeft = 0;
     if (wrongN) { var wrs = rvStatus(); wrLeft = wrs.left.length; }
     $('#mWrongTxt').textContent = wrongN ? rvWrongCardText() : '오답 없음';
@@ -3630,7 +3638,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 한 판은 CFQ_N쌍까지 — 강제 목록도 CFQ_N쌍에서 잘리므로, 넘칠 때는 버튼 문구에 (최대 N쌍)을 밝혀 표시와 동작을 맞춘다 (2026-12-29 334eb91 대조 ①) */
       cfb.innerHTML = '<button type="button" class="cf-wl-btn" data-cf-open="all" aria-label="틀린 문항의 바꿔 내는 짝으로 대조 인출">' +
         '<b>🔁 틀린 문항의 ‘바꿔 내는 짝’ ' + cfHit.length + '쌍' + (cfHit.length > CFQ_N ? ' (최대 ' + CFQ_N + '쌍)' : '') + '</b>' +
-        '<span>단서 → 어느 쪽? 대조 인출로 헷갈린 개념을 가릅니다 · 문항 step·오늘 목표 제외</span></button>';
+        '<span>단서 → 어느 쪽? 헷갈린 개념을 견주어 떠올려요 · 오늘 목표 문제 수에는 안 들어가요</span></button>';
       wl.appendChild(cfb);
     }
     /* 프린트(자료실)에서 틀린 문제는 문항 은행 밖에 있어 따로 모아 보여 준다 */
@@ -3753,7 +3761,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else if (mode === 'all' && S.qlen >= ENDLESS) {
       /* [끝까지]도 체크한 진도 범위는 그대로 — 개수 상한(99)만 없앤다 */
       pool = endlessPool();
-      title = '누적 복습 · 끝까지 · 오래된 것부터';
+      title = '누적 복습 · 끝까지 · 복습일 된 것부터';
     } else {
       if (mode === 'today') {
         var rp = recentPool(S.mix ? D.subjects.map(function (s) { return s.id; }) : [S.subj]);
@@ -3769,7 +3777,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
       } else {
         pool = S.mix ? D.subjects.reduce(function (a, s) { return a.concat(poolForSubject(s.id, mode)); }, []) : poolForSubject(S.subj, mode);
-        title = '누적 복습 · 오래된 것부터';
+        title = '누적 복습 · 복습일 된 것부터';
       }
     }
     /* 체크한 진도가 0인 과목은 미수강 단원을 섞지 않고 '1강 입문' 범위만 */
@@ -4673,7 +4681,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#oxBody').innerHTML =
       '<div class="ox-tag">' + (((it.must || it.q.st) ? oxStarHtml(it.must || it.q.st) + ' ' : '')) +
       (oxSk ? '<span class="src-cls ' + oxSk.k + ' q-srcmini hidden" id="oxSrcCls">' + oxSk.t + '</span> ' : '') +
-      '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
+      '<span id="oxTagTxt" class="ox-tagt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
       (it.retry ? '<span class="ox-again">🔁 한 번 더</span>' : sureRowHtml('oxSure')) + '</div>' +
       '<div class="ox-stmt" data-um="' + esc(pnKeyQ(it.q) + ':s') + '">' + oxStmtHtml(it.st) + '</div>' +   /* 12/27: 1줄 OX 문장도 내 표시 구역 */
       '<div class="ox-btns">' +
@@ -6326,7 +6334,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var on = ok ? !!(w && w.guess) : !!(w && w.conf);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.textContent = ok ? (on ? '🎲 찍은 문제 · 내일 다시' : '🎲 찍어서 맞혔어요')
+    b.textContent = ok ? (on ? '🎲 찍은 문제 · 내일 다시' : '🎲 찍었어요')
       : (on ? '😮 확신 오답 ✓' : '😮 확신 오답');
     b.setAttribute('aria-label', ok ? '찍어서 맞힌 문제로 표시' : '확신했는데 틀린 문제로 표시 — 오답 복습에서 먼저 내요');
   }
@@ -6911,6 +6919,42 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<button type="button" class="hlq-rb ok" data-hlr="1">😊 다 떠올렸어요</button>' +
       '<button type="button" class="hlq-rb no" data-hlr="0">😵 헷갈렸어요</button></div></div>';
   }
+  /* 🙈 가린 낱말이 표시 밖(다른 줄 · 보기 원문 · '내 선택' 줄)에 그대로 적혀 있으면 답이 보인다 → 그 자리도 가린다 (12/31)
+     글자는 지우지 않고 감싸기만 하므로 '내 표시' 위치와 화면 줄바꿈은 그대로다 */
+  function hqAlsoOff(w) {
+    $$('span.hq-also').forEach(function (s) {
+      if (w && s.getAttribute('data-hqw') !== w) return;
+      var p = s.parentNode;
+      while (s.firstChild) p.insertBefore(s.firstChild, s);
+      p.removeChild(s); p.normalize();
+    });
+  }
+  function hqAlsoOn(words, onTap) {
+    var seen = {}, W = words.filter(function (w) { if (w.length < 2 || seen[w]) return false; seen[w] = 1; return true; })
+      .sort(function (a, b) { return b.length - a.length; });
+    if (!W.length) return;
+    $$('#qFb .fb-scroll, #qBody .opt').forEach(function (zone) {
+      var tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT, null, false), L = [], n;
+      while ((n = tw.nextNode())) {
+        var pe = n.parentElement;
+        if (pe && !pe.closest('mark.hq,.hq-also,.fb-legend,.hlq-row,.fb-why,.fb-src-line,.fb-memo')) L.push(n);
+      }
+      L.forEach(function (node) {
+        while (node) {
+          var at = -1, hit = '', t = node.data;
+          W.forEach(function (w) { var k = t.indexOf(w); if (k >= 0 && (at < 0 || k < at)) { at = k; hit = w; } });
+          if (at < 0) break;
+          if (at) node = node.splitText(at);
+          var rest = node.data.length > hit.length ? node.splitText(hit.length) : null;
+          var s = document.createElement('span');
+          s.className = 'hq-also'; s.setAttribute('data-hqw', hit);
+          node.parentNode.insertBefore(s, node); s.appendChild(node);
+          s.onclick = function (e) { e.stopPropagation(); onTap(this.getAttribute('data-hqw')); };
+          node = rest;
+        }
+      });
+    });
+  }
   function bindHlQuiz(root, scroller, q) {
     if (!root) return;
     var b = root.querySelector('.hlq-btn');
@@ -6928,17 +6972,28 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 12/10: 모든 키워드를 다시 드러냈을 때만 채점 — 채점하면 간격 반복에 들어간다 */
       if (rate) rate.classList.toggle('hidden', !(on && !left && q));
     }
+    var wordOf = function (m) { return String(m.textContent || '').replace(/\s+/g, ' ').trim(); };
+    /* 한 낱말을 열면 같은 낱말이 있던 자리도 함께 연다 */
+    var reveal = function (w) {
+      marks.forEach(function (m) {
+        if (!m.classList.contains('hq') || wordOf(m) !== w) return;
+        m.classList.remove('hq'); m.classList.add('hq-rv');
+      });
+      hqAlsoOff(w);
+      paint();
+    };
     marks.forEach(function (m) {
-      m.onclick = function () {
-        if (!m.classList.contains('hq')) return;
-        m.classList.toggle('hq', false); m.classList.add('hq-rv');
-        paint();
-      };
+      m.onclick = function () { if (m.classList.contains('hq')) reveal(wordOf(m)); };
     });
     b.onclick = function () {
       on = !on;
+      hqAlsoOff();
       marks.forEach(function (m) { m.classList.toggle('hq', on); m.classList.toggle('hq-rv', false); });
-      if (on && scroller) scroller.scrollTop = 0;
+      if (on) {
+        $$('details', root).forEach(function (d) { d.open = true; });
+        hqAlsoOn(marks.map(wordOf), reveal);
+        if (scroller) scroller.scrollTop = 0;
+      }
       paint(); sfx('tap');
     };
     if (rate) {
@@ -7073,6 +7128,41 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     requestAnimationFrame(function () { measure(); requestAnimationFrame(measure); });
     setTimeout(measure, 220);
   }
+  /* 📏 긴 해설 접기 (12/31 재검토 C7 · 틀린 직후 해설이 보이는 높이의 3배였다)
+     · 먼저 보이는 것: 정답 · 바르게 고친 문장(핵심) · 내가 고른 보기 해설 · 정답 보기 해설 · 암기 카드 · 쉬운 예
+     · 접는 것: 고르지 않은 오답 보기 해설과 선지별 O/X 표 — 글은 하나도 줄이지 않고 한 번 누르면 다 펼쳐진다
+     · 한 번 펼치면 다음 문제부터도 펼친 채로 나온다(접으면 다시 접힌 채로). ㉠~㉥ 개수형은 모든 줄이 답을 정하므로 접지 않는다 */
+  var FB_REST_KEY = 'police-fb-rest';
+  function fbFoldRest(ft, q, pickL, ansL) {
+    if (!ft || !q || (q.o || []).length !== 4 || q.fx === '-') return;
+    var ops = [], tbl = [], org = [];   /* org = '시험지의 틀린 지문' — 고친 문장이 바로 위에 있고 원문은 보기에 있으니 접어 둔다 */
+    [].slice.call(ft.children).forEach(function (e) {
+      if (e.classList.contains('fb-op')) {
+        var k = e.querySelector('.fb-opk'), L = k ? k.textContent.trim() : '';
+        if (!/^[A-D]$/.test(L)) return;
+        if (L === pickL && L !== ansL) e.setAttribute('data-tag', '내가 고른 보기');
+        else if (L === ansL) e.setAttribute('data-tag', '정답 보기');
+        else ops.push(e);
+      } else if (e.classList.contains('fb-judge') && e.querySelector('.fb-jrows') && !q.oxs) tbl.push(e);
+      else if (e.classList.contains('fb-answrong') && e.classList.contains('sm')) org.push(e);
+    });
+    var L = tbl.concat(ops, org);
+    if (!L.length || ft.offsetHeight < 480) return;
+    var sum = 0;
+    L.forEach(function (e) { sum += e.offsetHeight; });
+    if (sum < 90) return;
+    var d = document.createElement('details');
+    d.className = 'fb-rest';
+    d.innerHTML = '<summary><span>' + (ops.length ? '나머지 보기 해설 ' + ops.length + '개' : (tbl.length ? '보기마다 O/X' : '시험지의 틀린 지문')) +
+      '</span><i>' + (ops.length && tbl.length ? '+ 보기마다 O/X' : '') + '</i></summary>';
+    ft.insertBefore(d, ft.querySelector(':scope > .fb-src-line') || ft.querySelector(':scope > .hlq-row'));
+    ops.concat(tbl, org).forEach(function (e) { d.appendChild(e); });
+    try { d.open = localStorage.getItem(FB_REST_KEY) === '1'; } catch (e) {}
+    d.querySelector('summary').onclick = function () {
+      try { localStorage.setItem(FB_REST_KEY, d.open ? '0' : '1'); } catch (e) {}
+      setTimeout(function () { try { if (_fbUpd) _fbUpd(); } catch (e) {} }, 30);
+    };
+  }
   function fb(ok, q, gain, bonus, idk, oi) {
     initFbDrag();
     var el = $('#qFb');
@@ -7125,6 +7215,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok, { noAnsLine: false }) + hlQuizBtnHtml();
     el.querySelector('.fb-text').setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 */
     umPaintZone(el.querySelector('.fb-text'));
+    fbFoldRest(el.querySelector('.fb-text'), q, (function () {
+      if (idk || typeof oi !== 'number' || oi < 0) return '';
+      var pk = (fbIt && fbIt.order && fbIt.order.indexOf) ? fbIt.order.indexOf(oi) : oi;
+      return 'ABCD'.charAt(pk < 0 ? oi : pk);
+    })(), 'ABCD'.charAt(fbAi));
     bindMnNo(el.querySelector('.fb-text'), q);
     bindHlQuiz(el.querySelector('.fb-text'), el.querySelector('.fb-scroll'), q);   /* 🙈 키워드 가리기 → 채점 */
     /* 오답노트 정복 진행도 — '1회 정복 (1번 더 맞히면 졸업)' / '졸업' */
@@ -10015,7 +10110,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       })) +
       (rvLeftN ? '<button class="btn primary wide" id="qRvNext">▶ 남은 ' + rvLeftN + '개 지금 이어서 →</button>' : '') +
       (fnx && !(rvLeftN && fnx.k === 'rv') ? '<button class="btn ' + (rvLeftN ? 'ghost' : 'primary') + ' wide" id="qFlowNext">' +
-        (fnx.k === 'rv' ? '▶ 이어서 ① ' + esc(fnx.n) + '문제' : fnx.k === 'lec' ? '▶ 다음 ② 오늘 강의 문제' : '▶ 다음 ③ 누적 복습 · 오래된 것부터') + '</button>' : '') +
+        (fnx.k === 'rv' ? '▶ 이어서 ① ' + esc(fnx.n) + '문제' : fnx.k === 'lec' ? '▶ 다음 ② 오늘 강의 문제' : '▶ 다음 ③ 누적 복습 · 복습일 된 것부터') + '</button>' : '') +
       (QS.wrongIds.length ? '<button class="btn ghost wide" id="qRetryWrong">🩹 틀린 ' + QS.wrongIds.length + '문제 바로 복습</button>' : '') +
       '<button class="btn ' + (fnx ? 'ghost' : 'primary') + ' wide" id="qAgain">한 번 더</button>' +
       '<button class="btn ghost wide" id="qHome">스테이지로</button></div>';
@@ -17037,6 +17132,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var one = (LR.view === 'one' && total > 0 && LR.mode !== 'wrong');
     var nav = $('#lrNav');
     if (nav) nav.classList.toggle('hidden', !one);
+    /* 12/31: '← 이전 | 메모 | PDF | 다음 →'을 한 줄로 — 아래 고정 바가 화면의 4분의 1을 차지해 지문·해설 자리가 좁았다 */
+    var lfoot = $('#libRead .lr-foot'), mBtn = $('#lrMemoBtn'), pBtn = $('#lrPdf');
+    if (nav && lfoot && mBtn && pBtn) {
+      if (one && mBtn.parentNode !== nav) { nav.insertBefore(mBtn, $('#lrNext')); nav.insertBefore(pBtn, $('#lrNext')); }
+      else if (!one && mBtn.parentNode !== lfoot) { lfoot.appendChild(mBtn); lfoot.appendChild(pBtn); }
+      lfoot.classList.toggle('hidden', one);
+    }
     if (one) swipeTip('-lib');
     var omr = $('#lrOmr'), prog = $('#lrProg'), cnt = $('#lrCount');
     if (omr) omr.classList.toggle('hidden', !one);
@@ -17259,9 +17361,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var cur = lrTabList(lrFlat(p))[LR.idx];
       if (!cur || !cur.it) { b.classList.remove('has'); b.innerHTML = '📝 내 메모'; return; }
       var v = memoTxt(itemKeyFor(p, cur.it)).trim();
-      var nm = cur.it.sec ? '보충지문 ' + cur.it.n : cur.it.n + '번';
       b.classList.toggle('has', !!v);
-      b.innerHTML = '📝 ' + esc(nm) + (v ? ' 메모 ✓' : ' 메모');
+      b.innerHTML = v ? '📝 메모 ✓' : '📝 메모';   /* 몇 번인지는 위 '3 / 32'에 있다 — 이전·다음과 한 줄에 놓는다 */
       return;
     }
     var on = !!memoTxt(printKey(p.i)), cnt = printMemoCount(p.i);
@@ -17536,7 +17637,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       localStorage.setItem(sk, '1');
     } catch (e) { return; }
     setTimeout(function () {
-      var foot = k === '-quiz' ? $('#qFoot') : (k === '-ox' ? $('#oxFoot') : $('#libRead .lr-foot'));
+      var foot = k === '-quiz' ? $('#qFoot') : (k === '-ox' ? $('#oxFoot') : $('#lrNav'));
       if (!foot || foot.offsetParent === null) return;
       var old = $('.swipe-tip', foot);
       if (old) old.parentNode.removeChild(old);

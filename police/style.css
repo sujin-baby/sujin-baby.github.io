@@ -4586,3 +4586,128 @@ body.n3-on{overflow:hidden}
 /* 12/31 1줄 OX '한 번 더' 표시 · 섞기 비율 설명 */
 .ox-again{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;background:#eef2ff;color:#3730a3}
 .switch-row small{display:block;margin-top:2px;font-size:13px;font-weight:500;opacity:.75}
+
+/* ============================================================================
+   2026-12-31 재검토 5묶음 — 읽기·누르기·화면 정리
+   ① 가린 키워드는 낱말도 도형도 안 보이게 (B1)      ② 발문 부정어는 색이 아니라 모양으로 (B11)
+   ③ 긴 해설은 핵심부터, 나머지 보기는 접기 (C7)       ④ 학습 글자 13px 이상 · 핵심 줄 16px (C14)
+   ⑤ 흐린 글자·움직임 (C15)   ⑥ 입력칸 16px (C16)     ⑦ 자료실 아래 바 한 줄 · 1줄 OX 태그 줄 · 알림 자리
+   ============================================================================ */
+
+/* ① 가린 상태에서 ⭕/△가 보이면 결론이 드러난다 → 도형도 함께 숨긴다 */
+mark.hq::before,mark.hq::after{display:none!important}
+.hq-also{color:transparent!important;background:#2B3346;border-radius:5px;cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* ② 해설의 빨강은 '된다' 하나만 뜻한다 — 발문의 '옳지 않은·틀린'은 회색 상자 + 굵은 밑줄 */
+mark.dw.neg{color:#fff;background:rgba(203,213,225,.2);padding:1px 5px 2px;border-radius:6px;font-weight:900;
+  text-decoration-color:#e2e8f0;text-decoration-thickness:3px;text-underline-offset:4px}
+
+/* ③ 나머지 보기 접기 */
+.fb-rest{margin:4px 0 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)}
+.fb-rest>summary{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 12px;cursor:pointer;list-style:none;
+  font-size:14px;font-weight:800;color:var(--ink)}
+.fb-rest>summary::-webkit-details-marker{display:none}
+.fb-rest>summary::after{content:'펼치기 ▾';margin-left:auto;font-size:13px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.fb-rest[open]>summary::after{content:'접기 ▴'}
+.fb-rest>summary i{font-style:normal;font-size:13px;font-weight:700;color:var(--ink3)}
+.fb-rest>.fb-op,.fb-rest>.fb-judge{margin-left:8px;margin-right:8px}
+/* 내가 고른 보기 · 정답 보기 이름표 — 글자는 해설 본문에 넣지 않고 겉에만 붙인다 */
+.fb-op[data-tag]{position:relative;padding-top:30px}
+.fb-op[data-tag]::before{content:attr(data-tag);position:absolute;left:10px;top:8px;font-size:13px;font-weight:800;line-height:1.3;color:var(--ink2)}
+
+/* ④ 글자 크기 — 외울 핵심 줄이 본문보다 작지 않게, 학습 글자는 13px 이상 */
+#quiz .fb-key,#oxq .fb-key,.mi-body .fb-key{font-size:16px;line-height:1.7}
+.fb-fix-k,.fb-tag,.fb-answrong-k,.fb-whywrong,.fb-neg-badge,.fb-ansline span,.fb-morehint,.fb-judge-h,.fb-judge-h span,
+.fb-mn-h,.src-txt,.pn-tip i,.fachip .fa-k,.fachip .fa-ox{font-size:13px}
+.fachip .fa-tap{font-size:13px;color:var(--ink2)}
+.fachip .fa-v{font-size:14px;line-height:1.55}
+.fb-answrong-t,.fb-answrong.sm .fb-answrong-t,.fb-jrow,.fb-jrow span{font-size:14px;line-height:1.6}
+.pn-tip,p.pn-tip{font-size:13.5px;line-height:1.6}
+.fb-mn-t,.fb-mn-d{font-size:14px;line-height:1.6}
+.fb-tbl summary i{font-size:13px}
+.why-chip{min-height:38px;font-size:13px}
+.fb-mn-no{min-height:36px;padding:6px 12px;font-size:13px}
+/* 기록 탭 */
+.wi-q{font-size:14px;line-height:1.6}
+.wi-e,.wi-e summary{font-size:13.5px;line-height:1.65}
+.wi-tag,.wi-ol,.wi-lead,.pi-sub,.prog-item .pi-top i,.ret-h i,.ret-row,.ret-row i,.ret-row span,.mem-note,.cal-note,
+.mem-delta,.mem-legend,.mem-legend span,.mr-n,.stat span,#view-stats .tiny,#view-memo .tiny{font-size:13px}
+.ret-h{font-size:14px}
+.wk-name{font-size:13px}
+.cf-wl-btn span{font-size:13px}
+.prog-item .pi-top{gap:10px;font-size:14px}
+.prog-item .pi-top i{flex:0 0 auto;white-space:nowrap}
+.weak-list + .btn{margin-top:12px}
+.stat-grid{margin-top:14px}
+.wi-del,.wi-cf{position:relative;min-height:34px;padding:6px 12px;font-size:13px}
+.wi-del::after,.wi-cf::after{content:'';position:absolute;left:-4px;right:-4px;top:-5px;bottom:-5px}
+/* 복습 탭 */
+.freq-note,.freq-note b{font-size:13px;line-height:1.65}
+.mode-body i,.mode-card.rv-row .mode-body i,.wc-body i,.wc-go,.search-trigger i,.rvp-s{font-size:13px}
+.wc-body b{font-size:13.5px}
+.rvp-list li,.rvp-list li b,.rvp-list li span{font-size:13.5px}
+.rv-gh-b{font-size:12.5px}
+#view-review .sec-title .sec-note,#view-stats .sec-title .sec-note{display:block;margin:3px 0 0;font-size:13px;line-height:1.5}
+/* 스테이지 */
+.nlabel,.nlabel.left{font-size:13px}
+.unit-banner .ub-t{font-size:13.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.unit-banner .ub-p{color:var(--ink3)}
+.stm-k,.stm-cmeta,.stm-course,.stm-foot span,.stm-lg,.stl-item,.stl-tail,#view-stage .foot-note,.st-qbtn{font-size:13px}
+.stl-tail{color:var(--ink2)}
+.stm-course,.stm-wrong-go{position:relative;min-height:30px}
+.stm-course::after,.stm-wrong-go::after{content:'';position:absolute;left:-6px;right:-6px;top:-7px;bottom:-7px}
+/* 암기·자료 탭 */
+.card-stat span,.fc-hint,.fc-tag{font-size:13px}
+.card-stat .mini{min-height:38px;padding:6px 12px;font-size:13px}
+/* 자료실 번호판의 ✓✗△ */
+.lr-omr .omr-g{font-size:11px;right:1px;bottom:0}
+
+/* ⑤ 대비 4.5:1 이상 · 움직임 줄이기 설정을 켜면 계속 도는 움직임을 멈춘다 */
+.weak-item b{color:#FDBA74}
+.wk-bar{background:rgba(255,255,255,.14)}
+.st-main-cta .ct-steps,#ctaToday .ct-steps{font-size:13px;font-weight:700;color:#fff}
+#ctaToday .ct-steps i,#ctaToday .ct-steps i.ok,#ctaToday .ct-steps em{opacity:1}
+#ctaToday .ct-steps i.now{font-weight:900;text-decoration-thickness:2px}
+@media(prefers-reduced-motion:reduce){
+  .node.current::after,.q-prog-gloss,.q-prog>i,.q-prog.pop{animation:none!important}
+}
+
+/* ⑥ 입력칸 글자 16px — 아이폰이 입력할 때 화면을 확대하지 않게 */
+.qmemo-in,.qmemo.imemo .qmemo-in,.mm-strip .qmemo-in,.mm-sumcard .qmemo-in,#lrMemoSheetIn,.ai-askrow textarea,.ai-keyrow input,
+.sch-q input,.s-input,.mn-formrow input,.mn-formrow textarea,.mn-formrow select,.gb-fl input{font-size:16px}
+.qmemo-in::placeholder,.sch-q input::placeholder,.s-input::placeholder{font-size:14px}
+.s-input-wrap:focus-within,.sch-q:focus-within{outline:2px solid var(--c);outline-offset:1px}
+
+/* ⑦-1 자료실 한 장씩: 이전 | 메모 | PDF | 다음 한 줄 */
+#libRead .lr-nav{grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);gap:7px;padding:7px 12px calc(7px + var(--safe-b))}
+#libRead .lr-nav button,#libRead .lr-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 10px;
+  border-radius:11px;font-size:13.5px;font-weight:800;text-decoration:none;white-space:nowrap}
+#libRead .lr-nav #lrMemoBtn,#libRead .lr-nav #lrPdf{background:var(--card2);border:1px solid var(--line2);color:var(--ink2)}
+#libRead .lr-nav #lrMemoBtn.has{color:var(--ink);border-color:var(--ink3)}
+body.kbmemo #lrNav{display:none!important}
+.lr-tinfo b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;font-size:14px}
+.lr-tinfo i{-webkit-line-clamp:1}
+/* ⑦-2 1줄 OX 태그 줄 — 큰 알약 안에 이름표가 뒤섞이지 않게 각각 따로 */
+#oxq .ox-tag{align-self:stretch;background:none;border:0;padding:0;overflow:visible;white-space:normal;max-width:none;margin-bottom:12px}
+.ox-tag .ox-tagt{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line2);
+  font-size:13px;font-weight:800;color:var(--ink2);line-height:1.4}
+#oxq .ox-again{background:rgba(251,191,36,.12);color:#FCD34D;border:1px solid rgba(251,191,36,.4)}
+.ox-foot button,#qFoot .btn{white-space:nowrap}
+/* ⑦-3 알림은 공부 화면에서는 위쪽에 — 해설·다음 버튼을 덮지 않고, 눌러도 아래 버튼이 눌린다 */
+.toast{pointer-events:none}
+body:has(#quiz:not(.hidden)) .toast,body:has(#oxq:not(.hidden)) .toast,body:has(#libRead:not(.hidden)) .toast{
+  bottom:auto;top:calc(54px + var(--safe-t))}
+/* ⑧ 자잘한 어긋남 */
+mark.kw.hl-u{margin-left:0;margin-right:0}   /* 도형이 없는 밑줄 표시는 앞뒤를 벌리지 않는다 — 줄 첫머리에 오면 들여쓴 것처럼 보였다 */
+.oxr-btns .btn{padding-left:8px;padding-right:8px;font-size:15px;white-space:nowrap}
+.oxr-s{font-size:14px}
+.oxr-note{font-size:13px}
+.mode-card:not(.rv-row) .mode-body i{white-space:normal;overflow:visible;line-height:1.45}
+.rv-chev{font-size:17px}
+.fb-rest>.fb-answrong{margin:0 8px 10px}
+/* ⑨ 스위치 줄: 설명 글자가 스위치에 붙지 않게 · 기록 탭 오답 카드의 ㉠~㉤ 지문 */
+.switch-row{gap:14px}
+.switch-row .switch{flex:none}
+.wi-q .wi-ol{font-size:13.5px;line-height:1.5;margin-top:3px}
+.wrong-item .wi-e{font-size:13px;line-height:1.5}

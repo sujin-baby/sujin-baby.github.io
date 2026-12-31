@@ -12,7 +12,7 @@
    · sessionStorage에 못 쓰는 환경에서는 새로고침을 반복하지 않고 바로 배너만 띄운다 */
 (function () {
   var RETRY_KEY = 'police_boot_retry_v1';
-  var VER = '202612312009';
+  var VER = '202612312018';
   var WAIT_MS = 1800;
   function isReady() { return document.documentElement.dataset.appReady === '1'; }
   function clearPoliceCaches(cb) {
@@ -98,7 +98,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202612312009">
+<link rel="stylesheet" href="style.css?v=202612312018">
 </head>
 <body>
 
@@ -242,8 +242,8 @@
       <button class="pr-mix" id="prMix" type="button">🔀 다른 과목 5문제 섞기</button>
     </div>
     <div class="tile-grid">
-      <button class="tile" id="ctaAll"><span class="t-ico">🌀</span><b>누적 복습</b><i id="tileAllSub">오래 안 본 것부터</i></button>
       <button class="tile" id="ctaWrong"><span class="t-ico">🩹</span><b>오답 집중</b><i id="tileWrongSub">오답 없음</i></button>
+      <button class="tile" id="ctaAll"><span class="t-ico">🌀</span><b>누적 복습</b><i id="tileAllSub">복습일 된 것부터</i></button>
       <button class="tile" id="ctaCards"><span class="t-ico">🃏</span><b>10초 암기 카드</b><i id="tileCardSub">배운 진도</i></button>
       <button class="tile" id="ctaBlank"><span class="t-ico">🧩</span><b>빈칸 채우기</b><i id="tileBlankSub">배운 진도</i></button>
     </div>
@@ -336,12 +336,12 @@
 
   <!-- 🧠 뇌과학 추천 루틴 (v7.3.28) — 어떤 버튼을 어떤 순서로 누를지 헷갈리지 않게 맨 위에 한 장만 -->
   <details class="rv-plan" id="rvPlan">
-    <summary><span class="rvp-t">🧠 추천 순서</span><span class="rvp-s">10문제씩 · 섞기 ON</span></summary>
+    <summary><span class="rvp-t">🧠 추천 순서</span><span class="rvp-s">10문제씩</span></summary>
     <div class="rvp-body">
       <ol class="rvp-list">
         <li><b>오답 집중 복습</b> <span>— 틀린 것 먼저</span></li>
         <li><b>오늘 들은 강의</b> <span>— 배운 날 바로 인출</span></li>
-        <li><b>누적 복습</b> <span>— 오래된 것부터</span></li>
+        <li><b>누적 복습</b> <span>— 복습일 된 것부터</span></li>
         <li><b>1줄 OX 회독</b> <span>— 틈날 때 가볍게</span></li>
         <li><b>프린트 오답 · 미니 모의고사</b> <span>— 주 1~2회</span></li>
       </ol>
@@ -349,13 +349,18 @@
   </details>
 
   <button class="search-trigger" data-search="1"><span>🔍</span><b>키워드 검색</b><i>불심검문 · 공소시효 · 두문자 · 장정훈</i></button>
-  <!-- ① 오늘 — 항상 펼침 · 큰 카드 4개 고정 (오늘 들은 강의 → 누적 복습 → 오답 집중 → 자기 전 3문항) -->
+  <!-- ① 오늘 — 항상 펼침 · 큰 카드 4개 고정 (추천 순서와 같게: 오답 집중 → 오늘 들은 강의 → 누적 복습 → 자기 전 3문항) -->
   <section class="rv-group rv-today" id="rvTodayGrp" aria-label="오늘">
     <div class="rv-gh">
       <span class="rv-gh-t">오늘</span>
       <span class="rv-gh-b" id="rvTodayBadge">4개</span>
     </div>
     <div class="cards">
+      <button class="mode-card" id="mWrong">
+        <span class="mode-ico">🩹</span>
+        <span class="mode-body"><b>오답 집중 복습</b><i id="mWrongTxt">-</i></span>
+        <span class="mode-go">›</span>
+      </button>
       <button class="mode-card" id="mToday">
         <span class="mode-ico">📅</span>
         <span class="mode-body"><b>오늘 들은 강의</b><i id="mTodayTxt">-</i></span>
@@ -363,12 +368,7 @@
       </button>
       <button class="mode-card" id="mAll">
         <span class="mode-ico">🌀</span>
-        <span class="mode-body"><b>누적 복습 · 오래된 것부터</b><i id="mAllTxt">-</i></span>
-        <span class="mode-go">›</span>
-      </button>
-      <button class="mode-card" id="mWrong">
-        <span class="mode-ico">🩹</span>
-        <span class="mode-body"><b>오답 집중 복습</b><i id="mWrongTxt">-</i></span>
+        <span class="mode-body"><b>누적 복습 · 복습일 된 것부터</b><i id="mAllTxt">-</i></span>
         <span class="mode-go">›</span>
       </button>
       <button class="mode-card hidden" id="mNight">
@@ -521,9 +521,9 @@
   <div class="stat-grid">
     <div class="stat" style="display:none"><b id="stStreak">0</b><span>연속 학습일</span></div>
     <div class="stat" style="display:none"><b id="stXp">0</b><span>P</span></div>
-    <div class="stat wide"><b id="stAcc">-</b><span>정답률</span></div>
+    <div class="stat"><b id="stAcc">-</b><span>정답률</span></div>
     <div class="stat" style="display:none"><b id="stAns">0</b><span>푼 문제</span></div>
-    <div class="stat wide"><b id="stToday">0</b><span>오늘 체크한 강의</span></div>
+    <div class="stat"><b id="stToday">0</b><span>오늘 체크한 강의</span></div>
   </div>
   <div id="stRet7" class="ret-card"></div>
   <div id="stCal" class="ret-card"></div>
@@ -803,8 +803,8 @@
 
 <div id="night3" class="night hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="nightTitle"></div>
 
-<script src="lib.js?v=202612312009"></script>
-<script src="data.js?v=202612312009"></script>
-<script src="app.js?v=202612312009"></script>
+<script src="lib.js?v=202612312018"></script>
+<script src="data.js?v=202612312018"></script>
+<script src="app.js?v=202612312018"></script>
 </body>
 </html>
