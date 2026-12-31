@@ -3686,6 +3686,13 @@ mark.um-yellow.hl-u{color:#FDE68A;text-decoration-color:#fbbf24}
 .lr-fbg .lr-fbtn{width:auto;flex:1 1 auto;min-width:0}
 .lr-fbg-n{margin:6px 0 0;font-size:12px;font-weight:900;letter-spacing:.02em;color:var(--ink3)}
 .lr-fbg-n:first-child{margin-top:0}
+/* 12/31 판단표 빈칸 — 왼쪽 이름, 오른쪽 버튼 */
+.lr-fgr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.lr-fgr:first-child{border-top:0;padding-top:0}
+.lr-fgr .lr-fbg-n{flex:1 1 auto;min-width:0;margin:0;font-size:13.5px;font-weight:700;letter-spacing:-.2px;line-height:1.5;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.lr-fgr .lr-fbg{flex:0 0 auto;flex-wrap:nowrap;max-width:62%}
+.lr-fgr .lr-fbtn{flex:0 1 auto;min-width:46px;min-height:44px;align-items:center;justify-content:center;text-align:center;padding:7px 10px}
+.lr-fgr .lr-fbtn .lr-fans{display:none}
 .lr-fbtn.pick{border-color:rgba(110,139,255,.62);background:rgba(110,139,255,.16);color:var(--ink)}
 .lr-fans{flex:0 0 auto;font-style:normal;font-size:12px;font-weight:900;color:#8ee8c4;padding-top:2px}
 .lr-rb.on{border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.10)}
@@ -4699,7 +4706,7 @@ body.kbmemo #lrNav{display:none!important}
 body:has(#quiz:not(.hidden)) .toast,body:has(#oxq:not(.hidden)) .toast,body:has(#libRead:not(.hidden)) .toast{
   bottom:auto;top:calc(54px + var(--safe-t))}
 /* ⑧ 자잘한 어긋남 */
-mark.kw.hl-u{margin-left:0;margin-right:0}   /* 도형이 없는 밑줄 표시는 앞뒤를 벌리지 않는다 — 줄 첫머리에 오면 들여쓴 것처럼 보였다 */
+mark.kw.hl-u,mark.kw.kwl.kwj.hl-u{margin-left:0;margin-right:0}   /* 도형이 없는 밑줄 표시는 앞뒤를 벌리지 않는다 — 줄 첫머리에 오면 들여쓴 것처럼 보였다 */
 .oxr-btns .btn{padding-left:8px;padding-right:8px;font-size:15px;white-space:nowrap}
 .oxr-s{font-size:14px}
 .oxr-note{font-size:13px}
@@ -4711,3 +4718,9 @@ mark.kw.hl-u{margin-left:0;margin-right:0}   /* 도형이 없는 밑줄 표시�
 .switch-row .switch{flex:none}
 .wi-q .wi-ol{font-size:13.5px;line-height:1.5;margin-top:3px}
 .wrong-item .wi-e{font-size:13px;line-height:1.5}
+/* 12/31 지문 펼치기·힌트·확신 버튼 — 모양은 그대로, 눌리는 범위만 넓힘 (26→36, 30→40). 아래 선택지와는 겹치지 않게 */
+.q-stick-btns .hint-btn::after{top:-6px;bottom:-9px;left:-3px;right:-10px}
+.q-stick .q-stem-tg{position:relative}
+.q-stick .q-stem-tg::after{content:"";position:absolute;top:-6px;bottom:-9px;left:-10px;right:-3px}
+#quiz #qSure{position:relative}
+#quiz #qSure::after{content:"";position:absolute;left:-6px;right:-6px;top:-5px;bottom:-5px}
