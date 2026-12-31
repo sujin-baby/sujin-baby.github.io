@@ -90,6 +90,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!tc || !tc.units || !tc.units[Number(tp[1])]) { try { console.warn('q.tp 무시(없는 단원):', q.i, q.tp); } catch (e) {} delete q.tp; }
         else q.tp = tp[0] + ':' + Number(tp[1]);
       }
+      /* 12/31: 모의고사·기출·옛 각론처럼 다른 강좌에서 온 문항은 강의 표시(q.lm)로 주제를 정한다 —
+         같은 주제가 'c4215:3'·'ex25b_crim:0'·'crim_g:5'로 흩어져 약점 단원 통계가 쪼개지던 것 */
+      if (!q.tp && q.lm && q.lm.c !== q.c && COURSE[q.lm.c]) {
+        var lu = COURSE[q.lm.c].units, ln = Number(q.lm.l);
+        for (var li = 0; li < lu.length; li++) {
+          if (ln < lu[li].a || ln > lu[li].b) continue;
+          var lb = (lu[li].bs || []).filter(function (b) { return b[0] === q.lm.c; })[0];
+          q.tp = q.lm.c + ':' + (lb ? Number(lb[1]) : li);
+          break;
+        }
+      }
       if (q.l != null) {
         q.l = Number(q.l);
         var m = QL[q.c] || (QL[q.c] = {});
@@ -2966,7 +2977,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (hy.length) return hy;                     /* lm 매핑이 있는 강의 → 매핑 문항만 */
       return ui < 0 ? [] : poolForUnit(cid, ui);   /* 매핑 없는 강의 → 안전하게 단원 fallback */
     }
-    if (ui < 0) return lecQs(cid, n).slice();
+    /* 12/31: 모의고사 해설 강의는 단원이 아니라 그 강의에서 푼 문항만 (전범위 모의고사라 단원 구간이 뜻이 없다) */
+    if (ui < 0 || lecQs(cid, n).length) return lecQs(cid, n).slice();
     // 그 강의가 속한 단원의 문제 (강좌별 단원 구간이 회차 기준으로 나뉘어 있어도 문제은행은 기준 강좌에서 가져온다)
     // + 그 강의에서 해설하는 모의고사 문항(q.l)
     return addUniq(poolForUnit(cid, ui), lecQs(cid, n));
@@ -2980,29 +2992,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       });
       return out;
     }
-    if (lmHybrid(cid)) {
-      /* 하이브리드 과목: 체크한 강의마다 — lm 매핑이 있는 강의는 매핑 문항만, 없는 강의는 단원 fallback */
-      nums.forEach(function (n) { addUniq(out, poolForLecture(cid, n)); });
-      return out;
-    }
-    c.units.forEach(function (u, i) {
-      var hit = nums.some(function (n) { return n >= u.a && n <= u.b; });
-      if (hit) out = out.concat(poolForUnit(cid, i));
-    });
-    nums.forEach(function (n) { var lq = lecQs(cid, n); if (lq.length) addUniq(out, lq); });
+    /* 12/31 (N2): 강의마다 그 강의 문항만 모은다. 예전에는 강의 표시(q.lm)가 있는 강좌도 단원 전체를 열어
+       '오늘 들은 강의' 문제 가운데 실제 그 강의 것이 9~20%뿐이었고, 13개 강의는 0개였다 */
+    nums.forEach(function (n) { addUniq(out, poolForLecture(cid, n)); });
     return out;
   }
+  /* 과목에서 가장 최근에 체크한 날짜 — '오늘 들은 강의'는 이 날짜에 체크한 강의만 낸다.
+     12/31: 강좌마다 '마지막 체크 날짜'를 따로 보면 몇 달 전에 끝낸 강좌의 마지막 강의까지 오늘 것에 섞였다 */
+  function lastCheckDate(subjId) {
+    var best = '';
+    SUBJ[subjId].courses.forEach(function (c) { var d = latestLectures(c.id).date; if (d > best) best = d; });
+    return best;
+  }
   function poolForSubject(subjId, numsFilter) {
-    var s = SUBJ[subjId], out = [];
+    var s = SUBJ[subjId], out = [], day = numsFilter === 'today' ? lastCheckDate(subjId) : '';
     s.courses.forEach(function (c) {
       var nums = checkedNums(c.id);
       if (numsFilter === 'today') {
-        var m = ckMap(c.id), t = todayStr();
-        nums = Object.keys(m).filter(function (n) { return m[n] === t; }).map(Number);
-        if (!nums.length) {
-          var lt = latestLectures(c.id);
-          nums = lt.nums;
-        }
+        var m = ckMap(c.id);
+        nums = day ? nums.filter(function (n) { return m[n] === day; }) : [];
       }
       out = out.concat(poolForCourse(c.id, nums));
     });
@@ -3028,9 +3036,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       return q.s === S.subj;
     });
   }
-  function wrongInScope(q) {
-    if (q && q.lm && (LM_COURSE[q.lm.c] || lmHybrid(q.lm.c))) return !!scopeKeys()['l:' + q.lm.c + ':' + Number(q.lm.l)];
-    return inScope(q);
+  function wrongInScope(q) { return inScope(q); }   /* 12/31: 누적 복습과 같은 기준으로 하나로 */
+  /* 오늘 풀 '들은 강의' 문항 (12/31): 섞기일 때 오늘 체크한 과목이 하나라도 있으면 그 과목만 */
+  function recentPool(subjIds) {
+    var t = todayStr(), hot = subjIds.filter(function (id) { return lastCheckDate(id) === t; });
+    return { today: !!hot.length, pool: (hot.length ? hot : subjIds).reduce(function (a, id) { return addUniq(a, poolForSubject(id, 'today')); }, []) };
   }
   function poolWrong() {
     var all = poolWrongAll();
@@ -3532,7 +3542,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var QS = null;
   function startSession(mode, opt) {
     opt = opt || {};
-    var pool = [], title = '';
+    var pool = [], title = '', fillPool = [];
     if (mode === 'lecture') {
       pool = poolForLecture(opt.cid, opt.n);
       title = COURSE[opt.cid].name + ' ' + opt.n + (isGP(COURSE[opt.cid]) ? ' 포인트' : '강');
@@ -3578,15 +3588,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       pool = endlessPool();
       title = '누적 복습 · 끝까지 · 오래된 것부터';
     } else {
-      pool = S.mix ? D.subjects.reduce(function (a, s) { return a.concat(poolForSubject(s.id, mode)); }, []) : poolForSubject(S.subj, mode);
-      title = mode === 'today' ? '오늘 들은 강의' : '누적 복습 · 오래된 것부터';
+      if (mode === 'today') {
+        var rp = recentPool(S.mix ? D.subjects.map(function (s) { return s.id; }) : [S.subj]);
+        pool = rp.pool;
+        title = rp.today ? '오늘 들은 강의' : '최근 들은 강의';
+        /* 12/31 (N2): 연결된 문제가 없거나 모자란 강의는 '1강 입문'으로 떨어지지 않고, 이미 배운 범위의 복습 문제로 채운다 */
+        if (pool.length < S.qlen) {
+          var inRp = {};
+          pool.forEach(function (q) { inRp[q.i] = 1; });
+          fillPool = (S.mix ? allScopePool() : scopeQPool(S.subj)).filter(function (q) { return !q.gp && !inRp[q.i]; });
+          if (fillPool.length && pool.length) title = title.replace('들은 ', '') + ' ' + pool.length + '개 + 전에 배운 것 ' + Math.min(fillPool.length, S.qlen - pool.length) + '개';
+          else if (fillPool.length) { title = '전에 배운 것 복습'; toast('이 강의에 연결된 문제가 아직 없어서, 전에 배운 것으로 복습해요'); }
+        }
+      } else {
+        pool = S.mix ? D.subjects.reduce(function (a, s) { return a.concat(poolForSubject(s.id, mode)); }, []) : poolForSubject(S.subj, mode);
+        title = '누적 복습 · 오래된 것부터';
+      }
     }
     /* 체크한 진도가 0인 과목은 미수강 단원을 섞지 않고 '1강 입문' 범위만 */
-    if (!pool.length && (mode === 'all' || mode === 'speed' || mode === 'today')) {
+    if (!pool.length && !fillPool.length && (mode === 'all' || mode === 'speed' || mode === 'today')) {
       pool = beginnerPool(S.mix ? null : S.subj);
       if (pool.length) title = title + ' · 1강 입문';
     }
-    if (!pool.length) {
+    if (!pool.length && !fillPool.length) {
       if (mode === 'wrong') {
         var outW = poolWrongOutN();
         toast(outW ? '오늘 낼 진도 안 오답은 없고, 진도 밖 오답 ' + outW + '건은 오답노트에 있어요' : '아직 오답이 없어요. 먼저 문제를 풀어 주세요.');
@@ -3627,8 +3651,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var restN = Math.max(0, rs.left.length - pick.length);
       var outWN = poolWrongOutN();
       title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 오늘 남은 ' + restN + '개 더' : '') + (outWN ? ' · 진도 밖 ' + outWN + '건' : '');
-    } else if (mode === 'all' || mode === 'today') pick = spacedPick(pool, n);   /* 🗓️ 안 푼 것·오래된 것 먼저 */
-    else pick = qs(pool, n);
+    } else if (mode === 'all' || mode === 'today') {
+      pick = pool.length ? spacedPick(pool, n) : [];   /* 🗓️ 안 푼 것·오래된 것 먼저 */
+      if (fillPool.length) pick = pick.concat(spacedPick(fillPool, Math.min(fillPool.length, S.qlen - pick.length)));
+    } else pick = qs(pool, n);
     var items = pick.map(function (q) {
       /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
       var order = opt.keepOrder ? q.o.map(function (_, i) { return i; }) : optOrder(q);
@@ -10555,8 +10581,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         nums.forEach(function (n) {
           set['l:' + c.id + ':' + n] = 1;            /* 모의고사 문항(q.l)은 해설 강의 체크로 연다 */
           var ui = unitIndex(c.id, n);
-          if (ui < 0) return;
-          unitBanks(c.id, ui).forEach(function (b) { set['b:' + b[0] + ':' + Number(b[1])] = 1; });
+          if (ui < 0 || (!LM_COURSE[c.id] && lecQs(c.id, n).length)) return;
+          unitBanks(c.id, ui).forEach(function (b) {
+            set['b:' + b[0] + ':' + Number(b[1])] = 1;
+            /* 'u:' = 강의별 표시가 없는 강좌(기출 총정리·네친구 등)를 들어 단원 전체가 열린 것 */
+            if (!LM_COURSE[c.id]) set['u:' + b[0] + ':' + Number(b[1])] = 1;
+          });
         });
       });
     });
@@ -10568,6 +10598,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var set = scopeKeys();
     if (q.gp) return !!set['g:' + q.c + ':' + q.gp];
     if (q.lm && lmHybrid(q.lm.c)) return !!set['l:' + q.lm.c + ':' + Number(q.lm.l)];   /* 12/28 ⑧: 매핑 강의가 열려야만 */
+    /* 12/31 (N3): 강의 표시가 있는 문항은 그 강의를 들었을 때 열린다(강의 화면과 누적 복습이 같은 기준).
+       모의고사는 해설 강의로, 강의별 표시가 없는 강좌는 단원으로도 열린다 */
+    if (q.lm && LM_COURSE[q.lm.c]) {
+      if (set['l:' + q.lm.c + ':' + Number(q.lm.l)] || (q.l != null && set['l:' + q.c + ':' + q.l])) return true;
+      return !!set['u:' + (q.tp || (q.c + ':' + q.u))];
+    }
     if (q.l != null && set['l:' + q.c + ':' + q.l]) return true;
     if (q.tp) return !!set['b:' + q.tp];
     if (q.l != null) return false;
