@@ -2827,6 +2827,68 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '';
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ---------- 해설 속 판례 사건번호 숨김 (2026-12-31 · 수진 님 "해설에 대법원몇도 이건 없어도 될 것 같아 어차피 안 봄") ----------
+     · data.js·lib.js 원본의 사건번호(대법원 91도3149·대법 69도692·헌법재판소 93헌바45 · 대판 99두2611 등)는
+       판례 원문 검증용으로 그대로 두고, 화면에 그릴 때만 인용을 깔끔히 걷어 낸다.
+     · 형광펜 색은 인용이 붙은 원문 기준으로 이미 칠한 뒤라, hideCaseHtml 로 완성된 HTML의 글자 노드에서만 뺀다
+       (색·밑줄·⭕/△ 판정이 인용 때문에 바뀌지 않게).
+     · 괄호 인용 (대법원 2005도3832) / 줄머리 인용 "② 대법원 2010도1017 — " / 문장 속 "…는" 인용("판례는") /
+       문장 끝 "— 대법원 97도2812." 까지 처리. */
+  var HC_COURT = '(?:대\\s*법\\s*원|대\\s*법|대\\s*판|헌\\s*재|헌\\s*법\\s*재\\s*판\\s*소)';
+  var HC_KIND = '(?:형상|헌바|헌가|헌마|헌라|헌다|전도|감도|초기|재도|도|모|두|다|누)';
+  var HC_CORE = '\\d{2,4}\\s?' + HC_KIND + '\\s?\\d+';
+  var HC_SEQ = HC_CORE + '(?:\\s*[·,]\\s*(?:' + HC_CORE + '|\\d+))*';
+  var HC_DATE = '\\d{4}\\.\\s*\\d{1,2}\\.\\s*\\d{1,2}\\.?\\s*,?\\s*';
+  var HC_SUF = '(?:\\s*(?:전원합의체|전합))?(?:\\s*(?:판결|결정))?(?:\\s*계열)?(?:\\s*로(?:\\s*판례\\s*변경)?)?';
+  var HC_CITE = '(?:' + HC_COURT + '\\s*)?(?:' + HC_DATE + '\\s*)?(?:선고\\s*)?' + HC_SEQ + HC_SUF;
+  var HC_RX_NEST = new RegExp('\\(\\s*헌\\s*재\\s*\\(\\s*' + HC_SEQ + '\\s*\\)\\s*\\)', 'g');
+  var HC_RX_PAREN = new RegExp('\\(\\s*' + HC_CITE + '\\s*\\)', 'g');
+  var HC_RX_HEAD = new RegExp('^([ \\t]*(?:[①-⑩㉠-㉯][ \\t]*)*(?:\\[[^\\]\\n]{1,10}\\]\\s*)*)' + HC_CITE + '[ \\t]*(?:—|–|-|:|·)?[ \\t]*');
+  var HC_RX_DASH = new RegExp('\\s*[—–-]\\s*' + HC_CITE + '\\.', 'g');
+  var HC_RX_PART = new RegExp('(' + HC_CITE + ')(\\s?)(는|은|이|가|의|에도|에서|에게|부터|까지)', 'g');
+  var HC_RX_CITE = new RegExp(HC_CITE, 'g');
+  var HC_RX_LEFTOVER = /^[ \t]*(?:[①-⑩㉠-㉯][ \t]*){1,4}$/;
+  function hideCaseNo(s) {
+    if (!s) return s;
+    var t = String(s);
+    if (!/\d/.test(t)) return s;
+    t = t.replace(HC_RX_NEST, '');
+    t = t.replace(HC_RX_PAREN, '');
+    t = t.replace(HC_RX_DASH, '.');
+    t = t.replace(HC_RX_PART, function (m0, cite, sp, josa) {
+      var j = josa === '은' ? '는' : (josa === '이' ? '가' : josa);
+      return '판례' + j;
+    });
+    var lines = t.split('\n'), out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i], m = HC_RX_HEAD.exec(ln);
+      if (m) {
+        var rest = (m[1] + ln.slice(m[0].length)).replace(/\s+$/, '');
+        if (!rest.trim() || HC_RX_LEFTOVER.test(rest)) continue;
+        ln = rest;
+      }
+      out.push(ln);
+    }
+    t = out.join('\n');
+    t = t.replace(HC_RX_CITE, '');
+    t = t.replace(/\(\s*\)/g, '');
+    t = t.replace(/([,·])\s*\)/g, ')');
+    t = t.replace(/\(\s*[,·]\s*/g, '(');
+    t = t.replace(/\s*[—–-]\s*(?=\()/g, ' ');
+    t = t.replace(/[ \t]+([.,;:!?)\]])/g, '$1');
+    t = t.replace(/[ \t]{2,}/g, ' ');
+    return t;
+  }
+  /* 완성된 HTML 에서 태그를 건너뛰고 글자 노드에만 hideCaseNo 를 적용. 인용만 있던 <p></p> 는 지운다 */
+  function hideCaseHtml(html) {
+    var s = String(html || '');
+    if (!s) return s;
+    if (!/(?:대\s*법|대\s*판|헌\s*재|헌\s*법\s*재\s*판\s*소|\d{2,4}\s?(?:도|모|두|다|누|헌바|헌가|헌마|형상|전도|감도|초기)\s?\d)/.test(s)) return s;
+    var parts = s.split(/(<[^>]+>)/);
+    for (var i = 0; i < parts.length; i++) { if (i % 2 === 0) parts[i] = hideCaseNo(parts[i]); }
+    return parts.join('').replace(/<p([^>]*)>\s*<\/p>/g, '');
+  }
   function unitOf(cid, n) {
     var c = COURSE[cid], i = unitIndex(cid, n);
     return i >= 0 ? c.units[i].n : '';
@@ -4550,6 +4612,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 2026-12-23 (IMG_5838): 해설과 쉬운 예를 합쳐 같은 낱말은 한 가지 색으로 (첫 줄 보라 → 뒷줄 노랑 방지) */
     var ux = hlUnifyColors(hlContrastDemote(whyHtml + '\u0007' + exHtml)).split('\u0007');
     if (ux.length === 2) { whyHtml = ux[0]; exHtml = ux[1]; }
+    whyHtml = hideCaseHtml(whyHtml); exHtml = hideCaseHtml(exHtml);
     var mnHtml = mns.length ? ('<div class="ox-mn">' + mns.map(function (m) {
       return '<div class="ox-mn-item"><b class="ox-mn-k">🔤 ' + esc(m.k) + '</b>' +
         (m.t ? '<span class="ox-mn-t">' + esc(m.t) + '</span>' : '') +
@@ -6097,7 +6160,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var name = sp.base || ((c && c.lec && c.lec[q.gp - 1] && c.lec[q.gp - 1].t) ? c.lec[q.gp - 1].t : '');
     /* 문제 푸는 중에는 G-POINT 번호를 보여 주지 않는다(수진 님 규칙) — 포인트 이름만 */
     var kicker = '📘 문법 포인트' + (name ? ' · ' + name : '');
-    var main = q.hint || '';
+    var main = hideCaseNo(q.hint || '');
     if (!main && sp.spec) main = sp.spec + ' 구문이 이 문항의 포인트예요.';
     if (!main) {
       var row = gpRow(q.gp);
@@ -6153,7 +6216,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function hintFor(q) {
     var h;
     if (q.gp) h = gpHint(q);
-    else if (q.hint) h = { k: (HINT_SUBJ_ICO[q.s] || '🎯') + ' 쟁점 힌트' + (qUnitName(q) ? ' · ' + qUnitName(q) : ''), t: q.hint, s: '' };
+    else if (q.hint) h = { k: (HINT_SUBJ_ICO[q.s] || '🎯') + ' 쟁점 힌트' + (qUnitName(q) ? ' · ' + qUnitName(q) : ''), t: hideCaseNo(q.hint), s: '' };
     else h = autoHint(q);
     if (!h.t) h = autoHint(q);
     return h;
@@ -7757,7 +7820,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        · 문제를 풀 때는 출처보다 지문이 먼저 보여야 한다. 출처는 해설을 읽으며 '어느 교재 몇 번'을 확인하는 정보다 */
     if (q.src) h += '<div class="fb-src-line">' + srcChipHtml(q) + '</div>';
     HL_SEEN = null;
-    return h;
+    return hideCaseHtml(h);
   }
 
   /* <div class="fb-op"> 선지 한 줄 카드 */
@@ -16063,7 +16126,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 원문 교정 안내("원문 '일곱가지'는 '일곱 가지'로 띄어 썼어요.")는 해설 본문이 아니라
          작은 회색 주석으로 따로 — 본문과 같은 흰 글씨라 구분이 안 됐다 (수진 님 12/07 IMG_4300) */
       var cls = /^[💡⭐]/.test(x) ? ' class="lr-tip-p"' : (ORIG_NOTE.test(x) ? ' class="lr-orig-note"' : '');
-      h += '<p' + cls + '>' + (cls ? hlText(x, bid) : lrSentBr(hlText(x, bid))) + '</p>';
+      h += '<p' + cls + '>' + hideCaseHtml(cls ? hlText(x, bid) : lrSentBr(hlText(x, bid))) + '</p>';
     });
     return h;
   }
@@ -16384,7 +16447,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (solLinesQ && solLinesQ.length) {
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(solLinesQ, true, p.i); }); })) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it, mnsQ) +
+        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + hideCaseHtml(hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(solLinesQ, true, p.i); }); }))) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it, mnsQ) +
         lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
       var qOpen2 = lrSolIsOpen(st.k, st.done);
