@@ -4582,3 +4582,7 @@ body.n3-on{overflow:hidden}
 #rvPrints .rv-prints-body{padding-top:4px}
 #rvPrints .rv-prints-body > .lib-group{margin:0}
 #rvPrints .lib-sub{margin:0 2px 8px}
+
+/* 12/31 1줄 OX '한 번 더' 표시 · 섞기 비율 설명 */
+.ox-again{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;background:#eef2ff;color:#3730a3}
+.switch-row small{display:block;margin-top:2px;font-size:13px;font-weight:500;opacity:.75}

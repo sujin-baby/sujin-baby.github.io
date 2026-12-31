@@ -448,12 +448,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          (FSRS·Anki의 lapse 후 재학습 원칙: 한 번 잊은 문항은 낮은 안정성에서 다시 쌓는다) */
       step = 0; oxStreak = 0; due = srsDay(1);
     } else if (hold) {
-      due = (r[3] && r[3] > t) ? r[3] : srsDay(QD_GAP[Math.min(Math.max(prevStep, 1), QD_GAP.length - 1)]);
+      due = (r[3] && r[3] > t) ? r[3] : srsDay(QD_GAP[Math.min(Math.max(prevStep, 1), QD_GAP.length - 1)], qkey);
     } else if (hint) {
       /* 힌트 사용 후 정답 → 단계 상승 없음, 다음 간격 절반 */
       oxStreak = 0; step = prevStep;
       gapIdx = Math.min(QD_GAP.length - 1, Math.max(prevStep + 1, 1));
-      due = srsDay(Math.max(1, Math.ceil(QD_GAP[gapIdx] / 2)));
+      due = srsDay(Math.max(1, Math.ceil(QD_GAP[gapIdx] / 2)), qkey);
     } else if (isOx) {
       oxStreak = (Number(r[5]) || 0) + 1;
       if (oxStreak < 2) { step = prevStep; }
@@ -461,7 +461,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var gox = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
       if (opt && opt.sure && step > prevStep) gox = Math.round(gox * 1.5);   /* 🎯 OX는 2연속 정답으로 단계 상승 시에만 ×1.5 */
       /* 12/19: OX 1회차 정답(oxStreak === 1, 단계 미상승)은 다음 날 바로 2회차를 본다 */
-      due = srsDay(oxStreak === 1 ? 1 : gox);
+      due = srsDay(oxStreak === 1 ? 1 : gox, qkey);
     } else {
       /* 🎯 2026-12-28 수진 님 승인: 확신 정답은 초기·미숙달 구간에서 2단계 점프(MEM_ST 상한),
          이미 숙달(4~6단계)했으면 1단계만 올려 뒤로 밀리지 않게 한다. 간격은 ×1.2 (OX는 기존 2연속 · ×1.5 그대로) */
@@ -472,7 +472,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var g = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
       if (w0 && (w0.c || 0) >= 3) g = Math.max(1, Math.round(g / 2));
       if (opt && opt.sure) g = Math.round(g * 1.2);
-      due = srsDay(g);
+      due = srsDay(g, qkey);
     }
     /* 🎯 2026-12-28 P0 ①: r[7] = 실제로 21일 이상 간격을 두고 다시 맞힌 최장 일수(경과 증거).
        확신 +2단계 점프로 8일 만에 step 4가 돼도 21일을 버틴 적이 없으면 여기 0 → 숙달로 세지 않는다 */
@@ -493,7 +493,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     qdMark(q, !!knew);
     var note = '';
     if (knew) {
-      var r = clearWrongOnRight(q);
+      var r = clearWrongOnRight(q, false, { recall: true });
       note = srsNote(q, r) || ('다음 복습 ' + mmdd((S.qd[q.i] || [])[3] || ''));
     } else {
       addWrong(q);
@@ -508,6 +508,43 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 최소 재출제 쿨다운: 같은 날 직전 4지선다 세션에 낸 문항은(복습일이 도래하지 않은 한) 이번 세션에서 뒤로 미룬다
      · ⑦ 같은 단원·같은 강의가 연속으로 몰리지 않게 교차 배치(interleaveWrong 재사용) */
   var QD_FRESH_MIN = 0.5;
+  /* 12/31 (재검토 B3): 평소에는 새 문항 절반을 지키고, 시험 60일 전부터는 20%로 낮춰 배운 것을 다시 꺼내는 데 자리를 더 준다
+     (하루 50문제 모형: 50% 유지는 범위를 끝까지 보고, 처음부터 20%면 68%만 보고 시험장에 간다) */
+  var QD_FRESH_LATE = 0.2, LATE_DAYS = 60;
+  function lateOn() { var d = examLeftDays(); return d > 0 && d <= LATE_DAYS; }
+  function freshRatio() { return lateOn() ? QD_FRESH_LATE : QD_FRESH_MIN; }
+  /* 12/31: 내용이 같은 문제가 강좌만 달리해 두 번 들어 있는 68쌍(하나씩 대조함) — 하나를 풀었으면 나머지는 맨 뒤로 보낸다
+     (지우지는 않는다: 강의마다 연결이 다르고, 하나만 체크한 범위에서는 그것이 나와야 한다) */
+  var SAME_Q = 'crim-25a2-7=ex25b-crim-07 crim-25a2-8=ex25b-crim-08 crim-25a2-13=ex25b-crim-13 crim-25a2-15=ex25b-crim-15 crim-25a2-31=ex25b-crim-31 ' +
+    'crim-25a2-33=ex25b-crim-33 boot005=crim_g-69-007 boot021=crim_s-12-010 boot024=crim_e-21-015 cri-24cg-1=cri-park-483 cri-24cg-2=cri-park-453 ' +
+    'cri-24cg-3=cri-park-441 cri-24cg-4=cri-park-651 cri-24cg-5=cri-park-433 cri-24cg-6=cri-park-466 cri-24cg-7=cri-park-368 cri-24cg-9=cri-park-582 ' +
+    'cri-24cg-10=cri-park-549 cri-24cg-11=cri-park-322 cri-24cg-13=cri-park-642 cri-24cg-14=cri-park-412 cri-24cg-15=cri-park-646 cri-24cg-16=cri-park-503 ' +
+    'cri-24cg-17=cri-park-386 cri-24cg-18=cri-park-426 cri-24cg-19=cri-park-437 cri-24cg-20=cri-park-400 c4634-02-005=lib-cr18-05 crim_e-19-009=lib-cr36-09 ' +
+    'c4218-42-016=c4218-74-010 c4218-42-017=c4218-74-011 c4218-42-018=c4218-74-012 c4218-42-024=c4218-74-020 c4218-42-027=c4218-74-022 ' +
+    'c4218-42-036=c4218-74-028 c4218-42-037=c4218-74-031 c4218-42-040=c4218-74-041 c4218-43-019=c4218-74-034 c4218-43-020=c4218-74-036 ' +
+    'c4218-44-014=c4218-74-009 c4218-44-040=c4218-74-037 c4218-45-020=c4218-74-040 c4218-46-011=c4218-74-007 c4218-46-018=c4218-74-013 ' +
+    'c4218-46-023=c4218-74-019 c4218-46-038=c4218-74-033 c4218-46-040=c4218-74-038 c4218-47-019=c4218-74-032 c4218-48-003=c4218-74-002 ' +
+    'c4218-48-008=c4218-74-008 c4218-48-019=c4218-74-016 c4218-48-023=c4218-74-021 c4218-48-027=c4218-74-023 c4218-48-038=c4218-74-030 ' +
+    'c4218-48-040=c4218-74-035 c4218-49-020=c4218-74-039 c4218-51-017=c4218-74-025 cri-p7ox-043=cri-pbox-143 cri-p7ox-048=cri-pbox-145 ' +
+    'cri-p8ox-012=cri-p8ox-133 c4218-51-004=c4218-74-004 c4218-45-011=c4218-74-015 cri-25ag-20=cri-park-040 cri-park-303=cri-park-465 ' +
+    'cri-24cg-8=cri-park-516 cri-park-482=cri-park-496 cri-park-520=cri-park-554 cri-park-536=cri-park-537';
+  var SAMEOF = null;
+  function sameOf(id) {
+    if (!SAMEOF) {
+      SAMEOF = {};
+      SAME_Q.split(' ').forEach(function (p) { var x = p.split('='); SAMEOF[x[0]] = x[1]; SAMEOF[x[1]] = x[0]; });
+    }
+    return SAMEOF[id] || '';
+  }
+  function hasRec(id) { return !!((S.qd && S.qd[id]) || (S.qok && S.qok[id]) || (S.wrong && S.wrong[id])); }
+  /* 같은 문제 가운데 뒤로 미룰 쪽인가 — 기록이 있는 쪽을 남기고, 둘 다 있거나 없으면 번호가 앞선 쪽을 남긴다 */
+  function sameLater(q, inPool) {
+    var tw = sameOf(q.i);
+    if (!tw) return false;
+    var a = hasRec(q.i), b = hasRec(tw);
+    if (a !== b) return b;
+    return !!inPool[tw] && tw < q.i;
+  }
   /* ② 빈출 가중 (2026-12-29) — data.js에 실제로 있는 ‘기출·최우선’ 신호만 쓴다. 새 필드·가짜 빈출 태그 없음
      · 실제 기출: q.src가 실제 시험지(예 ‘2026년 2차 순경 공채 형사법 21번’, ‘2024년 2차 경행경채 범죄학 1번’)로 시작 — 300문항
        + 강의 표기 ‘미래인재경찰 박상민 범죄학 · 2025 경행경채 범죄학 기출 20번’(cri-park-040) 1문항 = 301문항 (2026-12-29 대조 의심 반영)
@@ -527,28 +564,38 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var t = todayStr(), lim = addDays(t, -3), qd = S.qd || {};
     var lastSet = {};
     if (S.lastSess && S.lastSess.d === t && S.lastSess.ids) S.lastSess.ids.forEach(function (id) { lastSet[id] = 1; });
-    var old = [], fresh = [], recent = [], dueW = [], later = [];
+    var old = [], fresh = [], recent = [], dueW = [], later = [], same = [], inPool = {};
+    var last7 = examLeftDays() > 0 && examLeftDays() <= EXAM_HI_DAYS;
+    pool.forEach(function (q) { inPool[q.i] = 1; });
     pool.forEach(function (q) {
+      if (sameOf(q.i) && sameLater(q, inPool)) { same.push(q); return; }
       var w = S.wrong[q.i], r = qd[q.i];
       /* 오답노트에 있는 문제는 '🩹 오답 복습'이 자기 복습일에 따로 낸다 → 누적에서는 맨 뒤로 */
-      if (w && w.c) { (wrongDue(w) ? dueW : later).push(q); return; }
+      if (w && w.c) { (wrongDue(w, q.i) ? dueW : later).push(q); return; }
       var seen = r || S.qok[q.i] || w;
       if (!seen) { fresh.push(q); return; }
       var d = r ? r[0] : '';           /* 기록 전(12/07 이전)에 푼 문제는 '아주 오래 전'으로 본다 */
       var slip = r && !r[2] ? 0 : 1;   /* 마지막에 틀렸던 문제 먼저 */
       /* 12/27 (1묶음 ②): due가 시험일을 넘겼으면 시험 전날로 clamp해 시험 전에 반드시 한 번은 다시 나오게 한다 (dueClamped) */
-      var due = !!(r && r[3] && dueClamped(r[3]) <= t);   /* 간격 반복 복습일이 된 문제 먼저 (12/10) */
-      var o = { q: q, d: d, k: slip, z: Math.random(), due: due };
+      var due = !!(r && r[3] && dueClamped(r[3], q.i) <= t);   /* 간격 반복 복습일이 된 문제 먼저 (12/10) */
+      var o = { q: q, d: d, k: slip, z: Math.random(), due: due, hi: last7 && examHiKey(q.i) };
       if (lastSet[q.i] && !due) { recent.push(o); return; }   /* 직전 세션 문항은 쿨다운(복습일 도래 제외) → 뒤로 */
       if (d && d > lim && !due) recent.push(o); else old.push(o);
     });
     var byAge = function (a, b) {
       if (!!a.due !== !!b.due) return a.due ? -1 : 1;
+      if (a.hi !== b.hi) return a.hi ? -1 : 1;   /* 마지막 7일: 자주 틀린·기출·★ 문항부터 */
       return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.k - b.k) || (a.z - b.z);
     };
     old.sort(byAge); recent.sort(byAge);
     fresh = shuffle(fresh); dueW = shuffle(dueW); later = shuffle(later);
     var out = [], i = 0, j = 0;
+    /* 시험 60일 전부터: 복습일 된 문제를 먼저 채우고(새 문항 20% 자리는 남김), 모자란 만큼 새 문항으로 */
+    if (lateOn()) {
+      var keep = Math.min(fresh.length, Math.max(1, Math.ceil(n * QD_FRESH_LATE)));
+      while (out.length < n - keep && i < old.length && old[i].due) out.push(old[i++].q);
+      while (out.length < n && j < fresh.length) out.push(fresh[j++]);
+    }
     while (out.length < n && (i < old.length || j < fresh.length)) {
       if (i < old.length) out.push(old[i++].q);
       if (out.length < n && j < fresh.length) out.push(fresh[j++]);
@@ -556,9 +603,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var k = 0; out.length < n && k < recent.length; k++) out.push(recent[k].q);
     for (k = 0; out.length < n && k < dueW.length; k++) out.push(dueW[k]);
     for (k = 0; out.length < n && k < later.length; k++) out.push(later[k]);
+    for (k = 0; out.length < n && k < same.length; k++) out.push(same[k]);
     /* 최소 신규 비율 보장 — 신규가 남아 있으면 세션의 QD_FRESH_MIN(절반) 이상은 처음 보는 문항으로 */
     var isSeen = function (q) { return !!(qd[q.i] || S.qok[q.i] || S.wrong[q.i]); };
-    var freshMin = n >= 2 ? Math.min(fresh.length, Math.max(1, Math.ceil(n * QD_FRESH_MIN))) : 0;
+    var freshMin = n >= 2 ? Math.min(fresh.length, Math.max(1, Math.ceil(n * freshRatio()))) : 0;
     var used = {}, freshN = 0;
     out.forEach(function (q) { if (!isSeen(q)) { used[q.i] = 1; freshN++; } });
     if (freshN < freshMin) {
@@ -581,9 +629,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       recent.forEach(function (o) { protIds[o.q.i] = 1; });
       dueW.forEach(function (q) { protIds[q.i] = 1; });
       later.forEach(function (q) { protIds[q.i] = 1; });
+      same.forEach(function (q) { protIds[q.i] = 1; });
       var fmeta = out.map(function (q) {
         var rr = qd[q.i], ww = S.wrong[q.i];
-        return { hi: qFreqHi(q), fresh: !isSeen(q), prot: !!protIds[q.i], due: !!(rr && rr[3] && dueClamped(rr[3]) <= t && !(ww && ww.c)) };
+        return { hi: qFreqHi(q), fresh: !isSeen(q), prot: !!protIds[q.i], due: !!(rr && rr[3] && dueClamped(rr[3], q.i) <= t && !(ww && ww.c)) };
       });
       var hiN = 0, frN = 0;
       fmeta.forEach(function (m) { if (m.hi) hiN++; if (m.fresh) frN++; });
@@ -592,7 +641,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var pushFill = function (q) {
         if (!q || inPick[q.i]) return;
         var rr = qd[q.i], ww = S.wrong[q.i];
-        fill.push({ q: q, hi: qFreqHi(q), fresh: !isSeen(q), due: !!(rr && rr[3] && dueClamped(rr[3]) <= t && !(ww && ww.c)) });
+        fill.push({ q: q, hi: qFreqHi(q), fresh: !isSeen(q), due: !!(rr && rr[3] && dueClamped(rr[3], q.i) <= t && !(ww && ww.c)) });
       };
       old.forEach(function (o) { pushFill(o.q); });
       fresh.forEach(function (q) { pushFill(q); });
@@ -630,6 +679,85 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     /* ⑦ 같은 단원·같은 강의가 연속으로 몰리지 않게 교차 배치 — 우선순위를 대체로 지키면서 같은 단원 연속만 피한다 */
     return interleaveWrong(out);
+  }
+  /* ⚖️ '섞기' 과목 비율 = 시험 문항 비율 4:4:2 (12/31 재검토 N6)
+     · 예전에는 한데 모아 뽑아서 문항이 많은 과목만 나왔다 (가상 60일: 형사법 9 · 경찰학 14 · 범죄학 77%)
+     · 시험은 형사법 40 · 경찰학 40 · 범죄학 20문항이고, 한 과목이라도 40%에 못 미치면 과락이다
+     · 문제가 모자란 과목의 몫은 정답률이 낮은 과목으로 넘긴다
+     · 과락 위험(최근 20문항 정답률 50% 미만, 5문항 이상 푼 과목)이면 10문제에 1문제만 더 — 범죄학도 10문제에 1문제는 남긴다 */
+  var MIX_W = { crim: 4, pol: 4, cri: 2 }, RISK_N = 20, RISK_MIN = 5, RISK_ACC = 0.5;
+  /* 과목별 최근 정답률 — 문항마다 마지막 답을 최근 날짜부터 20문항 모은다(같은 날 것은 모두 넣는다) */
+  function recentAcc() {
+    var by = {}, out = {};
+    Object.keys(S.qd || {}).forEach(function (k) {
+      var r = S.qd[k];
+      if (!r || !r[0] || k.indexOf('#') >= 0) return;
+      var q = qById(k);
+      if (!q || !MIX_W[q.s]) return;
+      (by[q.s] || (by[q.s] = [])).push(r);
+    });
+    Object.keys(MIX_W).forEach(function (s) {
+      var a = (by[s] || []).sort(function (x, y) { return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0; }), n = 0, ok = 0;
+      for (var i = 0; i < a.length && (i < RISK_N || a[i][0] === a[i - 1][0]); i++) { n++; if (a[i][2] === 1) ok++; }
+      out[s] = { n: n, acc: n ? ok / n : 0 };
+    });
+    return out;
+  }
+  function mixQuota(have, n) {
+    var sids = Object.keys(have).filter(function (s) { return MIX_W[s] && have[s] > 0; });
+    var q = {}, rem = [], sum = 0, ra = recentAcc();
+    Object.keys(MIX_W).forEach(function (s) {
+      var x = n * MIX_W[s] / 10; q[s] = Math.floor(x); sum += q[s];
+      rem.push({ s: s, f: x - q[s] });
+    });
+    rem.sort(function (a, b) { return b.f - a.f || ra[a.s].acc - ra[b.s].acc; });
+    for (var i = 0; sum < n; i = (i + 1) % rem.length) { q[rem[i].s]++; sum++; }
+    var add = Math.floor(n / 10);
+    if (add > 0) {
+      var risk = sids.filter(function (s) { return ra[s].n >= RISK_MIN && ra[s].acc < RISK_ACC; });
+      if (risk.length && risk.length < sids.length) risk.forEach(function (s) {
+        for (var k = 0; k < add; k++) {
+          var from = sids.filter(function (x) { return risk.indexOf(x) < 0 && q[x] > Math.max(1, add); })
+            .sort(function (a, b) { return q[b] - q[a] || ra[b].acc - ra[a].acc; })[0];
+          if (!from) return;
+          q[from]--; q[s]++;
+        }
+      });
+    }
+    /* 모자란 몫 넘기기 */
+    var lack = 0;
+    Object.keys(q).forEach(function (s) { var h = have[s] || 0; if (q[s] > h) { lack += q[s] - h; q[s] = h; } });
+    var low = sids.slice().sort(function (a, b) { return ra[a].acc - ra[b].acc; });
+    for (var g = 0; g < low.length && lack > 0; g++) {
+      var room = Math.min(lack, have[low[g]] - q[low[g]]);
+      q[low[g]] += room; lack -= room;
+    }
+    return { q: q, lack: lack };
+  }
+  function mixPick(pool, n, pickFn) {
+    pickFn = pickFn || spacedPick;
+    var by = {}, etc = [], have = {};
+    pool.forEach(function (q) { if (MIX_W[q.s]) (by[q.s] || (by[q.s] = [])).push(q); else etc.push(q); });
+    Object.keys(by).forEach(function (s) { have[s] = by[s].length; });
+    if (Object.keys(have).length < 2) return pickFn(pool, n);
+    var mq = mixQuota(have, n), parts = {}, out = [];
+    Object.keys(by).forEach(function (s) { parts[s] = mq.q[s] ? pickFn(by[s], mq.q[s]) : []; });
+    if (mq.lack && etc.length) parts.etc = pickFn(etc, Math.min(mq.lack, etc.length));
+    return mixMerge(parts);
+  }
+  /* 과목별로 뽑은 묶음을 비율대로 번갈아 합친다 — 각 과목 안의 순서(복습일 먼저)는 열 문제 단위로 지킨다 */
+  function mixMerge(parts) {
+    var ks = Object.keys(parts), at = {}, out = [], tot = 0;
+    ks.forEach(function (k) { at[k] = 0; tot += parts[k].length; });
+    while (out.length < tot) {
+      var best = '', bv = -1;
+      ks.forEach(function (k) {
+        var left = parts[k].length - at[k];
+        if (left > 0 && left / parts[k].length > bv) { bv = left / parts[k].length; best = k; }
+      });
+      out.push(parts[best][at[best]++]);
+    }
+    return out;
   }
   /* ---------- 보기 순서: 개수형·조합형은 섞지 않는다 ----------
      수진 님 12/03: "1개·2개·3개"처럼 개수로만 된 보기, "㉠㉡ / ㄱ, ㄴ"처럼 기호 조합으로 된 보기는
@@ -1784,7 +1912,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (r.a) any = true;
       var pct = r.pct == null ? 0 : r.pct;
       var lv = pct < 70 ? 'red' : pct < 85 ? 'yel' : 'grn';
-      var low = r.a > 0 && r.a < WEAK_MIN_N;
+      var low = r.a > 0 && (r.a < WEAK_MIN_N || r.n < WEAK_MIN_Q);
       /* 12/28: '집중'은 순위(하위 2개)가 아니라 절대 기준 — 표본이 충분한데 최근 가중 정답률이 70% 미만일 때만 */
       var hot = !low && r.a >= WEAK_MIN_N && r.pct != null && r.pct < WEAK_HOT_PCT;
       h += '<button class="ic-row' + (hot ? ' hot' : '') + (r.a ? '' : ' na') + (low ? ' low' : '') + '" data-k="' + esc(r.k) + '">' +
@@ -3207,7 +3335,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
 
   /* ---------- stats ---------- */
   /* v7.3.99: 푼 문항이 적은 단원은 0%·100%로 단정하지 않고 ‘표본 부족 (N문항)’으로 표시한다 */
-  var WEAK_MIN_N = 10;
+  var WEAK_MIN_N = 10, WEAK_MIN_Q = 5;   /* 10번 이상 풀고, 서로 다른 문제가 5개 이상일 때만 %를 보여 준다 */
   /* 12/28 (P0 ⑥): 약점 지표 통일 — 첫 화면·복습 탭·기록 탭이 모두 이 정의를 쓴다
      · 문항별 '마지막 상태'를 최근 가중으로 합산: 오답노트에 있거나 마지막 답이 오답이면 0, 맞혔으면 1
      · 가중치 = 마지막으로 본 날이 3일 이내 ×3 · 14일 이내 ×2 · 그 밖 ×1 (초반 실력이 현재를 끌어내리지 않게)
@@ -3221,21 +3349,36 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (g <= 14) return 2;
     return 1;
   }
+  var WEAK_INBOOK = 0.8, WEAK_GUESS = 0.5;
   function weakAggAll() {
     var units = {}, subj = {};
+    var add = function (q, wt, right, bad) {
+      var tk = qTopic(q), uk = tk.cid + ':' + tk.ui;
+      [units[uk] || (units[uk] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 }), subj[q.s] || (subj[q.s] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 })].forEach(function (b) {
+        b.wt += wt; b.wok += wt * right; b.n++; if (bad) b.wrong++;
+      });
+    };
     D.questions.forEach(function (q) {
       if (q.gp || String(q.s) === 'gtelp') return;
       var w = S.wrong && S.wrong[q.i], r = S.qd && S.qd[q.i], okc = (S.qok && S.qok[q.i]) || 0;
       if (!w && !r && !okc) return;
-      var right = w ? 0 : (r ? (r[2] === 1 ? 1 : 0) : (okc > 0 ? 1 : 0));
+      /* 12/31 (재검토 A6): 마지막 답을 기준으로 한다. 오답노트에 있다고 0점으로 치면, 그 뒤에 다 맞힌 단원도 0%로 보여 복습할 곳을 잘못 고르게 된다
+         · 오답노트에 남아 있으면 조금만 깎는다(0.8) — 한 번 잊었던 것이라 다시 잊기 쉽다. 🎲 찍어서 맞힌 것은 0.5 */
+      var right = r ? (r[2] === 1 ? 1 : 0) : (w ? 0 : (okc > 0 ? 1 : 0));
+      if (!r && w && Array.isArray(w.ox)) return;   /* 1줄 OX 문장으로만 틀린 문항은 아래 문장 기록에서 센다 */
+      if (right && w) right = w.guess ? WEAK_GUESS : (w.c ? WEAK_INBOOK : 1);
       var d = (r && r[0]) || (w && w.d) || '';
-      if (w && w.d && d && w.d > d) d = w.d;
-      var wt = weakRecencyW(d);
-      var tk = qTopic(q), uk = tk.cid + ':' + tk.ui;
-      var bu = units[uk] || (units[uk] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 });
-      bu.wt += wt; bu.wok += wt * right; bu.n++; if (w) bu.wrong += (w.c || 1);
-      var bs = subj[q.s] || (subj[q.s] = { wt: 0, wok: 0, n: 0, wrong: 0, a: 0, ok: 0 });
-      bs.wt += wt; bs.wok += wt * right; bs.n++; if (w) bs.wrong += (w.c || 1);
+      if (!r && w && w.d && d && w.d > d) d = w.d;
+      add(q, weakRecencyW(d), right, !!w);   /* C8: '틀린 N문제'는 횟수가 아니라 문항 수로 센다 */
+    });
+    /* 4지선다에서 나온 1줄 OX 문장의 기록 — 찍어도 반은 맞으므로 절반 무게로 */
+    Object.keys(S.qd || {}).forEach(function (k) {
+      var at = k.indexOf('#o'), r = S.qd[k];
+      if (at < 0 || !r || !r[0]) return;
+      var q = qById(k.slice(0, at));
+      if (!q || q.gp || String(q.s) === 'gtelp') return;
+      var w = S.wrong && S.wrong[q.i], i = Number(k.slice(at + 2));
+      add(q, weakRecencyW(r[0]) * 0.5, r[2] === 1 ? 1 : 0, !!(w && !(S.qd && S.qd[q.i]) && Array.isArray(w.ox) && w.ox[0] === i));
     });
     Object.keys(S.unit || {}).forEach(function (k) {
       var v = S.unit[k]; if (!v) return;
@@ -3265,7 +3408,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!a) return;
       var pct = weakPctOf(b);
       if (pct == null) return;
-      var low = a < WEAK_MIN_N;
+      var low = a < WEAK_MIN_N || b.n < WEAK_MIN_Q;   /* 같은 2문제를 여러 번 푼 것은 표본으로 치지 않는다 */
       arr.push({
         k: k, cid: cid, ui: ui, a: a, n: b.n, wrong: b.wrong, pct: pct, acc: pct / 100,
         low: low, hot: !low && pct < WEAK_HOT_PCT,
@@ -3451,15 +3594,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var cal = $('#stCal');
     if (cal) {
       var cs = calStats(), g = cs.gap;
-      var gTxt = g == null ? '확신·보통 두 종류를 각각 1문제 이상 풀면 차이가 보여요'
-        : (g >= 15 ? '확신한 문제를 더 잘 맞혀요 — 확신 감각이 잘 맞아요'
-        : (g < 0 ? '확신했는데 오히려 더 틀렸어요 — 확신을 조금 아껴 쓰고 근거를 한 번 더 확인해요'
-        : '확신과 보통 정답률 차이가 작아요 — 확신 판단을 조금 더 신중히'));
+      /* 12/31 (C10): 78%와 79%처럼 우연히 생기는 차이를 해석하지 않는다 — 각각 30문항 이상, 차이 10%p 이상일 때만 말한다 */
+      var calN = 30, few = cs.sN < calN || cs.nN < calN;
+      var gTxt = few ? '아직 문제가 적어 판단하지 않아요 · 확신 ' + cs.sN + '/' + calN + ' · 보통 ' + cs.nN + '/' + calN + '문항'
+        : (g >= 10 ? '확신한 문제를 더 잘 맞혀요 — 확신 감각이 잘 맞아요'
+        : (g <= -10 ? '확신한 문제를 오히려 더 틀렸어요 — 확신이 들어도 근거를 한 번 더 확인해요'
+        : '확신과 보통의 정답률이 비슷해요'));
       cal.innerHTML = '<div class="ret-h">🎯 확신 vs 보통 정답률<i>답하기 전 🎯 확신을 켜고 푼 문제와 그냥 푼 문제의 정답률 — 차이가 크면 자기 판단을 잘 아는 것(보정 좋음), 작거나 반대면 보정이 어긋난 것</i></div>' +
         '<div class="ret-rows">' +
         '<div class="ret-row"><span>🎯 확신</span><b>' + (cs.sPct >= 0 ? cs.sPct + '%' : '–') + '</b><i>' + (cs.sN ? cs.sO + '/' + cs.sN + '문항' : '아직 없음') + '</i></div>' +
         '<div class="ret-row"><span>보통</span><b>' + (cs.nPct >= 0 ? cs.nPct + '%' : '–') + '</b><i>' + (cs.nN ? cs.nO + '/' + cs.nN + '문항' : '아직 없음') + '</i></div>' +
-        '</div><p class="cal-note">' + esc(gTxt) + (g != null ? ' · 차이 ' + (g > 0 ? '+' : '') + g + '%p' : '') + '</p>';
+        '</div><p class="cal-note">' + esc(gTxt) + (!few ? ' · 차이 ' + (g > 0 ? '+' : '') + g + '%p' : '') + '</p>';
     }
     // 약점 단원
     var wk = $('#stWeak'); wk.innerHTML = '';
@@ -3660,23 +3805,30 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       /* 틀린 문제 → 아직 안 푼 같은 단원 문제 순서로 묶는다 (12/27: 같은 단원 안에서 틀린 문제는 셔플) */
       var ws = pool.filter(function (q) { return !!S.wrong[q.i]; })
         .sort(function (a, b) { return ((S.wrong[b.i] || {}).c || 1) - ((S.wrong[a.i] || {}).c || 1); });
-      ws = shuffle(ws);
-      var rest = qs(pool.filter(function (q) { return !S.wrong[q.i]; }), n - ws.length);
-      pick = ws.concat(rest).slice(0, n);
+      /* 12/31 (C11): 많이 틀린 순으로 먼저 뽑고, 뽑은 것 안에서만 섞는다. 남는 자리는 안 푼 것·복습일 된 것 */
+      ws = ws.slice(0, n);
+      var rest = ws.length < n ? spacedPick(pool.filter(function (q) { return !S.wrong[q.i]; }), n - ws.length) : [];
+      pick = shuffle(ws).concat(rest);
     } else if (mode === 'wrong') {
       var rs = rvStatus();
       /* 12/27 (1묶음 ⑤): 우선순위 순서를 지키되 단원/이론이 연속 몰리지 않게 교차 배치해서 낸다 */
       if (rs.left.length) pick = interleaveWrong(rs.left).slice(0, n);
       else if (rs.over.length) { pick = interleaveWrong(rs.over).slice(0, n); toast('오늘 복습 묶음은 끝! 밀린 오답을 이어서 낼게요'); }
-      else pick = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i]); })).slice(0, n);
+      else pick = shuffle(pool.filter(function (q) { return !wrongDue(S.wrong[q.i], q.i); })).slice(0, n);
       if (!pick.length) pick = shuffle(pool).slice(0, n);
       var restN = Math.max(0, rs.left.length - pick.length);
       var outWN = poolWrongOutN();
       title = '🩹 오늘 오답 ' + pick.length + '개' + (restN ? ' · 오늘 남은 ' + restN + '개 더' : '') + (outWN ? ' · 진도 밖 ' + outWN + '건' : '');
     } else if (mode === 'all' || mode === 'today') {
-      pick = pool.length ? spacedPick(pool, n) : [];   /* 🗓️ 안 푼 것·오래된 것 먼저 */
-      if (fillPool.length) pick = pick.concat(spacedPick(fillPool, Math.min(fillPool.length, S.qlen - pick.length)));
-    } else pick = qs(pool, n);
+      /* 🗓️ 안 푼 것·오래된 것 먼저. 섞기면 과목 비율 4:4:2 (오늘 들은 강의는 그날 배운 것이 먼저라 비율을 쓰지 않는다) */
+      pick = !pool.length ? [] : (mode === 'all' && S.mix ? interleaveWrong(mixPick(pool, n)) : spacedPick(pool, n));
+      if (fillPool.length) {
+        var fillN = Math.min(fillPool.length, S.qlen - pick.length);
+        pick = pick.concat(S.mix ? interleaveWrong(mixPick(fillPool, fillN)) : spacedPick(fillPool, fillN));
+      }
+    } else if (mode === 'speed' && S.mix) pick = shuffle(mixPick(pool, n, qs));
+    else if (mode === 'lecture') pick = spacedPick(pool, n);   /* 12/31: 이 강의에서 안 푼 것·복습일 된 것부터 (예전엔 아무거나) */
+    else pick = qs(pool, n);
     var items = pick.map(function (q) {
       /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
       var order = opt.keepOrder ? q.o.map(function (_, i) { return i; }) : optOrder(q);
@@ -4036,7 +4188,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 1) 오늘 복습일이 된 오답 — 단원이 겹치지 않게, 오래된 복습일 먼저 */
     var due = pool.filter(function (it) {
       var w = it.q && S.wrong && S.wrong[it.q.i];
-      return !!w && wrongDue(w);
+      return !!w && wrongDue(w, it.q.i);
     }).sort(function (x, y) {
       var a = (S.wrong[x.q.i].due || S.wrong[x.q.i].d || ''), b = (S.wrong[y.q.i].due || S.wrong[y.q.i].d || '');
       return a < b ? -1 : (a > b ? 1 : 0);
@@ -4369,22 +4521,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var pick;
     if (wake) pick = wakePick(all, WAKE_N);
     else {
-      /* 12/19 ⑤: 무작위 전체 대신 복습일 도래(due<=오늘) → 오래된 순 → 안 본 순으로 20문장(RV_CAP)씩 회차 */
-      var ranked = shuffle(all.slice()).sort(oxQOrder);
-      /* 12/28 (반복 완화): 같은 날 직전 OX 세션에 낸 문장은(복습일 도래 제외) 뒤로 미루고,
-         같은 단원·강의 문장이 연달아 몰리지 않게 교차 배치(interleaveByUnit) — 같은 지문 반복 체감 완화 */
-      var prevOx = {};
-      if (S.lastOx && S.lastOx.d === todayStr() && S.lastOx.keys) S.lastOx.keys.forEach(function (k) { prevOx[k] = 1; });
-      if (Object.keys(prevOx).length) {
-        var oxFront = [], oxBack = [];
-        ranked.forEach(function (it) {
-          var k = oxMemoKey(it), rr = S.qd && S.qd[k];
-          var isDue = !!(rr && rr[3] && dueClamped(rr[3]) <= todayStr());
-          if (prevOx[k] && !isDue) oxBack.push(it); else oxFront.push(it);
-        });
-        ranked = oxFront.concat(oxBack);
-      }
-      pick = pickOnePerParent(ranked, Math.min(RV_CAP, ranked.length));
+      pick = oxPickSet(all, RV_CAP, S.mix && scope !== 'recent' && scope !== 'must');
+      /* 12/28 (반복 완화): 같은 단원·강의 문장이 연달아 몰리지 않게 교차 배치 */
       pick = interleaveByUnit(pick, function (it) { return wrongUnitKey(it.q) || it.st; });
       S.lastOx = { d: todayStr(), keys: pick.map(function (it) { return oxMemoKey(it); }) };
     }
@@ -4396,13 +4534,82 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     clearInterval(OX.timer);
     renderOx();
   }
-  /* 12/19 ⑤: 1줄 OX 문장 정렬 — 복습일 도래(due<=오늘) → 오래된(3일 넘게 안 본) 순 → 안 본 순 → 최근(3일 안) 본 순.
-     (안 본 문장을 최근 본 문장 뒤에 두면 ‘다음 20문장 이어서’가 같은 문장만 다시 꺼낸다 → 안 본 문장을 최근 본 것보다 앞에 둔다) */
+  /* 1줄 OX 문장 순서 (12/31 재검토 A5) — 복습일 된 문장(어제 틀린 것 먼저 → 오래된 순) → 안 본 문장 → 나머지(오래된 순)
+     · 예전에는 '3일 넘게 안 본 문장'이 안 본 문장보다 앞이라, 하루 20문장씩 60일을 풀어도 46문장만 돌았다
+     · 시험 본 문장의 이득은 안 본 문장으로 조금만 옮겨 간다 (Pan & Rickard 2018) → 새 문장을 계속 만나야 한다 */
   function oxRankTuple(it) {
-    var t = todayStr(), r = S.qd && S.qd[oxMemoKey(it)];
-    if (!r || !r[0]) return [1, 2, ''];                 /* 안 본 문장 */
-    if (r[3] && r[3] <= t) return [0, 0, r[0]];         /* 복습일 도래 — 먼저, 오래된 순 */
-    return (dayGap(r[0], t) >= 3) ? [1, 1, r[0]] : [1, 3, r[0]];
+    var t = todayStr(), k = oxMemoKey(it), r = S.qd && S.qd[k];
+    if (!r || !r[0]) return [1, 0, ''];
+    if (r[3] && dueClamped(r[3], k) <= t) return [0, r[2] === 0 ? 0 : 1, r[0]];
+    return [2, 0, r[0]];
+  }
+  /* 한 세트 n문장 고르기
+     · 새 문장 자리 30%(20문장 중 6)를 늘 남긴다. 시험 60일 전부터는 20%(4)
+     · 부모 문항 하나에서 한 문장만 · 같은 날 직전 세트 문장은 복습일이 아니면 맨 뒤 · 내용이 같은 문제는 한쪽만
+     · C13: 새 문장과 남는 자리는 O·X 가운데 적은 쪽부터 채워, 한쪽만 눌러도 맞는 세트가 되지 않게 한다
+     · 섞기면 과목 비율 4:4:2 */
+  var OX_FRESH = 0.3, OX_FRESH_LATE = 0.2;
+  function oxPickSet(all, n, byMix) {
+    var bal = { O: 0, X: 0 };
+    if (byMix) {
+      var by = {}, have = {}, parts = {};
+      all.forEach(function (it) { if (MIX_W[it.q.s]) (by[it.q.s] || (by[it.q.s] = [])).push(it); });
+      Object.keys(by).forEach(function (s) {
+        var p = {}; by[s].forEach(function (it) { p[it.q.i] = 1; }); have[s] = Object.keys(p).length;
+      });
+      if (Object.keys(have).length > 1) {
+        var mq = mixQuota(have, n).q;
+        Object.keys(by).forEach(function (s) { parts[s] = mq[s] ? oxPickPart(by[s], mq[s], bal) : []; });
+        return mixMerge(parts);
+      }
+    }
+    return oxPickPart(all, n, bal);
+  }
+  function oxPickPart(all, n, bal) {
+    var prev = {}, t = todayStr(), inPool = {};
+    if (S.lastOx && S.lastOx.d === t && S.lastOx.keys) S.lastOx.keys.forEach(function (k) { prev[k] = 1; });
+    all.forEach(function (it) { inPool[it.q.i] = 1; });
+    var due = [], fresh = [], rest = [], back = [];
+    shuffle(all.slice()).sort(oxQOrder).forEach(function (it) {
+      var c = oxRankTuple(it)[0];
+      if (sameOf(it.q.i) && oxSameLater(it.q, inPool)) back.push(it);
+      else if (c === 0) due.push(it);
+      else if (prev[oxMemoKey(it)]) back.push(it);
+      else if (c === 1) fresh.push(it);
+      else rest.push(it);
+    });
+    var used = {}, out = [];
+    var take = function (it) { used[it.q.i] = 1; bal[it.ans]++; out.push(it); };
+    var fill = function (list, max, even) {
+      var L = list.filter(function (it) { return !used[it.q.i]; });
+      while (out.length < max && L.length) {
+        var at = 0;
+        if (even && bal.O !== bal.X) {
+          var want = bal.O < bal.X ? 'O' : 'X';
+          for (var i = 0; i < L.length; i++) if (L[i].ans === want) { at = i; break; }
+        }
+        var it = L.splice(at, 1)[0];
+        if (!used[it.q.i]) take(it);
+      }
+    };
+    var keep = Math.min(fresh.length, Math.max(1, Math.round(n * (lateOn() ? OX_FRESH_LATE : OX_FRESH))));
+    fill(due, n - keep, false);
+    fill(fresh, n, true);
+    fill(due, n, false);
+    fill(rest, n, false);
+    fill(back, n, false);
+    return out;
+  }
+  /* 같은 문제의 다른 쪽을 이미 풀었으면(4지선다 기록이든 문장 기록이든) 이쪽 문장은 뒤로 */
+  function oxHasRec(id) {
+    if (hasRec(id)) return true;
+    for (var i = 0; i < 4; i++) if (S.qd && S.qd[id + '#o' + i]) return true;
+    return false;
+  }
+  function oxSameLater(q, inPool) {
+    var tw = sameOf(q.i), a = oxHasRec(q.i), b = oxHasRec(tw);
+    if (a !== b) return b;
+    return !!inPool[tw] && tw < q.i;
   }
   function oxQOrder(a, b) {
     var ka = oxRankTuple(a), kb = oxRankTuple(b);
@@ -4441,7 +4648,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (oxNext2) {
       /* 12/25 (재검토 2/2 TOP 11): 답하기 전에는 '건너뛰기 →'로 흐리게 — 실수로 무경고 건너뛰지 않게 */
       oxNext2.classList.toggle('skip', !OX.locked);
-      oxNext2.textContent = !OX.locked ? '건너뛰기 →' : ((OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →');
+      oxNext2.textContent = !OX.locked ? '건너뛰기 →' : oxNextLabel();
       oxNext2.onclick = function () {
         if (!OX || OX.over) return;
         if (!OX.locked) {
@@ -4454,6 +4661,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
         OX._skipArm = 0;
         OX.i++;
+        if (OX.i >= OX.items.length) oxRetryRound();
         if (OX.i >= OX.items.length) finishOx(); else renderOx();
       };
     }
@@ -4466,7 +4674,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       '<div class="ox-tag">' + (((it.must || it.q.st) ? oxStarHtml(it.must || it.q.st) + ' ' : '')) +
       (oxSk ? '<span class="src-cls ' + oxSk.k + ' q-srcmini hidden" id="oxSrcCls">' + oxSk.t + '</span> ' : '') +
       '<span id="oxTagTxt" data-full="' + esc(tag) + '">' + esc(subjNm) + '</span>' +
-      sureRowHtml('oxSure') + '</div>' +
+      (it.retry ? '<span class="ox-again">🔁 한 번 더</span>' : sureRowHtml('oxSure')) + '</div>' +
       '<div class="ox-stmt" data-um="' + esc(pnKeyQ(it.q) + ':s') + '">' + oxStmtHtml(it.st) + '</div>' +   /* 12/27: 1줄 OX 문장도 내 표시 구역 */
       '<div class="ox-btns">' +
       '<button class="ox-choice o" data-ox="O"><b>O</b><i>옳은 문장</i></button>' +
@@ -4565,7 +4773,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var isIdk = val === 'IDK';
     var right = !isIdk && val === it.ans;
     var sureNow = !!OX.sure && !isIdk;
-    if (!isIdk) calMark(sureNow, right);   /* 🎯 확신 보정 — 확신/보통 정답률 (12/25) */
+    /* 12/31: 끝에 한 번 더 묻는 문장(retry)과 '← 이전'으로 돌아가 다시 누른 문장(seen)은 채점만 보여 주고 기록은 첫 답으로만 남긴다 */
+    var rec = !it.retry && !it.seen, derived = it.idx != null;
+    it.seen = 1;
+    if (rec && !isIdk) calMark(sureNow, right);   /* 🎯 확신 보정 — 확신/보통 정답률 (12/25) */
     lockSureToggle('#oxSure', sureNow);
     $$('#oxBody .ox-choice').forEach(function (b) {
       b.disabled = true;
@@ -4574,17 +4785,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var idkBtn = $('#oxIdk');
     if (idkBtn) idkBtn.disabled = true;
     if (!right && btn) btn.classList.add('wrong');
-    OX.done++;
-    routineAdd('o');            /* 오늘 루틴 3단계: 1줄 OX */
     var q = it.q;
     var day = dayRec();
-    S.ans++; day.ans = (day.ans || 0) + 1;
-    if (q.s) S.lastSubj[q.s] = todayStr();
-    /* 12/19 ①: 파생 1줄 OX는 ox:true로 OX 2연속 규칙을 적용하고, S.qd는 문장 단위 키(oxMemoKey)로 기록 */
-    qdMark(q, right, { sure: sureNow, ox: true, key: oxMemoKey(it) });
+    if (it.retry) { OX.rTot = (OX.rTot || 0) + 1; if (right) OX.rOk = (OX.rOk || 0) + 1; }
+    if (rec) {
+      OX.done++;
+      if (!right && !isIdk) it.miss = 1;   /* 🤷 는 4지선다와 같이 오늘 다시 묻지 않고 내일 꺼내 본다 */
+      routineAdd('o');            /* 오늘 루틴 3단계: 1줄 OX */
+      S.ans++; day.ans = (day.ans || 0) + 1;
+      if (q.s) S.lastSubj[q.s] = todayStr();
+      /* 12/19 ①: 파생 1줄 OX는 ox:true로 OX 2연속 규칙을 적용하고, S.qd는 문장 단위 키(oxMemoKey)로 기록 */
+      qdMark(q, right, { sure: sureNow, ox: true, key: oxMemoKey(it) });
+    }
     /* 12/28: 어제 OX 연동 — 4지선다에서 파생한 1줄 OX를 틀리거나 🤷 잘 모르겠어요면 그 날짜를 남긴다(맞히면 지운다).
        다음 날(1~2일 지연)에 부모 4지선다만 모아 '어제 OX 연동' 버튼으로 낸다 */
-    if (it.idx != null && (q.o || []).length === 4 && !q.oxs) {
+    if (rec && it.idx != null && (q.o || []).length === 4 && !q.oxs) {
       if (!S.oxMiss || typeof S.oxMiss !== 'object') S.oxMiss = {};
       var oak = oxMemoKey(it), okt = todayStr();
       if (!right) S.oxMiss[oak] = okt;
@@ -4596,15 +4811,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var oxsc = $('#oxSrcCls'); if (oxsc) oxsc.classList.remove('hidden');
     var uk = qUnitKey(q);
     var u = S.unit[uk] || (S.unit[uk] = { a: 0, ok: 0 });
-    u.a++;
+    if (rec) u.a++;
     var gain, oxSrs = '';
-    if (right) {
+    if (!rec) {
+      gain = 0;
+      if (it.retry) oxSrs = right ? '🔁 다시 맞혔어요 · 기록은 첫 답으로 남고, 내일 한 번 더 물어볼게요' : '🔁 내일 다시 물어볼게요';
+      sfx(right ? 'ok' : 'no');
+    } else if (right) {
       OX.ok++; S.ok++; u.ok++; day.ok = (day.ok || 0) + 1;
-      S.qok[q.i] = (S.qok[q.i] || 0) + 1; oxSrs = srsNote(q, clearWrongOnRight(q));
+      if (derived) oxSrs = oxSentRight(q, it.idx, sureNow);
+      else { S.qok[q.i] = (S.qok[q.i] || 0) + 1; oxSrs = srsNote(q, clearWrongOnRight(q, false, { sure: sureNow })); }
       gain = 4;
       sfx('ok');
     } else {
+      var wBefore = S.wrong[q.i] || null;
       var oxw = addWrong(q);
+      if (derived) oxSentMiss(q, it.idx, wBefore);
       if (isIdk && !oxw.why) oxw.why = 'unknown';   /* 🤷 잘 모르겠어요 = 몰라서 */
       if (sureNow) { oxw.conf = 1; toast('😮 확신 오답으로 저장했어요 · 복습 때 먼저 내요'); }
       gain = 1;
@@ -4673,7 +4895,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         (m.m ? mnMBodyHtml(m.m, 'ox-mn-m mn-m-box') : '') + '</div>';
     }).join('') + '</div>') : '';
     var bar = $('#oxBar');
-    if (bar) bar.style.width = Math.min(100, OX.done / Math.max(1, OX.items.length) * 100) + '%';
+    if (bar) bar.style.width = Math.min(100, (OX.i + 1) / Math.max(1, OX.items.length) * 100) + '%';
     var fbEl = $('#oxFb');
     if (fbEl) {
       var head = isIdk ? ('🤷 잘 모르겠어요 · 정답은 ' + it.ans) : (right ? ('✅ 맞았어요 · 정답은 ' + it.ans) : ('❌ 틀렸어요 · 정답은 ' + it.ans));
@@ -4727,12 +4949,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         }
         save(); syncOxMark(q); paintSelfChip($('#oxSelf'), q); renderStats(); renderReview(); renderDash(); sfx('tap');
       };
-      setupSelfChip($('#oxSelf'), q, right, isIdk, function () { syncOxMark(q); });
+      var wSelf = S.wrong[q.i] ? JSON.parse(JSON.stringify(S.wrong[q.i])) : null;
+      if (rec) setupSelfChip($('#oxSelf'), q, right, isIdk, function () {
+        if (derived && S.wrong[q.i] && !Array.isArray(S.wrong[q.i].ox)) { oxSentMiss(q, it.idx, wSelf); save(); }
+        syncOxMark(q);
+      });
       oxFbReveal(fbEl);
     }
     /* 12/25: 답한 뒤에는 건너뛰기 →를 다음 문제 →로 되돌린다 */
     var oxNextB = $('#oxNext2');
-    if (oxNextB) { oxNextB.classList.remove('skip'); oxNextB.textContent = (OX.i + 1) >= OX.items.length ? '결과 보기 →' : '다음 문제 →'; }
+    if (oxNextB) { oxNextB.classList.remove('skip'); oxNextB.textContent = oxNextLabel(); }
     touchStreak(); save();
     renderHud(); renderQuest(); renderMascot(); renderDash(); renderPass(); renderOxLink();
   }
@@ -4767,6 +4993,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     };
     if (window.requestAnimationFrame) requestAnimationFrame(go); else go();
   }
+  /* 🔁 끝내기 전에 이번에 틀린 문장을 한 번 더 (12/31 재검토 C9) — 4지선다 '틀린 문제 다시 한 번'과 같은 규칙
+     해설을 읽은 뒤 스스로 다시 꺼내 봐야 고친 답이 남는다. 1분 깨우기는 짧아야 하므로 뺀다. 최대 10문장, 한 바퀴만 */
+  function oxRetryCands() {
+    if (!OX || OX.wake || OX.retried) return [];
+    return OX.items.filter(function (it) { return it.miss && !it.retry; }).slice(0, 10);
+  }
+  function oxRetryRound() {
+    var cs = oxRetryCands();
+    if (!OX) return;
+    OX.retried = true;
+    cs.forEach(function (it) {
+      var o = {};
+      Object.keys(it).forEach(function (k) { o[k] = it[k]; });
+      o.retry = 1; o.miss = 0; o.seen = 0;
+      OX.items.push(o);
+    });
+    if (cs.length) toast('🔁 아까 틀린 ' + cs.length + '문장 — 끝내기 전에 한 번 더!');
+  }
+  function oxNextLabel() {
+    if (OX.i + 1 < OX.items.length) return '다음 문제 →';
+    var n = oxRetryCands().length;
+    return n ? '틀린 ' + n + '문장 한 번 더 →' : '결과 보기 →';
+  }
   function finishOx() {
     if (!OX || OX.over) return;
     OX.over = true;
@@ -4782,7 +5031,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     $('#oxBody').innerHTML =
       '<div class="ox-result"><div class="oxr-emoji">' + (acc >= 80 ? '🎉' : acc >= 60 ? '💪' : '🌱') + '</div>' +
       '<div class="oxr-t">' + n + '문장 중 ' + ok + '개 정답</div>' +
-      '<div class="oxr-s">정답률 ' + acc + '%' + (ok > 0 ? ' · 최고 기록 ' + Math.max(ok, 0) + '문장' : '') + '</div>' +
+      '<div class="oxr-s">정답률 ' + acc + '%' + (S.oxBest ? ' · 최고 기록 ' + S.oxBest + '문장' : '') + '</div>' +
+      (OX.rTot ? '<div class="oxr-s">🔁 틀린 ' + OX.rTot + '문장을 다시 풀어 ' + (OX.rOk || 0) + '개 맞혔어요</div>' : '') +
       '<p class="oxr-note">틀린 문장은 오답노트에 쌓여 약점 단원 TOP 3에 바로 반영돼요.</p>' +
       (OX.wake
         ? '<div class="oxr-btns"><button class="btn ghost" id="oxAgain">5문장 더</button>' +
@@ -5759,18 +6009,51 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      시험일을 넘기면 그 문항이 시험 전에 영영 다시 안 나왔다 (spacedPick은 r[3] <= 오늘만 봤다).
      이제는 시험이 남아 있는 동안 언제나 '원래 due와 시험 전날 중 이른 날'(dueClamped)에 복습이 온다 —
      due > 시험일-1이면 시험일-1로 clamp되어 시험 전 반드시 최소 1회 재출제된다. 시험이 지난 뒤(D≤0)에는 옛 규칙 그대로 */
-  function dueClamped(d) {
+  /* 12/31 (재검토 B4): 시험일을 넘는 복습일을 전날 하루로 모두 당기면 그날만 380~450문항이 몰렸다 → 시험 전 3주에 나눠 놓는다
+     · 나눠서 하는 학습이 몰아서 하는 학습보다 오래 남는다 (Cepeda 외 2006)
+     · 자주 틀린(2번 이상)·기출·★ 문항은 마지막 7일(D-7~D-1), 나머지는 그 앞 2주(D-21~D-8)
+     · 문항 번호로 날짜를 정하므로 다시 계산해도 같은 날이 나온다. 이미 3주 안이면 남은 날의 뒤쪽 절반에 놓아 간격을 벌린다 */
+  var EXAM_HI_DAYS = 7, EXAM_SPREAD_DAYS = 21;
+  function keyHash(s) {
+    var h = 7; s = String(s);
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003;
+    return h;
+  }
+  function examHiKey(key) {
+    var b = String(key).replace(/#o\d+$/, ''), w = S.wrong && S.wrong[b];
+    return !!(w && (w.c || 0) >= 2) || qFreqHi(qById(b));
+  }
+  function examSpreadDay(key, writing) {
+    var cap = examCapDate(), h = keyHash(key);
+    var day = addDays(cap, -(examHiKey(key) ? h % EXAM_HI_DAYS : EXAM_HI_DAYS + h % (EXAM_SPREAD_DAYS - EXAM_HI_DAYS)));
+    if (!writing) return day;
+    var t = todayStr(), span = dayGap(t, cap);
+    if (span <= 1) return cap;
+    if (dayGap(t, day) >= Math.ceil(span / 2)) return day;
+    var half = Math.ceil(span / 2);
+    return addDays(t, half + h % (span - half + 1));
+  }
+  /* 시험일 당일 날짜로 적힌 복습일 = '시험 전에는 다시 안 봐도 되는 것'
+     · 다음 간격의 절반이 되기 전에 시험을 치르면(예: 21일 간격을 시험 10일 전에 맞힘) 그때까지 기억이 남는다고 보고 자리를 다른 문제에 준다
+     · 자주 틀린·기출·★ 문항은 더 엄격하게 3분의 1 */
+  function dueClamped(d, key) {
     if (!d) return d;
-    if (examLeftDays() > 0 && d > examCapDate()) return examCapDate();
+    if (examLeftDays() > 0 && d > examCapDate()) return key ? (d === (S.dday || DTARGET) ? d : examSpreadDay(key)) : examCapDate();
     return d;
   }
-  function srsDay(n) {
-    return dueClamped(addDays(todayStr(), n));
+  /* key: 문항 번호(1줄 OX는 문장 번호) — 시험일을 넘길 때 어느 날에 놓을지 정하는 데만 쓴다 */
+  function srsDay(n, key) {
+    var d = addDays(todayStr(), n);
+    if (key && examLeftDays() > 0 && d > examCapDate()) {
+      if (examLeftDays() * (examHiKey(key) ? 3 : 2) <= n) return S.dday || DTARGET;
+      return examSpreadDay(key, true);
+    }
+    return dueClamped(d);
   }
-  function wrongDue(w) {
+  function wrongDue(w, key) {
     if (!w || !w.due) return true;
     if (w.due <= todayStr()) return true;
-    if (dueClamped(w.due) <= todayStr()) return true;   /* 시험 전날로 clamp된 due가 오늘이면 복습일 */
+    if (dueClamped(w.due, key) <= todayStr()) return true;   /* 시험 앞으로 당긴 복습일이 오늘이면 복습일 */
     return false;
   }
   /* 📦 오답 복습 하루 상한 (2026-12-06 · 피클·수진 님 합의)
@@ -5840,7 +6123,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function rvTouch(q) { if (q && q.i != null) rvDayRec().done[q.i] = 1; }
   function rvStatus() {
     var pool = poolWrong() || [], rd = rvDayRec(), k = rvKey();
-    var due = pool.filter(function (q) { return wrongDue(S.wrong[q.i]) && !rd.done[q.i]; }).sort(wrongOrder);
+    var due = pool.filter(function (q) { return wrongDue(S.wrong[q.i], q.i) && !rd.done[q.i]; }).sort(wrongOrder);
     if (!rd.sets[k]) rd.sets[k] = due.slice(0, RV_CAP).map(function (q) { return q.i; });
     var inSet = {};
     rd.sets[k].forEach(function (i) { inSet[i] = 1; });
@@ -5949,7 +6232,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return o;
   }
   /* 맞혔을 때 — 'grad'(졸업) / 'step'(한 단계 올라감) / 'wait'(아직 복습일 전) / ''(직접 담은 문제) */
-  function clearWrongOnRight(q, hint) {
+  /* 12/31 (B6): 2지선다(OX)는 찍어도 절반이 맞는다 → 두 번 이어서 맞히거나 🎯 확신을 켜고 맞혔을 때만 단계를 올린다('half' = 한 번 맞힘)
+     · opt.ox: 4지선다에서 나온 1줄 OX 문장 · opt.sure: 확신 · opt.recall: 보기 없이 떠올린 것(찍기가 아니라서 바로 올린다) */
+  function clearWrongOnRight(q, hint, opt) {
     rvTouch(q);
     var w = S.wrong[q.i];
     if (!w) return '';
@@ -5958,9 +6243,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (hint) {
       /* v7.3.97: 힌트 사용 후 정답 → 단계 상승 없음, 다음 간격 절반 */
       var hg = Math.max(1, Math.round(SRS_GAP[Math.min(w.st || 0, SRS_GAP.length - 1)] / 2));
-      w.okd = todayStr(); w.due = srsDay(hg);
+      w.okd = todayStr(); w.due = srsDay(hg, q.i); delete w.x2;
       return 'hint';
     }
+    var isOx = !!(opt && opt.ox) || (q.o || []).length === 2;
+    if (isOx && !(opt && (opt.sure || opt.recall)) && !w.x2) {
+      w.x2 = 1; w.okd = todayStr(); w.due = srsDay(1);
+      return 'half';
+    }
+    delete w.x2;
     w.st = (w.st || 0) + 1;
     w.okd = todayStr();
     if (w.st >= SRS_GAP.length) {
@@ -5970,8 +6261,29 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var gapN = SRS_GAP[w.st];
     if (w.conf || (w.c || 0) >= 3) gapN = Math.max(1, Math.round(gapN / 2));   /* 확신 오답·반복 오답은 간격 절반 */
-    w.due = srsDay(gapN);
+    w.due = srsDay(gapN, q.i);
     return 'step';
+  }
+  /* 12/31 (B5): 4지선다에서 나온 1줄 OX 문장은 '그 문장'의 기록만 바꾼다
+     · 틀리면 부모 문항이 오답노트에 들어가되, 어느 문장을 틀렸는지(w.ox)를 같이 적는다
+     · 오답노트 단계는 틀린 그 문장을 맞혔을 때만 오른다. 틀린 문장이 둘 이상이면 모두 마지막에 맞힌 상태여야 한다
+     · 4지선다로 틀려서 담긴 문항은 4지선다로 맞혀야 오른다 — ①을 맞힌 것이 ②를 안다는 증거는 아니다 */
+  function oxSentMiss(q, idx, before) {
+    var w = S.wrong[q.i];
+    if (!w || idx == null) return;
+    if (before && (before.c || before.guess) && !Array.isArray(before.ox)) return;
+    var l = before && Array.isArray(before.ox) ? before.ox.slice() : [];
+    if (l.indexOf(idx) < 0) l.push(idx);
+    w.ox = l;
+  }
+  function oxSentRight(q, idx, sure) {
+    var w = S.wrong[q.i];
+    if (!w || (!w.c && !w.guess)) return '';
+    if (!Array.isArray(w.ox)) return '이 문장은 따로 기록했어요 · 오답노트는 4지선다로 맞히면 올라가요';
+    if (w.ox.indexOf(idx) < 0) return '이 문장은 따로 기록했어요 · 오답노트는 틀렸던 문장을 맞히면 올라가요';
+    var left = w.ox.filter(function (k) { var r = S.qd && S.qd[q.i + '#o' + k]; return k !== idx && r && r[2] === 0; });
+    if (left.length) return '이 문제에서 틀린 문장이 ' + left.length + '개 더 있어요 · 그것도 맞히면 단계가 올라가요';
+    return srsNote(q, clearWrongOnRight(q, false, { ox: true, sure: sure }));
   }
   function mmdd(s) { return s ? String(s).slice(5).replace('-', '/') : ''; }
   function srsNote(q, r) {
@@ -5983,6 +6295,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var d0 = w && w.due ? mmdd(w.due) : '';
       return '📅 정복 횟수는 ' + (d0 ? d0 + ' 복습일' : '다음 복습일') + '부터 세요 (' + ((w && w.st) || 0) + '/' + SRS_GAP.length + ')';
     }
+    if (r === 'half') return '⭕ 한 번 맞혔어요 · OX는 찍어도 반은 맞으니 ' + mmdd(w && w.due) + '에 한 번 더 맞히면 정복 ' + (((w && w.st) || 0) + 1) + '/' + SRS_GAP.length;
     if (r === 'step' && w) return '🩹 정복 ' + w.st + '/' + SRS_GAP.length + ' · 다음 복습 ' + mmdd(w.due) + ' · ' + (SRS_GAP.length - w.st) + '번 더 맞히면 졸업';
     return '';
   }
@@ -6487,7 +6800,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (QS.combo > 5 && QS.combo % 5 === 0) bonus = 10;
       var total = (gain + bonus) * (QS.xpMult || 1);
       QS.xp += total; S.xp += total; day.xp = (day.xp || 0) + total;
-      var srsRes = clearWrongOnRight(q, hintNow);
+      var srsRes = clearWrongOnRight(q, hintNow, { sure: sureNow });
       if (!wasTree && memTier(q) === 3) { QS.grew = (QS.grew || 0) + 1; if (!QS.speed) confetti(36); }   /* 🌳 이번에 뿌리내린 기억 — 숙달 증가 때만 색종이 */
       /* 오답노트 문항이면 '졸업까지 몇 번 더 · 다음 복습 N일 뒤'를 피드백에 그대로 보여 준다 */
       if (srsRes) {
@@ -9986,7 +10299,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var pool = [];
     subs.forEach(function (sid) { pool = pool.concat(scopeQPool(sid)); });
     if (!pool.length) { toast('아직 체크한 진도가 없어요. 스테이지에서 1강부터 체크해 주세요.'); return; }
-    var ids = spacedPick(pool, 5).map(function (q) { return q.i; });
+    var ids = mixPick(pool, 5).map(function (q) { return q.i; });
     sfx('tap');
     startSession('ids', { ids: ids, n: ids.length, title: '🔀 ' + ((SUBJ[subs[0]] && SUBJ[subs[0]].name) || '') + ' 등 섞어 5문제' });
   }
@@ -10028,10 +10341,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   $('#stWeakGo').onclick = function () {
     var ws = weakUnits();
     if (!ws.length) { toast('문제를 3개 이상 풀면 약점 단원이 잡혀요'); return; }
-    var ids = [];
+    /* 12/31 (C11): 약한 단원 세 곳에서 틀린 문제(많이 틀린 순)를 먼저, 모자라면 안 푼 것·복습일 된 것으로 20문제 */
+    var seen = {}, bad = [], rest = [];
     ws.forEach(function (w) {
-      poolForUnit(w.cid, w.ui).forEach(function (q) { if (ids.indexOf(q.i) < 0) ids.push(q.i); });
+      poolForUnit(w.cid, w.ui).forEach(function (q) { if (!seen[q.i]) { seen[q.i] = 1; (S.wrong[q.i] ? bad : rest).push(q); } });
     });
+    bad.sort(function (a, b) { return ((S.wrong[b.i] || {}).c || 0) - ((S.wrong[a.i] || {}).c || 0); });
+    bad = bad.slice(0, 20);
+    if (bad.length < 20 && rest.length) bad = bad.concat(spacedPick(rest, Math.min(rest.length, 20 - bad.length)));
+    var ids = bad.map(function (q) { return q.i; });
     if (!ids.length) { toast('그 단원 문제가 아직 없어요'); return; }
     startSession('ids', { ids: ids, title: '약점 단원 집중 복습' });
   };
@@ -15541,7 +15859,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function libWrongStepOnRight(key) {
     if (!S.wrong || !S.wrong[key] || !S.wrong[key].c) return '';
     var lw = S.wrong[key];
-    if (!wrongDue(lw) || lw.okd === todayStr()) return 'wait';
+    if (!wrongDue(lw, key) || lw.okd === todayStr()) return 'wait';
     lw.st = (lw.st || 0) + 1;
     lw.okd = todayStr();
     if (lw.st >= SRS_GAP.length) {
@@ -15550,7 +15868,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     }
     var gapN = SRS_GAP[lw.st];
     if ((lw.c || 0) >= 3) gapN = Math.max(1, Math.round(gapN / 2));
-    lw.due = srsDay(gapN);
+    lw.due = srsDay(gapN, key);
     delete lw.next;
     return 'step';
   }
@@ -17068,7 +17386,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       } else {
         if (!twr) twr = libWrongStepOnRight(key);
         save();
-        toast('정답이에요' + (twr === 'step' || twr === 'grad' ? ' · ' + (twr === 'grad' ? '🎓 오답 졸업' : '🩹 오답 복습 한 단계') : ''));
+        toast('정답이에요' + (twr === 'grad' ? ' · 🎓 오답 졸업' : twr === 'step' ? ' · 🩹 오답 복습 한 단계' : twr === 'half' ? ' · 내일 한 번 더 맞히면 한 단계 올라가요' : ''));
       }
     }
     var wb = card.querySelector('.lr-wbtn');
@@ -17141,7 +17459,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     } else {
       if (!twr) twr = libWrongStepOnRight(key);
       save();
-      toast('정답이에요' + (twr === 'step' || twr === 'grad' ? ' · ' + (twr === 'grad' ? '🎓 오답 졸업' : '🩹 오답 복습 한 단계') : '') +
+      toast('정답이에요' + (twr === 'grad' ? ' · 🎓 오답 졸업' : twr === 'step' ? ' · 🩹 오답 복습 한 단계' : twr === 'half' ? ' · 내일 한 번 더 맞히면 한 단계 올라가요' : '') +
         (libWrongIs(p, it) ? ' · 오답노트에서 빼려면 🔖를 누르세요' : ''));
       sfx('tap');
     }
@@ -18804,7 +19122,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }
     }
     var wn = poolWrong().length;
-    var wdue = wn ? poolWrong().filter(function (q) { return wrongDue(S.wrong[q.i]); }).length : 0;
+    var wdue = wn ? poolWrong().filter(function (q) { return wrongDue(S.wrong[q.i], q.i); }).length : 0;
     var t2 = $('#tileWrongSub'); if (t2) t2.textContent = (wn || poolWrongOutN()) ? rvText(false) : '오답 없음';
     var cd = cardDeck().cards.length;
     var t3 = $('#tileCardSub'); if (t3) t3.textContent = cd ? '카드 ' + cd + '장' : '카드 준비 중';
