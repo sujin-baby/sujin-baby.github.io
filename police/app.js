@@ -677,6 +677,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (!kind) shuffle(order);
     return order;
   }
+  /* 🔁 바로잡은 문장으로 다시 묻기 (12/31 재검토 B7)
+     · 틀린(X) 문장만 되풀이해 읽으면 '이 문장 = X'라는 답만 외우거나, 틀린 문장 자체가 익숙해져 맞는 말로 기억될 수 있다
+     · 그래서 한 번 맞힌 X 문장은 다음 복습 때 결론을 바르게 고친 문장(q.tv · 사람이 쓴 문장)으로 내고 O인지 묻는다. 맞히면 다음엔 다시 원래 문장
+     · 문항 번호가 같아 복습일·오답노트·메모는 하나로 이어진다. 풀기 전에는 고친 문장이라고 알리지 않는다(정답이 새므로) */
+  function qTurn(q) {
+    if (!q || !q.tv || Number(q.a) !== 1 || (q.o || []).length !== 2) return q;
+    if (((S.qok && S.qok[q.i]) || 0) % 2 !== 1) return q;
+    var fixE = function (e) {
+      return e ? '정답 O\n지난번에 X였던 문장을 바르게 고친 문장이에요.\n' + String(e).replace(/^\s*(?:정답\s*X\s*\n?|X예요[.!]?\s*)/, '') : e;
+    };
+    var v = {};
+    Object.keys(q).forEach(function (k) { v[k] = q[k]; });
+    v.q = q.tv; v.a = 0; v.e = fixE(q.e); if (q.eh) v.eh = fixE(q.eh);
+    v.vt = 1;   /* 지문의 핵심 낱말 색은 원래(틀린) 문장 기준이라 고친 문장에는 칠하지 않는다 */
+    return v;
+  }
   function unitIndex(cid, n) {
     var c = COURSE[cid];
     for (var i = 0; i < c.units.length; i++) if (n >= c.units[i].a && n <= c.units[i].b) return i;
@@ -2900,7 +2916,13 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     for (var i = 0; i < parts.length; i += 2) {
       /* 글자 조각의 앞뒤 띄어쓰기는 떼어 두었다가 그대로 붙인다 — 번호를 지우며 끝 공백까지 없애 '가능성이<mark>없으면'으로 붙던 것 (12/31) */
       var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(parts[i]);
-      parts[i] = m[1] + hideCaseNo(m[2]) + m[3];
+      var hc = hideCaseNo(m[2]);
+      /* '④ 대법원 2002도745 — <mark>…'처럼 번호 바로 뒤에 형광펜이 오면 앞 기호 '④'까지 지워지던 것 — 뒤에 글이 이어지면 기호는 남긴다 (12/31) */
+      if (!hc && m[2] && parts[i + 1] && !/^<(?:\/?(?:p|div|li|td|th|details|summary)\b|br)/.test(parts[i + 1])) {
+        var hk = /^(?:[①-⑩㉠-㉯][ \t]*)+/.exec(m[2]);
+        if (hk) { hc = hk[0].trim(); m[3] = ' '; }
+      }
+      parts[i] = m[1] + hc + m[3];
     }
     return parts.join('').replace(/<p([^>]*)>\s*<\/p>/g, '');
   }
@@ -3658,7 +3680,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var items = pick.map(function (q) {
       /* 회차별 기출은 보기 순서도 시험지 그대로 둔다 */
       var order = opt.keepOrder ? q.o.map(function (_, i) { return i; }) : optOrder(q);
-      return { q: q, order: order };
+      return { q: opt.keepOrder ? q : qTurn(q), order: order };
     });
     /* 12/28: 연속 세션에 같은 문항이 몰리지 않게 이번 세션에 낸 문항을 기억해 둔다 (spacedPick 쿨다운) */
     if ((mode === 'all' || mode === 'today') && pick.length) S.lastSess = { d: todayStr(), ids: pick.map(function (q) { return q.i; }) };
@@ -3918,7 +3940,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var st = String(q.q || '').trim();
         /* 원래 O/X 문제는 판례 지문이 길어도(최대 300자) 그대로 낸다 — 자료실 OX 178장이 모두 1줄 OX에 들어가게 (v7.3) */
         if (!oxOkText(st, 12, 300)) return;
-        out.push({ st: st, ans: Number(q.a) === 0 ? 'O' : 'X', q: q });
+        var qt = qTurn(q);
+        if (qt !== q) st = String(qt.q || '').trim();
+        out.push({ st: st, ans: Number(qt.a) === 0 ? 'O' : 'X', q: qt });
         return;
       }
       if ((q.o || []).length !== 4) return;
@@ -4686,8 +4710,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          (코코 검수 12/09 "틀린 선지에 빨간 동그라미"). 맞는 문장(O)만 칠하고,
          틀린 문장의 핵심 단어는 해설 아래 '핵심 단어' 줄에 ⭕/△로 따로 보여 준다 (해설에 이미 칠해진 단어는 빼고) */
       /* v7.3.11 (수진 님 12/12): 틀린(X) 지문에도 조건 낱말에 ⭕/△ — 색은 그 조건의 실제 결론 (kwPaintEl 설명) */
-      var kwmS = kwm;
-      if (kwm && q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 OX 지문에도 파란(kw 'n'·'nu')은 칠하지 않는다
+      var kwmS = q.vt ? null : kwm;
+      if (kwmS && q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 OX 지문에도 파란(kw 'n'·'nu')은 칠하지 않는다
          12/27 (1묶음 ③): 빨강(kw 'p'·'pu')도 칠하지 않는다 — 범죄학은 밑줄+형광펜만 */
         kwmS = criNoRedMap(kwm);
       }
@@ -8475,7 +8499,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return Object.keys(m).length ? m : null;
   }
   function stemKwPaint(q) {
-    if (!q || q.s === 'gtelp' || !q.kw) return;
+    if (!q || q.s === 'gtelp' || !q.kw || q.vt) return;
     var map = kwMap(q);
     if (!map) return;
     if (q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 지문에는 틀린 문장 파란 밑줄(kw 'n'·'nu')을 칠하지 않는다
@@ -16459,6 +16483,22 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 지문도 내가 칠하는 표시 구역 — 해설(…'#n')과 키를 나눠 지문은 끝에 ':b'를 붙인다 (12/17 수진 님 IMG_5133:
      지문을 골라도 칠하기 막대가 안 떴다 — data-um 이 해설에만 있었다) */
   function umBodyKey(p, it) { return p.i + '#' + it.n + ':b'; }
+  /* 📖 12/31 (N5·B2): 형사법 4지선다는 프린트 해설이 '② 대법원 81도2621'처럼 번호뿐이라, 번호를 숨기면 빈 줄이 됐다(95문항).
+     같은 문제가 문제은행에 있고 정답도 같으면 보기마다 이유가 적힌 그 해설을 먼저 보여 주고, 프린트 원문은 접어 둔다.
+     색·내 표시 열쇠도 문제은행 문항과 같은 것을 써서 두 곳에서 똑같이 보인다. */
+  function lrTwinExpHtml(p, it) {
+    if (!/^cr\d/.test(String(p.i || '')) || it.e) return '';
+    var t = libTwin(it);
+    if (!t || t.hide || !(t.o && t.o.length > 2) || Number(t.a) !== libCorrectIdx(it)) return '';
+    var ls = String(t.eh || t.e || '').replace(/\r/g, '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    var m = /^정답\s*[①-④](?:\s*\(([^)]*)\))?\s*$/.exec(ls[0] || '');
+    if (m) { ls.shift(); if (m[1]) ls.unshift('해당하는 것: ' + m[1]); }
+    if (ls.filter(function (x) { return /^[①-④㉠-㉩]/.test(x); }).length < 3) return '';
+    var body = pnWith({ a: t.oxs || '', key: pnKeyQ(t), s: t.s }, function () {
+      return kwWith(kwMap(t), function () { return lrLinesHtml(ls, false, p.i); });
+    });
+    return '<div class="lr-tw" data-um="' + esc(pnKeyQ(t)) + '">' + hideCaseHtml(hlUnifyColors(hlContrastDemote(hlShapeOnce(body)))) + '</div>';
+  }
   function lrQHtml(p, it) {
     var st = lrAnsState(p, it), correct = libCorrectIdx(it);
     /* 12/27 (IMG_6380 · park5#27): 아래 '🔤 암기 두문자' 카드가 실제로 뜨는 항목이면 해설 안의 평문 '[두문자]' 줄은 카드와 같은 말이라 뺸다 */
@@ -16495,9 +16535,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       h += '<p class="lr-tabn">이 문제는 보기가 표(A·B·C·D 칸)로 짜여 있어요. <b>원본 PDF p.' + it.p + '</b>에서 확인해 주세요.</p>';
     }
     if (solLinesQ && solLinesQ.length) {
+      var rawQ = hideCaseHtml(hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(solLinesQ, true, p.i); }); })));
+      var twQ = lrTwinExpHtml(p, it);
+      twQ = twQ ? twQ + '<details class="lr-raw"><summary>📄 프린트 원문 해설</summary>' + rawQ + '</details>' : rawQ;
       var qOpen = lrSolIsOpen(st.k, st.done);
       h += '<details class="lr-sol" data-lsol="' + esc(st.k) + '"' + (qOpen ? ' open' : '') + '>' + lrSumHtml(it, qOpen) +
-        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + hideCaseHtml(hlContrastDemote(pnWith(libPnCtx(it, p.i), function () { return kwWith(libKwMap(it, p.i), function () { return lrLinesHtml(solLinesQ, true, p.i); }); }))) + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it, mnsQ) +
+        '<div class="lr-solb" data-um="' + esc(p.i + '#' + it.n) + '">' + lrAnsBox(it) + lrLawHtml(p, it) + twQ + lrEthHtml(it) + lrExHtml(it, p.i) + lrMnHtml(p, it, mnsQ) +
         lrRateHtml(p, it) + lrSolMemoHtml(p, it) + '</div></details>';
     } else if (LR.sol || st.picked !== undefined) {
       var qOpen2 = lrSolIsOpen(st.k, st.done);
@@ -16772,8 +16815,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (LR.tab === 's' && !it.sec) return;
         h += lrCardHtml(p, it);
       });
+      if (LR.tab === 'q') h += lrBaseNote(p);
       h += '<p class="lr-end">— ' + esc(p.t) + ' 끝 —</p>';
     }
+    if (LR.view === 'one' && LR.tab === 'q' && LR.idx === list.length - 1) h += lrBaseNote(p);
     var body = $('#lrBody');
     body.innerHTML = h;
     lrStmtKwPaintAll(body);   /* v7.3.11 답했거나 해설을 편 OX 카드의 지문에 조건 낱말 ⭕/△ */
@@ -16783,6 +16828,21 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     bindMemo(body);
     lrMemoPaint();
     lrNavPaint(list);
+  }
+  /* 회차 끝 안내 (12/31 B7): X만 몰린 회차는 'X겠지' 하고 골라도 점수가 높게 나온다 — 다 푼 뒤에만 알려 준다(풀기 전에 알리면 정답이 샌다) */
+  function lrBaseNote(p) {
+    var o = 0, x = 0, done = 0;
+    (p.x || []).forEach(function (it) {
+      if (it.k !== 's' || it.sec || (it.a !== 'O' && it.a !== 'X')) return;
+      if (it.a === 'O') o++; else x++;
+      if (lrAnsState(p, it).picked !== undefined) done++;
+    });
+    var n = o + x, big = Math.max(o, x);
+    if (n < 10 || done < n || big / n < 0.65) return '';
+    var w = x > o ? 'X' : 'O';
+    return '<p class="lr-base"><b>이 회차는 ' + w + '가 ' + Math.round(big / n * 100) + '%예요</b> (O ' + o + '개 · X ' + x + '개). ' +
+      w + '만 골라도 그만큼 맞으니 점수보다 ‘어디가 ' + (w === 'X' ? '틀렸는지' : '맞는지') + '’를 말할 수 있는지 보세요. 문제은행 복습에서는 ' +
+      (w === 'X' ? '바르게 고친 문장도 섞어서 다시 물어요.' : 'O와 X를 섞어서 다시 물어요.') + '</p>';
   }
   /* 오답 모아 풀기 — 틀린 프린트 문제만 모아서 다시 푼다 */
   function renderLibWrong() {

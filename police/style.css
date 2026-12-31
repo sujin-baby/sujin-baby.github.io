@@ -2608,6 +2608,8 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
    작은 회색 글씨 + 위 점선으로 "이건 보충 설명"이라는 티를 낸다 */
 .lr-solb p.lr-orig-note,.lr-body p.lr-orig-note{margin:12px 0 0;padding-top:8px;border-top:1px dashed var(--line2);
   font-size:12px;line-height:1.6;font-weight:600;color:var(--ink3);letter-spacing:-.1px}
+.lr-base{margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(167,176,190,.28);font-size:14px;line-height:1.65;color:var(--ink2,var(--ink));word-break:keep-all}
+.lr-base b{color:var(--ink)}
 .lr-end{text-align:center;font-size:12px;font-weight:800;color:var(--ink3);margin:14px 0 4px}
 /* 표·도식 항목: 칸 구조가 글자로 살아나지 않아 원본 PDF 안내를 먼저 보여준다 */
 .lr-item.s.tbl{border-left-color:rgba(167,176,190,.45)}
@@ -2798,6 +2800,11 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 
 /* 📄 원본 PDF 굵은 글씨(.hl-pdf)는 '핵심 키워드'와 같은 뜻이라 같은 민트 — 파일 끝 '🎨 형광펜 색 사전' */
 .lr-solb .lr-fill{margin:0 0 8px}
+.lr-raw{margin:2px 0 10px;border-top:1px dashed var(--line2)}
+.lr-raw>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink2)}
+.lr-raw>summary::-webkit-details-marker{display:none}
+.lr-raw>summary::after{content:'▾';margin-left:auto;font-size:12px}
+.lr-raw[open]>summary::after{content:'▴'}
 .lr-solb p.lr-tip-p{font-size:13.5px;color:#ffd28a;background:rgba(255,194,75,.08);
   border:1px solid rgba(255,194,75,.22);border-radius:9px;padding:6px 9px;margin:4px 0 6px}
 /* 해설 토글 라벨 — 기본 삼각형 대신 작은 화살표를 직접 그린다 */
