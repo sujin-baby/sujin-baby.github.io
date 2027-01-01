@@ -8436,6 +8436,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/15 ⑤: 문제 위에 있던 긴 📌 출처 줄을 해설 맨 아래로 내렸다 (수진 님 5가지 개선안 ⑤)
        · 문제를 풀 때는 출처보다 지문이 먼저 보여야 한다. 출처는 해설을 읽으며 '어느 교재 몇 번'을 확인하는 정보다 */
     if (q.src) h += '<div class="fb-src-line">' + srcChipHtml(q) + '</div>';
+    /* 1/1 (수진 님 승인 · 피클 21:36·21:43 · IMG_7124·7125): 보기 해설 카드 A~D 네 장에 이미 O/X 칩과 이유가 다 있으면
+       아래 '선지마다 이 지문이 옳은지 옳지 않은지' 표는 같은 판정을 88자 잘린 원문으로 한 번 더 읽게 한다(중복 효과·시선 분산).
+       → 그 표만 뺀다. 카드에 O/X가 빠진 문항은 표가 유일한 판정이라 그대로 두고, 경찰학은 손대지 않는다(진도 전).
+       jh 자체는 남겨 두므로 '시험지의 틀린 지문' 상자·정답 줄이 다시 생기지 않는다(12/28 결정 유지). */
+    if (jh && q.s !== 'pol' && (q.o || []).length === 4 && h.indexOf(jh) >= 0) {
+      var jdRe = /<div class="fb-op[^"]*"><span class="fb-opk">([A-D])<\/span><span class="fb-(?:jmark|ox) /g, jdM, jdSeen = {}, jdN = 0;
+      while ((jdM = jdRe.exec(h))) if (!jdSeen[jdM[1]]) { jdSeen[jdM[1]] = 1; jdN++; }
+      if (jdN === 4 && jh.indexOf('fb-jrows') >= 0 && jh.indexOf('fb-jchips') < 0) h = h.replace(jh, function () { return ''; });
+    }
     HL_SEEN = null;
     return hideCaseHtml(h);
   }
