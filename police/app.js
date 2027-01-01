@@ -5002,6 +5002,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         '<button class="fb-mark self-chip hidden" id="oxSelf" type="button"></button>' +
         '</div>';
       fbEl.setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 — 문제은행과 같은 키라 같은 문장이면 같이 보인다 */
+      kpMoveOx(q, it.st, kwm, fbEl);   /* 1/1 저녁: 형사법 OX 문장의 핵심 → 해설 */
       umPaintZone(fbEl);
       syncOxMark(q);
       var oxWhy = fbEl.querySelector('.why-box');
@@ -7320,6 +7321,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     /* 12/25: 대조 박스가 '정답' 행을 빼고 '내가 고른 선지'만 보여 주므로, 해설 첫 줄 '정답 B …'는 그대로 둔다 */
     el.querySelector('.fb-text').innerHTML = expHtml(q, QS && QS.items[QS.i], !ok, { noAnsLine: false }) + hlQuizBtnHtml();
     el.querySelector('.fb-text').setAttribute('data-um', pnKeyQ(q));   /* v7.3.89 🖍 내가 칠한 표시 */
+    kpMoveQ(q, el.querySelector('.fb-text'));   /* 1/1 저녁: 형사법 지문 핵심 → 해설 */
     umPaintZone(el.querySelector('.fb-text'));
     fbFoldRest(el.querySelector('.fb-text'), q, (function () {
       if (idk || typeof oi !== 'number' || oi < 0) return '';
@@ -9051,7 +9053,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return Object.keys(m).length ? m : null;
   }
   function stemKwPaint(q) {
-    if (!q || q.s === 'gtelp' || !q.kw || q.vt || crimStmtClean(q)) return;   /* 1/1: 형사법 지문은 표시 없이 */
+    if (!q || q.s === 'gtelp' || !q.kw || q.vt) return;
+    if (crimStmtClean(q)) {   /* 1/1 저녁: 형사법 지문에는 해설에 아직 없는 핵심만 (kpMoveQ가 정한 것) */
+      var km = KP_MISS[q.i];
+      if (km && Object.keys(km).length) $$('#quiz .q-text, #quiz .q-bt').forEach(function (el) { if (!el.querySelector('mark.kw')) kwPaintEl(el, km, true, true); });
+      return;
+    }
     var map = kwMap(q);
     if (!map) return;
     if (q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 지문에는 틀린 문장 파란 밑줄(kw 'n'·'nu')을 칠하지 않는다
@@ -9076,11 +9083,121 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 위(지문)와 아래(해설)에 다른 낱말이 칠해지면 눈이 오가며 맞춰 보게 된다(분할 주의) — 신호는 한 곳에 모아야 산다
      · 데이터(kw·PN_OX)는 그대로 둔다: 해설 색·빈칸 카드가 계속 쓴다. 되돌리려면 CRIM_STMT_CLEAN = false
      · 수진 님이 직접 칠한 표시(내 표시)와 발문 방향어(옳지 않은 것)는 그대로 · 범죄학·경찰학은 바꾸지 않는다 */
-  var CRIM_STMT_CLEAN = false;
+  /* 1/1 저녁 (수진 님 "지문에 있는 걸 색을 없애고 해설에 색 넣으면 되는 거 아냐? 핵심 단어나 핵심 문장이 해설에 없으면 추가하고")
+     → 다시 켠다(true). 핵심 낱말 하나는 한 곳에만 칠한다 (아래 kpMove):
+       ① 해설에 같은 말(조사·띄어쓰기만 다른 꼴, 사람이 짝지어 둔 바꿔 말한 곳 KP_ALIGN 포함)이 있으면 해설 그 자리에만, 지문과 같은 색으로
+       ② 해설에 아직 없으면 예전처럼 지문에만 (해설 글에 넣어 가는 중 — 넣으면 자동으로 해설로 옮겨 간다)
+     · 1/1 저녁 한때 해설 아래 '지문 핵심' 줄에 지문 낱말을 다시 적었다가 뺐다 — 바로 위 지문과 같은 말을 두 번 읽게 하는 중복(수진 님 IMG_7106) */
+  var CRIM_STMT_CLEAN = true;
   function crimStmtClean(x) {
     if (!CRIM_STMT_CLEAN || !x) return false;
     if (typeof x === 'object') return x.s === 'crim';
     return /^cr\d/.test(String(x));
+  }
+  /* ---------- 1/1 저녁: 형사법 지문 핵심 → 해설로 옮기기 (kpMove) ----------
+     과학 근거 (고치기 전 점검, 수진 님 "항상 뇌과학·학습과학·심리·인지·행동과학으로 확인")
+     · 전이 적합 처리(Morris·Bransford·Franks 1977)·인출 연습(Roediger·Karpicke 2006): 시험지 지문엔 표시가 없다 →
+       풀 때는 맨 지문에서 스스로 조건 낱말을 찾는 연습이 시험과 같은 조건
+     · 중복 효과(Kalyuga·Sweller)·분할 주의(Chandler·Sweller 1991): 같은 신호를 위·아래 두 곳에 두면 눈이 오가며 맞춰 본다 → 한 곳(해설)에 모은다
+     · 부호화 특수성(Tulving·Thomson 1973): 시험에 나오는 건 지문의 그 낱말 그대로 → 해설에 없으면 바꿔 말하지 않고 원문 그대로 넣는다
+     · 신호 주기(Mayer 2009; Schneider 외 2018 메타분석)·색 부호(Ozcelik 외 2009): 사람이 정한 색(빨강 = 죄가 된다, 파랑 = 안 된다)을 그대로 —
+       틀린 표시는 오히려 이해를 해친다(Silvers·Kreiner 1997) → 색은 하나하나 대조해 둔 kw·PN_OX만 쓰고 새로 판단하지 않는다
+     · 중복 금지: 지문 낱말을 해설 아래 따로 다시 적지 않는다 — 같은 말을 두 곳에서 읽으면 인지 부하만 는다(중복 효과).
+       해설이 같은 뜻을 다른 말로 쓴 곳('문을 부수자'·'창밖으로 숨으려다')은 그 말에 칠하고(KP_ALIGN, 하나씩 짝지음),
+       해설에 정말 없는 핵심은 해설 문장 속에 넣는다(통합 — 설명 속에서 읽어야 이유와 묶여 기억된다)
+     · 고립 효과(von Restorff; Hunt 1995): 지문에 칠하던 것만 옮기므로 표시 수는 늘지 않는다
+     · 해설 속 같은 말이 다른 뜻으로 쓰인 곳은 그 자리에 칠하지 않는다 (KP_NOPAINT, 하나씩 대조) */
+  var KP_NOPAINT = { "q:boot017": ["모두"] };   /* 해설 "세 죄 모두 맞아요"의 모두는 미수범 규정 이야기(맞는 말) — 지문의 파랑 "모두"(반의사불벌죄 전부)와 뜻이 달라 줄로 */
+  /* 해설이 지문 핵심을 다른 말로 쓴 곳 — 문항 키 → { 지문 낱말: 해설 속 같은 뜻의 말 } (하나씩 대조해 짝지음) */
+  var KP_ALIGN = {
+    "cr17#18": { "문을 내리쳐 부수자": "문을 부수자", "화장실 창문 밖으로 숨으려다가": "창밖으로 숨으려다" },
+    "cr48#06": { "열람 일시 부분": "열람 일시" },
+    "cr48#07": { "상상적 경합관계": "상상적 경합" }
+  };
+  var KP_MISS = {};   /* 문제은행: 해설에 아직 없어 지문에 남기는 낱말 (지문을 다시 그릴 때 stemKwPaint가 쓴다) */
+  var KP_PART = /(으로서|으로|에서|에게|하여|로서|이나|이고|이며|라도|의|가|이|을|를|은|는|로|에|와|과|도|만)$/;
+  function kpFz(w) {   /* 조사·띄어쓰기만 다른 꼴: '공무소의 명의로' ↔ '공무소 명의로' */
+    var t = String(w).trim().split(/\s+/);
+    return new RegExp('(^|[^가-힣])(' + t.map(function (k, i) {
+      var m = k.match(KP_PART), st = (m && k.length - m[0].length >= 2) ? k.slice(0, -m[0].length) : k;
+      var e = st.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return i < t.length - 1 ? e + '[가-힣]{0,3}' : e + (st !== k ? '(?:' + k.slice(st.length).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')?' : '');
+    }).join(' *') + ')');
+  }
+  function kpUnwrap(c, sel) {
+    $$(sel, c).forEach(function (m) { m.parentNode.replaceChild(document.createTextNode(m.textContent || ''), m); });
+  }
+  /* 예전에 지문에 칠하던 낱말을 구한다 — 표시를 다 걷은 복제본에 예전과 똑같이(도형 없이·보기 속 낱말 빼고) 칠해 보고 칠해진 것만, 지문 순서대로 */
+  function kpStmtWords(els, map) {
+    var out = { map: {}, order: [] };
+    if (!map) return out;
+    els.forEach(function (el) {
+      if (!el) return;
+      var c = el.cloneNode(true);
+      kpUnwrap(c, 'mark');   /* 내 표시·방향어(아닌·없는) 표시가 낱말을 끊어 예전에 지문에서도 못 칠하던 핵심('같은 사람이 아닌 경우')까지 옮긴다 */
+      c.normalize();
+      kwPaintEl(c, map, true, true);
+      $$('mark.kw', c).forEach(function (m) {
+        var w = m.textContent || '';
+        if (Object.prototype.hasOwnProperty.call(map, w) && !Object.prototype.hasOwnProperty.call(out.map, w)) { out.map[w] = map[w]; out.order.push(w); }
+      });
+    });
+    return out;
+  }
+  function kpInMark(bodies, w) {
+    return bodies.some(function (b) { return $$('mark', b).some(function (m) { return (m.textContent || '').indexOf(w) >= 0; }); });
+  }
+  function kpMove(bodies, anchor, sm, key) {
+    bodies = (bodies || []).filter(Boolean);
+    if (!sm || !sm.order.length) return null;
+    if (!bodies.length) { var all = {}; sm.order.forEach(function (w) { all[w] = sm.map[w]; }); return all; }
+    var txt = bodies.map(function (b) { return b.textContent || ''; }).join('\n'), no = KP_NOPAINT[key] || [], al = KP_ALIGN[key] || {};
+    var paint = {}, want = [], miss = [];
+    sm.order.forEach(function (w) {
+      var v = sm.map[w];
+      if (no.indexOf(w) >= 0) { miss.push(w); return; }
+      var m = kpFz(w).exec(txt);
+      if (m && m[2]) { paint[m[2]] = v; want.push([w, m[2]]); return; }
+      var a = al[w];
+      if (a && txt.indexOf(a) >= 0) { paint[a] = v; want.push([w, a]); return; }
+      miss.push(w);
+    });
+    bodies.forEach(function (b) { kwPaintEl(b, paint); });
+    want.forEach(function (x) {
+      if (!kpInMark(bodies, x[1])) { miss.push(x[0]); return; }   /* 다른 형광펜에 걸쳐 못 칠한 건 줄로 */
+      /* 해설의 더 긴 표시 안에 들어 있는데 색이 다르면(예: 초록 '시험 포인트' 안에 지문의 파랑 '가볍게 처리')
+         지문에서 사람이 정한 결론 색(빨강·파랑)으로 그 표시를 바꾼다 — 지문 낱말이 초록 개념어('')·보라(st)면 해설 판단을 그대로 둔다 */
+      var v = sm.map[x[0]], cls = pnCls(v);
+      if (v !== 'p' && v !== 'pu' && v !== 'n' && v !== 'nu') return;
+      var box = null;
+      bodies.forEach(function (b) { $$('mark', b).forEach(function (m) { var t = m.textContent || ''; if (t.indexOf(x[1]) >= 0 && (!box || t.length < (box.textContent || '').length)) box = m; }); });
+      if (!box || box.classList.contains(cls) || box.classList.contains('um')) return;
+      box.className = (box.className.replace(/\bhl-(?:pos|neg|key|major|stage|scholar|num|guilt|pair\d|[ot])\b/g, '') + ' ' + cls + ' hl-u').replace(/\s+/g, ' ').trim();
+      box.removeAttribute('title');
+    });
+    var mm = null;
+    miss.forEach(function (w) { (mm || (mm = {}))[w] = sm.map[w]; });
+    return mm;   /* 해설에 아직 없는 낱말 → 부르는 쪽이 지문에 예전처럼 칠한다 */
+  }
+  /* 문제은행·오답노트 해설(#fbText) — 지문(.q-text·.q-bt)에서 옮긴다 */
+  function kpMoveQ(q, fb) {
+    if (!fb || !crimStmtClean(q) || q.vt) return;
+    var map = kwMap(q);
+    if (!map) return;
+    var bodies = $$('.fb-key, .fb-p, .fb-op', fb), stems = $$('#quiz .q-text, #quiz .q-bt');
+    var mm = kpMove(bodies, null, kpStmtWords(stems, map), pnKeyQ(q));
+    KP_MISS[q.i] = mm || {};
+    if (mm) stems.forEach(function (el) { if (!el.querySelector('mark.kw')) kwPaintEl(el, mm, true, true); });
+  }
+  /* 1줄 OX 해설(#oxFb) — OX 문장에서 옮긴다 */
+  function kpMoveOx(q, st, map, fb) {
+    if (!fb || !map || !crimStmtClean(q) || q.vt) return;
+    var d = document.createElement('div');
+    d.innerHTML = oxStmtHtml(st);
+    var why = fb.querySelector(':scope > span');
+    var mm = kpMove(why ? [why] : [], null, kpStmtWords([d], map), pnKeyQ(q));
+    var stEl = $('#oxBody .ox-stmt');
+    if (mm && stEl && !stEl.querySelector('mark.kw')) kwPaintEl(stEl, mm, true, true);   /* 해설에 아직 없는 핵심만 OX 문장에 (예전처럼 밑줄) */
   }
   function lrStmtKwPaint(card) {
     if (!card) return;
@@ -9095,8 +9212,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var own = (rec.it.kw && Object.keys(rec.it.kw).length) ? rec.it.kw : null;
     /* 12/27 (1묶음 ③): 범죄학 책(park…) 지문에도 형사법식 빨강·파랑 결론 밑줄(p·pu·n·nu)은 칠하지 않는다 */
     if (/^park/.test(String(rec.p.i || ''))) own = criNoRedMap(own);
-    if (crimStmtClean(rec.p.i)) {   /* 1/1: 형사법은 지문을 비워 두고, 전처럼 해설에만 자기 kw를 칠한다 */
-      if (sol && own && !sol.getAttribute('data-kwp')) { sol.setAttribute('data-kwp', '1'); kwPaintEl(sol, own); }
+    if (crimStmtClean(rec.p.i)) {   /* 1/1: 형사법은 지문을 비워 두고, 지문에서 묻는 핵심(kw·문항 표)을 해설로 옮긴다 */
+      if (sol && !sol.getAttribute('data-kwp')) {
+        sol.setAttribute('data-kwp', '1');
+        var cm = {}, ck;
+        if (own) for (ck in own) cm[ck] = own[ck];
+        if (tbl) for (ck in tbl) if (!Object.prototype.hasOwnProperty.call(cm, ck)) cm[ck] = tbl[ck];
+        var lb = [].slice.call(sol.children).filter(function (c) { return c.tagName === 'P' && !c.className; });
+        var lm = kpMove(lb, null, kpStmtWords([body], cm), rec.p.i + '#' + rec.it.n);
+        if (lm && !body.querySelector('mark.kw')) kwPaintEl(body, lm, true, true);   /* 해설에 아직 없는 핵심만 지문에 (예전처럼 밑줄) */
+        if (own) kwPaintEl(sol, own);   /* 지문에 없는 자기 kw는 전처럼 해설에 */
+      }
       return;
     }
     var map = {}, has = false, k;
@@ -16466,7 +16592,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var t0 = String(x).replace(/\u0001/g, '');
         /* 문제 지문에는 판례 ⭕/▲ 배지를 달지 않는다 — 지문 자체의 참·거짓과 판례 결론이 섞여 보인다 */
         return '<p' + (ORIG_NOTE.test(t0) ? ' class="lr-orig-note"' : '') + '>' +
-          (noCase ? (crimStmtClean(bid) ? esc(t0.replace(/\[\[|\]\]/g, '')) : hlBody(t0, bid, true)) : hlText(t0, bid, noCap)) + '</p>';   /* 1/1: 형사법 지문은 표시 없이 */
+          (noCase ? hlBody(t0, bid, true) : hlText(t0, bid, noCap)) + '</p>';   /* 1/1 저녁: 발문(객관식 묻는 문장)의 원문 굵은 글씨 초록은 그대로 — 주제어일 뿐 답이 아니다. OX 지문 핵심은 lrStmtKwPaint가 해설로 옮긴다 */
       }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
