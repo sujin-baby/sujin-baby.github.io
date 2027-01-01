@@ -5012,7 +5012,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          (코코 검수 12/09 "틀린 선지에 빨간 동그라미"). 맞는 문장(O)만 칠하고,
          틀린 문장의 핵심 단어는 해설 아래 '핵심 단어' 줄에 ⭕/△로 따로 보여 준다 (해설에 이미 칠해진 단어는 빼고) */
       /* v7.3.11 (수진 님 12/12): 틀린(X) 지문에도 조건 낱말에 ⭕/△ — 색은 그 조건의 실제 결론 (kwPaintEl 설명) */
-      var kwmS = q.vt ? null : kwm;
+      var kwmS = (q.vt || crimStmtClean(q)) ? null : kwm;   /* 1/1: 형사법 OX 문장은 표시 없이 (해설에만) */
       if (kwmS && q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 OX 지문에도 파란(kw 'n'·'nu')은 칠하지 않는다
          12/27 (1묶음 ③): 빨강(kw 'p'·'pu')도 칠하지 않는다 — 범죄학은 밑줄+형광펜만 */
         kwmS = criNoRedMap(kwm);
@@ -9051,7 +9051,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return Object.keys(m).length ? m : null;
   }
   function stemKwPaint(q) {
-    if (!q || q.s === 'gtelp' || !q.kw || q.vt) return;
+    if (!q || q.s === 'gtelp' || !q.kw || q.vt || crimStmtClean(q)) return;   /* 1/1: 형사법 지문은 표시 없이 */
     var map = kwMap(q);
     if (!map) return;
     if (q.s === 'cri') {   /* 12/23 (IMG_5767): 범죄학 지문에는 틀린 문장 파란 밑줄(kw 'n'·'nu')을 칠하지 않는다
@@ -9068,6 +9068,17 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        ① 사람이 그 지문에 직접 골라 넣은 it.kw — 위·아래 같은 낱말이면 같은 색·같은 모양으로 칠한다
        ② 아래 해설이 이미 ⭕/△로 판정해 둔 낱말 — 위 지문에도 같은 색으로 (해설의 판정을 그대로 옮기므로 엇갈릴 수 없다)
      · 전에는 쌍둥이 문제은행 문항의 q.kw 를 그대로 가져와 '냉장고·화분·기레기·캐디' 같은 사실명사에 ⭕/△가 붙었다 (251곳) → 없앰 */
+  /* 1/1 (수진 님 IMG_7079·7080·7081, 피클 5대 과학 검토): 형사법 지문(문제 문장)에는 자동 표시를 칠하지 않는다 — 형광펜·밑줄·⭕/△는 해설에만.
+     · 실제 시험지 지문에는 표시가 없다 → 풀 때는 스스로 조건 낱말을 찾는 연습(전이 적합 처리·인출 연습)
+     · 위(지문)와 아래(해설)에 다른 낱말이 칠해지면 눈이 오가며 맞춰 보게 된다(분할 주의) — 신호는 한 곳에 모아야 산다
+     · 데이터(kw·PN_OX)는 그대로 둔다: 해설 색·빈칸 카드가 계속 쓴다. 되돌리려면 CRIM_STMT_CLEAN = false
+     · 수진 님이 직접 칠한 표시(내 표시)와 발문 방향어(옳지 않은 것)는 그대로 · 범죄학·경찰학은 바꾸지 않는다 */
+  var CRIM_STMT_CLEAN = true;
+  function crimStmtClean(x) {
+    if (!CRIM_STMT_CLEAN || !x) return false;
+    if (typeof x === 'object') return x.s === 'crim';
+    return /^cr\d/.test(String(x));
+  }
   function lrStmtKwPaint(card) {
     if (!card) return;
     var key = card.getAttribute('data-item') || '', rec = LIBITEM[key];
@@ -9081,6 +9092,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var own = (rec.it.kw && Object.keys(rec.it.kw).length) ? rec.it.kw : null;
     /* 12/27 (1묶음 ③): 범죄학 책(park…) 지문에도 형사법식 빨강·파랑 결론 밑줄(p·pu·n·nu)은 칠하지 않는다 */
     if (/^park/.test(String(rec.p.i || ''))) own = criNoRedMap(own);
+    if (crimStmtClean(rec.p.i)) {   /* 1/1: 형사법은 지문을 비워 두고, 전처럼 해설에만 자기 kw를 칠한다 */
+      if (sol && own && !sol.getAttribute('data-kwp')) { sol.setAttribute('data-kwp', '1'); kwPaintEl(sol, own); }
+      return;
+    }
     var map = {}, has = false, k;
     if (own) { for (k in own) { map[k] = own[k]; has = true; } }
     if (tbl) { for (k in tbl) { if (!Object.prototype.hasOwnProperty.call(map, k)) { map[k] = tbl[k]; has = true; } } }
@@ -16448,7 +16463,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         var t0 = String(x).replace(/\u0001/g, '');
         /* 문제 지문에는 판례 ⭕/▲ 배지를 달지 않는다 — 지문 자체의 참·거짓과 판례 결론이 섞여 보인다 */
         return '<p' + (ORIG_NOTE.test(t0) ? ' class="lr-orig-note"' : '') + '>' +
-          (noCase ? hlBody(t0, bid, true) : hlText(t0, bid, noCap)) + '</p>';
+          (noCase ? (crimStmtClean(bid) ? esc(t0.replace(/\[\[|\]\]/g, '')) : hlBody(t0, bid, true)) : hlText(t0, bid, noCap)) + '</p>';   /* 1/1: 형사법 지문은 표시 없이 */
       }).join('');
       return g.box ? '<div class="lr-box">' + inner + '</div>' : inner;
     }).join('');
@@ -16519,8 +16534,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (s.kind === 'stem') return lrLinesHtml(s.items, true, p.i, true);
       var h = '<div class="print-bogi-box">' + (s.head ? '<span class="pbb-h">' + esc(s.head) + '</span>' : '');
       h += s.items.map(function (x) {
-        if (!x.mk) return '<p class="pbb-p">' + hlBody(x.body, p.i, true) + '</p>';
-        return '<div class="pbb-i"><b class="pbb-mk">' + esc(x.mk) + '</b><span>' + hlBody(x.body, p.i, true) + '</span></div>';
+        var bb = crimStmtClean(p.i) ? esc(String(x.body || '').replace(/\[\[|\]\]/g, '')) : hlBody(x.body, p.i, true);   /* 1/1: 형사법 지문 박스도 표시 없이 */
+        if (!x.mk) return '<p class="pbb-p">' + bb + '</p>';
+        return '<div class="pbb-i"><b class="pbb-mk">' + esc(x.mk) + '</b><span>' + bb + '</span></div>';
       }).join('');
       return h + '</div>';
     }).join('');
