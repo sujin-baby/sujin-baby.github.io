@@ -9533,7 +9533,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var w = raw.slice(r[0], r[1]);
       if (r[2] === 'hl-no') { out += '<span class="hl-no">' + esc(w) + '</span>'; pos = r[1]; return; }
       var dcd = (r[4] === 'table' || r[4] === 'kw') && pnPri();
-      out += (hlSeen(w) && !r[3] && !dcd) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3], r[4], raw.slice(r[1], r[1] + 16), r[5]) + (r[3] ? ' kw' : '') + (dcd ? ' pnt' : '') + (w.length > 14 && !/^hl-pair/.test(r[2]) ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + esc(w) + '</mark>';
+      out += (hlSeen(w) && !r[3] && !dcd) ? esc(w) : '<mark class="' + r[2] + pnShape(r[2], w, r[3], r[4], raw.slice(r[1], r[1] + 16), r[5]) + (r[3] ? ' kw' : '') + (dcd ? ' pnt' : '') + (w.length > 14 && !/^hl-pair/.test(r[2]) ? ' hl-l' : '') + '" title="' + HL_TIER_NAME[r[2]] + '">' + kwNestIn(w, r) + '</mark>';
       pos = r[1];
     });
     out += esc(raw.slice(pos));
@@ -9564,6 +9564,31 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       }).join('');
     });
     return out;
+  }
+  /* 1/1 (피클 21:39·21:41 · 수진 님 IMG_7126 lib-cr49-06): 긴 조건 구절(kw pu/nu = 1단 밑줄) 안에 든 '결정타' 낱말(kw p/n)을
+     같은 밑줄 속에서 2단(같은 색 바탕 + 굵게)으로 — 전에는 긴 구절이 먼저 잡혀 안쪽 낱말이 아예 안 칠해졌다.
+     · 구절 하나에 결정타 1개만 (가장 긴 것). 고르는 기준은 pnShape 그대로(사실 낱말 · 4글자 이하) — 기준 밖이면 칠하지 않는다
+     · <mark> 안에 <mark>를 넣으면 형광펜 상한(hlCapHtml)의 정규식이 안쪽 </mark>에서 끊겨 줄이 깨지므로 <span class="kw2">로 그린다
+       (상한 개수에도 들어가지 않는다 — 바깥 구절의 일부라서) */
+  function kwNestIn(w, r) {
+    var e = esc(w);
+    if (!r || !r[3] || (r[5] !== 'pu' && r[5] !== 'nu') || !HL_KW) return e;
+    var best = '', bestAt = -1;
+    Object.keys(HL_KW).forEach(function (k) {
+      var v = HL_KW[k];
+      if ((v !== 'p' && v !== 'n') || k === w || k.length >= w.length || k.length <= best.length) return;
+      var at = w.indexOf(k);
+      while (at >= 0) {
+        var nb = w.charAt(at + k.length);
+        if (!(at > 0 && /[가-힣]/.test(w.charAt(at - 1))) && (!/[가-힣]/.test(nb) || kwEndOk(w.slice(at + k.length, at + k.length + 4)))) break;
+        at = w.indexOf(k, at + 1);
+      }
+      if (at >= 0) { best = k; bestAt = at; }
+    });
+    if (!best) return e;
+    var bv = HL_KW[best], bc = pnCls(bv), sp = pnShape(bc, best, true, 'kw', w.slice(bestAt + best.length, bestAt + best.length + 16), bv);
+    if (sp !== ' hl-o' && sp !== ' hl-t') return e;
+    return esc(w.slice(0, bestAt)) + '<span class="kw2 ' + (sp === ' hl-o' ? 'kw2-o' : 'kw2-t') + '">' + esc(best) + '</span>' + esc(w.slice(bestAt + best.length));
   }
   /* ---------- 🖍️ 형광펜 개수 상한 (수진 님 12/11 — "형광펜 개수 상한하면 안 돼? 뇌과학적으로?" · "3개보다 2개가 나아?") ----------
      · 고립 효과/폰 레스토프 효과: 여럿이 튀면 아무것도 안 튄다. 한 해설 덩어리(줄)의 강조는 **최대 2개**

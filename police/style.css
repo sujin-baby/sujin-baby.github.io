@@ -4803,3 +4803,7 @@ mark.hl-o:not(.um),mark.hl-t:not(.um){position:static !important;white-space:nor
 mark.hl-o:not(.um){background:rgba(255,93,93,.28);color:#FFF1F1;text-decoration-color:#ff5d5d}
 mark.hl-t:not(.um){background:rgba(56,189,248,.32);color:#EEF9FF;text-decoration-color:#38bdf8}
 mark.hl-o:not(.um)::after,mark.hl-t:not(.um)::after{content:none !important;display:none !important}
+/* 1/1 (피클 21:41 · IMG_7126): 긴 조건 구절 밑줄(1단) 안의 결정타 낱말 = 같은 밑줄 위에 같은 색 바탕 + 굵게(2단). 밑줄은 바깥 mark 것을 그대로 잇는다 */
+mark .kw2{font-weight:800;padding:0 1px;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark .kw2.kw2-o{background:rgba(255,93,93,.28);color:#FFF1F1}
+mark .kw2.kw2-t{background:rgba(56,189,248,.32);color:#EEF9FF}
