@@ -4807,3 +4807,6 @@ mark.hl-o:not(.um)::after,mark.hl-t:not(.um)::after{content:none !important;disp
 mark .kw2{font-weight:800;padding:0 1px;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark .kw2.kw2-o{background:rgba(255,93,93,.28);color:#FFF1F1}
 mark .kw2.kw2-t{background:rgba(56,189,248,.32);color:#EEF9FF}
+
+/* 27.01.01 다른 출처 두문자 카드 표시 (김원욱 등) */
+.mn-subtag{font-style:normal;font-size:11px;font-weight:800;color:var(--ink2);border:1px solid currentColor;border-radius:5px;padding:0 5px;margin-left:4px;opacity:.8;white-space:nowrap}
