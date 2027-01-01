@@ -7769,6 +7769,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     lim = lim || 78;
     var t = String(txt || '').replace(/\s+/g, ' ').trim();
     if (keyPlain(t).length <= lim) return t;
+    /* 1/1 (피클 21:28): 한국어 문장은 결론(주절)이 맨 끝에 온다 — 조금 넘는(상한+14자) 완결 문장을 앞 쉼표에서 자르면
+       '…서명한 경우,'처럼 조건만 남고 외울 결론이 사라졌다 → 그런 문장은 통째로 둔다.
+       (쉼표 뒤 주절만 남기는 안은 주어가 빠진 반쪽 문장이 돼서 버림) */
+    if (keyPlain(t).length <= lim + 14 && /(?:요|다|음|함|됨)(?:\]\])?(?:\([^()]{1,40}\))?[.!]$/.test(t)) return t;
     var plain = 0, cut = t.length, lastB = -1, br = 0, i, ch;
     for (i = 0; i < t.length; i++) {
       ch = t.charAt(i);
@@ -7791,6 +7795,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var before = s;
       s = s.replace(/^\(\s*[A-Ea-eOX×○]\s*\)\s*/, '').replace(/^[OX×○]\s+(?=[가-힣])/, '');
       s = s.replace(/^정답\s*[①-④0-9]?\s*[:：]?\s*/, '');
+      /* 1/1 (피클 21:28 · IMG_7124 lib-cr49-10): 보기 줄 머리 '맞는 말이에요(정답).'·'틀렸어요.'·'맞아요.'는 위 정답 배지·O/X와 같은 말 —
+         한 줄 핵심 맨 앞에 붙어 자리를 먹고, 그 바람에 78자를 넘겨 결론이 잘렸다 → 판정 머리말은 떼고 결론 문장부터 */
+      s = s.replace(/^(?:맞는\s*말이에요|틀린\s*말이에요|옳은\s*말이에요|맞아요|틀렸어요|틀려요|옳아요)\s*(?:\(\s*정답\s*\))?\s*[.!]?\s*/, '');
       var mm = s.match(KEY_META_RE);
       if (mm && keyPlain(s).length - keyPlain(mm[0]).length >= 12) s = s.slice(mm[0].length);
       s = s.replace(/^(?:이|이것은|이것|이 지문은|이 선지는|해당\s*지문은)?\s*(?:틀린|틀렸|옳지\s*않은)\s*(?:지문|문장|보기|설명)(?:이에요|이다|입니다)?\.?\s*/, '');
