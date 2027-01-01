@@ -7240,6 +7240,18 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   var FB_REST_KEY = 'police-fb-rest';
   function fbFoldRest(ft, q, pickL, ansL) {
     if (!ft || !q || (q.o || []).length !== 4 || q.fx === '-') return;
+    /* 1/1 (IMG_7134·7135 · lib-cr49-16): '→'로 시작하는 줄은 바로 위 보기 해설에 이어지는 말이다.
+       보기 카드를 '나머지 보기 해설'로 접어 옮기면 그 줄만 제자리에 남아 정답 카드 밑에 뜬금없이 보였다 —
+       바로 앞 보기 카드 글 끝에 이어 붙여 카드와 함께 움직이게 한다 (형광펜은 줄마다 이미 정해진 그대로) */
+    var arwOp = null;
+    [].slice.call(ft.children).forEach(function (e) {
+      if (e.classList.contains('fb-op')) { arwOp = e; return; }
+      if (arwOp && e.tagName === 'P' && /^\s*→/.test(e.textContent)) {
+        var aot = arwOp.querySelector('.fb-ot');
+        if (aot) { aot.insertAdjacentHTML('beforeend', ' ' + e.innerHTML.replace(/→\s*/, '')); e.parentNode.removeChild(e); return; }
+      }
+      arwOp = null;
+    });
     var ops = [], tbl = [], org = [];   /* org = '시험지의 틀린 지문' — 고친 문장이 바로 위에 있고 원문은 보기에 있으니 접어 둔다 */
     [].slice.call(ft.children).forEach(function (e) {
       if (e.classList.contains('fb-op')) {
