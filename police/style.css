@@ -175,7 +175,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:n
 .opt.no .k{background:var(--red);color:#fff}
 .opt:disabled{opacity:.95}
 @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
-.quiz.shake{animation:shake .3s}
+/* 1/1: .quiz.shake(화면 전체 흔들기)는 뺐다 — 떼는 순간 slideUp이 다시 돌아 화면이 투명해지며 튀었다. 흔들림은 고른 보기(.opt.no)에만 */
 
 /* 해설 패널은 화면 위에 떠 있지 않고 퀴즈 화면의 한 칸(flow)으로 들어간다 → 보기 C·D를 덮지 않음 */
 .feedback{position:relative;flex:0 0 auto;display:flex;flex-direction:column;margin-top:8px;background:#fff;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:14px 16px calc(12px + var(--safe-b));box-shadow:0 -10px 30px -18px #101828;animation:slideUp .18s ease;max-height:50vh}
@@ -3450,8 +3450,9 @@ body.kbmemo .feedback{display:none !important}
 .pre-list li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:keep-all}
 
 /* v7.3.2 1분 되짚기: 옳지 않은 것 문항의 틀린 선지 표시 */
-.rc-item summary .rc-neg{display:block;font-size:.8em;font-weight:700;color:#F87171;margin-bottom:3px}
-.rc-item summary .rc-qneg{border-left:3px solid rgba(220,38,38,.5);padding-left:8px}
+/* 1/1: 빨강은 해설에서 '된다(위헌·인용·죄가 됨)' 하나만 뜻한다 — 되짚기의 '틀린 문장' 표시도 발문(mark.dw.neg)처럼 회색으로 (B11과 같은 이유) */
+.rc-item summary .rc-neg{display:block;font-size:.8em;font-weight:800;color:#E2E8F0;margin-bottom:3px}
+.rc-item summary .rc-qneg{border-left:3px solid rgba(226,232,240,.55);padding-left:8px}
 /* v7.3.3 틀린 선지의 답 칸 = 바로잡은 내용 (초록 — 카드 뒷면 '✅ 바로잡기'와 같은 색) */
 .rc-a.fix{background:rgba(52,211,153,.08);border-left-color:#34D399}
 .rc-a .rc-fixk{display:block;font-size:.8em;font-weight:800;color:#34D399;margin-bottom:2px}
@@ -4756,3 +4757,29 @@ mark.kw.hl-u,mark.kw.kwl.kwj.hl-u{margin-left:0;margin-right:0}   /* 도형이 �
 /* ⑥ 목표 창의 완주 페이스 줄 */
 .goal-pace{margin-top:-2px;padding:9px 11px;border-radius:12px;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25);line-height:1.5}
 .goal-pace b{color:#93c5fd}
+
+/* ============================================================
+   2027-01-01 누르는 판 44px 마무리 — 클로드 코드
+   · 근거: 손가락 터치는 목표가 작을수록 비껴가고 느려진다(Fitts 법칙; Parhi·Karlson·Bederson 2006은 9mm 안팎 권장).
+     WCAG 2.5.5·애플 HIG는 44px. 공부 중 잘못 눌리면 흐름이 끊기고(과제 전환 비용) 원치 않는 답이 기록된다
+   · 여기서는 둘레에 여유가 있는 버튼만 실제 높이를 44px로 올린다(겹칠 이웃이 없음 — 스크린샷으로 확인)
+   · 그대로 두는 것: 답안 번호 격자(12/09 수진 님 요청으로 고정), 위에 붙는 발문 바 속 💡 힌트·지문 펼치기와 🎯 확신
+     (더 넓히면 바로 아래 지문을 덮어 지문 칠하기·메모 누르기를 가로챈다), 이웃과 1~3px 차이로 막힌 41~42px 버튼
+   ============================================================ */
+.s-tabs button{min-height:44px}
+.s-chip{min-height:44px}
+.s-input{min-height:44px}
+.qmemo-h{min-height:44px}
+.lr-sol>summary{min-height:44px}
+.lr-fbg .lr-fbtn{min-height:44px}
+.card-stat .mini{min-height:44px}
+.lr-vseg button{min-width:44px}
+
+/* 2027-01-01 고친 문장 안내 줄 — 클로드 코드
+   지난번 X 문장을 고쳐 낸 문항(q.vt)은 '지난번에 X였던 문장을 바르게 고친 문장이에요.'를 머리말·정답 줄 바로 밑 한 줄로 둔다.
+   빨강·파랑은 '된다/안 된다' 뜻이라 쓰지 않고 중립 회색 바탕 (대비 12:1 이상) */
+.fb-turn,.ox-turn{margin:0 0 10px;padding:6px 10px;border-radius:8px;background:rgba(148,163,184,.14);color:#E2E8F0;font-size:13.5px;font-weight:700;line-height:1.45}
+.ox-turn{margin:2px 0 8px}
+
+/* 2027-01-01 움직임 줄이기 설정을 켠 사람에게는 틀린 보기 흔들림도 끈다 (WCAG 2.3.3 — 빨간 테두리·❌ 표시는 그대로) */
+@media(prefers-reduced-motion:reduce){.opt.no{animation:none}}
