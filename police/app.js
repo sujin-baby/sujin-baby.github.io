@@ -5446,9 +5446,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · sh 'u' = 밑줄(배경 없음, hl-u), 'h' = 형광펜(배경) · 기존 R·B·G·P·'-' 저장값은 그대로 쓴다 */
   var UM_EXTRA = /^[KLOY]$/;
   var UM_BTNS = [
-    ['R', 'o', '<mark class="hl-pos hl-o">가</mark>', '빨강⭕'],
+    ['R', 'o', '<mark class="hl-pos hl-o um">가</mark>', '빨강⭕'],
     ['R', 'u', '<mark class="hl-pos hl-u">가</mark>', '빨강 밑줄'],
-    ['B', 't', '<mark class="hl-neg hl-t">가</mark>', '파랑△'],
+    ['B', 't', '<mark class="hl-neg hl-t um">가</mark>', '파랑△'],
     ['B', 'u', '<mark class="hl-neg hl-u">가</mark>', '파랑 밑줄'],
     ['G', 'u', '<mark class="hl-key">가</mark>', '초록'],
     ['P', 'u', '<mark class="hl-scholar">가</mark>', '보라'],
@@ -7648,7 +7648,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      → 해설에서는 뺐다. 색 뜻은 ① 색이 처음 보일 때 딱 한 번 짧은 줄(법률 낱말 없이 '된다/안 된다') ② 기록 탭 › 설정 › 🎨 색 뜻 */
   var PN_TIP_KEY = 'police-pn-tip73', PN_TIP_AT = null;
   function pnLegendInner() {
-    return '<mark class="hl-pos hl-o">된다</mark> 빨강 = 죄가 된다·인정·성립 · <mark class="hl-neg hl-t">안 된다</mark> 파랑 = 죄가 안 된다·부정·불성립 (핵심 낱말 하나는 빨강 동그라미·파랑 세모, 구·문장은 같은 색 밑줄)';
+    return '<mark class="hl-pos hl-o">된다</mark> 빨강 = 죄가 된다·인정·성립 · <mark class="hl-neg hl-t">안 된다</mark> 파랑 = 죄가 안 된다·부정·불성립 (결론을 가르는 핵심 낱말은 같은 색 형광펜+굵게, 구·문장은 같은 색 밑줄)';
   }
   function legendBodyHtml() {
     return '<p>' + pnLegendInner() + '</p>' +
@@ -8946,7 +8946,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
        윗변을 자른 사다리꼴, 해설에서는 큰 세모로 다르게 보였다 — 핵심 '단어'와 짧은 두 낱말만 도형을 두고,
        그보다 긴 말은 지문·해설 모두 같은 색 밑줄로 통일한다 (도형은 어느 화면에서나 같은 모양) */
     if (kwSizeCls(w, '').indexOf('kwl') >= 0) return ' hl-u';
-    return cls === 'hl-pos' ? ' hl-o' : ' hl-t';
+    return cls === 'hl-pos' ? ' hl-o' : ' hl-t';   /* 1/1: 이름은 그대로 두고 화면에서는 도형 대신 같은 색 형광펜+굵게(2단 강조, style.css 끝) — 고르는 기준은 위와 같다 */
   }
   /* (v7.3.12) pnKwLike 는 없앴다 — ⭕/△ 모양은 pnUnitOk 하나로 정한다 (q.kw·PN_OX 표·'…아니라' 뒤 낱말 모두 같은 기준) */
   /* 1줄 OX 문장(답한 뒤)에 핵심 단어만 ⭕/△ — 다른 형광펜은 그대로 끈다 */

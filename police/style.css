@@ -2721,7 +2721,7 @@ details.lib-group[open] .lib-chev{transform:rotate(180deg)}
 .lr-ex-k{display:inline-block;margin-right:6px;font-size:12px;font-weight:900;color:#8ecbff}
 #quiz .lr-ex{background:rgba(255,255,255,.03);border:1px solid var(--line2)}
 #quiz .lr-ex-k{color:var(--ink2)}
-:is(.lr-ex):has(.hl-o,.hl-t){line-height:1.95}
+:is(.lr-ex):has(.hl-o.um,.hl-t.um){line-height:1.95}
 
 /* --- 📄 프린트 한 장씩 보기 — 모의고사와 같은 진행바·답안 표시 그리드 (수진 님 12/06 IMG_4153) --- */
 .lr-count{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--ink2);letter-spacing:.2px}
@@ -3294,7 +3294,7 @@ mark.hl-pair3.hl-u{color:#5eead4;text-decoration-color:#14b8a6} /* 밑줄만인 
 mark.hl-guilt{background:none;border-bottom:0;padding:0;border-radius:0;
   text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-color:#38bdf8;text-decoration-skip-ink:none}
 /* 모양이 위·아래 줄 글자와 닿지 않게 표시가 있는 해설은 줄 간격을 살짝 넉넉히 */
-:is(.ox-fb span,.ox-ex,.fb-key,.fb-p,.fb-li,.fb-ex,.ox-stmt,.fb-op,.fb-sec-b,.lr-solb p,.lr-solb li):has(.hl-o,.hl-t){line-height:1.95}
+:is(.ox-fb span,.ox-ex,.fb-key,.fb-p,.fb-li,.fb-ex,.ox-stmt,.fb-op,.fb-sec-b,.lr-solb p,.lr-solb li):has(.hl-o.um,.hl-t.um){line-height:1.95}
 .fb-legend mark.hl-o,.fb-legend mark.hl-t,.lr-pnleg mark.hl-o,.lr-pnleg mark.hl-t{padding:0 1px;margin:0 .45em}
 .fb-legend mark.hl-u,.lr-pnleg mark.hl-u{padding:0}
 .ox-pnleg{margin:8px 0 0;font-size:12px;font-weight:700;line-height:2;color:var(--ink3)}
@@ -3458,7 +3458,7 @@ body.kbmemo .feedback{display:none !important}
 .rc-a .rc-fixk{display:block;font-size:.8em;font-weight:800;color:#34D399;margin-bottom:2px}
 
 /* v7.3.11 지문(문제 문장)에 조건 낱말 ⭕/△ — 모양이 윗줄 글자와 닿지 않게 줄 간격 넉넉히 */
-:is(.lr-body p,.q-text,.q-bt):has(.hl-o,.hl-t){line-height:1.95}
+:is(.lr-body p,.q-text,.q-bt):has(.hl-o.um,.hl-t.um){line-height:1.95}
 /* 🖍 내가 칠하는 표시 구역 — 아이폰에서 길게 눌러 글자를 고를 수 있게 선택을 열어 둔다 (12/17 IMG_5133) */
 .lr-body[data-um],.lr-body[data-um] p,.lr-solb[data-um],.lr-solb[data-um] p,.lr-solb[data-um] li,
 .fb-text[data-um],.fb-text[data-um] span,.fb-text[data-um] p,.q-text[data-um],.q-box[data-um],.q-bt,.mi-body[data-um],
@@ -4786,3 +4786,18 @@ mark.kw.hl-u,mark.kw.kwl.kwj.hl-u{margin-left:0;margin-right:0}   /* 도형이 �
 
 /* 2027-01-01 움직임 줄이기 설정을 켠 사람에게는 틀린 보기 흔들림도 끈다 (WCAG 2.3.3 — 빨간 테두리·❌ 표시는 그대로) */
 @media(prefers-reduced-motion:reduce){.opt.no{animation:none}}
+
+/* ============================================================
+   1/1 (수진 님 확정 · 피클 제안 '2단 강조'): 자동 ⭕/△ → 같은 색 연한 형광펜 + 굵게 + 같은 색 밑줄
+   · 1단 .hl-u  = 조건 구절·결론 → 색 밑줄 (그대로)
+   · 2단 .hl-o/.hl-t (자동) = 결론을 가르는 사실 낱말 → 같은 색 바탕 + 굵게 + 밑줄
+   · 왜: 도형 선이 글자를 가로지르고(밀집) 줄 간격·띄어쓰기가 벌어져 읽기가 끊겼다. 바탕은 글자 뒤에 깔려 안 가린다.
+         밑줄을 같이 두어 분홍 짝 형광펜(.hl-pair1·um-pink, 밑줄 없음)과 헷갈리지 않게 한다.
+   · 수진 님이 직접 칠한 ⭕/△(.um)는 도형 그대로
+   ============================================================ */
+mark.hl-o:not(.um),mark.hl-t:not(.um){position:static !important;white-space:normal;margin:0 !important;padding:0 1px;border-radius:4px;border-bottom:0;
+  font-weight:800;text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:4px;text-decoration-skip-ink:none;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.hl-o:not(.um){background:rgba(255,93,93,.28);color:#FFF1F1;text-decoration-color:#ff5d5d}
+mark.hl-t:not(.um){background:rgba(56,189,248,.32);color:#EEF9FF;text-decoration-color:#38bdf8}
+mark.hl-o:not(.um)::after,mark.hl-t:not(.um)::after{content:none !important;display:none !important}
