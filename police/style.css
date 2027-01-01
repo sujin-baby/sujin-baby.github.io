@@ -3734,6 +3734,9 @@ mark.um-yellow.hl-u{color:#FDE68A;text-decoration-color:#fbbf24}
 .lr-chiprow{padding:8px 0 9px;margin:-8px 0 -9px}    /* 판을 넓히려고 줄에 준 여백은 음수 margin으로 되돌린다 */
 .lr-chip::after{top:-8px;bottom:-9px}                /* 31 → 41 */
 .lr-vseg button::after{top:-8px;bottom:-8px}         /* 34 → 38 */
+/* 1/1 (피클 a13a61a 검토 P1-4): '한 장씩/전체'는 보이는 높이 25px·누르는 판 42px이었다 — 보이는 버튼을 44px로 키우면
+   상단 줄이 19px 두꺼워져 매 장 읽을 자리가 줄어든다. 애플 HIG·WCAG 2.5.5처럼 '누르는 판'만 44px로 넓힌다 */
+.lr-chiprow .lr-vseg button::after{top:-10px;bottom:-10px}
 .q-close{min-width:40px;min-height:40px}
 .mo-legend .lg.pk{background:rgba(110,139,255,.85)}  /* 답안 표시 범례 — 채점 보류(빈칸) */
 
