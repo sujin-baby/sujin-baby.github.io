@@ -460,16 +460,25 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       gapIdx = Math.min(QD_GAP.length - 1, Math.max(prevStep + 1, 1));
       due = srsDay(Math.max(1, Math.ceil(QD_GAP[gapIdx] / 2)), qkey);
     } else if (isOx) {
+      /* 🆕 27.01.03 (수진 님 확정 · 피클 00:57 "추천수정안대로해"): 🎯 확신을 켜고 맞힌 1줄 OX는 찍은 게 아니라서
+         2연속 정답을 기다리지 않고 바로 다음 단계(1단계 = 4일 뒤). 확신 없이 맞힌 처음 정답은 예전처럼 내일 한 번 더(찍기 50% 방지)
+         🆕 27.01.03 (OX_PAIR_FIRST): '2연속 정답'은 처음(0단계)에서만 본다 — 예전엔 4일·10일·25일…을 버티고 맞힐 때마다
+         다음 날 또 확인해서 단계마다 이틀 연속 같은 문장을 봤다(1줄 OX 복습량 거의 2배). 이미 간격을 두고 맞혀 올라온 문장이
+         또 간격을 버티고 맞혔다면 찍어서 연달아 맞힐 확률은 1/8 이하다. 다음 날 재확인은 같은 문장을 몰아 보는 셈이라
+         오래 남는 효과는 작다(간격 효과, Cepeda 외 2006) → 한 번 맞히면 다음 단계. 틀리면 예전처럼 0단계·내일부터 */
+      var oxSure = !!(opt && opt.sure);
+      var pairOk = OX_PAIR_FIRST && prevStep >= 1;
       oxStreak = (Number(r[5]) || 0) + 1;
-      if (oxStreak < 2) { step = prevStep; }
-      else { oxStreak = 0; step = Math.min(QD_GAP.length, prevStep + 1); }
+      var proved = oxStreak >= 2 || pairOk;
+      if (proved || (oxSure && OX_SURE_UP)) { oxStreak = 0; step = Math.min(QD_GAP.length, prevStep + 1); }
+      else { step = prevStep; }
       var gox = QD_GAP[Math.min(Math.max(step, 1), QD_GAP.length - 1)];
-      if (opt && opt.sure && step > prevStep) gox = Math.round(gox * 1.5);   /* 🎯 OX는 2연속 정답으로 단계 상승 시에만 ×1.5 */
+      if (oxSure && step > prevStep && proved) gox = Math.round(gox * 1.5);   /* 🎯 확인된 단계 상승에 확신까지면 ×1.5 (처음 확신 한 번은 ×1 = 4일) */
       /* 12/19: OX 1회차 정답(oxStreak === 1, 단계 미상승)은 다음 날 바로 2회차를 본다 */
       due = srsDay(oxStreak === 1 ? 1 : gox, qkey);
     } else {
       /* 🎯 2026-12-28 수진 님 승인: 확신 정답은 초기·미숙달 구간에서 2단계 점프(MEM_ST 상한),
-         이미 숙달(4~6단계)했으면 1단계만 올려 뒤로 밀리지 않게 한다. 간격은 ×1.2 (OX는 기존 2연속 · ×1.5 그대로) */
+         이미 숙달(4~6단계)했으면 1단계만 올려 뒤로 밀리지 않게 한다. 간격은 ×1.2 (OX는 위 isOx 분기 · ×1.5) */
       oxStreak = 0;
       if (opt && opt.sure) step = prevStep >= MEM_ST ? Math.min(QD_GAP.length, prevStep + 1) : Math.min(MEM_ST, prevStep + 2);
       else step = Math.min(QD_GAP.length, prevStep + 1);
@@ -3772,8 +3781,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       var r7 = ret7Stats(30);
       var tPct = r7.today && r7.today[0] ? Math.round(r7.today[1] / r7.today[0] * 100) : -1;
       var aPct = r7.n ? Math.round(r7.ok / r7.n * 100) : -1;
-      re.innerHTML = '<div class="ret-h">🎯 6~10일 지난 문항 재시험 정답률' +
-        '<i>6~10일 전에 본 문항을 오늘 다시 풀었을 때 맞힌 비율이에요 — 오늘 푼 문항 수가 적으면 비율이 크게 흔들려요</i></div>' +
+      re.innerHTML = '<div class="ret-h">🎯 6~12일 지난 문항 재시험 정답률' +
+        '<i>6~12일 전에 본 문항을 오늘 다시 풀었을 때 맞힌 비율이에요 — 오늘 푼 문항 수가 적으면 비율이 크게 흔들려요</i></div>' +
         '<div class="ret-rows">' +
         '<div class="ret-row"><span>오늘</span><b>' + (tPct >= 0 ? tPct + '%' : '–') + '</b><i>' + (r7.today ? r7.today[1] + '/' + r7.today[0] + '문항' : '아직 없음') + '</i></div>' +
         '<div class="ret-row"><span>최근 30일</span><b>' + (aPct >= 0 ? aPct + '%' : '–') + '</b><i>' + (r7.n ? r7.ok + '/' + r7.n + '문항' : '쓰는 중') + '</i></div>' +
@@ -4401,6 +4410,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       seenQ[id] = 1; seenU[wakeUnitKey(it)] = 1; out.push(it);
       seenQ['st:' + oxStKey(it)] = 1;   /* 27.01.03 (C-3): 글자가 같은 문장도 한 번만 */
     };
+    /* 27.01.03: 오늘 이미 답한 문장은 고를 게 없을 때만 (1줄 OX 세트와 같은 기준) */
+    var tD = todayStr(), tM = oxTodayMarks(all, tD);
+    var doneT = function (it) { return oxDoneToday(it, tD) || !!tM.st[oxStKey(it)]; };
     var pool = shuffle(all.slice());
     /* 1) 오늘 복습일이 된 오답 — 단원이 겹치지 않게, 오래된 복습일 먼저 */
     var due = pool.filter(function (it) {
@@ -4412,7 +4424,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     for (var i = 0; i < due.length && out.length < Math.min(WAKE_DUE_MAX, n); i++) {
       var d = due[i], did = (d.q && d.q.i) || d.st;
-      if (seenQ[did] || seenQ['st:' + oxStKey(d)] || seenU[wakeUnitKey(d)]) continue;
+      if (seenQ[did] || seenQ['st:' + oxStKey(d)] || seenU[wakeUnitKey(d)] || doneT(d)) continue;
       take(d);
     }
     /* 2) 과목을 돌아가며, 안 고른 단원에서 */
@@ -4422,7 +4434,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       if (!by[s]) { by[s] = []; order.push(s); }
       by[s].push(it);
     });
-    var pass = function (allowSameUnit) {
+    var pass = function (allowSameUnit, allowToday) {
       for (var round = 0; out.length < n && round < 60; round++) {
         var took = false;
         order.forEach(function (s) {
@@ -4431,6 +4443,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           for (var j = 0; j < list.length; j++) {
             var it = list[j], id = (it.q && it.q.i) || it.st;
             if (seenQ[id] || seenQ['st:' + oxStKey(it)]) continue;
+            if (!allowToday && doneT(it)) continue;
             if (!allowSameUnit && seenU[wakeUnitKey(it)]) continue;
             list.splice(j, 1); take(it); took = true; break;
           }
@@ -4438,8 +4451,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
         if (!took) break;
       }
     };
-    pass(false);
-    if (out.length < n) pass(true);
+    pass(false, false);
+    if (out.length < n) pass(true, false);
+    if (out.length < n) pass(true, true);
     /* 오답이 늘 맨 앞에 오지 않게 섞는다 */
     return shuffle(out);
   }
@@ -4739,6 +4753,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (wake) pick = wakePick(all, WAKE_N);
     else {
       pick = oxPickSet(all, RV_CAP, S.mix && scope !== 'recent' && scope !== 'must');
+      /* 27.01.03: 오늘 이미 푼 문장은 다시 안 내므로 세트가 비거나 짧을 수 있다 — 같은 문장으로 채우지 않고 알려 준다 */
+      if (!pick.length) { toast('이 범위 문장은 오늘 다 풀었어요 · 복습일에 다시 나와요'); return; }
+      if (pick.length < RV_CAP) toast('오늘 안 푼 문장이 ' + pick.length + '개라 ' + pick.length + '문장만 낼게요');
       /* 12/28 (반복 완화): 같은 단원·강의 문장이 연달아 몰리지 않게 교차 배치 */
       pick = interleaveByUnit(pick, function (it) { return wrongUnitKey(it.q) || it.st; });
       S.lastOx = { d: todayStr(), keys: pick.map(function (it) { return oxMemoKey(it); }) };
@@ -4765,7 +4782,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 부모 문항 하나에서 한 문장만 · 같은 날 직전 세트 문장은 복습일이 아니면 맨 뒤 · 내용이 같은 문제는 한쪽만
      · C13: 새 문장과 남는 자리는 O·X 가운데 적은 쪽부터 채워, 한쪽만 눌러도 맞는 세트가 되지 않게 한다
      · 섞기면 과목 비율 4:4:2 */
-  var OX_FRESH = 0.3, OX_FRESH_LATE = 0.2;
+  /* 🆕 27.01.03 (수진 님 확정 · 피클 01:01): 새 문장 자리 30% → 50%(20문장 중 새 문장 10 · 복습 10). 시험 60일 전부터 20%는 그대로
+     · 지금은 시험 230일 전 기본이론 회독기 — 새 문장을 계속 만나야 시험 범위를 한 번씩 본다(Pan & Rickard 2018)
+     · 틀린 문항 보기(1:2) 가운데 아직 안 푼 문장도 '새 문장'으로 센다 — 예전엔 따로 세서 그 칸이 차면 복습 자리가 3개까지 줄 수 있었다 */
+  var OX_FRESH = 0.5, OX_FRESH_LATE = 0.2;
   /* 2027-01-02 1줄 OX 확대 2단계 (수진 님 확정, 피클 17:01 전달): 4지선다로 틀린 문항(오답노트에 담은 것 포함)의 보기를 먼저
      · 틀린 것만 골라 다시 꺼내 보면 오래 간다(연속 재학습, Rawson & Dunlosky 2011)
      · 그 뒤로 그 보기를 1줄 OX로 아직 안 풀었을 때만 — 한 번 풀면 그다음은 원래 복습일 규칙을 따른다
@@ -4787,8 +4807,41 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   function oxStKey(it) {
     return String((it && it.st) || '').replace(/<[^>]+>/g, '').replace(/[\s.,·'"“”‘’()（）\[\]「」『』〈〉<>!?~\-–—:;①-⑳㉠-㉭]/g, '');
   }
+  /* 🆕 27.01.03 (피클 01:02 · 수진 님 제보 IMG_7189 lib-cr51-04 "오늘 분명 풀고 맞췄는데 왜 또 나와"):
+     예전엔 범위 안의 안 푼 문장이 바닥나면 20칸을 '오늘 이미 푼 문장'으로 채웠다(형사법 7단원 80문항 범위에서 6번째 세트 5문장, 7번째 17문장).
+     같은 날 다시 보면 떠올리기가 아니라 방금 본 것 알아보기라 오래 남지 않는다(간격 효과, Cepeda 외 2006) →
+     ① 오늘 이미 답한 문장(같은 문장 번호 · 글자가 같은 문장 · SAME_Q 짝)은 오늘 세트에 다시 넣지 않는다. 세트가 20보다 짧아질 수 있다
+     ② 해설에 나온 판례 번호가 오늘 푼 문장이나 이 세트에 이미 나온 문장과 같으면 맨 뒤로(다른 문장이 모자랄 때만).
+        lib-cr51-04(고친 문장)와 lib-cr52-03 ③은 둘 다 2001도6170 '오토바이 상회 = 직무유기' 같은 판례다
+     틀린 문장은 세트 끝 '🔁 한 번 더'와 내일 복습에서 다시 나온다 */
+  var OX_CASE_RE = /((?:19|20)?\d{2})\s*([도헌모노초][가-힣]{0,2}|다)\s*(\d{2,6})/g;
+  function oxCaseKeys(it) {
+    if (!it || !it.q) return [];
+    if (it._ck) return it._ck;
+    var src = it.idx != null ? String(it.optExp || '') : String(it.q.e || '');
+    var out = [], m;
+    OX_CASE_RE.lastIndex = 0;
+    while ((m = OX_CASE_RE.exec(src))) { var k = m[1].slice(-2) + m[2] + m[3]; if (out.indexOf(k) < 0) out.push(k); }
+    it._ck = out;
+    return out;
+  }
+  function oxDoneToday(it, t) {
+    var r = S.qd && S.qd[oxMemoKey(it)];
+    if (r && r[0] === t) return true;
+    if (it.idx == null) { var tw = sameOf(it.q.i), rt = tw && S.qd && S.qd[tw]; if (rt && rt[0] === t) return true; }
+    return false;
+  }
+  function oxTodayMarks(all, t) {
+    var m = { st: {}, ck: {} };
+    all.forEach(function (it) {
+      if (!oxDoneToday(it, t)) return;
+      var k = oxStKey(it); if (k) m.st[k] = 1;
+      oxCaseKeys(it).forEach(function (c) { m.ck[c] = 1; });
+    });
+    return m;
+  }
   function oxPickSet(all, n, byMix) {
-    var bal = { O: 0, X: 0, st: {} };
+    var bal = { O: 0, X: 0, st: {}, ck: {} };
     if (byMix) {
       var by = {}, have = {}, parts = {};
       all.forEach(function (it) { if (MIX_W[it.q.s]) (by[it.q.s] || (by[it.q.s] = [])).push(it); });
@@ -4807,8 +4860,12 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var prev = {}, t = todayStr(), inPool = {};
     if (S.lastOx && S.lastOx.d === t && S.lastOx.keys) S.lastOx.keys.forEach(function (k) { prev[k] = 1; });
     all.forEach(function (it) { inPool[it.q.i] = 1; });
+    var today = oxTodayMarks(all, t);
+    var caseHit = function (it, set) { var ck = oxCaseKeys(it); for (var i = 0; i < ck.length; i++) if (set[ck[i]]) return true; return false; };
     var due = [], fresh = [], rest = [], back = [], miss = [];
     shuffle(all.slice()).sort(oxQOrder).forEach(function (it) {
+      if (oxDoneToday(it, t) || today.st[oxStKey(it)]) return;   /* ① 오늘 이미 답한 문장은 오늘 다시 안 낸다 */
+      if (caseHit(it, today.ck)) { back.push(it); return; }        /* ② 오늘 푼 문장과 같은 판례는 맨 뒤 */
       var c = oxRankTuple(it)[0];
       if (oxParentMiss(it) && !prev[oxMemoKey(it)]) miss.push(it);   /* 원래 자리에도 그대로 둔다 — 3분의 1을 넘는 것은 거기서 나온다 */
       if (sameOf(it.q.i) && oxSameLater(it.q, inPool)) back.push(it);
@@ -4817,9 +4874,9 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (c === 1) fresh.push(it);
       else rest.push(it);
     });
-    var used = {}, out = [], ust = bal.st || (bal.st = {});
-    var dupSt = function (it) { var k = oxStKey(it); return !!(k && ust[k]); };
-    var take = function (it) { used[it.q.i] = 1; ust[oxStKey(it)] = 1; bal[it.ans]++; out.push(it); };
+    var used = {}, out = [], ust = bal.st || (bal.st = {}), uck = bal.ck || (bal.ck = {}), loose = false;
+    var dupSt = function (it) { var k = oxStKey(it); return !!(k && ust[k]) || (!loose && caseHit(it, uck)); };
+    var take = function (it) { used[it.q.i] = 1; ust[oxStKey(it)] = 1; oxCaseKeys(it).forEach(function (c) { uck[c] = 1; }); bal[it.ans]++; out.push(it); };
     var fill = function (list, max, even) {
       var L = list.filter(function (it) { return !used[it.q.i] && !dupSt(it); });
       while (out.length < max && L.length) {
@@ -4834,11 +4891,14 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     };
     var keep = Math.min(fresh.length, Math.max(1, Math.round(n * (lateOn() ? OX_FRESH_LATE : OX_FRESH))));
     fill(miss, Math.min(miss.length, Math.round(n * OX_MISS)), true);
-    fill(due, n - keep, false);
+    var missNew = out.filter(function (it) { return oxRankTuple(it)[0] === 1; }).length;
+    fill(due, n - Math.max(0, keep - missNew), false);
     fill(fresh, n, true);
     fill(due, n, false);
     fill(rest, n, false);
     fill(back, n, false);
+    /* ② 판례 번호가 같은 문장은 다른 문장이 모자랄 때만 같은 세트에 (같은 문장·오늘 푼 문장은 여전히 빼고) */
+    if (out.length < n) { loose = true; fill(due, n, false); fill(fresh, n, true); fill(rest, n, false); fill(back, n, false); }
     return out;
   }
   /* 같은 문제의 다른 쪽을 이미 풀었으면(4지선다 기록이든 문장 기록이든) 이쪽 문장은 뒤로 */
@@ -6137,7 +6197,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
      · 매번 누를 필요 없이 기본은 꺼짐 — 선택형 토글이라 부담 없이 쓸 수 있다 */
   function sureRowHtml(id) {
     /* 12/21 수진 님: 매 문항 큰 줄로 뜨는 게 부담 → 태그 줄 오른쪽 작은 칩 하나로 (안내는 title) */
-    return '<button class="sure-toggle sure-mini" id="' + id + '" type="button" aria-pressed="false" title="켜고 맞히면 간격이 길어져요 — 4지선다 2단계 점프(4단계 이상은 1단계) · 간격 1.2배, OX 2연속 · 간격 1.5배 · 틀리면 😮 확신 오답으로 저장">🎯 확신</button>';
+    return '<button class="sure-toggle sure-mini" id="' + id + '" type="button" aria-pressed="false" title="켜고 맞히면 간격이 길어져요 — 4지선다 2단계 점프(4단계 이상은 1단계) · 간격 1.2배, 1줄 OX는 처음 맞힐 때도 바로 다음 단계(4일 뒤) · 그 뒤 단계는 간격 1.5배 · 틀리면 😮 확신 오답으로 저장">🎯 확신</button>';
   }
   function paintSure(b, on) {
     if (!b) return;
@@ -6207,7 +6267,16 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* v7.3.97: 45·90일 장기 단계 추가 — 졸업까지 1·3·7·21·45·90일(6단계). 기존 st 값은 그대로 이어받는다 */
   var SRS_GAP = [1, 3, 7, 21, 45, 90];   // st 0→1: 3일, 1→2: 7일, 2→3: 21일, 3→4: 45일, 4→5: 90일, 5→6: 졸업
   /* 🗓️ 문항별 다음 복습 간격 — 오답노트가 아닌 '맞힌 문제'도 이 간격으로 다시 꺼낸다 (2026-12-10) */
-  var QD_GAP = [1, 3, 7, 21, 45, 90];
+  /* 🆕 27.01.03 (수진 님 확정 · 피클 01:01 "너무 자주 나와서 문제를 너무 많이 풀어야 되는 거 같아"):
+     맞힌 문항 다음 복습 1·3·7·21·45·90일 → 1·4·10·25·50·90일. 틀린 문항은 그대로 무조건 다음 날(1일)
+     · 다음 복습은 '거의 잊을 무렵'에 할수록 한 번의 인출로 오래 간다(바람직한 어려움, Bjork 1994 · 인출 노력 가설, Pyc & Rawson 2009).
+       맞힌 직후 3일은 아직 기억이 또렷해서 한 번 더 맞혀도 이득이 작다
+     · 시험까지 7달 반이라 최적 간격(기억할 기간의 10~20%, Cepeda 외 2008)도 길다
+     · 단계 번호(S.qd r[4])는 그대로라 예전 기록과 호환. 이미 잡힌 복습일은 그대로, 다음 정답부터 새 간격
+     · 🌳 숙달 기준(MEM_ST 4단계 + 실제 21일 이상 버티고 맞힘)은 그대로 — 새 간격에선 25일을 버티고 맞히면 4단계
+     · 오답노트 졸업 간격(SRS_GAP)은 틀렸던 문항이라 1·3·7·21·45·90 그대로 둔다 */
+  var QD_GAP = [1, 4, 10, 25, 50, 90];
+  var OX_SURE_UP = true, OX_PAIR_FIRST = true;
   /* 간격표 G에서 '실제로 g일을 버텼다'고 인정되는 가장 높은 단계 (G[k] ≤ g인 가장 큰 k) */
   function provenStep(G, g) { var k = 0; for (var i = 1; i < G.length; i++) if (G[i] <= g) k = i; return k; }
   /* 🌳·합격 준비도 기준: '간격 두고 2번'(st>=2) → '21일 이상 간격을 두고 맞힘'(st>=4) */
@@ -6223,7 +6292,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   /* 🎯 7일 지연 재시험(리텐션) — '6~10일 전에 본 문항을 오늘 다시 맞혔는가'
      · 이 수치가 있어야 '외워진 것'을 확인할 수 있다. 정답률·연속일로는 암기 효과를 알 수 없다
      · S.qd에는 마지막으로 본 날 하나만 남으므로, 덮어쓰기 직전에 재고 오늘 날짜 칸에 쌓는다 */
-  var RET_MIN = 6, RET_MAX = 10;
+  /* 27.01.03: 복습 간격이 7일 → 10일로 바뀌어 10일째 복습이 하루만 밀려도 빠지던 것 → 6~12일로 (예전 7일 + 여유 3일과 같은 폭) */
+  var RET_MIN = 6, RET_MAX = 12;
   function ret7Note(prev, right) {
     if (!prev || !prev[0]) return;
     var g = dayGap(prev[0], todayStr());
