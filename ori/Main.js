@@ -13983,6 +13983,9 @@ function newMonthTab_(ss, month) {
 
 // 지난달에 시작해서 아직 안 끝난 캠페인: 이번 달에 진행이 아직 없으면 '이월' 줄로 (총액 = 총건수, 전월 = 지난달까지 한 수량 → 남은 = 남은 캠페인 수량)
 //  이번 달 첫 진행이 생기면 그 진행 줄이 이 이월 줄을 그대로 씀(writePayRow_)
+// 품절 등으로 남은 진행을 '종료'해 둔 채 기다리는 캠페인: 마지막 진행이 종료여도 취소로 보지 않고 이월 줄(남은 건수)을 둠 (1/2 사용자 '37명남아야하는데')
+//  이번 달에 그 캠페인 진행이 새로 생기면 그 진행 줄이 이월 줄을 씀(예전과 같음). 총건수를 다 채우면 이월 안 함
+const PAY_CARRY_HOLD = ['실 아텍스 핫팩외'];
 function payCarry_(all, month) {
   const sh = payTab_(month, true);
   if (!sh || !new RegExp('(^|\\D)' + month + '월').test(sh.getName())) return;
@@ -14004,14 +14007,14 @@ function payCarry_(all, month) {
   const validCarries = {};
   chainsOf_(all).forEach(function (c) {
     if (!c.total || inMonthKeys[c.key]) return;
+    const held = PAY_CARRY_HOLD.some(function (h) { return campKey_(h) === c.key; });
     const before = c.runs.filter(function (r) { return r['진행일'] < start; });
     const inMonth = c.runs.some(function (r) { return r['진행일'] >= start && r['진행일'] < end; });
     if (!before.length || inMonth) return;
     // 종료된 체인이거나 마지막 진행이 종료면 취소된 캠페인이므로 이월하지 않음 (10/30: 100발100중 등 10/26 취소 건이 0건 미달로 오인되어 이월되던 버그 차단)
     const activeBefore = before.filter(function (r) { return r['진행 상태'] !== '종료'; });
-    if (!activeBefore.length) return;
     const lastRun = before[before.length - 1];
-    if (lastRun['진행 상태'] === '종료' || lastRun['진행일'] < prevStart) return;
+    if (!held && (!activeBefore.length || lastRun['진행 상태'] === '종료' || lastRun['진행일'] < prevStart)) return;
     const done = before.reduce(function (a, x) { return a + got(x); }, 0);
     if (done >= c.total) return;
     validCarries[c.key] = { c: c, lastRun: lastRun, done: done };
@@ -14284,7 +14287,7 @@ function updatePay_(resumable) {
   });
   // 뒷정리 8단계(색·중복 줄·상태·정렬·진행비·이월·여분 줄)는 이번에 줄을 하나라도 새로 썼거나, 진행 구성(줄·상태·인원·목표·총건수)이 바뀌었거나,
   //  오늘 아직 안 했을 때만 (11/25 사용자 '다 고쳐': 바뀐 게 없어도 매번 다 해서 '상태'만 107초 → 15분 확인이 6분 제한 가까이)
-  const postSig = cfHash_(JSON.stringify(runs.map(function (r) { return [payRid_(r), r['진행 상태'], r['인원'], r['목표인원'], r['총건수'], r['진행일'] instanceof Date ? r['진행일'].getTime() : '']; })));
+  const postSig = cfHash_(JSON.stringify(runs.map(function (r) { return [payRid_(r), r['진행 상태'], r['인원'], r['목표인원'], r['총건수'], r['진행일'] instanceof Date ? r['진행일'].getTime() : '']; }).concat([PAY_CARRY_HOLD])));
   const postDay = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyyMMdd');
   if (payPostSkip_(wrote, prog ? prog.post : 0, props.getProperty('PAY_POSTSIG') || '', postSig, props.getProperty('PAY_POSTDAY') || '', postDay)) {
     saveSig();
