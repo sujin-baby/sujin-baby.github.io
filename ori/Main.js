@@ -2136,8 +2136,10 @@ function diag_(p) {
   if (p.msgroom) try { const ob = outboxSheet_(), ol = ob.getLastRow(); out.msgs = ol >= 2 ? ob.getRange(2, 1, ol - 1, 6).getValues().filter(function (v) { return String(v[3]).indexOf(String(p.msgroom)) >= 0; }).slice(-8).map(function (v) { return [String(v[0]), String(v[2]), String(v[5]), String(v[3]), String(v[4]).slice(0, 6000)]; }) : []; } catch (e) { out.msgsErr = String(e); }
   // &payhead=1: 월급시트(이달) 위쪽 머리 줄과 맨 아래 합계 줄의 값·수식, 완료보고(H)를 쓰는 수식 (진행비 총액이 어떻게 나오는지 보기, 읽기만)
   if (p.payhead) try {
-    const sh = payTab_(today_().getMonth() + 1), L = payLayout_(sh), lc = Math.min(sh.getLastColumn(), 30), last = sh.getLastRow();
-    const dump = function (r) { const dv = sh.getRange(r, 1, 1, lc).getDisplayValues()[0], fm = sh.getRange(r, 1, 1, lc).getFormulas()[0]; return r + ': ' + dv.map(function (v, j) { return (v || fm[j]) ? colLetter_(j + 1) + '=' + v + (fm[j] ? '{' + fm[j] + '}' : '') : ''; }).filter(Boolean).join(' | '); };
+    // &paym=12: 그 달 탭 · &pc0=100: 100열부터 30칸 (1/2 31일 칸 보기)
+    const sh = p.paym ? payTab_(Number(p.paym), true) : payTab_(today_().getMonth() + 1), L = payLayout_(sh), c0 = Math.max(1, Number(p.pc0) || 1), lc = Math.max(1, Math.min(sh.getLastColumn() - c0 + 1, 30)), last = sh.getLastRow();
+    out.payHeadMaxCol = sh.getLastColumn() + ' / ' + sh.getMaxColumns();
+    const dump = function (r) { const dv = sh.getRange(r, c0, 1, lc).getDisplayValues()[0], fm = sh.getRange(r, c0, 1, lc).getFormulas()[0]; return r + ': ' + dv.map(function (v, j) { return (v || fm[j]) ? colLetter_(c0 + j) + '=' + v + (fm[j] ? '{' + fm[j] + '}' : '') : ''; }).filter(Boolean).join(' | '); };
     out.payHead = { tab: sh.getName(), L: L, top: [1, 2, 3, 4, 5].filter(function (r) { return r <= last; }).map(dump), bottom: [last - 1, last].filter(function (r) { return r > 5; }).map(dump) };
     const all = sh.getRange(1, 1, last, Math.min(sh.getLastColumn(), 120)).getFormulas(), refs = [];
     all.forEach(function (row, i) { row.forEach(function (f, j) { if (f && /\$?H\$?\d|H:H|\$H/.test(f) && refs.length < 15) refs.push(colLetter_(j + 1) + (i + 1) + ' ' + f); }); });

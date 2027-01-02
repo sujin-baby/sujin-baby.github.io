@@ -1,6 +1,8 @@
 // 생성기 '의뢰서 확인' 칸: 저장 전에 원문과 만든 것을 나란히 (12/7 사용자 "의뢰서 잘못읽을때가많으니 생성기에 체크도가능했음좋겠어")
 //  총 건수·기간·일차·하루 건수·그날만의 조건·상품을 비교하고, 다르면 빨간 줄 + 만들기 전 한 번 더 묻는다
 // 실행: TZ=Asia/Seoul node ori/test/guide_reqcheck_test.js ori/Main.js
+// 시계 고정: 의뢰서 사례가 12월이라 해가 바뀌면(1/2) 생성기가 '12.1'을 내년 12월로 읽음 → 사례 당시(2026-11-30)로 (1/2 클로드)
+{ const RD = Date, T0 = new RD(2026, 10, 30, 12, 0).getTime(); globalThis.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(T0); } static now() { return T0; } }; }
 const src = require('fs').readFileSync(__dirname + '/guide_parser_test.js', 'utf8');
 const pre = src.slice(0, src.indexOf('// Test 1'));
 eval(pre + '\nglobalThis.__P = P; globalThis.__S = sandbox;');
