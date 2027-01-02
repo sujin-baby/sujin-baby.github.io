@@ -4205,7 +4205,8 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
          · 예전에 들어가던 문항(보기 4개 모두 통과)은 그대로 — 지금까지 푼 기록·진도가 사라지지 않게 */
       var okAll = q.o.every(function (c) { return oxOkText(c, 25, 120); });
       var caseStem = /[甲乙丙丁]|사례/.test(stem);
-      var optOk = function (c) { return okAll || (!caseStem && oxOkText(c, 25, 150) && !/[甲乙丙丁]/.test(c)); };
+      /* 피클 21:42: 본문의 ㉠~㉭을 가리키는 보기(㉢은 …)도 본문 없이는 뜻을 알 수 없다 → 새로 넓힌 보기에서 뺀다 */
+      var optOk = function (c) { return okAll || (!caseStem && oxOkText(c, 25, 150) && !/[甲乙丙丁\u3260-\u326D]/.test(c)); };
       if (!q.o.some(optOk)) return;
       /* 수진 님 12/03: '갈등론적 관점에 대한 설명으로 …'처럼 주어(이론·학자)가 문제 본문에만 있고
          선지에는 없는 문항은, 선지만 떼어 O/X로 내면 맞는 말도 X가 되어 혼란스럽다.
