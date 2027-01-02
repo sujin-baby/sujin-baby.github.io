@@ -13820,6 +13820,75 @@ function tabYM_(sh) {
 }
 
 // 새 달 탭: 지난달 탭 복사 → 이름의 달 바꾸기 → 줄 내용 비우기(수식은 두고, 남은·상태 수식은 원래 모양으로, 완료보고 체크 해제) → 날짜 칸을 새 달 1일부터
+// 월급시트 탭에 그 달 날짜 칸이 모자라면(지난달 탭을 복사해 30일까지만 있는 탭) 빈 날짜 칸 묶음에 남은 날(31일 등)을 채움
+//  (1/2 사용자: '#택12.31 유앤아이푸드 캠핑랜턴5 월급시트 왜 0명이야?' — 11월(30일) 탭을 복사한 12월·1월 탭에 31일 날짜가 비어 있어
+//   31일 진행 수량을 쓸 칸을 못 찾고 조용히 건너뜀). 날짜 칸 묶음 간격은 앞 날들과 같고, 그 자리 머리글(수량 등)이 마지막 날 칸과 같을 때만 씀
+//  돌려줌: 채운 날(일) 목록
+function payFixDays_(sh) {
+  const L = payLayout_(sh);
+  if (!L || !L.head) return [];
+  const ks = Object.keys(L.days).filter(function (k) { return /^\d{1,2}-\d{1,2}$/.test(k); });
+  if (ks.length < 3) return [];
+  const month = Number(ks[0].split('-')[0]);
+  if (ks.some(function (k) { return Number(k.split('-')[0]) !== month; })) return [];
+  const ym = tabYM_(sh), year = ym && ym.m === month ? ym.y : payYear_(month), dim = new Date(year, month, 0).getDate();
+  const byDay = {}; ks.forEach(function (k) { byDay[Number(k.split('-')[1])] = L.days[k]; });
+  let lastD = 0; for (let d = 1; d <= 31; d++) { if (byDay[d]) lastD = d; else break; }
+  if (lastD < 3) return [];
+  const step = byDay[lastD] - byDay[lastD - 1];
+  if (!(step > 0) || byDay[lastD - 1] - byDay[lastD - 2] !== step) return [];
+  // 진행비 합계 칸(S) 수식 범위가 30일 묶음에서 끝나면(=SUMIF($U$4:$DF$4,…,U5:DF5)) 31일 진행비가 안 더해짐 → 그 달 마지막 날 묶음 끝까지 (1/2). 범위는 늘리기만
+  const widen = function (upto) { try { payFeeSumWiden_(sh, L, byDay[lastD] + step * (upto - lastD) + step - 1); } catch (e) { note_('월급시트 진행비 합계 범위 늘리기 실패: ' + e); } };
+  if (lastD >= dim) { widen(lastD); return []; }
+  const lastC = byDay[lastD], maxC = sh.getMaxColumns();
+  const label = function (c) { return String(sh.getRange(L.head, c).getValue()).replace(/\s/g, ''); };
+  const lab0 = label(lastC);
+  const out = [];
+  for (let d = lastD + 1; d <= dim; d++) {
+    const c = lastC + step * (d - lastD);
+    if (c > maxC || label(c) !== lab0) break;   // 날짜 칸 묶음이 없으면 안 만듦 (손으로 넣어야 함)
+    let wrote = false;
+    [L.head - 1, L.head - 2].forEach(function (r) {
+      if (r < 1) return;
+      const src = sh.getRange(r, lastC), v = src.getValue(), cell = sh.getRange(r, c);
+      if (src.getFormula() || cell.getFormula() || String(cell.getValue()).trim() !== '') return;
+      if (v instanceof Date) { cell.setValue(new Date(year, month - 1, d)).setNumberFormat(src.getNumberFormat()); wrote = true; }
+      else if (/^\s*\d{1,2}\s*[\/.\-월]\s*\d{1,2}/.test(String(v))) { cell.setValue(String(v).replace(/^(\s*\d{1,2}\s*[\/.\-월]\s*)(\d{1,2})/, function (m, a, b) { return a + (b.length === 2 ? ('0' + d).slice(-2) : String(d)); })); wrote = true; }
+    });
+    if (!wrote) break;
+    out.push(d);
+  }
+  if (lastD + out.length >= dim) widen(lastD + out.length);
+  if (out.length) note_('✓ 월급시트 ' + sh.getName() + ' 탭 날짜 칸 채움: ' + out.map(function (d) { return month + '/' + d; }).join(', '));
+  return out;
+}
+// 머리글 줄에서 날짜 칸 묶음 왼쪽의 '진행비' 칸: 그 칸 수식 =SUMIF($A$4:$B$4,$C$4,A5:B5) 의 끝 열(B)이 endC보다 앞이면 endC로 (다른 모양 수식은 안 건드림)
+function payFeeSumWiden_(sh, L, endC) {
+  const first = Math.min.apply(null, Object.keys(L.days).map(function (k) { return L.days[k]; }));
+  const hd = sh.getRange(L.head, 1, 1, first - 1).getValues()[0];
+  let fc = 0; hd.forEach(function (h, j) { if (!fc && String(h).replace(/\s/g, '') === '진행비') fc = j + 1; });
+  const last = sh.getLastRow();
+  if (!fc || last <= L.head) return 0;
+  const E = colLetter_(endC), num = function (c) { let n = 0; for (let i = 0; i < c.length; i++) n = n * 26 + c.charCodeAt(i) - 64; return n; };
+  const rg = sh.getRange(L.head + 1, fc, last - L.head, 1), fs = rg.getFormulas();
+  let n = 0;
+  const nf = fs.map(function (x) {
+    const f = x[0], m = f.match(/^=SUMIF\(\s*(\$?[A-Z]+\$?\d+):\$?([A-Z]+)(\$?\d+)\s*,\s*(\$?[A-Z]+\$?\d+)\s*,\s*([A-Z]+\d+):([A-Z]+)(\d+)\s*\)$/);
+    if (!m || m[2] !== m[6] || num(m[2]) >= endC) return [f];
+    n++;
+    return ['=SUMIF(' + m[1] + ':$' + E + m[3] + ',' + m[4] + ',' + m[5] + ':' + E + m[7] + ')'];
+  });
+  if (!n) return 0;
+  // 바뀌는 줄이 이어진 묶음마다 한 번에 씀 (수식 없는 칸·안 맞는 수식 칸은 안 건드림)
+  for (let i = 0; i < fs.length;) {
+    if (nf[i][0] === fs[i][0]) { i++; continue; }
+    let j = i; while (j < fs.length && nf[j][0] !== fs[j][0]) j++;
+    sh.getRange(L.head + 1 + i, fc, j - i, 1).setFormulas(nf.slice(i, j));
+    i = j;
+  }
+  note_('✓ 월급시트 ' + sh.getName() + ' 진행비 합계(' + colLetter_(fc) + ') ' + n + '줄 범위를 ' + E + '까지 (31일 진행비 포함)');
+  return n;
+}
 function newMonthTab_(ss, month) {
   const prevM = (month + 10) % 12 + 1;
   const src = payTab_(prevM, true);
@@ -13865,6 +13934,7 @@ function newMonthTab_(ss, month) {
     });
   });
   globalThis.__TABYEAR = {};
+  try { payFixDays_(sh); } catch (e) { note_('월급시트 새 탭 날짜 칸 채우기 실패: ' + e); }   // 지난달이 30일이면 31일 칸도 (1/2)
   // 이 탭은 스크립트가 만든 탭이라 지난달 안 끝난 캠페인 '이월' 줄을 넣어도 됨 (손으로 만든 탭에는 안 넣음)
   PropertiesService.getScriptProperties().setProperty('PAYCARRY_' + sh.getSheetId(), '1');
   note_('✓ 월급시트 ' + name + ' 탭을 만들었어요 (' + src.getName() + ' 복사)');
@@ -14138,6 +14208,19 @@ function updatePay_(resumable) {
   // 스토어 왼쪽에 '진행일' 칸 (사용자 요청 10/19). 탭마다 한 번 (있으면 그대로)
   try { fixPaySunnyOnce_(); } catch (e) { note_('월급시트 써니마켓 정리 실패: ' + e); }
   try { payTabsNow_().forEach(payDateCol_); } catch (e) { note_('월급시트 진행일 칸 만들기 실패: ' + e); }
+  // 날짜 칸이 모자란 탭(지난달·이번 달·다음 달) 채우기 → 채운 날 진행 줄은 이번에 다시 씀 (1/2 12.31 진행 수량 0)
+  try {
+    const m1 = new Date().getMonth() + 1, seenT = {};
+    [(m1 + 10) % 12 + 1, m1, m1 % 12 + 1].forEach(function (m) {
+      const sh = payTab_(m, true); if (!sh || seenT[sh.getSheetId()]) return; seenT[sh.getSheetId()] = 1;
+      const fk = 'PAYDAYS_' + sh.getSheetId(); if (props.getProperty(fk)) return;
+      const add = payFixDays_(sh);
+      const L2 = payLayout_(sh), n2 = L2 ? Object.keys(L2.days).filter(function (k) { return /^\d{1,2}-\d{1,2}$/.test(k); }).length : 0;
+      const yy = tabYM_(sh), full = yy && n2 >= new Date(yy.y, m, 0).getDate();
+      if (full) props.setProperty(fk, '1');   // 다 찼으면 이 탭은 다시 안 봄
+      if (add.length) runs.forEach(function (r) { if (r['진행일'] instanceof Date && r['진행일'].getMonth() + 1 === m && add.indexOf(r['진행일'].getDate()) >= 0) delete rowSig[payRid_(r)]; });   // 채운 날 진행은 이번에 다시 씀(수량 넣기)
+    });
+  } catch (e) { note_('월급시트 날짜 칸 채우기 실패: ' + e); }
   // 캠페인 색·여분 줄은 매번 먼저 (11/16 사용자: 또 다 연두색, 여분 줄 한 줄. 맨 끝 단계라 줄 쓰기가 길면 며칠씩 못 갔음). 둘 다 가벼움
   try { payTabsNow_().forEach(function (sh) { payColors_(sh); paySpareRows_(sh); }); } catch (e) { note_('월급시트 색·여분 줄 실패: ' + e); }
   const nameOf = payNameOf_;
