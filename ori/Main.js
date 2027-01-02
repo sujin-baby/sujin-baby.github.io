@@ -2167,7 +2167,7 @@ function diag_(p) {
   try { out.triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + '|' + t.getEventType() + (t.getTriggerSourceId() ? '|' + String(t.getTriggerSourceId()).slice(0, 10) : ''); }); } catch (e) { out.triggersErr = String(e); }
   try {
     const pr = PropertiesService.getScriptProperties().getProperties(), keep = {};
-    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'SVB1214B', 'ATX1211', 'ATXGUIDE1', 'ATX1214', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
+    ['GRPERR', 'CARRYSEOL1', 'SEOLREN1', 'SINGREN1', 'YANGRPT1', 'SEOLTOSS1', 'SEOLCOU1', 'LUNCHRE1', 'LUNCHRE2', 'TOSSGAP1', 'SEOLDEL1', 'SDUPSCAN1', 'GEOCHIDEL1', 'RVPHOTOFIX1', 'RVPHOTOFIX2', 'CABLETAK1', 'CABLEREV1', 'CREATE_ERR', 'TAK_KEEP', 'TARGET_KEEP', 'PKD129', 'PKD129B', 'SVB1214', 'SVB1214B', 'ATX1211', 'ATXGUIDE1', 'ATX1214', 'ATX0102', 'TEMPLATE_FB', 'RVPHOTOFIX3', 'RVPHOTOFIX4', 'ALBREN1', 'PLANNAME1', 'SILSIL1', 'MUNGFIX1', 'CABLETAK2', 'MEMOREC1', 'EXP135', 'TALK70', 'NOTICECLR1', 'NOTICECLR2', 'NOTICECLR3', 'SEOLRESUME1', 'SEOLSLOT1', 'DOLGE20', 'TITLE_PEOPLE', 'DAEDI60', 'FOLDCLEAN1', 'EDITC1', 'CABLEFMT1', 'STUCKDEL1', 'BULKSENT1', 'KOZIREN1', 'KOZIWK1', 'KOZIWK2', 'ORVECFOLD1', 'NUMFOLD1', 'NUMFOLD1_LOG', 'NUMFOLD1_DONE', 'BINIPAY1', 'OBCLEAR2', 'SEOLKOL1', 'SEOLDUP1', 'STARFIX1', 'STARFIX1_LOG', 'BIJEONREN1', 'TANDEL1', 'SALAD30', 'TAN40', 'TANSIL1', 'LPDUP1', 'MDDEL1', 'PKD3', 'PDB10', 'PDB10B', 'TAN41', 'LPHASH1', 'RVCNT1', 'LPSPACE1', 'LPFILE1', 'RVZIP_AT', 'CF_FCHK', 'PAY_POSTDAY', 'RV_GONE', 'DASHW1', 'PAYDELBJ1', 'IBULPW1', 'ROISISYNC1', 'ZRN5', 'ZRNTXT1', 'SVBWK1', 'JINITXT1', 'GRNAI1', 'GRNRV1', 'STUCKDONE1', 'DDMFEE1', 'ROISICX1', 'ROISICX2', 'NAIL122', 'NAIL122B', 'RVSTARFIX2', 'DATEFMT_REN1', 'DATEFMT_REN1_MAP', 'DATEFMT_REN2', 'DATEFMT_REN2_MAP', 'DASHREDO1', 'SVBWK2', 'SVBWK2B', 'RQCP_LAST', 'RQCP_MORE', 'BG_rqcp', 'BG_T_rqcp', 'SLOW_I', 'DASH_NEW_TRIED', 'RV_CUR', 'CF_SKIP', 'CF_WANT', 'BG_dashstale', 'BG_phototab', 'BG_pay', 'BG_props', 'BG_T_pay', 'BG_T_dashstale', 'BG_T_phototab', 'BG_DUE0_pay', 'PAY_AT', 'UPACCT1', 'PAY_PENDING', 'PAY_PROG', 'PAY_SIG', 'SLOW_AT', 'WANT_LOCK', 'SOON_TRIG_AT', 'MID_TRIG_AT', 'LAST_REPORT', 'DASH_VER', 'MORNING_LAST', 'DASH_RV', 'RUN_ERRORS'].forEach(function (k) { if (pr[k] !== undefined) keep[k] = /_AT$|WANT_LOCK/.test(k) && Number(pr[k]) ? f(new Date(Number(pr[k])), 'MM-dd HH:mm:ss') : String(pr[k]).slice(0, 300); });
     keep.onceFlags = Object.keys(pr).filter(function (k) { return /_V\d+$|ONCE/.test(k); }).sort();
     // 의뢰서 원문 → 의뢰 폴더 (12/1): 원문 수·넣음·실패
     keep.rqcp = (function () { const o = { rqf: 0, done: 0, err: [] }; Object.keys(pr).forEach(function (k) { if (/^RQF_/.test(k)) o.rqf++; else if (/^RQCP_/.test(k) && k !== 'RQCP_LAST') { if (pr[k] === '1') o.done++; else o.err.push(k.slice(5) + '=' + pr[k]); } }); return o; })();
@@ -4085,6 +4085,7 @@ function checkFullInner_() {
     try { atx1211_(); } catch (e) {}
     try { atxGuide1_(); } catch (e) {}
     try { atx1214_(); } catch (e) {}
+    try { atx0102_(); } catch (e) {}
   });
   cfAlways_(S, '다음 일차', function () {
     try { makeDueDays_(); } catch (e) { note_('다음 일차 만들기 실패: ' + e); }
@@ -10969,6 +10970,45 @@ function svb1214_() {
 // (12/14 한 번) 사용자 12/14: "#12.14 실 아텍스 핫팩외 20 오늘도 재고없어서 못샀어 내일이랑모레로넘겨줘"
 //  12.14(손발 10·목 10, 응답 0) → 12.15, 12.15(8·9, 12/14 0시에 만들어짐, 응답 0) → 12.16(수). moveRunDate_가 뒤 진행을 다음 진행일로 밀고
 //  방제·안 보낸 메시지·일정 줄·월급시트 줄 날짜를 같이 바꿈. 명단 시트·폼 이름 그대로. 폼 설명은 12.15에 사는 공지(10·10)로
+// (1/2 한 번, 사용자 "응 종료하고 두 줄 지워줘") 아텍스 핫팩외 12.23(20)·12.24(17): 품절로 0명인 채 무한 대기 → 진행 상태 '종료'
+//  + 월급시트 12월 탭의 그 두 줄(수량 0) 지움. 응답이 있거나(진행목록 인원 > 0, 폼 응답 수 > 0) 월급 줄 수량이 0이 아니면 안 함
+//  남은 칸은 1월 '이월' 줄(80 − 43 = 37)이 그대로 가짐. 12월 다른 아텍스 줄 상태 칸의 '=0' 참조는 다음 월급시트 정리(payStatusLink_)가 12.11 줄로 다시 이음
+function atx0102_() {
+  const props = PropertiesService.getScriptProperties(), FK = 'ATX0102', st = String(props.getProperty(FK) || '');
+  if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
+  const fail = function (m) { props.setProperty(FK, (st + ' 실패(' + m + ')').trim().slice(-400)); };
+  try {
+    const want = [['q8l9qcq6-3', '#12.23 ' + ATX_CAMP + ' 20'], ['q8l9qcq6-4', '#12.24 ' + ATX_CAMP + ' 17']];
+    const runs = readRuns_();
+    const rs = want.map(function (w) { return runs.filter(function (y) { return String(y['요청ID']) === w[0]; })[0]; });
+    for (let i = 0; i < 2; i++) {
+      const r = rs[i];
+      if (!r) return fail('진행 못 찾음 ' + want[i][0]);
+      if (bareTitle_(r['명단 제목']) !== want[i][1]) return fail('방제가 다름 ' + bareTitle_(r['명단 제목']));
+      if (Number(r['인원']) > 0) return fail('인원 있음 ' + want[i][1]);
+      if (r['진행 상태'] !== '종료') {
+        let n = 0; try { n = runCount_(runs, r); } catch (e) { return fail('응답 수 못 셈 ' + e); }
+        if (n > 0) return fail('응답 ' + n + '명 ' + want[i][1]);
+      }
+    }
+    // 월급시트 두 줄: 이름이 정확히 같은 줄이 하나씩, 수량 0일 때만
+    const sh = payTab_(12, true), L = sh ? payLayout_(sh) : null;
+    if (!L) return fail('12월 탭 없음');
+    const last = sh.getLastRow(), names = sh.getRange(L.head + 1, L.name, last - L.head, 1).getValues().map(function (x) { return String(x[0]).replace(/\s+/g, ''); });
+    const qc = (function () { const hd = sh.getRange(L.head, 1, 1, sh.getLastColumn()).getValues()[0]; for (let j = 0; j < hd.length; j++) if (String(hd[j]).replace(/\s/g, '') === '수량') return j + 1; return 0; })();
+    if (!qc) return fail('수량 칸 없음');
+    const rows = [];
+    for (let i = 0; i < 2; i++) {
+      const hit = []; names.forEach(function (nm, j) { if (nm === want[i][1].replace(/\s+/g, '')) hit.push(L.head + 1 + j); });
+      if (hit.length > 1) return fail(want[i][1] + ' ' + hit.length + '줄');
+      if (hit.length === 1) { const q = sh.getRange(hit[0], qc).getValue(); if (Number(q) !== 0) return fail(want[i][1] + ' 수량 ' + q); rows.push(hit[0]); }
+    }
+    rs.forEach(function (r) { if (r['진행 상태'] !== '종료') setRun_(r.row, '진행 상태', '종료'); });
+    rows.slice().sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+    props.setProperty(FK, '✓ ' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'MM-dd HH:mm') + ' 종료: ' + want.map(function (w) { return w[1]; }).join(', ') + ' · 12월 탭 ' + (rows.length ? rows.sort(function (a, b) { return a - b; }).join('·') + '행 지움' : '지울 줄 없음'));
+    note_('✓ 아텍스 12.23·12.24 종료 + 월급시트 12월 줄 ' + rows.length + '개 지움 (사용자 1/2)');
+  } catch (e) { fail(e && e.message || e); }
+}
 function atx1214_() {
   const props = PropertiesService.getScriptProperties(), FK = 'ATX1214', st = String(props.getProperty(FK) || '');
   if (/^✓/.test(st) || (st.match(/실패/g) || []).length >= 3) return;
