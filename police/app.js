@@ -544,7 +544,10 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     'c4218-48-008=c4218-74-008 c4218-48-019=c4218-74-016 c4218-48-023=c4218-74-021 c4218-48-027=c4218-74-023 c4218-48-038=c4218-74-030 ' +
     'c4218-48-040=c4218-74-035 c4218-49-020=c4218-74-039 c4218-51-017=c4218-74-025 cri-p7ox-043=cri-pbox-143 cri-p7ox-048=cri-pbox-145 ' +
     'cri-p8ox-012=cri-p8ox-133 c4218-51-004=c4218-74-004 c4218-45-011=c4218-74-015 cri-25ag-20=cri-park-040 cri-park-303=cri-park-465 ' +
-    'cri-24cg-8=cri-park-516 cri-park-482=cri-park-496 cri-park-520=cri-park-554 cri-park-536=cri-park-537';
+    'cri-24cg-8=cri-park-516 cri-park-482=cri-park-496 cri-park-520=cri-park-554 cri-park-536=cri-park-537 ' +
+    /* 27.01.03 피클 전수 점검 신규 7쌍(수진 님 승인) — 형사법·범죄학만, 숨김 없음. 경찰학 3쌍(c4218-46-035·c4218-54-016·c4218-42-015)은 진도 시작 때 */
+    'cri-park-522=cri-park-539 ex25b-crim-36=lib-cr53-20 cri-p7ox-084=cri-pbox-146 cri-park-361=cri-park-379 cri-park-541=cri-park-542 ' +
+    'cri-park-543=cri-park-550 cri-p8ox-037=cri-p8ox-074';
   var SAMEOF = null;
   function sameOf(id) {
     if (!SAMEOF) {
@@ -765,6 +768,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return { q: q, lack: lack };
   }
   function mixPick(pool, n, pickFn) {
+    var spaced = !pickFn || pickFn === spacedPick;
     pickFn = pickFn || spacedPick;
     var by = {}, etc = [], have = {};
     pool.forEach(function (q) { if (MIX_W[q.s]) (by[q.s] || (by[q.s] = [])).push(q); else etc.push(q); });
@@ -772,8 +776,67 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     if (Object.keys(have).length < 2) return pickFn(pool, n);
     var mq = mixQuota(have, n), parts = {}, out = [];
     Object.keys(by).forEach(function (s) { parts[s] = mq.q[s] ? pickFn(by[s], mq.q[s]) : []; });
+    if (spaced) mixFreshShare(by, parts);
     if (mq.lack && etc.length) parts.etc = pickFn(etc, Math.min(mq.lack, etc.length));
     return mixMerge(parts);
+  }
+  /* 🆕 27.01.03 (수진 님 승인 C-1): 새 문항 자리만 다시 나눈다 — 복습 자리(이미 본 문항)는 과목별로 뽑힌 그대로 둔다
+     · 예전: 새 문항도 4:4:2 몫 안에서만 나와서, 문항이 많은 범죄학(38%)은 하루 30문제로 시험 전까지 42%만 처음 봤다
+     · 이제: 그날 새 문항 자리 수(합계)는 그대로, 과목 몫은 '아직 안 본 문항 수 × 그 과목 한 문항의 배점'에 비례
+       (배점 = 4:4:2 ÷ 과목 문항 수 — 형사법 한 문항은 범죄학 한 문항보다 시험 점수 몫이 약 2배)
+     · 실제 앱 코드로 1/3~8/20(230일)·하루 30문제·세 과목 전부 열린 경우를 돌린 결과 (처음 본 문항 비율, 형사법·경찰학·범죄학):
+         예전 85·100·42% → 'weighted'(지금) 86·93·61% / 'unseen'(배점 무시, 문항 수만) 77·80·78%
+       'unseen'은 범죄학은 가장 많이 늘지만 시험의 40%인 형사법이 85 → 77%로 줄어 '안 본 문항의 배점 합'이 가장 크다.
+       형사법·범죄학만 열린 지금 상태로는 두 방식 모두 시험 전에 두 과목 100%를 처음 본다 (예전 범죄학 80%)
+     · MIX_FRESH_MODE: 'weighted' | 'unseen' | 'off'(예전 그대로) */
+  var MIX_FRESH_MODE = 'weighted';
+  function mixUnseen(list) {
+    return list.filter(function (q) {
+      if (hasRec(q.i)) return false;
+      var tw = sameOf(q.i);
+      return !(tw && hasRec(tw));   /* 짝을 이미 풀었으면 맨 뒤로 가는 문항이라 새 문항 몫에 세지 않는다 */
+    });
+  }
+  function mixFreshShare(by, parts) {
+    if (MIX_FRESH_MODE === 'off') return;
+    var ks = Object.keys(parts), un = {}, cur = {}, want = {}, F = 0, U = 0;
+    ks.forEach(function (s) {
+      un[s] = mixUnseen(by[s] || []);
+      cur[s] = parts[s].filter(function (q) { return !hasRec(q.i); }).length;
+      F += cur[s]; U += un[s].length;
+    });
+    if (!F || !U) return;
+    /* 비례 몫 — 가장 큰 나머지 순으로 채우고, 안 본 문항이 모자란 과목 몫은 남는 과목으로 */
+    var wt = {}, wsum = 0;
+    ks.forEach(function (s) {
+      var u = un[s].length, tot = (by[s] || []).length || 1;
+      wt[s] = MIX_FRESH_MODE === 'weighted' ? (MIX_W[s] || 0) * u / tot : u;
+      wsum += wt[s];
+    });
+    if (!wsum) return;
+    var left = F, rem = [];
+    ks.forEach(function (s) { var x = F * wt[s] / wsum; want[s] = Math.min(un[s].length, Math.floor(x)); left -= want[s]; rem.push({ s: s, f: x - Math.floor(x) }); });
+    rem.sort(function (a, b) { return b.f - a.f; });
+    for (var guard = 0; left > 0 && guard < 1000; guard++) {
+      var moved = false;
+      for (var i = 0; i < rem.length && left > 0; i++) { var s0 = rem[i].s; if (want[s0] < un[s0].length) { want[s0]++; left--; moved = true; } }
+      if (!moved) break;
+    }
+    ks.forEach(function (s) {
+      if (want[s] === cur[s]) return;
+      var rev = [], fr = [];
+      parts[s].forEach(function (q) { (hasRec(q.i) ? rev : fr).push(q); });
+      if (want[s] < fr.length) fr = fr.slice(0, want[s]);
+      else if (want[s] > fr.length) {
+        var got = {};
+        fr.forEach(function (q) { got[q.i] = 1; });
+        spacedPick(un[s], want[s]).forEach(function (q) { if (fr.length < want[s] && !got[q.i]) { got[q.i] = 1; fr.push(q); } });
+      }
+      /* 복습·새 문항을 번갈아 (spacedPick과 같은 1:1 흐름) */
+      var out = [], a = 0, b = 0;
+      while (a < rev.length || b < fr.length) { if (a < rev.length) out.push(rev[a++]); if (b < fr.length) out.push(fr[b++]); }
+      parts[s] = out;
+    });
   }
   /* 과목별로 뽑은 묶음을 비율대로 번갈아 합친다 — 각 과목 안의 순서(복습일 먼저)는 열 문제 단위로 지킨다 */
   function mixMerge(parts) {
@@ -2557,6 +2620,58 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var keep = Math.min(60, Math.floor(left / 4)), days = Math.max(1, left - keep);
     return { left: left, unseen: unseen, by: by, keep: keep, days: days, perDay: Math.ceil(unseen / days) };
   }
+  /* 📈 27.01.03 (수진 님 승인 C-5): 기록 탭 — 과목별로 '오늘 목표 문제 수대로 매일 풀면 시험 전날까지 몇 %를 한 번이라도 보는지'
+     · 점수·보상·연속일 없이 계획용 정보만. 구체적인 목표와 진행 피드백이 막연한 목표보다 실행을 돕고(Locke & Latham 2002),
+       사람은 남은 일의 양을 늘 적게 어림한다(계획 오류, Buehler 외 1994) → 앱의 실제 출제 규칙으로 대신 어림해 보여 준다
+     · 어림: 날마다 '목표 문제 수 × 새 문항 비율(평소 절반, 시험 60일 전부터 5분의 1)'을 새 문항 자리로 보고,
+       출제(mixFreshShare)와 같은 규칙 — 안 본 문항 수 × 과목 한 문항의 배점 — 으로 세 과목에 나눈다. 같은 문제 짝은 하나로 센다
+     · 빈 기록·하루 30문제로 실제 앱 시뮬레이션(230일)과 비교: 어림 82·91·56% / 시뮬레이션 86·93·61% (형사법·경찰학·범죄학)
+       — 어림이 3~5%p 낮다(초반엔 복습할 문항이 적어 새 문항이 절반보다 많이 나온다). 넉넉히 잡는 쪽이라 그대로 둔다 */
+  function coverForecast() {
+    var sids = ['crim', 'pol', 'cri'], tot = {}, seen = {}, one = {}, got = {}, un = {};
+    sids.forEach(function (s) { tot[s] = 0; seen[s] = 0; got[s] = 0; });
+    D.questions.forEach(function (q) {
+      if (!MIX_W[q.s] || q.hide) return;
+      var tw = sameOf(q.i), id = tw && tw < q.i ? tw : q.i, h = hasRec(q.i);
+      if (one[id] == null) { one[id] = h ? 1 : 0; tot[q.s]++; if (h) seen[q.s]++; }
+      else if (h && !one[id]) { one[id] = 1; seen[q.s]++; }
+    });
+    sids.forEach(function (s) { un[s] = tot[s] - seen[s]; });
+    var days = Math.max(0, examLeftDays()), goal = S.dayGoal || 30;
+    for (var d = 0; d < days; d++) {
+      var F = goal * ((days - d) <= LATE_DAYS ? QD_FRESH_LATE : QD_FRESH_MIN);
+      for (var pass = 0; pass < 3 && F > 1e-6; pass++) {
+        var w = {}, ws = 0, used = 0;
+        sids.forEach(function (s) { var u = un[s] - got[s]; w[s] = u > 0 && tot[s] ? (MIX_W[s] || 0) * u / tot[s] : 0; ws += w[s]; });
+        if (!ws) break;
+        sids.forEach(function (s) { var x = Math.min(F * w[s] / ws, un[s] - got[s]); got[s] += x; used += x; });
+        F -= used;
+      }
+    }
+    return { days: days, goal: goal, rows: sids.map(function (s) {
+      return { s: s, tot: tot[s], seen: seen[s], un: un[s], now: tot[s] ? seen[s] / tot[s] : 0, end: tot[s] ? Math.min(1, (seen[s] + got[s]) / tot[s]) : 0 };
+    }) };
+  }
+  function renderCover() {
+    var cv = $('#stCover');
+    if (!cv) return;
+    var cf = coverForecast(), pp = pacePlan();
+    if (!cf.days || !pp) { cv.classList.add('hidden'); return; }
+    cv.classList.remove('hidden');
+    var pct = function (x) { var v = Math.floor(x * 100); return (x > 0 && v === 0 ? '1% 미만' : v + '%'); };
+    var rows = cf.rows.filter(function (r) { return r.tot; }).map(function (r) {
+      var sj = SUBJ[r.s] || {};
+      return '<div class="ret-row"><span>' + esc((sj.emoji ? sj.emoji + ' ' : '') + (sj.name || r.s)) + '</span><b>약 ' + pct(r.end) + '</b><i>지금 ' + pct(r.now) + '</i></div>';
+    }).join('');
+    var need = cf.rows.filter(function (r) { return r.un > 0; }).map(function (r) {
+      return esc((SUBJ[r.s] || {}).name || r.s) + ' ' + Math.ceil(r.un / pp.days);
+    }).join(' · ');
+    cv.innerHTML = '<div class="ret-h">📈 시험 전까지 한 번이라도 보게 될 문항 (어림)' +
+      '<i>오늘 목표 ' + cf.goal + '문제를 시험 전날까지 매일 풀면, 과목마다 문항을 몇 %나 한 번이라도 보게 되는지 어림한 값이에요 · 새 문항은 평소 절반, 시험 60일 전부터는 5분의 1로 잡았어요</i></div>' +
+      '<div class="ret-rows">' + rows + '</div>' +
+      (need ? '<p class="cal-note">' + (pp.keep ? '시험 ' + pp.keep + '일 전까지' : '시험 전까지') + ' 전부 한 번씩 보려면 하루 새 문항: ' + need + '개 · 목표 문제 수는 🎯 오늘 목표에서 바꿔요</p>'
+        : '<p class="cal-note">모든 문항을 한 번 이상 봤어요 · 이제 복습일 된 문제가 먼저 나와요</p>');
+  }
   function openGoalSheet() {
     var opts = [10, 20, 30, 50], cur = S.dayGoal || 30;
     var pp = pacePlan(), ppH = '';
@@ -3631,6 +3746,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
   }
   function renderStats() {
     renderMem();
+    try { renderCover(); } catch (e) {}
     $('#stStreak').textContent = S.streak.n || 0;
     $('#stXp').textContent = S.xp || 0;
     $('#stAcc').textContent = S.ans ? Math.round((S.ok / S.ans) * 100) + '%' : '-';
@@ -4283,6 +4399,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var take = function (it) {
       var id = (it.q && it.q.i) || it.st;
       seenQ[id] = 1; seenU[wakeUnitKey(it)] = 1; out.push(it);
+      seenQ['st:' + oxStKey(it)] = 1;   /* 27.01.03 (C-3): 글자가 같은 문장도 한 번만 */
     };
     var pool = shuffle(all.slice());
     /* 1) 오늘 복습일이 된 오답 — 단원이 겹치지 않게, 오래된 복습일 먼저 */
@@ -4295,7 +4412,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     });
     for (var i = 0; i < due.length && out.length < Math.min(WAKE_DUE_MAX, n); i++) {
       var d = due[i], did = (d.q && d.q.i) || d.st;
-      if (seenQ[did] || seenU[wakeUnitKey(d)]) continue;
+      if (seenQ[did] || seenQ['st:' + oxStKey(d)] || seenU[wakeUnitKey(d)]) continue;
       take(d);
     }
     /* 2) 과목을 돌아가며, 안 고른 단원에서 */
@@ -4313,7 +4430,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           var list = by[s];
           for (var j = 0; j < list.length; j++) {
             var it = list[j], id = (it.q && it.q.i) || it.st;
-            if (seenQ[id]) continue;
+            if (seenQ[id] || seenQ['st:' + oxStKey(it)]) continue;
             if (!allowSameUnit && seenU[wakeUnitKey(it)]) continue;
             list.splice(j, 1); take(it); took = true; break;
           }
@@ -4663,8 +4780,15 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     var r = S.qd && S.qd[oxMemoKey(it)];
     return !r || !r[0] || r[0] < d;
   }
+  /* 🆕 27.01.03 (C-3): 한 세트에 같은 문장은 한 번만 — 4지선다 보기에서 나온 문장과 원래 OX 문장이 글자까지 같은 경우가 174묶음(350문장).
+     부모 문항이 달라서 '부모 문항 하나에 한 문장' 규칙으로는 못 막았다(피클 실측: 10세트 중 1세트).
+     같은 세트에서 두 번째로 만나면 떠올리기가 아니라 '방금 본 것' 알아보기라 인출 연습 효과가 거의 없다 →
+     띄어쓰기·문장부호·기호만 다른 문장도 같은 문장으로 본다. 빠진 쪽은 다른 날 제 순서에 나온다 */
+  function oxStKey(it) {
+    return String((it && it.st) || '').replace(/<[^>]+>/g, '').replace(/[\s.,·'"“”‘’()（）\[\]「」『』〈〉<>!?~\-–—:;①-⑳㉠-㉭]/g, '');
+  }
   function oxPickSet(all, n, byMix) {
-    var bal = { O: 0, X: 0 };
+    var bal = { O: 0, X: 0, st: {} };
     if (byMix) {
       var by = {}, have = {}, parts = {};
       all.forEach(function (it) { if (MIX_W[it.q.s]) (by[it.q.s] || (by[it.q.s] = [])).push(it); });
@@ -4693,10 +4817,11 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
       else if (c === 1) fresh.push(it);
       else rest.push(it);
     });
-    var used = {}, out = [];
-    var take = function (it) { used[it.q.i] = 1; bal[it.ans]++; out.push(it); };
+    var used = {}, out = [], ust = bal.st || (bal.st = {});
+    var dupSt = function (it) { var k = oxStKey(it); return !!(k && ust[k]); };
+    var take = function (it) { used[it.q.i] = 1; ust[oxStKey(it)] = 1; bal[it.ans]++; out.push(it); };
     var fill = function (list, max, even) {
-      var L = list.filter(function (it) { return !used[it.q.i]; });
+      var L = list.filter(function (it) { return !used[it.q.i] && !dupSt(it); });
       while (out.length < max && L.length) {
         var at = 0;
         if (even && bal.O !== bal.X) {
@@ -4704,7 +4829,7 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
           for (var i = 0; i < L.length; i++) if (L[i].ans === want) { at = i; break; }
         }
         var it = L.splice(at, 1)[0];
-        if (!used[it.q.i]) take(it);
+        if (!used[it.q.i] && !dupSt(it)) take(it);
       }
     };
     var keep = Math.min(fresh.length, Math.max(1, Math.round(n * (lateOn() ? OX_FRESH_LATE : OX_FRESH))));
@@ -20019,27 +20144,58 @@ window.addEventListener('unhandledrejection', function (e) { try { window.__poli
     return '<div class="' + cls + '">' + h + '</div>';
   }
   /* 12/19 ④: 카드 id 'q-<문항ID>'는 원 문항으로 찾아 S.qd 간격 반복을 읽는다.
-     hard → due<=오늘 → 오래된(3일 넘게 안 본) → 안 본 카드 → 최근(3일 안) 본 카드 */
+     hard → due<=오늘 → 오래된(3일 넘게 안 본) → 안 본 카드 → 최근(3일 안) 본 카드
+     🔀 27.01.03 (수진 님 승인 B): 예전엔 같은 순위 안에서 '마지막으로 본 날짜' 순으로 줄을 세워서
+       같은 날 본 카드끼리만 섞였다 — 가상 기록(40일·하루 30문항)에서 '처음부터'를 눌러도 첫 100장 중 92장이 같았다.
+       → 날짜를 7일 묶음(CF_BUCKET)으로만 보고 묶음 안에서는 매번 새로 섞는다. 오래 안 본 묶음이 먼저인 건 그대로 */
+  var CF_BUCKET = 7, CF_NEW_EVERY = 10, CF_NEW_N = 2;
+  function cfCardQ(card) {
+    var id = String((card && card.id) || '');
+    if (!/^q-/.test(id)) return null;
+    /* 지문 카드('q-<문항ID>㉠')는 원 문항 기록으로 본 날을 가늠한다 — 예전엔 못 찾아서 늘 '안 본 카드'였다 */
+    return qById(id.slice(2)) || qById(id.slice(2).replace(/[^\x00-\x7f]+$/, ''));
+  }
   function cfCardRank(card) {
     var t = todayStr();
     var hard = (S.cards || {})[card.id] === 'hard' ? 0 : 1;
-    var q = /^q-/.test(String(card.id || '')) ? qById(String(card.id).slice(2)) : null;
+    var q = cfCardQ(card);
     var r = q && S.qd ? S.qd[q.i] : null;
-    if (!r || !r[0]) return [hard, 1, 2, ''];
-    if (r[3] && r[3] <= t) return [hard, 0, 0, r[0]];
-    return (dayGap(r[0], t) >= 3) ? [hard, 1, 1, r[0]] : [hard, 1, 3, r[0]];
+    if (!r || !r[0]) return [hard, 1, 2, 0];
+    var gap = dayGap(r[0], t), wk = -Math.floor(Math.max(0, gap) / CF_BUCKET);   /* 오래된 묶음일수록 작다 → 앞 */
+    if (r[3] && r[3] <= t) return [hard, 0, 0, wk];
+    return (gap >= 3) ? [hard, 1, 1, wk] : [hard, 1, 3, wk];
+  }
+  /* 🆕 27.01.03 (B): 복습 카드만 줄줄이 나오면 뒷번호(아직 안 본 카드)는 거의 안 나온다 →
+     앞쪽 복습 줄(헷갈림·복습일·오래된 것) 10장마다 안 본 카드 2장을 끼운다. 복습이 먼저라는 순서는 그대로 두고,
+     새 카드가 섞여 들어와 같은 종류만 이어지는 단조로움(주의 저하)을 줄인다 */
+  function cfMixNew(cards) {
+    var pri = [], fresh = [], rest = [];
+    cards.forEach(function (c) {
+      var k = cfCardRank(c);
+      if (k[0] === 0 || k[1] === 0 || k[2] === 1) pri.push(c);
+      else if (k[2] === 2) fresh.push(c);
+      else rest.push(c);
+    });
+    if (!pri.length || !fresh.length) return cards;
+    var out = [], i = 0, j = 0, take = CF_NEW_EVERY - CF_NEW_N;
+    while (i < pri.length) {
+      for (var a = 0; a < take && i < pri.length; a++) out.push(pri[i++]);
+      for (var b = 0; b < CF_NEW_N && j < fresh.length; b++) out.push(fresh[j++]);
+    }
+    while (j < fresh.length) out.push(fresh[j++]);
+    return out.concat(rest);
   }
   function cfStart(deck) {
     if (!deck) {
       var d = cardDeck();
       var cards = shuffle(d.cards.slice());
-      /* 12/19 ④: 무순 추출 대신 hard → due<=오늘 → 오래된 순 → 안 본 순 (같은 순위는 섞인 순서 그대로) */
+      /* 12/19 ④: 무순 추출 대신 hard → due<=오늘 → 오래된 순 → 안 본 순 (같은 순위·같은 7일 묶음은 섞인 순서 그대로) */
       cards.sort(function (a, b) {
         var ka = cfCardRank(a), kb = cfCardRank(b);
         for (var i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
         return 0;
       });
-      deck = cards;
+      deck = cfMixNew(cards);
     }
     CF.deck = deck; CF.i = 0; CF.flipped = false; CF.hard = [];
     cfPaint();
